@@ -1,10 +1,187 @@
 #include "AssetManager.hpp"
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
 
 namespace kingdom {
 namespace {
 Color rgb(unsigned value) { return GetColor((value << 8) | 255u); }
+
+// Each stamp outlines its own silhouette before painting the interior.
+// Overlapping hands, weapons and armour remain distinct at small scales.
+using Rows = std::initializer_list<std::string_view>;
+void stamp(Image &img, int left, int top, Rows rows) {
+    constexpr std::string_view symbols = "#ksSWbcCBtgoYprRFvV";
+    constexpr unsigned colors[] = {
+        0x101421, 0x293049, 0x566381, 0x9eb7cf, 0xf2f6e5, // ink and steel
+        0x173362, 0x2058a0, 0x329de0, 0x77e5fa,           // lapis
+        0x55303a, 0xac5b2d, 0xf9aa38, 0xffed91,           // leather and gold
+        0x401632, 0x852347, 0xcc354c, 0xfd6564,          // scarlet
+        0x512859, 0x944682};                             // violet
+    static_assert(sizeof(colors) / sizeof(*colors) == symbols.size());
+    for (bool outline : {true, false}) {
+        int y = top;
+        for (const auto row : rows) {
+            int x = left;
+            for (char ch : row) {
+                if (ch != '.') {
+                    if (outline) {
+                        ImageDrawRectangle(&img, x - 1, y, 3, 1, rgb(colors[0]));
+                        ImageDrawRectangle(&img, x, y - 1, 1, 3, rgb(colors[0]));
+                    } else {
+                        const auto index = symbols.find(ch);
+                        ImageDrawPixel(&img, x, y, index == symbols.npos ? MAGENTA : rgb(colors[index]));
+                    }
+                }
+                ++x;
+            }
+            ++y;
+        }
+    }
+}
+
+void soldier(Image &img, std::string_view key) {
+    const bool archer = key == "unit.archer";
+    const bool miner = key == "unit.miner";
+    if (archer) {
+        stamp(img, 2, 10, {
+            "WW..WW", ".SS.SS", "..g..g", "..tg.tg", "...g..g", "...tgggt",
+            "...ootgt", "....tggt", "....tggt", "....tttt"});
+    }
+    stamp(img, 5, 17, {
+        "..bccCCCCcccbk..", ".cCBBCcYooCBbcsk", "bCBCCccboCcccbSSs",
+        "bccbbbcboCccbksskk", "bbbbkbccoCcbkgott", "bcbktttYotttktgt",
+        "bbkcCBCCcCCcbk", "bkcCCccccccccb", "bkcoooooggggob",
+        "k.bksSkb.kssk", "...kssk..kkssk", "..ktggt..kttggt", "..kkkkk..kkkkkk"});
+    if (miner) {
+        stamp(img, 7, 5, {
+            "....ooooooo", "..oYYooggggg", ".oYYogggtgggg", ".YoooggoYYogt",
+            "ooooogYWWYYgtg", "gggggtYWWYoggg", "YYYooooYYoggoggg", "ttttttgggggggggt",
+            ".gtoooottotoot", ".ggooo##oog##g", ".tgooY##oog##g", "..tgggooggoggt",
+            "...tggtgooggt", "....ttgggggt", "......tttt"});
+        stamp(img, 19, 8, {
+            "..WSSS..g", ".SSWWWSSt", "SSs.SWWSSs", "S...ssSSSSs", ".....gtsSSs",
+            ".....gt..sS", "....og....s", "....gt", "....gt", "...og", "...gt",
+            "...gt", "..og", "..gt", ".WSs", ".Ssk", ".kk", "gt"});
+    } else if (archer) {
+        stamp(img, 6, 3, {
+            "..........BBCCc", "......BCCCCCcc", "....BCBCCCccb", "...BCBCCCCCcc",
+            "..BCBCCccCBBcc", ".BCBCCcBBCCCBcc", ".CBCcCBccbbbcBc", "CBCCcCbbkkkkkbc",
+            "CBccCbkk#######", "CccCbkk########", "cccbk##BB###BB#", "cccbk##BY###BY#",
+            "bcbck#########b", "bcbbck#bcCCccbb", ".bccbcccCCcccb", "..bcccCCCCccb", "...bbbbcbbb"});
+        stamp(img, 20, 9, {
+            "o", ".og", ".Wog", ".S.og", "..S.og", "..S.og", "...S.gt",
+            "...S.og", "....Sog", "....Sog.W", "ooogoggoWWS", "....Sog.W",
+            "...SSsk", "...ksSk", "...Skgt", "..S.og", "..S.og", ".S.og", ".Wog", ".og", "o"});
+    } else {
+        stamp(img, 4, 1, {
+            "...BBBBCCC", ".BBCCCCCCCCc", "BCCCCccbbbCCc", "CCcccb...bbCc",
+            "ccb.......bbb", "bb"});
+        stamp(img, 7, 5, {
+            ".....WWWSS", "...WWWWSSSSs", "..WWWSSSSSsss", ".WWSWSSSSSSss",
+            ".WSWSSSSSSSSss", "SSSSSSSSWSssss", "oYYooooYYooggoo", "SSskkkkYSskkks",
+            "SSk####SS####k", "Ssk#BB#SS#BB#k", "ssk#CC#Ss#CC#k", ".sk####Ss####s",
+            ".sSSsksSsksSs", "..sSSksSsksS", "....sssssss"});
+        stamp(img, 20, 6, {
+            ".........W", "........WS", ".......WWS", ".......WSs", "......WWs",
+            "......WSs", ".....WWs", ".....WSs", "....WWs", "....WSs", ".Y.WWs",
+            ".ooWSs", "..oos", "..gooo", ".gt..oo", "WSs...Y", "Ssk", "kt", "o"});
+        stamp(img, 3, 17, {
+            "...YYYoo", ".YYCCCCooo", "oYCBCCCCbgo", "oCBcCYcccbg", "oCCcYYoccbo",
+            "oCcYYYYocbo", "oCccoYgcbbg", "gCccoYgcbbg", ".occcogbbg", "..occcbbg", "...googgo", "....ogo"});
+    }
+}
+
+void fiend(Image &img, bool shaman) {
+    if (shaman) {
+        stamp(img, 10, 15, {
+            "...vvVVVvvv", "..vVvvvVVVVvv", ".VvvvovvVvvvvv", "vVvvoYovvvvVvvv",
+            "vvvvoovvvpvVVvv", "vvvvoovpppvvvvp", "vpvvoovppppvppv", ".pvooovvvvpvpv",
+            "..vogogvvvppvvp", "..vogoogvvvvvvvp", ".vogoogoovvvvppp", ".vogoovgoovvvvppp",
+            "vogoovvvgogvvvvpvp", "vggovvvvvvggvvvpppp", "gopppvpppvvvggggggg"});
+        stamp(img, 1, 5, {
+            "....F", "...FF", ".F.FYR", ".RFoYRF", "RFFYYFR", "RFYYYFR", "rRFYFRr",
+            "oprrrpo", ".ooggo", "..gog", "...gt", "...gt", "...gt", "..ogt", "..FFRr",
+            "..RFRr", "..rrr", "...og", "...gt", "...gt", "...gt", "...gt", "...gt", "..ogo"});
+    } else {
+        stamp(img, 8, 16, {
+            "..pRRRFFFFRRRrrp", ".rRFFFRRRrrrrRRRr", ".rRRRorrggorrFFRRr", "pRRrrrgoogrpRFRRrr",
+            "rRrrprroogppRRrrpp", "rrrpprrrrprpRrrp", "rooootogggttgooog", "prRrrrYoorrpRRFFr",
+            "prRRrprrrprrRRRRr", ".prrrpppprrprrrp", ".prrpp....prrrp", "prrrrp....prrpp",
+            "WSSrrp...WSSrrrp", "pprppp...pprrppp"});
+        stamp(img, 1, 11, {
+            "S", "sS", "sSS", "ksSS", "ksSSS", "ksSSS", ".ksSSS", ".ksSSS",
+            "..ksSSS", "...ksss", "....ogggg", "...oggg", "..og.RFRr", ".....rrrp", ".......gt", ".......og"});
+    }
+    stamp(img, 8, 2, {
+        ".W.................W", ".WS...............WS", ".WSs.............WSs", ".SSS..FFFFFRR...WSSs",
+        ".sSSSFFFRRRRRRrWSSs", "..sSSSRRRFRRRRrssss", "...rRRRRFFFRRRrrrr", "..rRFRRRRFRRRRrrr",
+        ".rRFFFRRRRRFFFRrr", ".rppRFFRFFFRpprrrr", ".r##ppRRRpp##prRRr", ".pYY##prp##YYprRr",
+        ".poYYY#p#YYYo#rrp", ".rpogo#p#ogoprrr", ".rRppRRRRRpprRrp", "..rrW######Wrrp",
+        "...rSS####SSrp", "....prrrrrrrp"});
+    if (shaman) {
+        stamp(img, 12, 5, {"....Y", "...oYo", "Y.oYFYo.Y", "ooooWoooo", ".ggoFogg", "...gog", "....o"});
+    }
+}
+
+void mine(Image &img) {
+    stamp(img, 1, 5, {
+        "...........SSSSss", ".........SWWSSSSsss", "........SWSSSssSSssk", ".......sSSSSsksSSsssk",
+        ".....SWWSSSsskssssssss", "....SWSssSSksSSSSSSsssk", "....SSsskssSSsssSSsssssk", "...SSsskksSsskksSSsskssk",
+        "..SSSsskSSSsssssssssksss", "..Sssssssskskkkkkkskksssk", "..SSssskkk#########kkkssk", ".SSsssk#############kksssk",
+        ".sssssk#############kksssk", ".ssskk###############kkssk", ".SSskk###############kksssk", ".ssskk###############kksssk",
+        "sssksk###############kkssssk", "sssskk###############kksssssk", "sskkk#################kkksssk", "kkk#####################kkkks"});
+    stamp(img, 5, 10, {
+        ".......oYYYYog", "....oooYYooogogg", ".ooooggoggggggooog", "oYYoggggttttgggggoog", "gggttttttttttttttggg",
+        ".got.ggt......gt.got", ".gotgt.........tggot", ".gggt...........tggt", ".ggt.............ggt", ".got.............got",
+        ".got.............got", ".got.............got", ".ggt.............ggt", ".ggt.............ggt", ".ttt.............ttt"});
+    stamp(img, 8, 19, {
+        "....WY", "...YWWo...YY", "...YYog..YWYo", "YY.ooog.YYYog", "WYogoog.Yoog.Yoo", "oogggoogooggYWWYg",
+        "gggggttggggtoooog", "SSSSSSSSSSSSSSSSS", ".gggoggggggggggt", ".gttttttttttttgt", "..kkkkkkkkkkkkk"});
+    for (int x : {4, 26}) stamp(img, x - 2, 22, {"..Y", ".YWY", "YYWoo", "Yooog", "ooggg", ".ggt"});
+    stamp(img, 21, 2, {"..W", "..Y", "WYWWY", "..Y", "..W"});
+}
+
+void canopy(Image &img) {
+    auto fir = [&](int x, int base, int width) {
+        ImageDrawRectangle(&img, x - 1, base - 5, 3, 6, rgb(0x121f2a));
+        ImageDrawRectangle(&img, x - 1, base - 4, 1, 4, rgb(0x653936));
+        for (int tier = 0; tier < 3; ++tier) {
+            const int radius = width - 2 * tier;
+            const int bottom = base - 3 - tier * (width / 2 + 1);
+            for (int u = -radius; u <= radius; ++u) {
+                int distance = std::abs(u);
+                int y = bottom - radius - 3 + distance + distance / 2;
+                int end = bottom - distance / 3 + (distance / 2) % 2;
+                if (y > end) y = end;
+                ImageDrawLine(&img, x + u, y - 1, x + u, end + 1, rgb(0x121f2a));
+                ImageDrawLine(&img, x + u, y, x + u, end, rgb(u < 0 ? 0x175047 : 0x133337));
+                int light = std::min(end, y + 1 + (distance / 2) % 3);
+                ImageDrawLine(&img, x + u, y, x + u, light, rgb(u <= 0 ? 0x35976c : 0x1d7059));
+                if (u <= 0 && distance % 3 != 1 && tier > 0)
+                    ImageDrawPixel(&img, x + u, y, rgb(0x80cd85));
+            }
+        }
+    };
+    fir(8, 23, 8);
+    fir(23, 25, 8);
+    fir(14, 30, 10);
+}
+
+void cliff(Image &img) {
+    stamp(img, 1, 2, {
+        "..............WW", ".............WWWS", "............WWWWSS", "............WWWWSS",
+        "...........WWWWWWSS", "..........WWWWWSSSS", ".........WWWWWSWSSSS", ".........WWWWSSWWSSSS",
+        "........WWWWSSsSWWSSS", "........WWSWSssSWWSSSS", ".......WWSWWsskssWSsSS", "......WSSSWSSskssSsssSS",
+        "......SSSWSSskkksssskssS", ".....SSsSWSSskkkskssskss", ".....SssSSSsskkkkskssskss", "....SSssSSsskkskkskssskss",
+        "...SSssSSSsskksskkskssksks", "...SsskSSSsskksskkkkskksks", "..SSskSSSsskkkskkkskkkksks", "..SsskSSsskkkskkkkskkkkskkk",
+        ".SSskSSSsskkkskkkkskskksskk", ".SssSSSsskkkskkkkskksskkkskk", ".sssSSsskkskskkkkskkkskkkskk", "ssksSsskksskkkkkskkkkskkkkksk",
+        "sksssskkskkkkkkkskkkkkskkkkkk", "kkssskkskkkkkkkskkkkkkkkkkkkk", "kkkskkkkkkkkkkkkkkkkkkkkkkkkk", "..kkkkkkkkkkkkkkkkkkkkkkk"});
+    stamp(img, 1, 19, {
+        ".....SS", "....SSSs", "...SSSss", "...SSssk", "..SSSsskk", "..SSssksk",
+        ".SSsskkksk", "SSsskkkksk", "Ssskkkskkk", "ssskkkskkk", "kkkkkkkkkk"});
+    stamp(img, 22, 23, {"...Ss", "..SSss", ".SSsskk", ".Sssksk", "Ssskkksk", "sskkkkkk", "kkkkkkkk"});
+}
 
 void pine(Image &img, int x, int y, int size) {
     ImageDrawRectangle(&img, x - 1, y - 5, 3, 6, rgb(0x19202b));
@@ -17,74 +194,148 @@ void pine(Image &img, int x, int y, int size) {
 }
 
 void keep(Image &img) {
-    auto block = [&](int x, int y, int w, int h, unsigned color) {
-        ImageDrawRectangle(&img, x, y, w, h, rgb(color));
-    };
-    auto tower = [&](int x, int y) {
-        block(x - 4, y, 9, 29 - y, 0x141e34);
-        block(x - 3, y, 7, 28 - y, 0x516385);
-        block(x - 3, y, 4, 28 - y, 0xabb7bf);
-        for (int i = 0; i < 7; ++i) {
-            int w = i * 2 / 3;
-            block(x - w - 1, y + i - 6, 2 * w + 3, 1, 0x101421);
-            block(x - w, y + i - 6, 2 * w + 1, 1, 0x22487b);
-            block(x - w, y + i - 6, w + 1, 1, 0x4197c9);
-        }
-        block(x - 4, y + 1, 9, 1, 0xf6d48b);
-        block(x - 1, y + 3, 2, 4, 0x20273a);
-        block(x - 1, y + 4, 1, 2, 0xffce70);
-        block(x - 3, y + 8, 2, 1, 0xd8d4c4);
-    };
-    block(15, 1, 1, 10, 0xc99a57);
-    block(16, 1, 6, 4, 0x61bce1);
-    block(20, 2, 4, 2, 0x61bce1);
-    tower(15, 12);
-    tower(6, 18);
-    tower(24, 18);
-    block(9, 20, 13, 10, 0x101421);
-    for (int x = 9; x <= 21; x += 4)
-        block(x - 1, 18, 3, 4, 0xc6cac8);
-    block(9, 21, 13, 8, 0x7588a1);
-    block(9, 21, 13, 1, 0xf6d48b);
-    block(12, 25, 7, 5, 0x20273a);
-    block(13, 24, 5, 1, 0x20273a);
-    for (int x : {10, 20})
-        block(x, 24, 1, 2, 0xffb960);
-    block(2, 28, 10, 2, 0x323347);
-    block(19, 28, 10, 2, 0x323347);
+    ImageResizeCanvas(&img, 48, 48, 0, 0, BLANK);
+    stamp(img, 22, 1, {
+        ".Y", "YoogBBBBBCC", ".ogBCCCCCccCCCBCBB", ".ogCCYYCCccCCCcccccc",
+        ".ogCYYYCCccCCCcccc", ".ogCCYYCcccccCccc", ".ogCCCCCcbbcccccCCC",
+        ".ogccbbb...bbbccccc", ".ot.............bbb", ".ot"});
+    stamp(img, 14, 10, {
+        ".........Y", "........ogo", "........BCc", ".......BBCcb", "......BBCbccb",
+        "......BCBCCcb", ".....BCBCCCccb", ".....BCCbccbcb", "....BCBCCbccbcb",
+        "...BCBCCbccbcccb", "..BCBCCbccbccbccb", ".BCBCCbccbccbccbcb",
+        "oYYoooooooooooogggg", ".SSWWWWSSSSSSSsss", "..sSsssssssssssk",
+        "..WSSSSSWWSSssss", "..WS##SS##SS##ss", "..WS#oSS#YSS#oss", "..WS#YSS#YSS#Yss",
+        "..SS##SS##SS##ss", "..SWWSSSSSSSssss", "..SSSSSSSsssssss", "..ssssssssssssss"});
+    for (int x : {2, 31}) {
+        stamp(img, x, 15, {
+            ".......Y", "......oYo", ".......g", ".......B", "......BCC", ".....BBCCc",
+            ".....BCBcc", "....BCBCccb", "...BCBCcbccb", "...BCCbccbcb", "..BCBCcbccbcc",
+            ".BCBCcbccbcccb", "BCBCcbccbccbccb", "oYYoooooooooggg",
+            ".WSSWWSSSSSsss", "..Ssssssssssk", "..WWSSSSSSsss", "..WSWS###Ssss",
+            "..WSSS#YoSsss", "..WSWS#YoSSss", "..WSSS#ooSsss", "..SSSS###Ssss",
+            "..WSWWSSSSsss", "..SssSSSWSSss", "..WWSSSSSSsss", ".WSSSSSSSSssss",
+            ".oYYoooooooggg", ".SSSSSSSSsssss", "SSSssssssskkkkk", "ssskkkkkkkkkkkk"});
+        stamp(img, x + 3, 38, {"Cccc", "CYYc", "CYYc", "CCcb", "C..b"});
+    }
+    // Gatehouse, portcullis and two braziers.
+    stamp(img, 11, 30, {
+        "WWW..WWW.........WWW..WWW", "WSS..WSS.........WSS..WSS",
+        "WSSSSWSSSooYYYooSSWSSSWSS", "sssssssssggooogggssssssss",
+        "SWWSSSSWWSSSSSSSWWSSSSSSs", "SSSWSsSSSWWWWWSSSSsSSSsss",
+        "SWSSSSSSWW#####SSSSSSSSss", "SFFSsSSWS#g#g#g#SSSsSFFSs",
+        "SYYSsSWS#g#g#g#g#SSsSYYSs", "SooSSSWS#########SSSSooSs",
+        "SggSSSWS#tgg#ggt#SSSSggSs", "SSSSsSWS#ggt#ggg#SSsSSSss",
+        "SSWSSSWS#ogo#ogo#SSSSSSss", "ssssssSs#tgt#tgt#Ssssssss",
+        "kkkkkkkk#ttt#ttt#kkkkkkkk"});
+    stamp(img, 20, 29, {"Yooooog", "oCBBBcg", "oCCYccg", ".oYYYo", "..oYo", "...g"});
+    stamp(img, 16, 44, {".WWWSWWSSSSSss", "SSSSSSSSSSSssss", "sssksssksssksss"});
 }
 
 void portal(Image &img) {
-    for (int side : {-1, 1}) {
-        for (int y = 2; y < 29; ++y) {
-            int offset = y < 12 ? 7 + (12 - y) / 2 : 7 + (y - 12) / 4;
-            int w = std::min(y / 3, 5);
-            int x = 16 + side * offset;
-            ImageDrawLine(&img, x - w, y, x + w, y, rgb(0x191327));
-            ImageDrawLine(&img, x, y, x - side * w, y, rgb(0x532844));
-            ImageDrawPixel(&img, x - side * w, y, rgb(0xf07369));
+    ImageResizeCanvas(&img, 48, 48, 0, 0, BLANK);
+    // Paired horns curve around a pointed arch. Reflecting the same contour
+    // keeps the two side pillars aligned to the vertical slit in the gate.
+    auto mirrored = [&](int x, int y, Rows rows) {
+        stamp(img, x, y, rows);
+        int edge = x;
+        for (auto row : rows) edge = std::max(edge, x + static_cast<int>(row.size()));
+        for (int u = x - 1; u <= edge; ++u) {
+            for (int v = y - 1; v <= y + static_cast<int>(rows.size()); ++v) {
+                Color pixel = GetImageColor(img, u, v);
+                if (pixel.a) ImageDrawPixel(&img, 47 - u, v, pixel);
+            }
+        }
+    };
+    mirrored(1, 2, {
+        "....F", "....Fs", "....Fsk", "....Vsk", "....Vskk", "....vVkk", ".....Vskk",
+        ".....VvkkkF", ".....vVvkkkF", "......VvvkkkF", "......vVvkkkkF", ".......vVvkkkkRF",
+        "........vVvkkkkrRF", ".........vVvkkkkrRF", "..........vVvkkkkrR", "...........vVvkkkkr",
+        "...........vVvkkkk", "............vVvkkk", ".............vvkk"});
+    // Volcanic rock, incandescent rim, then the shaded interior.
+    for (int y = 10; y < 42; ++y) {
+        const int width = std::min(17, 2 + (y - 10) * 4 / 3);
+        for (int x = 24 - width; x < 24 + width; ++x) {
+            const int dx = x < 24 ? 23 - x : x - 24;
+            const int depth = width - dx;
+            const int fracture = (dx + y / 3) % 5;
+            unsigned color = 0x270e26;
+            if (depth == 1) color = 0x100e20;
+            else if (depth < 6) color = fracture == 0 ? 0x613157 : 0x341f41;
+            else if (depth == 6) color = 0x9d264a;
+            else if (depth == 7) color = 0xff3257;
+            else if (depth == 8) color = fracture < 2 ? 0xffdc7b : 0xff8452;
+            else if (depth == 9) color = 0xee344e;
+            else if (depth == 10 || y >= 39) color = 0xa91c46;
+            else if (depth == 11 || y >= 37) color = 0x640f3a;
+            ImageDrawPixel(&img, x, y, rgb(color));
         }
     }
-    for (int r = 10; r > 0; --r) {
-        unsigned color = r >= 9   ? 0x21152e
-                         : r == 8 ? 0x963965
-                         : r == 7 ? 0xff975b
-                         : r == 6 ? 0xf04053
-                                  : 0x391633;
-        ImageDrawCircle(&img, 16, 19, r, rgb(color));
+    stamp(img, 18, 6, {
+        "..s......s", "..sk....sk", "..Vv.oo.vV", "..vvoYYovv", "VVvoYWWYovVV", ".vvrFYYFrvv",
+        ".vvvRFFRvvv", "..vvvRRvvv", "...svvvvs", "...s####s", "....s##s", "....s..s"});
+    stamp(img, 17, 23, {
+        "......FF", ".....FRRF", "....FRrrRF", "..RFFroorpFF", "RRFFro##orFFRR",
+        ".RFooY##YooFR", "..oYYW##WYYo", ".RFooY##YooFR", "RRFFro##orFFRR",
+        "..RFFroorpFF", "....FRrrRF", ".....FRRF", "......FF"});
+    mirrored(1, 15, {
+        "R", "RF", "vFR", "vVRk", "vVVkR", ".VvkkF", ".vVvkkR", ".vVvkkkR",
+        "..VvkkkkF", "..vVvkkrRF", "..vVvkkkrRF", "...vVvkkkrRF", "...sVvkvkkRF",
+        "...sVvkkvkrF", "..sVVvkkVvkrF", "..vVvkkkVvkrF", "..vvkkkRvkkRF", ".svvkkRFvkkRF",
+        ".sVvkkFRvkkRF", ".svkkFRvkkRF", "sVvkkRvkkrRF", "svkkkkvkkRF", "VvkkkvvkkRF",
+        "vvkkkvvkrRF", "vkkkvvvkrRF", "kkkvvvvkrRF", "kkvvvvvkrRF"});
+    stamp(img, 10, 39, {
+        "...rRFFoFFFoFFFFoFFFRFFRr", "..rRRFFRRFoRRFFRRFRFFRFRrr", ".vvrRRrrrRRRRrrrRRrrRrrRrvv",
+        "vvvvvvvrrrvvvvvrrrvvvvrrvvvv", "kkkkkkkkrkkkkkkkrkkkkkrkkkkk"});
+    for (int i = 0; i < 2; ++i) {
+        int x = 7 - 4 * i, y = 43 + 2 * i;
+        ImageDrawRectangle(&img, x - 1, y, 50 - 2 * x, 3, rgb(0x110c21));
+        ImageDrawRectangle(&img, x, y, 48 - 2 * x, 1, rgb(i ? 0x673552 : 0xa13b58));
+        for (int j = x + 4; j < 48 - x; j += 7)
+            ImageDrawPixel(&img, j, y, rgb(0x29172d));
     }
-    for (int i = -4; i <= 4; ++i) {
-        int w = (4 - std::abs(i)) / 2;
-        ImageDrawLine(&img, 16 - w, 19 + i, 16 + w, 19 + i, rgb(0xff865e));
-    }
-    for (int i = 0; i < 3; ++i)
-        ImageDrawRectangle(&img, 7 - i * 2, 25 + i * 2, 19 + i * 4, 2, rgb(i % 2 ? 0x21152e : 0x693251));
-    ImageDrawRectangle(&img, 14, 7, 5, 5, rgb(0x251630));
-    ImageDrawRectangle(&img, 15, 8, 3, 3, rgb(0xffbd71));
 }
 } // namespace
 
 Image makePlaceholder(std::string_view key) {
+    if(key.starts_with("cover.")){
+        Image img=GenImageColor(32,32,BLANK);
+        if(key=="cover.bush"){
+            for(int i:{1,0,2}){
+                int x=8+i*8,y=i==1?13:19;
+                ImageDrawCircle(&img,x,y,7,rgb(0x173d37));
+                ImageDrawCircle(&img,x-1,y-2,5,rgb(0x417446));
+                ImageDrawRectangle(&img,x-3,y-6,4,2,rgb(0xa0bd55));
+                ImageDrawRectangle(&img,x+2,y-2,2,2,rgb(0xe88b4f));
+            }
+        }else if(key=="cover.rock"){
+            for(int i=0;i<3;++i){
+                int x=5+i*7,y=9+i*5;
+                stamp(img,x,y,{"...SSSSS","..WSSSSSs",".SSSsssssS","SSsssssSSsk","SsssssSsskk","sssssSskkkk","sssssskkk","kkkkkkk"});
+            }
+        }else{
+            for(int i=0;i<3;++i)
+                for(int j=0;j<3-i;++j) stamp(img,4+i*8,20-j*6,{"SSSSSSS","Ssssssk","ssssssk","ssksssk","kkkkkkk"});
+            ImageDrawRectangle(&img,4,8,8,2,rgb(0x9bad59));
+        }
+        return img;
+    }
+    if (key.starts_with("unit.") || key.starts_with("monster.") || key == "node.mine" ||
+        key == "tile.forest.canopy" || key == "tile.mountain.cliff") {
+        Image img = GenImageColor(32, 32, BLANK);
+        if (key == "unit.sword" || key == "unit.archer" || key == "unit.miner")
+            soldier(img, key);
+        else if (key == "monster.grunt" || key == "monster.shaman")
+            fiend(img, key == "monster.shaman");
+        else if (key == "node.mine")
+            mine(img);
+        else if (key == "tile.forest.canopy")
+            canopy(img);
+        else if (key == "tile.mountain.cliff")
+            cliff(img);
+        else
+            ImageDrawRectangle(&img, 4, 4, 24, 24, MAGENTA);
+        return img;
+    }
     const bool lake = key == "tile.lake";
     const bool building = key.starts_with("building.");
     Image img = GenImageColor(32, 32, building ? BLANK : rgb(lake ? 0x20516f : 0x405743));

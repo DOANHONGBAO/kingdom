@@ -1,6 +1,6 @@
 # Kingdom • Quy chuẩn tài nguyên 2D
 
-**M0 · Bản thiết kế**. Sáu khóa dành cho bản xem thử bằng hình vẽ sinh từ mã gồm `tile.plains`, `tile.forest`, `tile.mountain`, `tile.lake`, `building.keep` và `building.portal`. Bảng dưới đây mô tả bộ hình gốc cần sản xuất và kiểm định dần đến M5.
+**M1 · Hình dự phòng.** Đã có 17 khóa hình từ mã, gồm bộ 6 hình M0, 3 lính, 2 quái, mỏ, tán cây, vách núi, bụi, đá và tàn tích. Bộ kiểm thử xác minh kích thước và alpha. Hai thành vẽ ở 48×48 và phóng nguyên lần lên 96×96. Mặt đất và đường mòn được tạo theo bản đồ. Có thể thay mặt đất theo từng khóa PNG. Khóa `ui.font` chọn TTF, mặc định dùng Segoe UI Semibold trên Windows. Các clip và tài nguyên còn lại trong bảng là kế hoạch tới M5.
 
 ## Ngôn ngữ hình ảnh
 

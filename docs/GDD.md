@@ -1,6 +1,6 @@
 # Kingdom · Thiết kế trò chơi
 
-**M0 · Hồ sơ thiết kế để duyệt.** Các mục dưới đây mô tả trò chơi dự kiến. M0 chỉ chuẩn bị dự án và kiểm tra khả năng chạy. Việc lập trình gameplay ở M1 bắt đầu sau khi M0 được duyệt. Các lựa chọn ghi **đề xuất** và các giá trị thử trong [bảng cân bằng](BALANCE_MATH.md) cần được kiểm chứng khi xây dựng từng mốc.
+**M1 · Bản chơi thử đầu tiên.** Bản đồ 1 đã có 12 đợt thường, thắng khi sạch địch ở đợt cuối. Có 3 kiếm sĩ, 3 cung thủ, 2 thợ mỏ và hai loại địch. Lính khai thác ngay tại ô mỏ. Cờ và sản lượng chờ M2, Boss chờ M3. Các mục dưới đây mô tả cả các tính năng dự kiến. Xem [hướng dẫn bản hiện tại](../README.md) và [bảng cân bằng](BALANCE_MATH.md).
 
 ## 1. Quyết định chính của người chơi
 

@@ -67,8 +67,10 @@ int main(int argc, char **argv) try {
         }
         return 0;
     }
-    for (std::string_view key : {"tile.plains", "tile.forest", "tile.mountain", "tile.lake",
-                                 "building.keep", "building.portal"}) {
+    for (std::string_view key :
+         {"tile.plains", "tile.forest", "tile.mountain", "tile.lake", "building.keep", "building.portal",
+          "tile.forest.canopy", "tile.mountain.cliff", "unit.sword", "unit.archer", "unit.miner",
+          "monster.grunt", "monster.shaman", "node.mine", "cover.bush", "cover.rock", "cover.ruin"}) {
         Image sprite = kingdom::makePlaceholder(key);
         const bool building = key.starts_with("building.");
         const int side = building ? 96 : 32;
@@ -78,7 +80,9 @@ int main(int argc, char **argv) try {
             for (int x = 0; x < side; ++x)
                 opaque += GetImageColor(sprite, x, y).a == 255;
         UnloadImage(sprite);
-        check(opaque > 0 && (opaque < side * side) == building, "Sprite alpha");
+        bool flat =
+            key == "tile.plains" || key == "tile.forest" || key == "tile.mountain" || key == "tile.lake";
+        check(opaque > 0 && (opaque == side * side) == flat, "Sprite alpha");
     }
     std::ofstream(image) << "path resolution only";
     std::ofstream(fixture.dir / "outside.png") << "outside";

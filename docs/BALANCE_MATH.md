@@ -1,6 +1,15 @@
 # Kingdom · Công thức và kế hoạch cân bằng
 
-**M0 · Chưa có kết quả mô phỏng gameplay.** Quy tắc bắt buộc theo [GDD](GDD.md) gồm bước 1/60 giây, địa hình, giới hạn quân, lịch đợt, cơ chế bảo đảm và đột phá. Các hệ số bổ sung, giá, ngưỡng, cách giải quyết trường hợp biên dưới đây là **đề xuất để thử**. Khi triển khai, đọc các tham số và bảng phân phối từ JSON, kiểm tra tính hợp lệ trước khi tạo trận.
+**M1 · Kết quả mô phỏng** trên bản đồ 1, seed 2048. Có 8 lính, thành 1.100 HP, 20 giây chuẩn bị, chu kỳ 32 giây và khoảng cách sinh quái 0,72 giây. Số quái đọc trực tiếp từ `monsters_bosses.json`. Mỗi đợt sau đợt đầu tăng tuyến tính 6,5% HP gốc và 3,5% sát thương gốc. Mỏ thử chỉ kiểm tra trạng thái làm việc.
+
+| Kịch bản không ra thêm lệnh | Kết quả | Thời gian mô phỏng |
+|---|---|---:|
+| Giữ vị trí xuất phát ở ATTACK | Thua đợt 11 | 341,68 giây |
+| Tập kết cả đội ở (12, 13) | Thắng đợt 12, còn 7 lính và 1.100 HP thành | 392,40 giây |
+| Tập kết ở (7, 12) | Thua đợt 12 | 442,58 giây |
+| Tập kết ở (8, 12) | Thua đợt 12, ca hồi quy bắn qua góc núi | 444,42 giây |
+
+Địa hình theo `terrain.json`. Đòn tầm xa trượt thêm 5 điểm phần trăm mỗi ô rừng, cộng thêm mức che chắn tại đích. Rừng 5, bụi 8, đá 12, tàn tích 15 điểm phần trăm. Kiểm tra tia từ tâm ô khi phát hiện và kiểm tra thêm đoạn nối vị trí thực khi ngắm và di chuyển đạn. Các công thức tiến triển kinh tế, nâng cấp, Boss và Endless ở dưới là đề xuất cho các mốc sau.
 
 ## 1. Đường đi, tầm nhìn và phục kích · M1
 

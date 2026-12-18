@@ -1,0 +1,19 @@
+{
+  "cap": 30,
+  "keep": { "hp": 1100, "sight": 6.0 },
+  "deployment": ["sword", "sword", "sword", "archer", "archer", "archer", "miner", "miner"],
+  "types": {
+    "sword": {
+      "hp": 305, "speed": 3.0, "damage": 20, "period": 0.9, "range": 1.2, "missile_speed": 0,
+      "x_attack": 5, "x_gather": 5, "leash_range": 7, "gather_power": 1.0
+    },
+    "archer": {
+      "hp": 170, "speed": 2.7, "damage": 16, "period": 1.0, "range": 5.5, "missile_speed": 13,
+      "x_attack": 7, "x_gather": 5, "leash_range": 8, "gather_power": 0.8
+    },
+    "miner": {
+      "hp": 235, "speed": 2.5, "damage": 15, "period": 1.0, "range": 1.2, "missile_speed": 0,
+      "x_attack": 4, "x_gather": 8, "leash_range": 6, "gather_power": 2.0
+    }
+  }
+}

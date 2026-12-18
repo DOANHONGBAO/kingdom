@@ -1,6 +1,7 @@
 #include "AssetManager.hpp"
 
 #include <fstream>
+#include <cstdlib>
 #include <limits>
 #include <utility>
 #include <vector>
@@ -73,9 +74,25 @@ std::optional<fs::path> AssetManifest::resolve(std::string_view key) const {
 AssetManager::AssetManager(const fs::path &manifest) : manifest_(manifest) {}
 
 AssetManager::~AssetManager() {
+    if (font_.texture.id && font_.texture.id != GetFontDefault().texture.id) UnloadFont(font_);
     for (const auto &[key, entry] : cache_) {
         if (entry.texture.id) UnloadTexture(entry.texture);
     }
+}
+
+Font AssetManager::uiFont() {
+    if (font_.texture.id) return font_;
+    const auto win = std::getenv("WINDIR");
+    auto path = manifest_.resolve("ui.font").value_or(fs::path(win ? win : "C:/Windows") / "Fonts" /
+                                                      "seguisb.ttf");
+    std::vector<int> codes;
+    for (auto [first, last] : {std::pair{32, 255}, {256, 417}, {431, 432}, {7680, 7935}})
+        for (int c = first; c <= last; ++c)
+            codes.push_back(c);
+    font_ = LoadFontEx(path.string().c_str(), 40, codes.data(), int(codes.size()));
+    if (!font_.texture.id) return GetFontDefault();
+    SetTextureFilter(font_.texture, TEXTURE_FILTER_BILINEAR);
+    return font_;
 }
 
 Texture2D AssetManager::get(std::string_view key) {

@@ -34,6 +34,7 @@ class AssetManager {
 
     [[nodiscard]] Texture2D get(std::string_view key);
     [[nodiscard]] bool isFallback(std::string_view key) const;
+    [[nodiscard]] Font uiFont();
 
   private:
     struct Entry {
@@ -41,6 +42,7 @@ class AssetManager {
         bool fallback{};
     };
     AssetManifest manifest_;
+    Font font_{};
     std::unordered_map<std::string, Entry> cache_;
 };
 

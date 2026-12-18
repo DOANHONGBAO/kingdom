@@ -1,11 +1,23 @@
 {
   "version": 1,
   "textures": {
+    "ui.font": null,
+    "cover.rock": null,
+    "cover.bush": null,
+    "cover.ruin": null,
     "tile.plains": null,
     "tile.forest": null,
     "tile.mountain": null,
     "tile.lake": null,
     "building.keep": null,
-    "building.portal": null
+    "building.portal": null,
+    "tile.forest.canopy": null,
+    "tile.mountain.cliff": null,
+    "unit.sword": null,
+    "unit.archer": null,
+    "unit.miner": null,
+    "monster.grunt": null,
+    "monster.shaman": null,
+    "node.mine": null
   }
 }

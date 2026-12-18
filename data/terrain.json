@@ -1,0 +1,15 @@
+{
+  "plains":   {"symbol": ".", "speed": 1.0, "opaque": false},
+  "lake":     {"symbol": "~", "speed": 0.0, "opaque": false},
+  "mountain": {"symbol": "^", "speed": 0.0, "opaque": true},
+  "cover_miss": {"bush": 0.08, "rock": 0.12, "ruin": 0.15},
+  "forest": {
+    "symbol": "f", "speed": 0.8, "opaque": false,
+    "max_depth": 1,
+    "vision_penalty": 2.0,
+    "reveal_duration": 2.5,
+    "ambush_bonus": 0.5,
+    "miss_per_tile": 0.05,
+    "cover_miss": 0.05
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "types": {
+    "grunt": {
+      "hp": 40, "speed": 2.15, "damage": 6, "period": 1.2, "range": 1.15, "missile_speed": 0,
+      "x_attack": 4, "leash_range": 7
+    },
+    "shaman": {
+      "hp": 36, "speed": 2.0, "damage": 7, "period": 1.6, "range": 4, "missile_speed": 9,
+      "x_attack": 6, "leash_range": 8
+    }
+  },
+  "seed": 2048,
+  "first_wave_delay": 20,
+  "wave_interval": 32,
+  "spawn_gap": 0.72,
+  "hp_per_wave": 0.065,
+  "damage_per_wave": 0.035,
+  "waves": [
+    { "grunt": 4,  "shaman": 0 },
+    { "grunt": 5,  "shaman": 0 },
+    { "grunt": 5,  "shaman": 1 },
+    { "grunt": 6,  "shaman": 1 },
+    { "grunt": 6,  "shaman": 2 },
+    { "grunt": 7,  "shaman": 2 },
+    { "grunt": 8,  "shaman": 2 },
+    { "grunt": 8,  "shaman": 3 },
+    { "grunt": 9,  "shaman": 3 },
+    { "grunt": 10, "shaman": 3 },
+    { "grunt": 11, "shaman": 3 },
+    { "grunt": 12, "shaman": 4 }
+  ]
+}

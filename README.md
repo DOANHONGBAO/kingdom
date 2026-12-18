@@ -1,10 +1,21 @@
 # Kingdom
 
-Game thủ thành 2D cho Windows x64, C++20. **M0** cung cấp bản xem thử tài nguyên và bộ kiểm thử. Phần điều quân và chiến đấu thuộc M1, chờ duyệt.
+Game thủ thành 2D cho Windows x64, C++20. **M1** có một bản đồ 32×20 ô. Chỉ huy 8 lính giữ Thành Người qua 12 đợt quái. Thành Quái ở góc trên phải được bảo vệ bởi rào đỏ. Ba mỏ cho phép thử lệnh khai thác và phản công. Kho tài nguyên, thu nhập mỏ và thưởng gọi sớm thuộc M2.
 
-## Chạy bản xem thử
+## Chơi
 
-Từ thư mục gốc, chạy `.\build\release\Kingdom.exe`. Dùng chuột, phím 1–6 hoặc mũi tên trái/phải để chọn hình và xem khóa, kích thước, nguồn ảnh. Nhấn Esc để thoát. Bản M0 dùng nhãn tiếng Anh với font mặc định của raylib.
+Từ thư mục gốc, mở `.\build\release\Kingdom.exe`. Nhấn **Space** để dừng và bố trí quân trước đợt đầu. Đưa chuột lên bản đồ để xem tọa độ ở góc dưới phải. Một vị trí phòng thủ tốt là ô (12, 13) gần lối hẹp giữa núi và hồ.
+
+| Điều khiển | Tác dụng |
+|---|---|
+| Nhấp trái, kéo khung, Shift, Tab | Chọn một, chọn nhóm, thêm vào nhóm, chọn tất cả. Nhấp lại để chuyển giữa các lính cùng vị trí. |
+| Chuột phải | Đi đến đất trống, ưu tiên quái nhìn thấy hoặc khai thác mỏ. Nhóm di chuyển tự tách vị trí. |
+| Z / X / C | Chờ đợi, tấn công, khai thác. Lính chờ và khai thác tự phản công khi nhận sát thương rồi trở về nhiệm vụ. |
+| Space, 1 / 2 / 3 | Tạm dừng để ra lệnh, chọn tốc độ 1×, 2× hoặc 3× |
+| Con lăn, WASD, mũi tên, kéo chuột giữa, Home | Zoom quanh con trỏ, di camera khi đã phóng to, khôi phục toàn bản đồ |
+| H, F11, Enter, Esc | Mở trợ giúp, đổi toàn màn hình, chơi lại sau thắng/thua, thoát |
+
+Biểu tượng mắt gạch chéo báo đang ẩn trong rừng. Dấu ! báo phản công hoặc lộ vị trí. Chỉ số quái ở đầu màn hình bao gồm cả quái đang chờ xuất hiện. Nút gọi sớm đưa thêm một đợt vào hàng đợi.
 
 ## Build và kiểm tra
 
@@ -24,15 +35,30 @@ Từ thư mục dự án trong PowerShell, chạy các lệnh sau.
 cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build/release --parallel 6
 ctest --test-dir build/release --output-on-failure
+cmake --install build/release --component Game --prefix out/Kingdom-M1
 .\build\release\Kingdom.exe
 ```
 
 - `manifest` kiểm tra đường dẫn, cấu hình hỏng, kích thước và alpha, chạy được không cần cửa sổ.
 - `textures` tạo PNG thử và kiểm tra nạp, cache, hủy, xử lý ảnh hỏng qua OpenGL.
-- `preview` chạy chính ứng dụng với `--smoke` trong cửa sổ ẩn, vẽ năm khung và đọc lại framebuffer 1280×720. Hai bài thử đồ họa cần phiên desktop có driver OpenGL.
-- `repository` kiểm tra Git index, quy tắc loại trừ và sáu khóa mẫu trên Windows khi có `.git`.
+- `preview` chạy bản xem thử M0 trong cửa sổ ẩn và đọc lại framebuffer.
+- `battle` thử chọn nhóm, lệnh tập kết, thắng trận, trạng thái tạm dừng, tốc độ và vẽ bản đồ. Các bài đồ họa cần một phiên desktop hỗ trợ OpenGL.
+- `world` kiểm tra DDA, rừng, hồ, núi, vật che, vùng cấm và đối chiếu A* với Dijkstra.
+- `gameplay` chạy headless các ca phản công, đạn, giới hạn 30, phòng thủ và bốn kịch bản chiến dịch.
+- `repository` kiểm tra Git index, quy tắc loại trừ và manifest mẫu trên Windows khi có `.git`.
 
-Chạy `Kingdom.exe --capture` **từ thư mục build/release** để xuất `preview.png` tại đó. Ảnh này chỉ dùng kiểm tra cục bộ.
+Từ `build/release`, dùng `--battle-capture` hoặc `--combat-capture` để chụp khung đầu hoặc trận đánh. Dùng `--bench720` và `--bench1080` để đo 600 khung sau 60 khung làm nóng. Dùng `--preview` để mở bản xem thử M0.
+
+## Bản Dev
+
+Chỉ cấu hình Debug và Dev dùng Dear ImGui 1.92.5 với rlImGui cho raylib 5.5. F1 mở cửa sổ xem FPS, danh sách lính và trạng thái, vẽ tia từ lính đã chọn tới con trỏ, đường A*, sương và địch bị che. Có thể thêm cung thủ hoặc quái để thử.
+
+```powershell
+cmake -S . -B build/dev -G Ninja -DCMAKE_BUILD_TYPE=Release -DKINGDOM_DEV=ON
+cmake --build build/dev --parallel 6
+ctest --test-dir build/dev --output-on-failure
+.\build\dev\Kingdom.exe
+```
 
 ## Thay hình
 
