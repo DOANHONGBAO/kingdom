@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "textures": {
+    "tile.plains": null,
+    "tile.forest": null,
+    "tile.mountain": null,
+    "tile.lake": null,
+    "building.keep": null,
+    "building.portal": null
+  }
+}
