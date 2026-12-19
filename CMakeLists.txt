@@ -54,7 +54,7 @@ else()
     target_compile_options(simulation PUBLIC -Wall -Wextra -Wpedantic)
 endif()
 add_executable(Kingdom src/main.cpp src/render/Preview.cpp src/core/Session.cpp
-    src/render/Battlefield.cpp src/ui/Hud.cpp)
+    src/render/Battlefield.cpp src/render/Sprites.cpp src/ui/Hud.cpp)
 target_link_libraries(Kingdom PRIVATE kingdom_assets simulation)
 target_compile_definitions(Kingdom PRIVATE KINGDOM_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 
@@ -63,6 +63,15 @@ install(TARGETS Kingdom RUNTIME DESTINATION . COMPONENT Game)
 install(FILES data/terrain.json data/units.json data/monsters_bosses.json
               data/asset_manifest.example.json DESTINATION data COMPONENT Game)
 install(FILES data/maps/map1.json DESTINATION data/maps COMPONENT Game)
+install(DIRECTORY assets_cc0/ninja_adventure DESTINATION assets_cc0 COMPONENT Game
+        FILES_MATCHING PATTERN "*.png" PATTERN "LICENSE.txt" PATTERN "README.md")
+install(FILES assets_custom/buildings/gold_mine.png
+              assets_custom/buildings/iron_mine.png assets_custom/buildings/diamond_mine.png
+        DESTINATION assets_custom/buildings COMPONENT Game)
+install(FILES assets_custom/units/archer.png assets_custom/units/miner.png assets_custom/units/sword.png
+        DESTINATION assets_custom/units COMPONENT Game)
+install(FILES assets_local/tiny/orc.png assets_local/tiny/demon_a.png
+        DESTINATION assets_local/tiny COMPONENT Game OPTIONAL)
 install(FILES "${raylib_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME raylib.txt COMPONENT Game)
 install(FILES "${json_SOURCE_DIR}/LICENSE.MIT" DESTINATION licenses RENAME nlohmann-json.txt COMPONENT Game)
 

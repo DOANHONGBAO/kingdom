@@ -60,8 +60,7 @@ bool Game::command(int id, Order order, std::optional<Cell> move, int target) {
     u->path = std::move(path);
     u->destination = move;
     u->mine.reset();
-    if (order == Order::Gather && move &&
-        std::find(world.mines.begin(), world.mines.end(), *move) != world.mines.end())
+    if (order == Order::Gather && move && world.mineAt(*move))
         u->mine = move;
     return true;
 }
@@ -120,7 +119,8 @@ void Game::gather(Unit &u) {
     if (!u.mine) {
         float closest = std::numeric_limits<float>::infinity();
         bool unsafe = true;
-        for (Cell c : world.mines) {
+        for (const auto &mine : world.mines) {
+            const Cell c = mine.cell;
             const float d = distance(u.home, c);
             if (d > u.xGather) continue;
             const bool contested = std::any_of(units.begin(), units.end(), [&](const Unit &v) {

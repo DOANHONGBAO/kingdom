@@ -17,6 +17,9 @@ float distance(Vector2 a, Vector2 b) { return std::hypot(a.x - b.x, a.y - b.y); 
 } // namespace
 Session::Session(const std::filesystem::path &data) : game(data) {
     fit();
+    camera.zoom = std::max(camera.zoom, 1.f);
+    camera.target = {field.width / (2 * camera.zoom),
+                     game.world.height * tile - field.height / (2 * camera.zoom)};
     if (!game.units.empty()) selected.push_back(game.units.front().id);
 }
 void Session::fit() {
@@ -25,6 +28,10 @@ void Session::fit() {
               half,
               0,
               std::min(field.width / (2 * half.x), field.height / (2 * half.y))};
+}
+Rectangle Session::viewport() const {
+    const float width = field.width / camera.zoom, height = field.height / camera.zoom;
+    return {camera.target.x - width / 2, camera.target.y - height / 2, width, height};
 }
 bool Session::selectedId(int id) const { return std::ranges::find(selected, id) != selected.end(); }
 void Session::notify(const char *text) {
@@ -36,13 +43,13 @@ void Session::select(Vector2 from, Vector2 to, bool append) {
     if (!append) selected.clear();
     bool click = distance(from, to) < 6 / camera.zoom;
     int best = -1;
-    float nearest = 21;
+    float nearest = 17;
     std::vector<int> stack;
     for (const auto &u : game.units)
         if (!u.enemy && u.hp > 0) {
             auto p = pos(u);
             if (click) {
-                float d = distance(p, to);
+                float d = distance({p.x, p.y - 6}, to);
                 if (d < nearest) {
                     nearest = d;
                     best = u.id;
@@ -66,6 +73,20 @@ void Session::order(Order next) {
     for (int id : selected)
         game.command(id, next);
 }
+Cell Session::pointedCell() const {
+    const Cell raw{int(std::floor(cursor.x / tile)), int(std::floor(cursor.y / tile))};
+    if (!game.world.inside(raw)) return raw;
+    for (const auto &mine : game.world.mines) {
+        const auto p = center(mine.cell);
+        // The mine artwork extends above its walkable anchor. Ignore its clear corners.
+        const float dx = std::abs(cursor.x - p.x), dy = cursor.y - p.y;
+        if (dx > 30 || dy < -46 || dy > 16 || (dy < -34 && dx > 19)) continue;
+        for (const auto &u : game.units)
+            if (u.enemy && u.hp > 0 && u.cell() == raw && game.seen(u)) return raw;
+        return mine.cell;
+    }
+    return raw;
+}
 bool Session::issue(Cell c) {
     if (selected.empty()) {
         notify("Chọn lính trước khi ra lệnh");
@@ -82,7 +103,7 @@ bool Session::issue(Cell c) {
             target = u.id;
             break;
         }
-    bool mine = std::ranges::find(w.mines, c) != w.mines.end();
+    bool mine = w.mineAt(c) != nullptr;
     // Spread a group around the rally point without routing into the barrier.
     std::vector<Cell> free;
     if (!mine && target < 0) {
@@ -136,23 +157,33 @@ void Session::input(float dt) {
     float minimum =
         std::min(field.width / (tile * game.world.width), field.height / (tile * game.world.height));
     if (hover)
-        camera.zoom =
-            std::clamp(camera.zoom * std::pow(1.16f, GetMouseWheelMove()), minimum, minimum * 3);
+        camera.zoom = std::clamp(camera.zoom * std::pow(1.16f, GetMouseWheelMove()), minimum,
+                                 std::max(3.f, minimum * 3));
     auto after = GetScreenToWorld2D(mouse, camera);
+    if (!dragging && CheckCollisionPointRec(mouse, minimap) && IsMouseButtonDown(MOUSE_LEFT_BUTTON)) {
+        camera.zoom = std::max(1.f, camera.zoom);
+        camera.target = {(mouse.x - minimap.x) / minimap.width * game.world.width * tile,
+                         (mouse.y - minimap.y) / minimap.height * game.world.height * tile};
+    }
     Vector2 delta{};
     if (hover && IsMouseButtonDown(MOUSE_MIDDLE_BUTTON)) delta = GetMouseDelta();
     int dx = (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) - (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT));
     int dy = (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN)) - (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP));
+    const float fullWidth = field.width / (game.world.width * tile);
+    if ((dx || dy) && camera.zoom <= fullWidth) camera.zoom = std::max(fullWidth, .5f);
     float screenScale = std::min(GetScreenWidth() / 1280.f, GetScreenHeight() / 720.f);
     auto pan = [&](float &axis, float shift, float extent, float viewport) {
         float margin = std::min(extent, viewport / camera.zoom) * .5f;
         axis = std::clamp(axis + shift, margin, extent - margin);
     };
-    pan(camera.target.x, before.x - after.x + (dx * 600 * dt - delta.x / screenScale) / camera.zoom,
+    pan(camera.target.x,
+        before.x - after.x + dx * 850 * dt / camera.zoom - delta.x / (screenScale * camera.zoom),
         game.world.width * tile, field.width);
-    pan(camera.target.y, before.y - after.y + (dy * 600 * dt - delta.y / screenScale) / camera.zoom,
+    pan(camera.target.y,
+        before.y - after.y + dy * 850 * dt / camera.zoom - delta.y / (screenScale * camera.zoom),
         game.world.height * tile, field.height);
     cursor = GetScreenToWorld2D(mouse, camera);
+    hover = hover && game.world.inside(pointedCell());
     if (hover && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
         drag = cursor;
         dragging = true;
@@ -161,8 +192,7 @@ void Session::input(float dt) {
         select(drag, cursor, IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT));
         dragging = false;
     }
-    if (hover && IsMouseButtonPressed(MOUSE_RIGHT_BUTTON))
-        issue({int(std::floor(cursor.x / tile)), int(std::floor(cursor.y / tile))});
+    if (hover && IsMouseButtonPressed(MOUSE_RIGHT_BUTTON)) issue(pointedCell());
 }
 void Session::advance(float dt) {
     markTime -= dt;
@@ -219,7 +249,7 @@ void checkCommands(Session &s) {
     auto &g = s.game;
     s.select({0, 0}, {tile * g.world.width, tile * g.world.height}, false);
     if (s.selected.size() != g.world.starts.size()) throw std::runtime_error("Box selection failed");
-    if (!s.issue({12, 13})) throw std::runtime_error("Formation rejected");
+    if (!s.issue({17, 89})) throw std::runtime_error("Formation rejected");
     for (const auto &u : g.units) {
         if (!u.destination || std::ranges::count(g.units, u.destination, &Unit::destination) != 1)
             throw std::runtime_error("Duplicate formation post");
@@ -234,7 +264,14 @@ void checkCommands(Session &s) {
     float time = g.countdown;
     s.paused = true;
     s.order(Order::Wait);
-    if (s.issue(g.world.portal) || !s.issue(g.world.mines.front()))
+    for (const auto &mine : g.world.mines) {
+        s.cursor = center(mine.cell);
+        s.cursor.y -= 33;
+        if (s.pointedCell() != mine.cell || !s.issue(s.pointedCell()) ||
+            g.units.front().mine != mine.cell)
+            throw std::runtime_error("Mine artwork hit test failed");
+    }
+    if (s.issue(g.world.portal) || !s.issue(g.world.mines.front().cell))
         throw std::runtime_error("Order validation failed");
     s.advance(.2f);
     if (g.countdown != time || g.units.front().order != Order::Gather)
@@ -250,9 +287,9 @@ void populate(Game &g) {
     for (int y = 0; y < g.world.height; ++y)
         for (int x = 0; x < g.world.width; ++x) {
             if (!g.world.passable({x, y})) continue;
-            if (allies < g.cap && y >= 9 && x < 15) {
+            if (allies < g.cap && y >= 80 && x < 18) {
                 if (g.spawn("archer", {x, y}, false) > 0) ++allies;
-            } else if (enemies < 150 && x >= 8 && y >= 3) {
+            } else if (enemies < 150 && x >= 8 && y >= 73 && g.world.passable({x, y}, true)) {
                 if (g.spawn(enemies % 2 ? "shaman" : "grunt", {x, y}, true) > 0) ++enemies;
             }
         }
@@ -266,20 +303,26 @@ void populate(Game &g) {
 } // namespace
 int play(AssetManager &assets, const std::filesystem::path &data, std::string_view mode) {
     bool bench = mode == "--bench720" || mode == "--bench1080", combat = mode == "--combat-capture";
-    bool capture = mode == "--battle-capture" || combat;
+    bool squad = mode == "--squad-capture";
+    bool capture = mode == "--overview-capture" || mode == "--battle-capture" || combat || squad;
     bool test = mode == "--battle-test";
     Session s(data);
     Battlefield fieldView(s.game.world, assets);
-    Hud hud(assets);
+    Hud hud(assets, s.game.world);
 #ifdef KINGDOM_DEV
     Dev dev;
     s.debug = test;
 #endif
     if (test) checkCommands(s);
     if (bench) populate(s.game);
+    if (squad) {
+        s.camera.zoom = 3;
+        s.camera.target = center({13, 90});
+    }
+    if (mode == "--overview-capture" || bench) s.fit();
     if (combat) {
         s.game.callWave();
-        for (int i = 0; i < 60 * 12; ++i)
+        for (int i = 0; i < 60 * 84; ++i)
             s.advance(step);
     }
     double start = 0;
@@ -319,7 +362,7 @@ int play(AssetManager &assets, const std::filesystem::path &data, std::string_vi
         }
         s.advance(dt);
         BeginDrawing();
-        ClearBackground(rgb(0x111622));
+        ClearBackground(rgb(0x694337));
         fieldView.draw(s, scale, offset);
         BeginMode2D({offset, {0, 0}, 0, scale});
         hud.draw(s, input);
@@ -344,7 +387,11 @@ int play(AssetManager &assets, const std::filesystem::path &data, std::string_vi
         if (!IsImageValid(img)) return 3;
         bool valid = img.width == 1280 && img.height == 720 &&
                      ColorToInt(GetImageColor(img, 254, 35)) == ColorToInt(rgb(0x72dfc1));
-        if (capture) valid &= ExportImage(img, combat ? "combat.png" : "battle.png");
+        if (capture)
+            valid &= ExportImage(img, mode == "--overview-capture" ? "overview.png"
+                                      : squad                      ? "squad.png"
+                                      : combat                     ? "combat.png"
+                                                                   : "battle.png");
         UnloadImage(img);
         if (!valid) return 4;
     }

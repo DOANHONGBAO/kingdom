@@ -15,7 +15,7 @@ Kingdom là game thủ thành thời gian thực 2D nhìn từ trên xuống cho
 
 ## 2. Chiến trường và thông tin
 
-Lưới mặc định từ 32×20 đến 40×24 ô, tọa độ tăng sang phải và xuống dưới. Thành Người ở dưới trái, sát dải núi kín cạnh trái và dưới. Kể cả quái bay cũng bị cấm vượt dải này. Quái chỉ được tấn công thành từ mặt trước hoặc sườn hở.
+Bản đồ 1 rộng 100×100 ô, tọa độ tăng sang phải và xuống dưới. Thành Người ở dưới trái trên sân đá 5×4 ô, ngăn với dãy núi phía sau bằng bãi cỏ. Điểm tiếp chiến ở góc đông bắc (7, 93). Chín mỏ có ba kiểu hình là vàng, sắt và kim cương. Bấm Home để nhìn toàn cảnh, dùng phím mũi tên để di chuyển hoặc bấm vào bản đồ nhỏ. Kể cả quái bay cũng bị cấm vượt dải này. Quái chỉ được tấn công thành từ mặt trước hoặc sườn hở.
 
 Thành Quái ở trên phải, có rào và vùng cấm dễ nhận biết. Công trình này **bất khả xâm phạm**. Loại khỏi danh sách mục tiêu, truy vấn sát thương diện rộng, phản đòn, đạn nảy và phép. Cấm quân ta đi vào kể cả khi truy đuổi. Điểm xuất quân của quái phải có lối ra hợp lệ.
 

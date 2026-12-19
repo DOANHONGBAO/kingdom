@@ -1,6 +1,10 @@
 # Kingdom • Quy chuẩn tài nguyên 2D
 
-**M1 · Hình dự phòng.** Đã có 17 khóa hình từ mã, gồm bộ 6 hình M0, 3 lính, 2 quái, mỏ, tán cây, vách núi, bụi, đá và tàn tích. Bộ kiểm thử xác minh kích thước và alpha. Hai thành vẽ ở 48×48 và phóng nguyên lần lên 96×96. Mặt đất và đường mòn được tạo theo bản đồ. Có thể thay mặt đất theo từng khóa PNG. Khóa `ui.font` chọn TTF, mặc định dùng Segoe UI Semibold trên Windows. Các clip và tài nguyên còn lại trong bảng là kế hoạch tới M5.
+**M1 · Bản đồ 100×100.** Hai thành dùng hình 96×96 vẽ bằng mã. Sân đá thành người rộng 5×4 ô. Cây, núi, hoa, hiệu ứng và một số biểu tượng từ bộ [Ninja Adventure](../assets_cc0/ninja_adventure/README.md) (CC0). Hai quái Tiny RPG tùy chọn chỉ nằm ở máy cục bộ, có hình CC0 dự phòng.
+
+- `python tools/draw_allies.py` dùng Pillow xuất ba atlas 384×144 trong `assets_custom/units/`. Mỗi khung 48×48, ba hàng đứng, đi và hành động có 6, 8 và 6 khung. Tỷ lệ vẽ 0,875 cho chiều cao nhân vật khoảng 28 px. Giữ mặt trong bóng mũ. Phân biệt bằng khiên lam, mũ trùm xanh và cung, hoặc đèn mũ và cuốc.
+- `python tools/draw_mine.py` dùng Pillow tạo ba PNG trong `assets_custom/buildings/`. Khung 48×48 hiển thị ở 72×72. Vàng có phù hiệu trên xà gỗ, sắt có ống khói và dầm tán đinh, kim cương có mái nhọn và cụm pha lê. Khóa lần lượt là `node.mine`, `node.mine.iron`, `node.mine.diamond`.
+- Các bảng bên dưới gồm cả tài nguyên dự kiến cho các mốc sau.
 
 ## Ngôn ngữ hình ảnh
 
@@ -8,13 +12,13 @@ Nhìn từ trên xuống, thấy một phần mặt đứng của tháp và vác
 
 | Nhóm | Màu từ tối đến sáng | Dấu hiệu nhận biết khi mất màu |
 |---|---|---|
-| Viền, bóng và bảng HUD | `#101421` · `#20273A` · `#384158` | Viền trong mảnh, góc vát |
-| Đồng bằng, đường mòn | `#344338` · `#65754C` · `#B09665` | Cỏ thưa, đường có hai vệt bánh xe |
+| Viền, bóng và bảng HUD | `#422E32` · `#27516A` · `#FFEDBD` | Viền trong mảnh, góc vát |
+| Đồng bằng, đường mòn | `#74AF5A` · `#A6D05C` · `#F7C579` | Cỏ thưa, đường có hai vệt bánh xe |
 | Rừng | `#152E30` · `#215346` · `#44835C` | Tán ba tầng, chân cây tối |
 | Núi và tàn tích | `#323347` · `#66627B` · `#ACA6AC` | Đỉnh tam giác, vách thẳng. Tàn tích có đỉnh gãy |
-| Nước | `#14304A` · `#24617A` · `#68BBBE` | Gợn ngang ngắn, bờ có bọt |
+| Nước | `#3198D1` · `#43D4D6` · `#77E8CE` | Gợn ngang ngắn, bờ có bọt |
 | Phe Người | `#22487B` · `#61BCE1` · `#F6D48B` | Khiên tròn, cờ đuôi én, tháp vuông |
-| Phe Quái và đất tha hóa | `#392039` · `#963965` · `#F07369` | Sừng nhọn, nứt hướng tâm, cổng hình hàm răng |
+| Phe Quái và đất tha hóa | `#392039` · `#8145B9` · `#FFCCFE` | Sừng nhọn, nứt hướng tâm, cổng hình hàm răng |
 | Chữ và nguy hiểm | `#F6EAD1` · `#FF463E` | Chữ sáng trên nền tối. Vùng sát thương có viền kép và sọc chéo |
 
 ## Quy cách xuất

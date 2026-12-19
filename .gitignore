@@ -1,6 +1,7 @@
 # Reference installations stay local, including their launchers and support files.
 /The-King-Is-Watching-AnkerGames/
 /Booster-Pack-Heroes-AnkerGames/
+/asset/
 
 # Local asset configuration
 /data/asset_manifest.json

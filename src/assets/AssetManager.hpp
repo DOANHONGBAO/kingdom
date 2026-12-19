@@ -33,6 +33,8 @@ class AssetManager {
     AssetManager &operator=(const AssetManager &) = delete;
 
     [[nodiscard]] Texture2D get(std::string_view key);
+    // Optional sprite sheets have no single-image procedural replacement.
+    [[nodiscard]] Texture2D optional(std::string_view key);
     [[nodiscard]] bool isFallback(std::string_view key) const;
     [[nodiscard]] Font uiFont();
 

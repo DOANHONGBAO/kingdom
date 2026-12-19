@@ -23,4 +23,8 @@ Các quyết định sau dựa trên mô tả trải nghiệm trong yêu cầu. 
 
 ### Quyết định tích hợp
 
-`data/asset_manifest.json` là cấu hình cục bộ được Git bỏ qua. Bản mẫu `data/asset_manifest.example.json` có sáu giá trị `null`. AssetManager tạo hình dự phòng từ mã khi chưa có ảnh. Chỉ cần đặt đường dẫn PNG tương đối vào khóa tương ứng để thử hình gốc trong `assets_custom/`. Xem [quy chuẩn hình ảnh](ASSET_SPEC.md).
+`data/asset_manifest.json` là cấu hình cục bộ được Git bỏ qua. Bản mẫu `data/asset_manifest.example.json` chứa các khóa mặc định. Tệp cục bộ ghi đè theo từng khóa. AssetManager tạo hình dự phòng từ mã khi chưa có ảnh. Chỉ cần đặt đường dẫn PNG tương đối vào khóa tương ứng để thử hình gốc trong `assets_custom/`. Xem [quy chuẩn hình ảnh](ASSET_SPEC.md).
+
+### Hình ảnh M1
+
+Đã tra cứu các mục [mỏ vàng](https://thekingiswatching.wiki.gg/wiki/Gold_Mine), [lâu đài](https://thekingiswatching.wiki.gg/wiki/Castle), [đơn vị](https://thekingiswatching.wiki.gg/wiki/Category%3AImages/Units) và [quái](https://thekingiswatching.wiki.gg/wiki/Enemies) của The King is Watching để tham khảo. Hai thành, lính và mỏ được vẽ riêng cho Kingdom. Bộ Ninja Adventure có ghi nguồn và giấy phép CC0 trong `assets_cc0/`. Hai quái Tiny RPG lấy từ các gói do người chơi cung cấp trong `asset/`, chỉ dùng cục bộ.

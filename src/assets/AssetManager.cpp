@@ -48,8 +48,11 @@ AssetManifest::AssetManifest(const fs::path &manifest) {
     const auto dataDir = fs::canonical(absolute.parent_path(), ec);
     if (ec) return;
     root_ = dataDir.parent_path();
-    auto textures = readTextures(manifest);
-    if (textures.is_null()) textures = readTextures(dataDir / "asset_manifest.example.json");
+    auto textures = readTextures(dataDir / "asset_manifest.example.json");
+    if (auto overrides = readTextures(manifest); overrides.is_object()) {
+        if (!textures.is_object()) textures = nlohmann::json::object();
+        textures.update(overrides);
+    }
     for (const auto &[key, value] : textures.items()) {
         if (!value.is_string()) continue;
         const auto &file = value.get_ref<const std::string &>();
@@ -95,10 +98,20 @@ Font AssetManager::uiFont() {
     return font_;
 }
 
+Texture2D AssetManager::optional(std::string_view key) {
+    auto [it, fresh] = cache_.try_emplace(std::string(key));
+    auto &entry = it->second;
+    if (fresh) {
+        if (const auto file = manifest_.resolve(key)) entry.texture = loadPng(*file);
+        if (entry.texture.id) SetTextureFilter(entry.texture, TEXTURE_FILTER_POINT);
+    }
+    return entry.fallback ? Texture2D{} : entry.texture;
+}
+
 Texture2D AssetManager::get(std::string_view key) {
+    if (auto loaded = optional(key); loaded.id) return loaded;
     auto &entry = cache_[std::string(key)];
     if (entry.texture.id) return entry.texture;
-    if (const auto file = manifest_.resolve(key)) entry.texture = loadPng(*file);
     entry.fallback = !entry.texture.id;
     if (entry.fallback) {
         Image image = makePlaceholder(key);

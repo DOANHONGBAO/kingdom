@@ -62,6 +62,8 @@ int main(int argc, char **argv) try {
             check(manager.get("tile.forest").id == tree.id, "Cache miss");
             check(manager.get("building.keep").width == 96 && manager.isFallback("building.keep"),
                   "Damaged PNG fallback");
+            check(!manager.optional("missing").id && !manager.optional("building.keep").id,
+                  "Optional texture returned placeholder");
             check(manager.get("tile.plains").width == 32 && manager.isFallback("tile.plains"),
                   "Missing key fallback");
         }
@@ -88,7 +90,8 @@ int main(int argc, char **argv) try {
     std::ofstream(fixture.dir / "outside.png") << "outside";
 
     check(!AssetManifest(local).resolve("tile.forest"), "No manifest must allow fallback");
-    std::ofstream(sample) << R"({"version":1,"textures":{"tile.forest":"assets_custom/tree.png"}})";
+    std::ofstream(sample)
+        << R"({"version":1,"textures":{"tile.forest":"assets_custom/tree.png","node.mine":"assets_custom/tree.png"}})";
     check(AssetManifest(local).resolve("tile.forest") == fs::canonical(image), "Missing local manifest");
     std::ofstream(local) << "{";
     check(AssetManifest(local).resolve("tile.forest") == fs::canonical(image), "Malformed manifest");
@@ -98,6 +101,7 @@ int main(int argc, char **argv) try {
         "directory":"assets_custom", "escape":"../outside.png"
     }})";
     const AssetManifest manifest(local);
+    check(manifest.resolve("node.mine") == fs::canonical(image), "Partial manifest lost defaults");
     check(manifest.resolve("tile.plains") == fs::canonical(image), "Project-relative path");
     for (const auto *key : {"tile.forest", "unknown", "missing", "wrong_type", "directory", "escape"}) {
         check(!manifest.resolve(key), key);

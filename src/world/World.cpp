@@ -84,8 +84,19 @@ World::World(const std::filesystem::path &dataDir) {
     exclusionRadius_ = map.at("forbidden_radius").get<int>();
     for (const auto &value : map.at("starts"))
         starts.push_back(cell(value));
-    for (const auto &value : map.at("mines"))
-        mines.push_back(cell(value));
+    for (const auto &value : map.at("mines")) {
+        const auto c = cell(value.is_array() ? value : value.at("cell"));
+        const auto ore = value.is_array() ? "gold" : value.at("ore").get<std::string>();
+        if (mineAt(c)) throw std::runtime_error("Duplicate mine");
+        if (ore == "gold")
+            mines.push_back({c, Ore::Gold});
+        else if (ore == "iron")
+            mines.push_back({c, Ore::Iron});
+        else if (ore == "diamond")
+            mines.push_back({c, Ore::Diamond});
+        else
+            throw std::runtime_error("Unknown ore type");
+    }
     if (map.contains("cover")) {
         for (auto &[kind, locations] : map.at("cover").items()) {
             const float miss = config.at("cover_miss").at(kind);
@@ -103,19 +114,28 @@ World::World(const std::filesystem::path &dataDir) {
         speed(keep) == 0 || speed(portal) == 0 || !passable(spawn, true) || starts.empty())
         throw std::runtime_error("Invalid map objectives");
 
-    // No cell beyond the back or left of the keep can serve as a flanking route.
-    for (int y = 0; y < height; ++y)
-        for (int x = 0; x < width; ++x)
-            if ((x < keep.x || y > keep.y) && terrain({x, y}) != Terrain::Mountain)
-                throw std::runtime_error("Keep must have a continuous mountain backdrop");
+    for (int y = keep.y; y <= keep.y + 3; ++y)
+        for (int x = keep.x - 4; x <= keep.x; ++x)
+            if (terrain({x, y}) != Terrain::Plains)
+                throw std::runtime_error("Keep courtyard must be on level ground");
     const Cell front{keep.x + 1, keep.y}, flank{keep.x, keep.y - 1};
     if (!passable(front) || !passable(flank) || path(spawn, front, true).empty() ||
         path(spawn, flank, true).empty())
         throw std::runtime_error("Missing siege route");
-    for (const auto &group : {&starts, &mines})
-        for (Cell c : *group)
-            if (!passable(c) || (c != front && path(front, c).empty()))
-                throw std::runtime_error("Unreachable unit or mine");
+    const auto validate = [&](Cell c) {
+        if (!passable(c) || (c != front && path(front, c).empty()))
+            throw std::runtime_error("Unreachable unit or mine");
+    };
+    for (Cell c : starts)
+        validate(c);
+    for (const auto &mine : mines)
+        validate(mine.cell);
+}
+
+const Mine *World::mineAt(Cell c) const {
+    for (const auto &mine : mines)
+        if (mine.cell == c) return &mine;
+    return nullptr;
 }
 
 float World::coverAt(Cell c) const {
@@ -136,7 +156,8 @@ bool World::forbidden(Cell c) const {
 float World::speed(Cell c) const { return speeds_[static_cast<std::size_t>(terrain(c))]; }
 
 bool World::passable(Cell c, bool enemy) const {
-    return inside(c) && c != keep && c != portal && speed(c) > 0 && (enemy || !forbidden(c));
+    if (!inside(c) || inKeep(c) || c == portal || speed(c) <= 0) return false;
+    return enemy ? (c.x >= keep.x && c.y <= keep.y) : !forbidden(c);
 }
 
 Ray World::trace(Cell from, Cell to) const {
@@ -165,11 +186,15 @@ Ray World::trace(Cell from, Cell to) const {
 
 Ray World::ray(Cell from, Cell to) const {
     if (!inside(from) || !inside(to)) return {true, 0};
+    // Keep the cache local to the viewing radius even on a 100 x 100 battlefield.
+    constexpr int radius = 12, span = 2 * radius + 1;
+    const int dx = to.x - from.x, dy = to.y - from.y;
+    if (std::abs(dx) > radius || std::abs(dy) > radius) return trace(from, to);
     // Immutable terrain, lazy rows by observer. Zero is uncached, sign encodes
     // hard blockage and magnitude is depth + 1. Rays are directional.
     auto &row = rays_[index(from)];
-    if (row.empty()) row.resize(tiles_.size());
-    auto &entry = row[index(to)];
+    if (row.empty()) row.resize(span * span);
+    auto &entry = row[(dy + radius) * span + dx + radius];
     if (entry == 0) {
         const auto result = trace(from, to);
         entry = static_cast<std::int16_t>((result.blocked ? -1 : 1) * (1 + result.forest));

@@ -4,7 +4,7 @@ Set-StrictMode -Version Latest
 Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 try {
     $references = @('The-King-Is-Watching-AnkerGames', 'Booster-Pack-Heroes-AnkerGames')
-    $probes = @('data/asset_manifest.json', 'assets_local/probe.png')
+    $probes = @('data/asset_manifest.json', 'assets_local/probe.png', 'asset/probe.png')
     foreach ($folder in $references) {
         $probes += "$folder/"
         $probes += "$folder/nested/probe.png"
@@ -26,10 +26,15 @@ try {
     if ($tracked.Count) { throw "Ignored files in Git index: $($tracked -join ', ')" }
 
     $manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath 'data/asset_manifest.example.json' | ConvertFrom-Json
-    $keys = @('tile.plains', 'tile.forest', 'tile.mountain', 'tile.lake', 'building.keep', 'building.portal')
+    $keys = @('tile.plains', 'tile.forest', 'tile.mountain', 'tile.lake', 'building.keep', 'building.portal', 'node.mine', 'node.mine.iron', 'node.mine.diamond', 'anim.sword', 'anim.archer', 'anim.miner')
     foreach ($key in $keys) {
         if ($key -cnotin $manifest.textures.PSObject.Properties.Name) {
             throw "Missing texture key: $key"
+        }
+    }
+    foreach ($entry in $manifest.textures.PSObject.Properties) {
+        if ($entry.Value -and $entry.Value -notlike 'assets_local/*' -and !(Test-Path -LiteralPath $entry.Value -PathType Leaf)) {
+            throw "Missing packaged asset $($entry.Value)"
         }
     }
     $decoded = ConvertTo-Json -InputObject $manifest -Depth 32 -Compress

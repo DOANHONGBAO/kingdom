@@ -8,6 +8,7 @@ int main(int argc, char **argv) try {
     const bool smoke = capture || mode == "--smoke";
     const bool large = mode == "--bench1080";
     const bool batch = smoke || mode == "--battle-test" || mode == "--battle-capture" ||
+                       mode == "--overview-capture" || mode == "--squad-capture" ||
                        mode == "--combat-capture" || mode == "--bench720" || large;
     SetConfigFlags(batch ? FLAG_WINDOW_HIDDEN : FLAG_WINDOW_RESIZABLE);
     InitWindow(large ? 1920 : 1280, large ? 1080 : 720, "Kingdom  |  M1");

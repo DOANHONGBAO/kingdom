@@ -50,6 +50,7 @@ class Game {
     int wave{}, cap{}, maxWaves{};
     float countdown{}, keepHp{}, keepMax{};
     bool victory{}, defeat{};
+    float keepSight() const { return keepSight_; }
 
     void tick(); // One 1/60 s simulation step.
     void callWave();
