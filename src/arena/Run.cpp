@@ -57,7 +57,7 @@ bool draftable(int card) { return card >= 0 && card < catalogSize && (card < 9 |
 bool heroic(int card) { return card < 3 || card > 14; }
 } // namespace
 
-Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed ^ 0x9e3779b9u), rng_(seed) {
+Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed ^ 0x9e3779b9u), rng_(seed), mapRng_(seed ^ 0xbcb1cd5du) {
     std::ifstream file(dataDir / "arena.json");
     if (!file) throw std::runtime_error("Cannot read arena.json");
     const auto cfg = Json::parse(file);
@@ -119,6 +119,12 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     dashPeriod = dashBase_ = positive(p, "dash_period");
     dashTime_ = positive(p, "dash_duration");
     dashSpeed_ = positive(p, "dash_speed");
+    const auto &ex = cfg.at("exploration");
+    exploration_ = {integer(ex, "supply_min_seconds", 600), integer(ex, "supply_max_seconds", 600),
+                    positive(ex, "heal_fraction"), positive(ex, "guard_hp"), positive(ex, "guard_damage"), positive(ex, "supply_chance"),
+                    integer(ex, "fort_gold", 1000)};
+    if (exploration_.earliest > exploration_.latest || exploration_.heal > 1 || exploration_.chance > 1)
+        throw std::runtime_error("Invalid exploration settings");
     const auto &o = cfg.at("omens");
     omen_ = {{positive(o, "elite_first"), positive(o, "elite_second")},
              positive(o, "elite_hp"),
@@ -241,6 +247,8 @@ void Run::menu() {
         entry = journal;
     drops.clear();
     gems.clear();
+    fort = {};
+    supplies.clear();
     portal = {};
     phase = Phase::Menu;
     room = 1;
@@ -254,6 +262,8 @@ void Run::menu() {
     warnings.clear();
     effects.clear();
     cues.clear();
+    weaponCooldown = 0;
+    weaponFx.clear();
     allies.clear();
     turrets.clear();
     mines.clear();
@@ -312,7 +322,7 @@ int Run::count(int card) const {
 Stock Run::stock(int card, Pick extra) const {
     Stock held{};
     auto add = [&](const Pick &p) {
-        if (p.card == card) held[p.star - 1] += card >= 3 && card < 6 ? 2 : 1; // Soldiers come in pairs.
+        if (p.card == card) ++held[p.star - 1];
     };
     for (const Pick &p : cards)
         add(p);
@@ -506,6 +516,8 @@ void Run::beginRoom() {
     warnings.clear();
     effects.clear();
     cues.clear();
+    weaponCooldown = 0;
+    weaponFx.clear();
     allies.clear();
     turrets.clear();
     mines.clear();
@@ -523,6 +535,7 @@ void Run::beginRoom() {
         allies[i].y = at.y;
     }
     beginOmens();
+    beginExploration();
     if (bossRoom()) spawn(Kind::Boss);
 }
 
@@ -935,7 +948,7 @@ void Run::updateEnemies() {
         e.age += dt;
         e.cooldown -= dt;
         const float stride = dt * (1 - e.slow);
-        if (e.kind != Kind::Boss && !touches(camera.x - e.x, camera.y - e.y, recycleRange_))
+        if (!e.sentinel && e.kind != Kind::Boss && !touches(camera.x - e.x, camera.y - e.y, recycleRange_))
             placeOutsideView(e);
         const float dx = player.x - e.x, dy = player.y - e.y;
         Vec d = unit(dx, dy);
@@ -1459,11 +1472,13 @@ void Run::tick(float dx, float dy, bool dash) {
         spawnClock_ =
             bossRoom() ? 3.f / scale : std::max(minSpawnPeriod_, spawnPeriod_ / (pace * scale));
     }
+    if (player.hp > 0 && !bossRoom()) tickExploration();
     tickGems();
     tickOmens();
     if (phase != Phase::Playing) return;
     updateEnemies();
     shoot();
+    tickWeapon(player.dash == dashTime_);
     updateShots();
     std::erase_if(enemies, [this](const Enemy &e) {
         if (e.hp > 0) return false;
