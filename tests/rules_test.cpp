@@ -380,6 +380,65 @@ void crowd() {
 }
 } // namespace
 
+// Q: foes, chiefs and the phases of a boss.
+void foes(const std::filesystem::path &data) {
+    Run run(data, 4);
+    Progress p;
+    p.stage = 6;
+    p.bestRoom = 3;
+    rule(run.restore(p) && run.resume({}, 4) && run.boss(), "T1 the sixth stage has a boss room");
+    auto lord = [&]() -> Enemy & { return *std::find_if(run.enemies.begin(), run.enemies.end(), [](auto &e) { return e.kind == Kind::Boss; }); };
+    const float full = lord().maxHp;
+    auto blow = [&] { // A shot far stronger than the whole boss.
+        run.player.hp = run.player.maxHp = 1e6f;
+        run.shots.push_back({lord().x, lord().y, 0, 0, 5, full * 5, 1});
+        run.tick();
+    };
+    blow();
+    rule(lord().hp > full * .6f && lord().hp < full * .7f, "B1 one blow stops at the next phase");
+    blow();
+    rule(lord().shift > 0 && lord().hp > full * .6f, "B1 a boss cannot be hurt while it changes phase");
+    for (int n = 0; n < 100; ++n) {
+        run.player.hp = run.player.maxHp = 1e6f;
+        run.tick();
+    }
+    rule(lord().wrath == 1 && lord().shift <= 0, "B1 the second phase begins");
+    Enemy stone;
+    stone.ward = stone.small = true;
+    stone.radius = 26;
+    stone.hp = stone.maxHp = 1e9f;
+    stone.x = lord().x + 500;
+    stone.y = lord().y;
+    run.enemies.push_back(stone);
+    const float before = lord().hp;
+    run.shots.push_back({lord().x, lord().y, 0, 0, 5, 1000, 1});
+    run.tick();
+    rule(before - lord().hp < 1000, "B2 a ward shields its boss");
+    run.player.hp = 0;
+    run.tick();
+    rule(run.phase == Phase::Lost && run.start() && run.beams.empty() && run.havens.empty() && lord().hp == full &&
+             std::none_of(run.enemies.begin(), run.enemies.end(), [](auto &e) { return e.ward; }),
+         "S1 a retry starts the boss afresh");
+
+    // A chief comes halfway through rooms 2 and 3, and the room ends whether it lives or not.
+    run.menu();
+    p.stage = 1;
+    rule(run.restore(p) && run.resume({}, 2), "a room 2 starts");
+    bool met = false;
+    for (int n = 0; n < 20000 && run.phase != Phase::Chest; ++n) {
+        if (run.phase == Phase::Event) run.decide(2);
+        while (run.phase == Phase::Cards) run.choose(0);
+        run.player.hp = run.player.maxHp = 1e6f;
+        if (const Enemy *b = run.boss()) {
+            if (!met) rule(run.elapsed >= 150 && b->chief >= stageCount, "B4 a chief comes at half time");
+            met = true;
+            lord().hp = lord().maxHp;
+        }
+        run.tick();
+    }
+    rule(met && run.phase == Phase::Chest && run.journal.bossTime[0] == 0, "B4 a chief does not hold up the room");
+}
+
 int main(int argc, char **argv) try {
     if (argc != 2) throw std::runtime_error("Usage: rules_tests <dataDir>");
     data = argv[1];
@@ -391,6 +450,10 @@ int main(int argc, char **argv) try {
     files();
     exploration();
     crowd();
+    foes(data);
+    Progress old; // A campaign won while there were only three stages.
+    old.stage = old.bestRoom = 3;
+    rule(Save{}.finished(old), "S4 an old victory stays a victory");
     for (const char *name : {"save.json", "save.json.bak", "records.json", "records.json.bak"})
         fs::remove(folder / name);
     fs::remove(folder);

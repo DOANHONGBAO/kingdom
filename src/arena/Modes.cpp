@@ -35,7 +35,9 @@ void Run::readModes(const nlohmann::json &cfg) {
               int(number("rush", "level")),   int(number("rush", "level_step")),
               int(number("rush", "rolls")),   int(number("rush", "rolls_next")),
               int(number("endless", "seconds")), int(number("endless", "rolls")),
-              int(number("endless", "boss_rolls")), int(number("endless", "start_rolls"))};
+              int(number("endless", "boss_rolls")), int(number("endless", "start_rolls")),
+              number("endless", "boss_hp"),   number("endless", "boss_damage"),
+              number("rush", "boss_hp"),      number("rush", "boss_damage")};
     roomTicks_ = limit_;
 }
 
@@ -92,6 +94,7 @@ void Run::beginTrial() {
         rng_.seed(unsigned(plan.date));
         fate_.seed(unsigned(plan.date) ^ 0x9e3779b9u);
         mapRng_.seed(unsigned(plan.date) ^ 0x51f15eedu);
+        herd_.seed(unsigned(plan.date) ^ 0xbcb1cd5du);
     }
     beginRoom();
 }
@@ -157,6 +160,10 @@ void Run::beginLaws() {
     // Nights compound, so every deck meets its match in the end.
     toughness_ = night ? std::pow(1 + trial_.waveHp, float(wave)) : 1 + trial_.hp * float(progress.eclipse);
     menace_ = 1 + (night ? trial_.waveDamage * float(wave) : trial_.damage * float(progress.eclipse));
+    if (trial() && bossRoom()) { // Decks are smaller here than in a campaign, so its bosses are scaled to them.
+        toughness_ *= night ? trial_.bossHp : trial_.rushHp;
+        menace_ *= night ? trial_.bossDamage : trial_.rushDamage;
+    }
     meteorClock_ = 5;
     raged_ = risen_ = false;
 }
@@ -202,7 +209,7 @@ void Run::secondLife() {
 }
 
 void Run::leaveCorpse(const Enemy &e) {
-    if (!law(Law::Corpses) || e.kind == Kind::Boss || warnings.size() >= maxCorpses || pick(3)) return;
+    if (!law(Law::Corpses) || e.kind == Kind::Boss || e.ward || warnings.size() >= maxCorpses || pick(3)) return;
     const float power = stats_[0].damage * (1 + stageDamage_ * float(progress.stage - 1));
     warnings.push_back({e.x, e.y, 60, .9f, .9f, power});
 }

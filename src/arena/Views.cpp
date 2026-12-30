@@ -9,7 +9,8 @@ namespace arena {
 namespace {
 const Color gold = rgb(0xffcc67), paper = rgb(0xfff3d8), ink = rgb(0x181827), soft = rgb(0xc4c2d8),
             rim = rgb(0x676079), mint = rgb(0x74ebce), panelBg = rgb(0x242438), shadow = rgb(0x100f1f);
-const std::array<const char *, 3> areas{"Đồng Cỏ Gió", "Nghĩa Địa Sương", "Khe Nứt Hư Không"};
+const std::array<const char *, stageCount> areas{"Đồng Cỏ Gió",      "Nghĩa Địa Sương",      "Khe Nứt Hư Không",
+                                                "Sa Mạc Hoàng Kim", "Băng Nguyên Vĩnh Cửu", "Cung Nhật Thực"};
 const std::array<Color, 3> colors{mint, rgb(0x97c8ff), rgb(0xf29eff)};
 std::string num(int n) { return std::to_string(n); }
 // Text icons drawn by the game itself, so they show even without the local art set.
@@ -158,27 +159,24 @@ void Views::menu() {
     art.draw("relic33", {640, 45}, 57);
     text("KINGDOM", 640, 106, 65, gold, 1, true);
     text("CỔNG NHẬT THỰC", 640, 158, 22, paper);
-    for (int i = 0; i < 3; ++i) {
-        float x = 282 + 358 * i;
-        bool done = p.stage > i + 1 || save.finished(p), current = p.stage == i + 1 && !done;
-        auto accent = current ? gold : done ? mint : rim;
-        float y = current ? 194 : 206;
-        panel({x - 164, y, 328, 308}, accent, current ? rgb(0x2c2a40) : ink);
-        text("ẢI  0" + num(i + 1), x, y + 28, 20, accent);
-        DrawRectangleGradientV(int(x - 156), int(y + 50), 312, 146, shadow, Fade(colors[i], .26f));
-        DrawCircleGradient(int(x), int(y + 125), 82, Fade(colors[i], .44f), BLANK);
-        for (int k = 0; k < 19; ++k) {
-            int a = int(x) + ((k * 29) % 289) - 144;
-            int b = int(y + 181) - int(std::fmod(k * 19 + time * 12, 122.f));
-            DrawRectangle(a, b, 2, 2, Fade(colors[i], .7f));
-        }
-        DrawEllipse(int(x), int(y + 182), 73, 9, Fade(shadow, .65f));
-        art.draw("boss" + num(i), {x, y + 123}, 128, int(time * 7), false,
+    static const std::array<Color, stageCount> moods{rgb(0x7fd06a), rgb(0x6fb8c9), rgb(0xc27bff),
+                                                     rgb(0xffb347), rgb(0x8fe0ff), rgb(0xff6fae)};
+    for (int i = 0; i < stageCount; ++i) {
+        const float x = 118 + 358.f * float(i % 3), y = i < 3 ? 190.f : 364.f;
+        const bool done = p.stage > i + 1 || (save.finished(p) && p.stage == i + 1), current = p.stage == i + 1 && !done;
+        const Color accent = current ? gold : done ? mint : rim;
+        panel({x, y, 328, 162}, accent, current ? rgb(0x2c2a40) : ink);
+        DrawRectangleGradientV(int(x + 8), int(y + 8), 134, 146, shadow, Fade(moods[i], .3f));
+        DrawCircleGradient(int(x + 75), int(y + 84), 70, Fade(moods[i], .44f), BLANK);
+        DrawEllipse(int(x + 75), int(y + 140), 48, 7, Fade(shadow, .65f));
+        const Boss &b = r.bosses[i];
+        const Vector2 px = art.size(b.sprite);
+        art.draw(b.sprite, {x + 75, y + 82}, std::min(122.f, 128 * px.y / px.x), int(time * 7), false,
                  current || done ? WHITE : rgb(0xaba5b8));
-        text(areas[i], x, y + 223, 28, paper);
-        text(r.bossNames[i], x, y + 252, 19, soft);
-        text(current ? "ĐANG MỞ" : done ? "ĐÃ QUA" : "CHƯA MỞ",
-             x, y + 281, 16, accent);
+        text("ẢI  0" + num(i + 1), x + 235, y + 28, 20, accent);
+        text(areas[i], x + 235, y + 62, 19, paper);
+        text(b.name, x + 235, y + 92, 16, soft);
+        text(current ? "ĐANG MỞ" : done ? "ĐÃ QUA" : "CHƯA MỞ", x + 235, y + 131, 16, accent);
     }
     std::string label = save.waiting != Phase::Menu ? "Nhận thưởng"
                         : save.room == 1     ? "Vào ải  " + num(p.stage)
@@ -300,10 +298,14 @@ void Views::hud() {
         // Bosses close in from above, so their bar stays clear of them at the bottom edge.
         frameBox({340, 655, 600, 53}, rgb(0x8d4152), Fade(rgb(0x33203a), .96f), Fade(ink, .96f), 2);
         icon(skullIcon, 366, 681, 4, rgb(0xffb29a));
-        text(r.bossNames[r.progress.stage - 1], 394, 669, 19, paper, 0);
+        text(r.bossOf(*boss).name, 394, 669, 19, paper, 0);
         text(num(int(std::ceil(life * 100))) + "%", 926, 669, 17, soft, 2);
         gauge({392, 681, 536, 19}, life, bossTrail, rgb(0xff7a45));
-        return;
+        const int phases = int(r.bossOf(*boss).phases.size());
+        for (int i = 1; i < phases; ++i)
+            DrawRectangle(392 + 536 * i / phases - 1, 683, 3, 15, paper);
+        if (r.shielded(*boss)) text("Đang có khiên", 660, 669, 17, rgb(0xe58aff));
+        if (r.bossRoom()) return;
     }
     const bool surge = std::fmod(r.elapsed, float(r.surgePeriod)) > r.surgePeriod - 3 &&
                        r.elapsed + 3 < r.duration;

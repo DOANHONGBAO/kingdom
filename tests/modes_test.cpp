@@ -1,11 +1,14 @@
 // Eclipse levels and the trials: laws, isolation from the campaign, records and the daily seed.
+#include "Pilot.hpp"
 #include "arena/Save.hpp"
 #include "arena/Modes.hpp"
 
 #include <cmath>
 #include <cstring>
 #include <fstream>
+#include <future>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 
 namespace {
@@ -102,7 +105,7 @@ void eclipse() {
     p.eclipseOpen = 1;
     rule(!bad.restore(p), "S5 a level above the unlocked one is refused");
     std::ofstream(save.file) << R"({"version":3,"hero":1,"room":1,"banned":[],"locked":-1,"picks":[],"phase":0,"offers":[0,0,0],
-        "dice":[0,0],"rolled":false,"stars":[],"offerStars":[1,1,1],"lockedStar":1,"reroll":false,"stage":)" << run.stages() << R"(,
+        "dice":[0,0],"rolled":false,"stars":[],"offerStars":[1,1,1],"lockedStar":1,"reroll":false,"stage":3,
         "points":0,"skills":[0,0,0],"artifacts":[9],"bestRoom":3})";
     Run old(data, 1);
     rule(back.read(old) && old.progress.eclipseOpen == 1 && old.progress.eclipse == 0, "S4 a campaign won before the levels existed opens level one");
@@ -357,56 +360,58 @@ void trials() {
     rule(!read.read() && fs::exists(folder / "trials.json.bak"), "S5 a broken board is kept as .bak");
 }
 
-// A bot that kites around the nearest foes. Prints how far it comes, for tuning only.
-void bots(int rounds, int only) {
-    for (Mode mode : {Mode::Rush, Mode::Endless, Mode::Daily})
-        for (int hero = 0; hero < Run::heroCount && int(mode) == only; ++hero) {
-            float time = 0;
-            int waves = 0, wins = 0, score = 0;
-            for (int seed = 0; seed < rounds; ++seed) {
-                Run run(data, unsigned(100 + seed));
-                run.progress.heroes = {3, 4, 5, 6};
-                run.enter(mode, hero, 20270101 + seed * 7 + hero);
-                for (int i = 0; i < 60 * 3600 && run.phase != Phase::Lost && run.phase != Phase::Victory; ++i) {
-                    if (run.phase == Phase::Cards) run.choose(i % 3);
-                    if (run.phase == Phase::Event) run.decide(2);
-                    float dx = 0, dy = 0;
-                    bool danger = false;
-                    for (auto &e : run.enemies) {
-                        const float x = run.player.x - e.x, y = run.player.y - e.y, d = std::hypot(x, y) + 1;
-                        const float reach = e.kind == Kind::Boss ? 200.f : 110.f;
-                        if (d < reach + e.radius) dx += x / d * (reach + e.radius - d) / 40, dy += y / d * (reach + e.radius - d) / 40;
-                    }
-                    for (auto &w : run.warnings) {
-                        const float x = run.player.x - w.x, y = run.player.y - w.y, d = std::hypot(x, y) + 1;
-                        if (d < w.radius + 30) dx += 4 * x / d, dy += 4 * y / d, danger |= w.remaining < .15f;
-                    }
-                    for (auto &s : run.shots)
-                        if (s.hostile && std::hypot(run.player.x - s.x, run.player.y - s.y) < 90) {
-                            const float side = (run.player.x - s.x) * -s.vy + (run.player.y - s.y) * s.vx > 0 ? 1.f : -1.f, v = std::hypot(s.vx, s.vy);
-                            dx += 2 * side * -s.vy / v, dy += 2 * side * s.vx / v;
-                        }
-                    dx += .5f * std::cos(run.elapsed * .4f) - (run.player.x - 640) / 4000;
-                    dy += .5f * std::sin(run.elapsed * .4f) - (run.player.y - 400) / 2500;
-                    run.tick(dx, dy, danger);
-                    run.cues.clear();
-                }
-                time += run.survived();
-                waves += run.wave;
-                wins += run.phase == Phase::Victory;
-                score += run.score();
+// Plays trials with the pilot of the balance test, reacting after lag ticks and owning this many coins of
+// upgrades. Prints how far it comes, for tuning only.
+std::string bot(Mode mode, int hero, int rounds, int lag, int coins) {
+    float time = 0;
+    int wins = 0, score = 0;
+    std::string last;
+    for (int seed = 0; seed < rounds; ++seed) {
+        Run run(data, unsigned(100 + seed));
+        run.progress.heroes = {3, 4, 5, 6};
+        run.progress.points = coins;
+        for (int i : {0, 1, 3, 4, 2, 7, 5, 6})
+            while (run.upgrade(i)) {}
+        run.weapon = Weapon(1 + (hero + seed) % 4);
+        run.enter(mode, hero, 20270101 + seed * 7 + hero);
+        pilot::Move now, seen;
+        for (int i = 0; i < 60 * 3600 && run.phase != Phase::Lost && run.phase != Phase::Victory; ++i) {
+            if (run.phase == Phase::Cards) run.choose(pilot::favorite(run));
+            if (run.phase == Phase::Event) run.decide(2);
+            if (i % std::max(4, lag) == 0) { // Acts on what it saw a moment ago.
+                if (lag) now = seen;
+                seen = pilot::dodge(run);
+                if (!lag) now = seen;
             }
-            std::cout << "mode " << int(mode) << " hero " << hero << ": " << int(time / float(rounds)) << " s, " << float(waves) / float(rounds)
-                      << " rooms, " << wins << " wins, score " << score / rounds << std::endl;
+            run.tick(now.dx, now.dy, now.dash);
+            run.cues.clear();
         }
+        time += run.survived();
+        wins += run.phase == Phase::Victory;
+        score += run.score();
+        last += ' ' + std::to_string(run.wave);
+    }
+    std::ostringstream line;
+    line << "mode " << int(mode) << " hero " << hero << ": " << int(time / float(rounds)) << " s, rooms" << last << ", " << wins
+         << " wins, score " << score / rounds << '\n';
+    return line.str();
+}
+void bots(int rounds, int only, int lag, int coins) {
+    for (int first = 0; first < Run::heroCount; first += 4) { // Four at a time leave the computer usable.
+        std::vector<std::future<std::string>> batch;
+        for (int hero = first; hero < std::min(first + 4, int(Run::heroCount)); ++hero)
+            batch.push_back(std::async(std::launch::async, bot, Mode(only), hero, rounds, lag, coins));
+        for (auto &job : batch)
+            std::cout << job.get();
+    }
 }
 } // namespace
 
 int main(int argc, char **argv) try {
-    if (argc < 2) throw std::runtime_error("Usage: modes_tests <dataDir> [--bots rounds mode]");
+    if (argc < 2) throw std::runtime_error("Usage: modes_tests <dataDir> [--bots rounds mode lag coins]");
     data = argv[1];
     if (argc > 4 && !std::strcmp(argv[2], "--bots")) {
-        bots(std::atoi(argv[3]), std::atoi(argv[4]));
+        bots(std::atoi(argv[3]), std::atoi(argv[4]), argc > 5 ? std::atoi(argv[5]) : 15, argc > 6 ? std::atoi(argv[6]) : 0);
         return 0;
     }
     folder = fs::temp_directory_path() / ("kingdom-modes-" + std::to_string(std::random_device{}()));

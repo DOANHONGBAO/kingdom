@@ -81,6 +81,7 @@ void Run::spawnElite(Affix affix) {
     e.kind = body;
     e.affix = affix;
     e.id = nextId_++;
+    e.breed = pickBreed(body); // Its looks only. The affix decides how it fights.
     e.radius = 32;
     e.cooldown = 3;
     // Elites share one health pool so the affix, not the body, sets the challenge.
@@ -126,6 +127,13 @@ float Run::driveElite(Enemy &e, Vec toward) {
 }
 
 float Run::strike(Enemy &e, float power, int card) {
+    if (e.kind == Kind::Boss && e.hp > 0) {
+        if (e.shift > 0) power = 0;
+        if (warded()) power *= .1f;
+        // One blow cannot skip a phase.
+        const int phases = int(bossOf(e).phases.size());
+        if (e.wrath + 1 < phases) power = std::min(power, std::max(0.f, e.hp - e.maxHp * (1 - float(e.wrath + 1) / float(phases))));
+    }
     const float dealt = std::clamp(power, 0.f, std::max(0.f, e.hp));
     const auto slot = std::size_t(card + 1);
     if (slot < journal.damage.size()) journal.damage[slot] += dealt;
@@ -144,7 +152,13 @@ void Run::defeated(const Enemy &e) {
         }
         return;
     }
+    if (e.small) return;
     dropGem(e);
+    if (e.kind == Kind::Boss && !bossRoom()) {
+        drops.push_back({e.x, e.y, 0, true});
+        announce("Đã hạ " + bossOf(e).name + ". Nhặt rương!");
+        return;
+    }
     if (e.kind == Kind::Boss) {
         journal.bossTime[progress.stage - 1] = elapsed;
         return;

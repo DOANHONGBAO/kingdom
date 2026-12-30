@@ -91,7 +91,7 @@ void Fx::blast(float x, float y, float radius, int palette, bool hostile, Color 
 }
 void Fx::react(const Cue &c, const Run &r) {
     if (!visible(r, c.x, c.y, 180)) return;
-    const int theme = r.progress.stage - 1;
+    const int theme = (r.progress.stage - 1) % 3;
     const float turn = std::atan2(c.dy, c.dx);
     // Shot sources: 0 archer, 1 knight, 2 mage, 3..5 soldiers, 7 stars. -1 is unknown.
     const int tone = toneOf(c.card, c.burning);
@@ -171,7 +171,7 @@ void Fx::react(const Cue &c, const Run &r) {
     }
 }
 void Fx::ambient(const Run &r, float dt) {
-    const int theme = r.progress.stage - 1;
+    const int theme = (r.progress.stage - 1) % 3;
     auto often = [&](float perSecond) { return roll(0, 1) < perSecond * dt * detail; };
     for (auto &w : r.warnings)
         if (visible(r, w.x, w.y, 80) && often(6 + 14 * (1 - w.remaining / w.duration))) {
@@ -220,7 +220,7 @@ void Fx::update(Run &r) {
         dt = 0;
     }
     // Below about 50 FPS the effects thin out, and they recover slowly.
-    detail = std::clamp(detail + (GetFrameTime() > .020f ? -.04f : .01f), .25f, 1.f);
+    if (!steady) detail = std::clamp(detail + (GetFrameTime() > .020f ? -.04f : .01f), .25f, 1.f);
     for (auto &c : r.cues)
         react(c, r);
     r.cues.clear();
@@ -252,7 +252,7 @@ void Fx::ground(const Run &r) const {
     for (auto &m : marks)
         stamp({64.f * m.palette, 480, 64, 64}, {m.x, m.y}, {m.size, m.size}, 0,
               Fade(WHITE, std::min(1.f, m.life / m.span * 1.6f)));
-    const int theme = r.progress.stage - 1;
+    const int theme = (r.progress.stage - 1) % 3;
     for (auto &e : r.enemies)
         if (e.kind == Kind::Boss) {
             const float pulse = 1 + .08f * std::sin(e.age * 5);

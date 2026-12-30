@@ -164,7 +164,7 @@ void Views::trials() {
         };
         if (trialTab == 1) {
             line("Hạ " + num(r.stages()) + " boss liền nhau, chỉ tính thời gian đánh.", paper);
-            line("Tung xúc xắc lấy thẻ trước mỗi boss. Giữa hai boss hồi 35% máu.");
+            line("Tung xúc xắc lấy thẻ trước mỗi boss. Giữa hai boss hồi 50% máu.");
             line("Nâng cấp và cổ vật của bạn có hiệu lực. Chết là đấu lại từ đầu.");
         } else if (trialTab == 2) {
             line("Mỗi đêm 90 giây, cứ ba đêm lại có một boss.", paper);

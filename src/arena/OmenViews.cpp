@@ -157,7 +157,7 @@ void Views::recap() {
          640, 82, 38, accent);
     text(chest  ? "Tổng kết từ đầu lượt chơi"
          : lost ? "Trụ được " + clock(r.elapsed) + " ở " + (r.bossRoom() ? "phòng boss" : "phòng " + num(r.room))
-         : boss ? r.bossNames[r.progress.stage - 1] + "  ·  " + clock(log.bossTime[r.progress.stage - 1])
+         : boss ? r.bosses[r.progress.stage - 1].name + "  ·  " + clock(log.bossTime[r.progress.stage - 1])
                 : "Bạn đã hạ cả ba boss và giữ được cổ vật.",
          640, 119, 19, soft);
 

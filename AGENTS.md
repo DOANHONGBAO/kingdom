@@ -22,6 +22,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 |---|---|
 | Khởi động, đường dẫn dữ liệu, chế độ kiểm thử | [Main.cpp](src/arena/Main.cpp) |
 | Vòng chơi, sát thương, đợt quái, boss, phần thưởng, camera | [Run.hpp](src/arena/Run.hpp) và [Run.cpp](src/arena/Run.cpp) thuộc thư viện `arena_sim`. Giữ mô phỏng độc lập với raylib và bước thời gian 1/60 giây. |
+| Loại quái, chiêu boss, trùm phụ | [Foes.cpp](src/arena/Foes.cpp), chỉ số ở `breeds`, `bosses`, `chiefs` trong [data/arena.json](data/arena.json). Hình do [import_foes.py](tools/import_foes.py) tạo. |
 | Chỉnh chỉ số, kích thước đấu trường, mô tả thẻ | [data/arena.json](data/arena.json). Đối chiếu hiệu ứng thực tế trong `Run.cpp` khi sửa mô tả. |
 | Vũ khí phụ | [Armory.cpp](src/arena/Armory.cpp) chọn trang bị, [Weapons.cpp](src/arena/Weapons.cpp) tính đòn tự động và chiêu lướt, [WeaponArt.cpp](src/arena/WeaponArt.cpp) vẽ biểu tượng và hiệu ứng. Chỉ số thời gian trong giao diện phải khớp `attackFor`. |
 | Pháo đài, rương gỗ, minimap | [Exploration.cpp](src/arena/Exploration.cpp), [ExplorationArt.cpp](src/arena/ExplorationArt.cpp) và mục `exploration` của JSON. Dùng bộ sinh số ngẫu nhiên riêng để giữ thứ tự tung thẻ. |
@@ -50,7 +51,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 
 ## Vòng chơi và tương thích dữ liệu
 
-- Có ba ải. Trong mỗi ải, sống 300 giây ở từng phòng 1–3 để đi từ `Playing` qua `Chest` và `Cards` rồi sang phòng tiếp theo. Lên cấp tăng `Journal::rolls`, cuối nhịp mô phỏng `Run::nextDraft` mở `Cards` ngay giữa phòng với hai xúc xắc (`rolled`). Vượt phòng cho một phép hoặc kỹ năng sao Bạc. Mỗi lượt được tung lại một lần.
+- Có sáu ải (`stageCount`). Trong mỗi ải, sống 300 giây ở từng phòng 1–3 để đi từ `Playing` qua `Chest` và `Cards` rồi sang phòng tiếp theo. Lên cấp tăng `Journal::rolls`, cuối nhịp mô phỏng `Run::nextDraft` mở `Cards` ngay giữa phòng với hai xúc xắc (`rolled`). Vượt phòng cho một phép hoặc kỹ năng sao Bạc. Mỗi lượt được tung lại một lần.
 - Phòng 4 yêu cầu hạ boss trước khi hết 300 giây. `Lost` cho thử lại phòng hiện tại. Sau khi thắng, chọn một cổ vật ở `Artifacts` rồi về `Menu` cho ải kế hoặc tới `Victory`. Thẻ, kỹ năng và cổ vật đi qua các ải.
 - `Run::cards` là danh sách `Pick` gồm thẻ và sao 1–4. Mỗi thẻ lính gọi một lính, kể cả với thẻ trong bản lưu cũ. `Run::stock` ghép ba bản cùng sao thành một, không phụ thuộc thứ tự nhận. `Run::might` tính sức mạnh của mọi bản theo `amount` và `growth` ở cuối mỗi dòng trong `cards` của JSON. Từ sao 3 thì `evolved` đúng. `Run::kept` trả về bộ thẻ lúc vào phòng khi phòng chưa xong. `Run::refresh` tính lại chỉ số và đội lính, giới hạn bởi `squad.max_soldiers`. Hiệu ứng cộng hưởng gắn với thứ tự trong `synergies` của JSON. Mọi sát thương lên quái đi qua `Run::strike`.
 - `saves/arena.json` nằm cạnh tệp thực thi. Bản lưu v4 ghi thêm `weapon` (0–4). Bản v1–v3 mặc định chưa trang bị. Không đổi thứ tự enum `Weapon`. Game khôi phục đầu phòng hoặc màn thưởng đang chờ, gồm lựa chọn và quyền tung lại. Bản v2 thêm `hero`, `room`, `banned`, `locked`. Bản v3 thêm `stars`, `offerStars`, `lockedStar`, `dice`, `rolled`. Thẻ từ bản cũ được tính sao Bạc. Bản v1 vẫn đọc được: anh hùng đầu tiên trong bộ thẻ trở thành anh hùng chính, lượt chọn thẻ đang mở quay lại lúc mở rương. Không lưu từng vị trí quái. Khi thử trên bản build khác, mỗi thư mục chạy có tệp lưu riêng.
@@ -71,9 +72,10 @@ Chương trình ưu tiên `data/arena.json` và `assets_local/arena/` cạnh t�
 - [Quy định nghiệp vụ](docs/GAME_RULES.md) ghi luật cho xúc xắc, sao, phần thưởng, thua và lưu. Khi đổi luật, sửa tệp này cùng [rules](tests/rules_test.cpp).
 - [campaign](tests/arena_test.cpp) kiểm tra mô phỏng và tiến trình. Một số ca tăng máu để đi hết chiến dịch, nên kết quả không đo độ khó với người chơi thật.
 - [omens](tests/omens_test.cpp) kiểm tra nhật thực, quái tinh anh, phòng bí mật và kỷ lục.
-- [weapons](tests/weapons_test.cpp) kiểm tra bốn vũ khí, tầm đánh, hiệu ứng, hồi chiêu và thử lại. Chạy `build/dev/arena_tests.exe data --armed` để mô phỏng 16 chiến dịch có vũ khí phụ. Ảnh `armory.png`, `weapon1.png` đến `weapon4.png` và `fort1.png` đến `fort3.png` do `--capture` tạo.
+- [weapons](tests/weapons_test.cpp) kiểm tra bốn vũ khí, tầm đánh, hiệu ứng, hồi chiêu và thử lại. Chiến dịch có vũ khí phụ nằm trong test `balance`: lần lượt không vũ khí rồi bốn vũ khí. Ảnh `armory.png`, `weapon1.png` đến `weapon4.png` và `fort1.png` đến `fort3.png` do `--capture` tạo.
 - [elements](tests/elements_test.cpp) kiểm tra hệ, gồm sức mạnh khi cùng hệ và giới hạn của sét.
 - [modes](tests/modes_test.cpp) kiểm tra cấp độ Nhật thực, các thử thách, kỷ lục và việc chiến dịch không bị ảnh hưởng.
+- [balance](tests/balance_test.cpp) chơi trọn chiến dịch bằng máy, né đòn boss theo dấu báo. Người chơi máy phản xạ tức thì phải thắng được mọi boss, người chơi chậm 0,25 giây không được thắng dễ. Thêm số trận bằng tham số thứ hai.
 - [arena_ui](src/arena/Main.cpp) chạy `Kingdom.exe --smoke` với OpenGL và tệp lưu tạm. Test mô phỏng một phòng 300 giây, kiểm tra tung lại, nạp thưởng và chuyển ải. Khi sửa hình, chạy `--capture` trong thư mục riêng dưới `out/` rồi xem ảnh khi né đòn và chọn thưởng.
 - [repository](tests/repository.ps1) chạy trên Windows trong bản clone có `.git`. Test kiểm tra quy tắc bỏ qua tệp, Git index và số liệu chiến dịch.
 - Trước khi commit, xem `git diff --cached --stat` và chạy `git diff --cached --check`. Khi bàn giao, ghi rõ test đã chạy và đang dùng hình cục bộ hay hình thế chỗ.
