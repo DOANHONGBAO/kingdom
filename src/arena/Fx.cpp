@@ -32,6 +32,7 @@ Fx::Fx() {
     motes.reserve(maxMotes);
     bursts.reserve(maxBursts);
     marks.reserve(maxMarks);
+    arcs.reserve(maxArcs);
 }
 Fx::~Fx() {
     if (sheet.id) UnloadTexture(sheet);
@@ -140,6 +141,13 @@ void Fx::react(const Cue &c, const Run &r) {
         }
         trauma = std::max(trauma, .26f);
         break;
+    case Cue::Arc:
+        if (int(arcs.size()) >= maxArcs) break;
+        arcs.push_back({c.x, c.y, c.dx, c.dy, .2f, .2f, seed});
+        for (int i = 0, n = int(4 * detail); i < n; ++i)
+            mote(c.x + c.dx, c.y + c.dy, roll(0, circle), roll(60, 220), roll(.12f, .28f), 5,
+                 rgb(gold[i % 2]));
+        break;
     case Cue::Cast:
         burst(spark + theme, c.x, c.y, c.size * 5, .3f);
         spray(c.x, c.y, 34, 420, .7f, 9, theme);
@@ -188,6 +196,7 @@ void Fx::update(Run &r) {
         motes.clear();
         bursts.clear();
         marks.clear();
+        arcs.clear();
         trauma = 0;
         if (dt < 0 || r.phase != Phase::Playing) {
             r.cues.clear();
@@ -212,6 +221,7 @@ void Fx::update(Run &r) {
         return (m.life -= dt) <= 0;
     });
     std::erase_if(bursts, [&](Burst &b) { return (b.life -= dt) <= 0; });
+    std::erase_if(arcs, [&](Arc &a) { return (a.life -= dt) <= 0; });
     std::erase_if(marks, [&](Mark &m) { return (m.life -= dt) <= 0; });
 }
 Vector2 Fx::shake() const {
@@ -279,6 +289,21 @@ void Fx::air(const Run &r) const {
         const float veil = dense && gap < b.size * .5f + 14 ? .5f : 1.f;
         stamp({s.x + s.w * frame, s.y, s.w, s.h}, at, {b.size, b.size * s.h / s.w}, b.turn, Fade(WHITE, veil),
               {.5f, column ? .9f : .5f});
+    }
+    for (auto &a : arcs) {
+        // A bolt in five straight pieces that jumps to a new shape halfway through.
+        const float k = a.life / a.span, len = std::max(1.f, std::hypot(a.dx, a.dy));
+        unsigned s = a.seed + (k < .5f);
+        Vector2 path[6]{{a.x, a.y}};
+        for (int i = 1; i < 6; ++i) {
+            s = s * 1664525u + 1013904223u;
+            const float off = i == 5 ? 0 : (float(s >> 24) / 255 - .5f) * std::min(34.f, len * .5f);
+            path[i] = {a.x + a.dx * i / 5 - a.dy / len * off, a.y + a.dy * i / 5 + a.dx / len * off};
+        }
+        for (int i = 0; i < 5; ++i)
+            DrawLineEx(path[i], path[i + 1], 7, Fade(rgb(0xffb52e), .55f * k));
+        for (int i = 0; i < 5; ++i)
+            DrawLineEx(path[i], path[i + 1], 3, Fade(rgb(0xfffbd0), std::min(1.f, k * 2)));
     }
     for (auto &m : motes) {
         const float k = m.life / m.span;

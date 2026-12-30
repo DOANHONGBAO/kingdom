@@ -47,11 +47,15 @@
     { "name": "Tử thần nhật thực", "hp": 32000, "speed": 92, "radius": 55, "damage": 26, "period": 3.1 }
   ],
   "heroes": [
-    { "hp": 0.92, "speed": 1.06, "damage": 1.0, "period": 0.85 },
-    { "hp": 1.0, "speed": 1.0, "damage": 1.35, "period": 0.9, "slash": 125 },
-    { "hp": 1.0, "speed": 1.0, "damage": 1.0, "period": 1.3, "blast": 62 }
+    { "hp": 0.92, "speed": 1.06, "damage": 1.0, "period": 0.85, "element": "storm" },
+    { "hp": 1.0, "speed": 1.0, "damage": 1.35, "period": 0.9, "slash": 125, "element": "ice" },
+    { "hp": 1.0, "speed": 1.0, "damage": 1.0, "period": 1.3, "blast": 62, "element": "fire" }
   ],
-  "squad": { "max_soldiers": 10, "max_banished": 3 },
+  "squad": { "max_soldiers": 10, "max_banished": 3, "elements": ["storm", "fire", "ice"] },
+  "elements": {
+    "burn": 0.12, "burn_seconds": 3, "slow": 0.25, "slow_seconds": 1.5, "boss_slow": 0.4,
+    "arc": 0.3, "arc_range": 140, "kindred": 1.5
+  },
   "synergies": [
     { "cards": [0, 7], "name": "Mũi tên lửa", "description": "Mũi tên và tia sao thiêu cháy quái trong 3 giây." },
     { "cards": [0, 3], "name": "Mắt đại bàng", "description": "Tên của hero và đội xạ thủ xuyên thêm 1 quái." },

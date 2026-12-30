@@ -47,6 +47,8 @@ class Views {
     void cardTools(int slot, Rectangle);
     bool useTools(int slot, Rectangle);
     void cardExtras(Pick pick, Rectangle scene);
+    void elementTag(int card, float x, float y); // Icon and name, from the left edge x.
+    [[nodiscard]] std::string elementHint(int card) const; // Empty for cards without an element.
     void enterRun();
     void menu();
     // Title.cpp

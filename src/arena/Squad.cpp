@@ -46,6 +46,7 @@ void Views::squad(float x, float y, float size, int focus) {
         tile(b, accent, Fade(star >= 3 ? rgb(0x57421f) : rgb(0x2c2941), .94f));
         portrait(c, {x + size / 2, y + size / 2 - 3}, size - 12, false, r.evolved(c) ? 3 : star);
         medals(star, x + size / 2, y + size - 5);
+        Art::emblem(r.element(c), {x + 7, y + 7}, 2);
         // Copies waiting to be merged, best star first.
         int row = 0;
         for (int i = 3; i >= 0; --i)
@@ -128,6 +129,23 @@ bool Views::useTools(int slot, Rectangle b) {
     return true;
 }
 
+void Views::elementTag(int card, float x, float y) {
+    const Element e = r.element(card);
+    if (e == Element::None) return;
+    const std::string label = std::string("Hệ ") + elementInfo[int(e)].name;
+    const float w = MeasureTextEx(art.font, label.c_str(), 16, .35f).x + 34;
+    DrawRectangleRec({x, y - 12, std::round(w), 24}, Fade(shadow, .82f));
+    Art::emblem(e, {x + 14, y}, 2);
+    text(label, x + 27, y, 16, elementColor(e), 0);
+}
+
+std::string Views::elementHint(int card) const {
+    const Element e = r.element(card);
+    if (e == Element::None) return {};
+    return std::string("Hệ ") + elementInfo[int(e)].name + ":  " + elementInfo[int(e)].effect +
+           (card >= 3 && card < 6 && r.kindred(card) ? ". Cùng hệ với anh hùng nên hiệu ứng mạnh hơn." : ".");
+}
+
 void Views::cardExtras(Pick pick, Rectangle scene) {
     const int forged = r.merges(pick), pair = r.completes(pick.card);
     const float x = scene.x + scene.width / 2;
@@ -169,10 +187,12 @@ void Views::heroes() {
         skin::disc(x, 270, 72, 10, Fade(shadow, .8f), 2);
         art.hero(i, false, {x, 226}, 4, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
         if (on) ribbon("Đang chọn", x, 144, gold);
+        elementTag(i, b.x + 20, 276);
         text(card.name, x, 316, 27, paper);
         describe(style[i], x, 347, 280, 18);
+        text(elementInfo[int(r.element(i))].effect, x, 393, 16, elementColor(r.element(i)));
         for (int k = 0; k < 3; ++k) {
-            const float y = 402.f + 24 * k;
+            const float y = 416.f + 21 * k;
             text(traits[k], x - 130, y, 17, soft, 0);
             for (int j = 0; j < 5; ++j)
                 DrawRectangleRec({x - 18 + j * 30, y - 5, 26, 10}, j < rating[i][k] ? glow : dim);
