@@ -318,6 +318,40 @@ void drafting(const Path &data) {
     }
 }
 
+// Foes look at the player. A shooter that backs off turns around instead of walking backwards.
+void facing(const Path &data) {
+    Run run(data, 5);
+    check(run.start(), "Could not start the facing run");
+    int seen = 0, retreats = 0;
+    for (int n = 0; n < 90 * 60; ++n) {
+        for (auto &e : run.enemies)
+            if (e.kind == Kind::Shooter) e.hp = 1e6f; // Long enough to see it back off.
+        const auto before = run.enemies;
+        const Player p = run.player;
+        run.player.hp = run.player.maxHp;
+        run.tick(std::sin(n * .004f), 0);
+        for (const auto &e : run.enemies) {
+            const auto old = std::find_if(before.begin(), before.end(),
+                                          [&](const Enemy &b) { return b.id == e.id; });
+            const float dx = run.player.x - e.x;
+            if (old == before.end() || e.affix != Affix::None || std::abs(dx) < 20) continue;
+            const float step = e.x - old->x;
+            if (std::abs(step) > 40) continue; // Moved back to the edge of the view.
+            const bool away = step * (p.x - old->x) < 0;
+            if (e.kind != Kind::Shooter || !away) {
+                if (e.kind == Kind::Shooter && std::hypot(dx, run.player.y - e.y) < 295) continue;
+                check(e.faceLeft == (dx < 0), "Enemy faces away from the player");
+                ++seen;
+            } else if (std::abs(step) > .1f && e.cooldown > .6f && e.cooldown < 3.4f) {
+                check(e.faceLeft == (step < 0), "Shooter walks backwards");
+                ++retreats;
+            }
+        }
+        if (run.phase != Phase::Playing) break;
+    }
+    std::cout << "Facing: " << seen << " advancing, " << retreats << " retreating, " << run.elapsed << "s\n";
+    check(seen > 1000 && retreats > 30, "Facing run met too few enemies");
+}
 void campaign(const Path &data) {
     Run run(data, 2026);
     for (int stage = 1; stage <= 3; ++stage) {
@@ -446,6 +480,7 @@ int main(int argc, char **argv) try {
     squads(data);
     synergies(data);
     drafting(data);
+    facing(data);
     campaign(data);
     movement(data);
     balance(data);

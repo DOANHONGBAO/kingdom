@@ -23,3 +23,9 @@ build/art-tools/Scripts/python.exe tools/import_arena_ui.py
 ```
 
 Các lệnh tạo ảnh cục bộ dưới `assets_local/arena` và `assets_local/tiny`. Để thay bộ hình, giữ tên khóa và khai báo số khung nằm ngang ở `frames.json`. Kiểm tra lại màu, tư thế nhân vật, tỷ lệ va chạm và vùng cảnh báo boss trong bản chạy trước khi dùng.
+
+## Hoạt ảnh hay biến thể
+
+Số khung trong `frames.json` không cho biết các khung có phải một chuyển động hay không. `oak`, `pine`, `shrub`, `basalt` chứa các màu khác nhau của cùng một vật. `house` và `ruin` chứa nhà nguyên, nhà cháy, nhà sập. `propFrame` trong `src/arena/Terrain.cpp` chỉ phát khung cho `mill`, `thorns`, `eye`, `idol`, `hellbrazier`. Vật khác giữ một khung cố định theo vị trí. Khi thêm vật có chuyển động thật, thêm khóa vào hàm đó.
+
+Sprite quái, boss và lính đều vẽ mặt sang phải. `Enemy::faceLeft` quyết định khi nào lật hình. Cỡ quái đặt theo số điểm màn hình trên mỗi điểm ảnh trong `Art::foeHeight`.
