@@ -156,12 +156,12 @@ void Views::cardExtras(Pick pick, Rectangle scene) {
         ribbon("Cộng hưởng: " + r.pairs[pair].name, x, scene.y + 16, sky);
     // Progress towards the next star, for copies equal to this one.
     if (pick.star < 4 && !forged) {
-        const int have = r.stock(pick.card)[pick.star - 1], gain = r.catalog[pick.card].category == Category::Troop ? 2 : 1;
+        const int have = r.stock(pick.card)[pick.star - 1];
         DrawRectangleRec({x - 28, scene.y + scene.height - 19, 56, 17}, Fade(shadow, .85f));
         for (int i = 0; i < 3; ++i)
             skin::stud(x + (i - 1) * 14, scene.y + scene.height - 11, 2,
                        i < have          ? starColors[pick.star - 1]
-                       : i < have + gain ? ColorLerp(dim, starColors[pick.star - 1], .45f + .3f * std::sin(time * 5))
+                       : i == have ? ColorLerp(dim, starColors[pick.star - 1], .45f + .3f * std::sin(time * 5))
                                          : dim);
     }
 }
@@ -317,11 +317,11 @@ void Views::heroes() {
             eyed = -1; // Back to the chosen hero.
         return;
     }
-    if (button({494, 640, 292, 54}, launching ? "Vào trận   ·   Enter" : "Xong   ·   Enter", true) ||
+    if (button({494, 640, 292, 54}, launching ? "Chọn vũ khí   ·   Enter" : "Xong   ·   Enter", true) ||
         IsKeyPressed(KEY_ENTER)) {
         choosing = false;
         if (launching)
-            enterRun();
+            showArmory(true, true, true);
         else
             saveNow();
     } else if (IsKeyPressed(KEY_ESCAPE)) {

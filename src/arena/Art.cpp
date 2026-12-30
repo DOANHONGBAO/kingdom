@@ -156,6 +156,8 @@ void Art::field(const Run &r, float t) {
             unsigned h = hash(x + 21 * terrainId, y);
             float px = r.left + x * 93 + int(h % 75), py = r.top + y * 82 + int((h >> 8) % 63);
             if (px < r.left || py < r.top || px > r.right || py > r.bottom) continue;
+            if (r.fort.state != FortState::Absent && std::abs(px - r.fort.x) < 260 &&
+                std::abs(py - r.fort.y) < 215) continue;
             if (map >= Map::Swamp) {
                 // The base decides whether a prop stands on land or in a pool.
                 auto cell = std::size_t((py - r.top) / 4) * columns + std::size_t((px - r.left) / 4);
