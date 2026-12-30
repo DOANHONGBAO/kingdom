@@ -250,6 +250,7 @@ bool Run::restore(const Progress &saved) {
         saved.bestRoom > 3 || saved.points < 0 || saved.points > maxPoints || saved.shapes < 0 ||
         saved.shapes >> looks.size() || (saved.worn & ~saved.shapes))
         return false;
+    if (saved.curses < 0 || saved.curses >= (1 << std::min(saved.stage, int(curseInfo.size())))) return false;
     for (int n : saved.skills)
         if (n < 0 || n > maxSkill) return false;
     for (int i = 3; i < upgradeCount; ++i)
@@ -259,6 +260,19 @@ bool Run::restore(const Progress &saved) {
             return false;
     for (int id : saved.heroes)
         if (id < 0 || id >= heroCount || std::count(saved.heroes.begin(), saved.heroes.end(), id) != 1) return false;
+    if (saved.claimed < 0 || saved.claimed >= (1 << goals.size()) || saved.style < 0 || saved.style > 2)
+        return false;
+    bool wearable = saved.style == 0;
+    for (int i = 0; i < int(goals.size()); ++i) {
+        const auto &g = goals[i];
+        if (saved.milestones[i] < 0 || saved.milestones[i] > g.target) return false;
+        if (!(saved.claimed & (1 << i))) continue;
+        if (saved.milestones[i] != g.target) return false;
+        if (g.prize == Prize::Hero && heroCost[g.item] && !owns(saved.heroes, g.item)) return false;
+        if (g.prize == Prize::Artifact && !owns(saved.artifacts, g.item)) return false;
+        if (g.prize == Prize::Style && saved.style == g.item) wearable = true;
+    }
+    if (!wearable) return false;
     progress = saved;
     return true;
 }
@@ -299,6 +313,7 @@ void Run::menu() {
 bool Run::newCampaign() {
     if (phase != Phase::Menu) return false;
     progress.stage = 1;
+    progress.curses = 0;
     progress.bestRoom = 0;
     journal = entry = {};
     menu();
@@ -452,9 +467,14 @@ bool Run::heroOpen(int id) const {
 }
 
 bool Run::unlockHero(int id) {
-    if (phase != Phase::Menu || id < 0 || id >= heroCount || heroOpen(id) || progress.points < heroCost[id]) return false;
-    progress.points -= heroCost[id];
+    if (phase != Phase::Menu || id < 0 || id >= heroCount || heroOpen(id)) return false;
+    const int price = heroPrice(id);
+    if (progress.points < price) return false;
+    progress.points -= price;
     progress.heroes.push_back(id);
+    for (int i = 0; i < int(goals.size()); ++i)
+        if (goals[i].prize == Prize::Hero && goals[i].item == id && ready(i))
+            progress.claimed |= 1 << i;
     return true;
 }
 
@@ -603,6 +623,10 @@ void Run::refresh() {
     regen_ = might(8) + 2 * relic * count(13) + bonus(Mending);
     armor_ = (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f) * (1 - bonus(Plating));
 
+    if (progress.curses & 1) armor_ *= 1.20f;
+    if (progress.curses & 2) player.speed *= .88f;
+    if (progress.curses & 4) dashPeriod *= 1.30f;
+
     // The best soldiers march first and types take turns. The rest wait to be merged.
     // Those already in the field keep their place, so a new card does not call everyone back.
     auto veterans = std::move(allies);
@@ -715,8 +739,30 @@ void Run::nextDraft() {
 
 bool Run::shown(int card) const { return std::find(choices.begin(), choices.end(), card) != choices.end(); }
 
-bool Run::openChest() {
+Pick Run::pactReward() const {
+    const int stage = progress.stage;
+    if (phase != Phase::Chest || room != 2 || progress.bestRoom != 2 || stage > int(curseInfo.size()) ||
+        (progress.curses & (1 << (stage - 1)))) return {-1};
+    // Stable across reloads, independent of the dice. Do not consume the ordinary chest reward.
+    if (stage == 2)
+        for (int id : {11, 10, 9, 13, 12, 14})
+            if (!count(id)) return {id};
+    if (cards.size() + journal.rolls + 2 > maxPicks) return {-1};
+    return {heroCard(hero, stage == 1 ? 1 : 2), stage == 3 ? 4 : 3};
+}
+
+bool Run::openChest(bool acceptPact) {
     if (phase != Phase::Chest) return false;
+    if (acceptPact) {
+        const Pick reward = pactReward();
+        if (reward.card < 0) return false;
+        if (catalog[reward.card].category == Category::Artifact)
+            progress.artifacts.push_back(reward.card);
+        else
+            cards.push_back(reward);
+        progress.curses |= 1 << (progress.stage - 1);
+        // The next room rebuilds stats. Never apply the same penalty again on reload.
+    }
     cleared_ = true;
     nextDraft();
     return true;
@@ -1545,6 +1591,7 @@ void Run::tick(float dx, float dy, bool dash) {
         nextDraft(); // The end of the room, if this was it, waits for one more tick.
     } else if (bossRoom() && !boss()) {
         sweep();
+        recordGoals();
         phase = Phase::Artifacts;
         earn(bossCoins[progress.stage - 1]);
         deal(true);
@@ -1554,6 +1601,7 @@ void Run::tick(float dx, float dy, bool dash) {
             return;
         }
         if (room > progress.bestRoom) {
+            recordGoals();
             earn(roomCoins);
             progress.bestRoom = room;
         }

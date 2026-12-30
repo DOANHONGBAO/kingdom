@@ -77,6 +77,19 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             draw(view, true);
         }
     };
+    r.progress.milestones = {3, 4, 1, 2, 0, 1, 1, 0};
+    press(KEY_Q);
+    screenshot("goals.png");
+    press(KEY_ENTER);
+    check(r.heroOpen(6) && r.progress.points == 0);
+    press(KEY_RIGHT);
+    press(KEY_DOWN);
+    press(KEY_DOWN);
+    press(KEY_ENTER);
+    check(r.progress.style == 1);
+    screenshot("goals-claimed.png");
+    press(KEY_ESCAPE);
+    r.progress = blank;
     press(KEY_B);
     check(view.bagEntry() == r.hero);
     press(KEY_DOWN);
@@ -407,6 +420,18 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     check(r.journal.level > level && r.levelTime > 0);
     screenshot("level.png");
     fs::remove(view.recordsFile());
+    for (int stage : {1, 2, 3}) {
+        r.menu();
+        r.progress.stage = stage;
+        r.progress.bestRoom = 2;
+        check(r.resume({}, 2));
+        r.await(Phase::Chest);
+        press(KEY_ENTER);
+        screenshot(TextFormat("pact%d.png", stage));
+        press(stage == 2 ? KEY_ESCAPE : KEY_Y);
+        check(r.phase == Phase::Cards && bool(r.progress.curses & (1 << (stage - 1))) == (stage != 2));
+    }
+    r.progress.curses = 0;
     // Every map once, away from the start so that its scenery fills the frame.
     for (int stage = 1; stage <= stageCount; ++stage)
         for (int room : {1, 3}) {
@@ -508,6 +533,11 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     for (int i = 1; i <= 4; ++i) {
         r.menu();
         r.weapon = Weapon(i);
+        if (i <= 2) {
+            r.progress.milestones[5 + i] = 1;
+            check(r.claim(5 + i));
+        } else
+            check(r.wear(0));
         r.progress.stage = 1;
         r.setHero(0);
         check(r.start());

@@ -18,6 +18,7 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 | 1 đến 7 hoặc mũi tên trái / phải | Chọn anh hùng |
 | Shift + 1 / 2 / 3 | Giữ thẻ đó cho lượt sau (hoặc bấm ổ khóa trên thẻ) |
 | Ctrl + 1 / 2 / 3 | Loại thẻ đó đến hết chiến dịch (hoặc bấm dấu X trên thẻ) |
+| Q | Nhiệm vụ và thành tựu ở màn hình chính hoặc đại sảnh |
 | H | Đổi anh hùng ở đại sảnh |
 | V | Mở kho vũ khí phụ ở đại sảnh, dùng 1–4 hoặc ← → rồi Enter để trang bị |
 | M | Bật hoặc tắt bản đồ nhỏ trong trận |
@@ -68,6 +69,33 @@ Nhấn **M** để ẩn hoặc hiện bản đồ nhỏ. Chấm xanh trắng là
 - Phòng 2 và 3 mỗi ải có một pháo đài. Bước vào vòng đỏ để đánh thức ba hộ vệ. Rút khỏi vòng lớn khi chưa thắng sẽ đặt lại trận đánh. Hạ cả ba rồi chạm rương giữa sân để nhận 30 vàng và một phước lành. Có thể bỏ qua pháo đài.
 - Mỗi phòng sinh tồn có 60% cơ hội sinh **một** rương gỗ vào thời điểm ngẫu nhiên từ giây 60 đến 255. Chạm rương hình tim để hồi 25% máu tối đa. Nếu đầy máu, rương vẫn còn. Rương nam châm hút toàn bộ ngọc và vàng rời, để nguyên rương tinh anh.
 - Phần thưởng khám phá phải nhặt trước khi hết giờ. Phòng boss không có pháo đài hay rương gỗ.
+
+### Nhiệm vụ và thành tựu
+
+Nhấn **Q** ở màn hình chính hoặc đại sảnh. Bấm một mục hoặc chọn bằng phím mũi tên rồi nhấn Enter để nhận thưởng. Nếu đã có anh hùng hoặc cổ vật, bạn được 2 xu. Nếu túi xu đầy, hãy nâng cấp trước khi nhận. Anh hùng đủ điều kiện cũng có thể mở miễn phí ngay ở màn chọn anh hùng.
+
+| Mục tiêu | Phần thưởng |
+|---|---|
+| Vượt 3 phòng sinh tồn | Thợ máy |
+| Hạ 10 quái tinh anh | Bá tước máu |
+| Chiếm 3 pháo đài | Chiến tướng búa sấm |
+| Ghé 3 phòng bí mật | Trái tim đá |
+| Hạ một boss trong 90 giây | Sát thủ bóng đêm |
+| Hạ boss khi đang chịu lời nguyền | Đồng hồ cát |
+| Hạ boss ải 1 | Vương miện mặt trời |
+| Hạ boss ải 3 | Trăng tím |
+
+Chỉ ghi tiến độ khi thắng phòng. Bạn giữ tiến độ qua các chiến dịch. Hai ngoại hình dùng cho mọi anh hùng, không đổi chỉ số. Chọn lại ở bảng nhiệm vụ để trang bị hoặc tháo.
+
+### Giao ước Nhật thực
+
+Ở ải 1, 2 và 3, vượt phòng 2 rồi chọn **Xem giao ước**. Nhấn **Y** để nhận thêm món được giới thiệu cùng lời nguyền hoặc **Esc** để từ chối. Cả hai lựa chọn đều giữ quà vượt phòng. Các lời nguyền đang chịu hiện ở mép phải màn hình và được lưu đến khi bắt đầu chiến dịch mới.
+
+| Ải | Lời nguyền | Thưởng thêm |
+|---|---|---|
+| 1 | Da nứt, nhận thêm 20% sát thương từ địch | Kỹ năng tự động Vàng |
+| 2 | Chân chì, tốc chạy giảm 12% | Cổ vật vĩnh viễn chưa sở hữu, hoặc kỹ năng lướt Vàng nếu đã đủ bộ |
+| 3 | Dư ảnh, hồi lướt lâu hơn 30% | Kỹ năng lướt Bạch kim |
 
 ### Nhật thực, quái tinh anh và phòng bí mật
 

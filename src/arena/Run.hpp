@@ -184,14 +184,44 @@ struct Node {
     float value{};          // Per level. Shares are fractions, shown as percentages.
     int levels{}, cost{}, parent{-1};
 };
+// One bit per accepted pact in stage order. Kept only for this campaign.
+struct CurseInfo {
+    const char *name, *effect;
+};
+inline constexpr std::array<CurseInfo, 3> curseInfo{{
+    {"Da nứt", "Nhận thêm 20% sát thương từ địch"},
+    {"Chân chì", "Giảm 12% tốc chạy"},
+    {"Dư ảnh", "Tăng 30% thời gian hồi lướt"}
+}};
+enum class Prize { Hero, Artifact, Style };
+struct Goal {
+    const char *name, *task;
+    int target;
+    Prize prize;
+    int item;
+};
+// Stable save order. Append new goals so old counters keep their meaning.
+inline constexpr std::array<Goal, 8> goals{{
+    {"Đội tiên phong", "Vượt 3 phòng sinh tồn", 3, Prize::Hero, 6},
+    {"Thợ săn", "Hạ 10 quái tinh anh", 10, Prize::Hero, 5},
+    {"Công thành", "Chiếm 3 pháo đài", 3, Prize::Hero, 4},
+    {"Kẻ du hành", "Ghé 3 phòng bí mật", 3, Prize::Artifact, 10},
+    {"Chớp thời cơ", "Hạ một boss trong 90 giây", 1, Prize::Hero, 3},
+    {"Gánh nặng", "Hạ boss khi đang chịu lời nguyền", 1, Prize::Artifact, 11},
+    {"Ánh bình minh", "Hạ boss ải 1", 1, Prize::Style, 1},
+    {"Đêm vĩnh hằng", "Hạ boss ải 3", 1, Prize::Style, 2},
+}};
 struct Progress {
     int stage{1}, points{};      // Stage 1..stageCount. Points are the coins (xu) that buy upgrades.
     std::array<int, 3> skills{}; // Power, Vitality, Agility. Each level costs one point.
     std::vector<int> artifacts;  // Persistent indices into catalog.
+    int curses{};
     int bestRoom{};              // Normal rooms credited for skill points in this stage.
     std::array<int, upgradeCount - 3> perks{}; // Levels of the upgrades after the three skills.
     int shapes{}, worn{}; // One bit per hero: the special item is owned, and is in use.
-    std::vector<int> heroes;     // Heroes bought with coins. Those without a price are always open.
+    std::vector<int> heroes;     // Unlocked by coins or missions. Those without a price are always open.
+    std::array<int, goals.size()> milestones{};
+    int claimed{}, style{};
 };
 
 class Run {
@@ -287,7 +317,12 @@ class Run {
     bool start();           // Menu -> room 1 with the current deck, or Lost -> retry current room.
     bool setHero(int id);   // Menu only, unlocked heroes only. Copies already collected follow the new hero.
     [[nodiscard]] bool heroOpen(int id) const;
-    bool unlockHero(int id); // Menu only. Pays its price.
+    bool unlockHero(int id); // Menu only. Completed goals waive the usual price.
+    [[nodiscard]] int heroPrice(int id) const;
+    [[nodiscard]] bool ready(int index) const;
+    [[nodiscard]] int pending() const;
+    bool claim(int index);
+    bool wear(int style); // A look from the goal board, 0 for none. Changes no numbers.
     void placeSquad(float x, float y); // World position of the post. On the hero himself it resets.
     [[nodiscard]] Vec station(int ally) const; // Where this soldier belongs now.
     bool lock(int slot);    // Cards only. Toggles the card kept for the next offer.
@@ -325,7 +360,8 @@ class Run {
     [[nodiscard]] bool active(int synergy) const;
     [[nodiscard]] int completes(int card) const; // Synergy this card would open, or -1.
     void tick(float dx = 0, float dy = 0, bool dash = false); // Once per 1/60 s.
-    bool openChest();                                         // Chest -> Cards.
+    [[nodiscard]] Pick pactReward() const; // -1 when no pact can be offered.
+    bool openChest(bool acceptPact = false);                                         // Chest -> Cards.
     bool reroll();                                            // Once in Cards.
     bool choose(int slot);    // 0..2. Cards -> next room, or back to the fight. Artifacts -> Menu/Victory.
     bool upgrade(int node);   // An Upgrade. Not during a fight or after the victory.
@@ -408,6 +444,7 @@ class Run {
     [[nodiscard]] Deck deck() const { return {cards, banned, locked, lockedStar, kills}; }
     [[nodiscard]] int rollStar() const;
     Vec direction_{1, 0};
+    void recordGoals();
     void beginRoom();
     void refresh();
     void updateSquad();

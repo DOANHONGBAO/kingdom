@@ -86,6 +86,13 @@ class Views {
     void omenHud();
     void secretRoom();
     void recap();
+    bool pactOpen{};
+    bool goalsOpen{};
+    int goalCursor{};
+    void goalBoard();
+    void goalButton(Rectangle box);
+    void pact();
+    void curseList();
     void saveNow();
 
   public:
@@ -98,6 +105,7 @@ class Views {
         saveError |= !records.read(r, s.picks.size(), s.waiting);
     }
     [[nodiscard]] const std::filesystem::path &recordsFile() const { return records.file; }
+    void showPact(bool on) { pactOpen = on; }
     void skipRecap() { recapped = true; }
     [[nodiscard]] bool onTitle() const { return front; }
     [[nodiscard]] float loudness() const; // Music volume 0..1, lower while the fight waits.

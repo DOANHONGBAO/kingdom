@@ -212,7 +212,7 @@ void Views::heroes() {
             DrawRing({x, 180}, 9, 14, 180, 360, 20, soft);
             DrawRectangleRec({x - 17, 181, 34, 27}, soft);
             DrawRectangleRec({x - 3, 190, 6, 10}, ink);
-            text(num(r.heroCost[i]) + " xu", x - 10, 226, 19, r.progress.points >= r.heroCost[i] ? gold : soft);
+            text(num(r.heroPrice(i)) + " xu", x - 10, 226, 19, r.progress.points >= r.heroPrice(i) ? gold : soft);
             art.coin({x + 28, 226}, 2);
         }
         text(r.catalog[Run::heroCard(i)].name, x, 266, 15, on ? gold : open ? paper : soft);
@@ -308,8 +308,8 @@ void Views::heroes() {
         describe(r.blurb({c, k == 2 ? 3 : 1}), 996, y + 43, 420, 17);
     }
     if (eyed >= 0) {
-        const int cost = r.heroCost[eyed], missing = cost - r.progress.points;
-        const bool pressed = button({434, 640, 412, 54}, missing > 0 ? "Còn thiếu " + num(missing) + " xu" : "Mở khóa   ·   " + num(cost) + " xu   ·   Enter", true, missing <= 0);
+        const int cost = r.heroPrice(eyed), missing = cost - r.progress.points;
+        const bool pressed = button({434, 640, 412, 54}, cost == 0 ? "Nhận miễn phí   ·   Enter" : missing > 0 ? "Còn thiếu " + num(missing) + " xu" : "Mở khóa   ·   " + num(cost) + " xu   ·   Enter", true, missing <= 0);
         text("Hạ boss và vượt phòng để nhận xu.", 862, 667, 17, soft, 0);
         if ((pressed || IsKeyPressed(KEY_ENTER)) && r.unlockHero(eyed)) {
             save.setHero(r, eyed);

@@ -203,6 +203,7 @@ void Views::menu() {
     } else if (button({793, 551, 276, 59}, "Nâng cấp   ·   " + num(p.points) + " xu") ||
                IsKeyPressed(KEY_K))
         skills = true;
+    goalButton({30, 85, 238, 46});
     if (button({1040, 85, 210, 46}, "Vũ khí   ·   V") || IsKeyPressed(KEY_V)) showArmory(true);
     if (r.weapon != Weapon::None) Art::weaponIcon(r.weapon, {1068, 108}, 34);
     bagButton({1040, 26, 210, 46});
@@ -609,7 +610,9 @@ void Views::reward() {
         choices();
         return;
     }
-    if (r.phase == Phase::Event)
+    if (pactOpen && r.pactReward().card >= 0)
+        pact();
+    else if (r.phase == Phase::Event)
         secretRoom();
     else
         recap();
@@ -707,6 +710,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         bag();
     else if (skills)
         abilities();
+    else if (goalsOpen && r.phase == Phase::Menu)
+        goalBoard();
     else if (armoryOpen && r.phase == Phase::Menu)
         armory();
     else if (choosing && r.phase == Phase::Menu)
@@ -720,6 +725,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     else if (!paused) {
         hud();
         omenHud();
+        curseList();
         if (interactive && IsKeyPressed(KEY_M)) showMap = !showMap;
         if (showMap) {
             frameBox({1050, 555, 220, 154}, rim, Fade(ink, .93f), ink, 2);
@@ -738,6 +744,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
              640, 325, 18, mint);
         text("CỘNG HƯỞNG", 640, 556, 19, gold);
         synergies(560, 588);
+        curseList();
         text("TẠM DỪNG", 640, 196, 34, gold);
         text("WASD / mũi tên   ·   Space lướt   ·   F11 toàn màn hình", 640, 257, 20, paper);
         text("Chuột phải chọn chỗ đứng cho lính   ·   Tab đổi tốc độ x1, x2, x3", 640, 281, 18, paper);

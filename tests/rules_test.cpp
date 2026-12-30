@@ -464,11 +464,19 @@ void randomPlay() {
                 expect(run.choose(pick(3)), "card refused");
                 keep();
                 break;
-            case Phase::Chest: run.trade(); run.openChest(); keep(); break;
+            case Phase::Chest:
+                run.trade();
+                if (pick(2) == 0 || !run.openChest(true)) run.openChest();
+                keep();
+                break;
             case Phase::Artifacts: run.choose(pick(3)); keep(); break;
             case Phase::Event: if (!run.decide(pick(3))) run.decide(2); break;
             case Phase::Lost: ++losses; run.start(); keep(); break;
-            case Phase::Menu: save.enter(run); keep(); break;
+            case Phase::Menu:
+                if (pick(2)) run.claim(pick(int(goals.size())));
+                save.enter(run);
+                keep();
+                break;
             default: break;
             }
             const auto &p = run.player;
@@ -499,7 +507,8 @@ void randomPlay() {
                        "totals changed by a reload");
                 expect(run.room == copy.room && run.hero == copy.hero && run.progress.stage == copy.progress.stage &&
                            run.progress.points == copy.progress.points && run.progress.skills == copy.progress.skills &&
-                           run.progress.perks == copy.progress.perks && run.progress.heroes == copy.progress.heroes && run.progress.artifacts == copy.progress.artifacts,
+                           run.progress.perks == copy.progress.perks && run.progress.curses == copy.progress.curses &&
+                           run.progress.milestones == copy.progress.milestones && run.progress.claimed == copy.progress.claimed && run.progress.heroes == copy.progress.heroes && run.progress.artifacts == copy.progress.artifacts,
                        "progress changed by a reload");
                 if (!run.midRoom()) expect(run.phase == copy.phase, "a waiting reward was lost by a reload");
                 ++loads;
@@ -512,6 +521,123 @@ void randomPlay() {
     rule(broken == 0 && wins == Run::heroCount && losses > 0 && loads > 50, "S2 random play and reloads keep every rule");
     fs::remove(quick / "arena.json");
     fs::remove(quick);
+}
+
+void milestones() {
+    Run r = playing(42);
+    r.journal.elites = 1;
+    r.journal.secrets = 1;
+    lose(r);
+    rule(r.progress.milestones[1] == 0 && r.progress.milestones[3] == 0, "N1 loss never banks a mission");
+    r.journal.elites = 2;
+    r.journal.secrets = 1;
+    r.progress.milestones[0] = 2;
+    r.player.invulnerable = 600;
+    for (int i = 0; i < 18000; ++i) {
+        r.enemies.clear();
+        r.tick();
+    }
+    rule(r.ready(0) && r.progress.milestones[1] == 2 && r.progress.milestones[3] == 1 &&
+         !r.claim(0) && !r.wear(1), "N1 victory banks only this room, no claiming in combat or at the chest");
+    r.menu();
+    const int coins = r.progress.points;
+    rule(r.heroCost[6] > 0 && r.heroPrice(6) == 0 && !r.heroOpen(6) && r.claim(0) && r.heroOpen(6) &&
+         r.progress.points == coins && !r.claim(0), "N2 normal hero gate, one free unlock");
+    r.progress.milestones[1] = goals[1].target;
+    rule(r.unlockHero(5) && !r.ready(1) && !r.claim(1) && r.progress.points == coins,
+         "N2 choosing a hero directly consumes the same reward");
+    r.progress.milestones[3] = goals[3].target;
+    rule(r.claim(3) && r.count(10) == 1 && !r.claim(3), "N2 permanent relic once");
+    r.progress.milestones[2] = goals[2].target;
+    r.progress.heroes.push_back(4);
+    r.progress.points = Run::maxPoints;
+    rule(!r.claim(2) && r.ready(2), "N3 do not discard duplicate compensation at coin cap");
+    r.progress.points = 0;
+    rule(r.claim(2) && r.progress.points == Run::spareCoins && !r.claim(2),
+         "N3 duplicate reward pays once");
+
+    Run boss = atBoss();
+    boss.progress.curses = 1;
+    felled(boss);
+    boss.tick();
+    rule(boss.phase == Phase::Artifacts && boss.ready(4) && boss.ready(5) && boss.ready(6) &&
+         !boss.ready(7) && boss.pending() == 3, "N1 boss achievements respect stage, time and curse");
+    boss.menu();
+    rule(!boss.wear(2) && boss.claim(6) && boss.progress.style == 1 && boss.wear(0) && boss.wear(1),
+         "N4 only a claimed style can be worn");
+    Save save;
+    save.file = folder / "save.json";
+    Run restored(data, 83);
+    rule(boss.newCampaign() && save.write(boss) && save.read(restored) && restored.pending() == 2 &&
+         restored.progress.style == 1 && !restored.claim(6) && !restored.progress.curses,
+         "N4 goals and appearance survive restart and reload");
+    Run copy(data, 11);
+    rule(save.write(r) && save.read(copy) && copy.heroOpen(6) && copy.heroOpen(5) && copy.heroOpen(4) &&
+         copy.count(10) == 1 && !copy.claim(0), "N2 one shared saved hero list");
+    auto bad = reward("1");
+    bad.insert(1, R"("style":2,)");
+    rule(!loads(bad) && loads(reward("1")), "N4 reject unearned styles, accept legacy saves");
+}
+
+void pacts() {
+    auto chest = [](int stage) {
+        Run r(data, 45);
+        r.setHero(0); // A gold knight skill also evolves the knight, adding 20% armor.
+        r.progress.stage = stage;
+        r.progress.bestRoom = 2;
+        r.resume({}, 2);
+        r.await(Phase::Chest);
+        return r;
+    };
+    auto first = playing();
+    rule(first.pactReward().card < 0 && !first.openChest(true), "C1 cannot take a pact in combat");
+    for (int stage : {1, 2, 3}) {
+        Run r = chest(stage);
+        Run skip = r;
+        const auto reward = r.pactReward();
+        rule(reward.card >= 0 && skip.openChest(false) && !skip.progress.curses &&
+             skip.phase == Phase::Cards && skip.cards.empty() && skip.progress.artifacts.empty(),
+             "C1 declining keeps the ordinary reward");
+        const int bit = 1 << (stage - 1);
+        rule(r.openChest(true) && r.progress.curses == bit && r.phase == Phase::Cards &&
+             r.choices == skip.choices && !r.openChest(true) && r.count(reward.card) == 1 &&
+             (stage == 2 ? reward.card == 11 : r.star(reward.card) == reward.star && reward.star >= 3),
+             "C2 only the previewed bonus is added once, without changing the ordinary offer");
+        Save save;
+        save.file = folder / "save.json";
+        Run fresh(data, 47);
+        rule(save.write(r) && save.read(fresh), "C3 save and reload the decision");
+        save.enter(fresh);
+        rule(fresh.phase == Phase::Cards && fresh.progress.curses == bit && fresh.choices == r.choices &&
+             fresh.count(reward.card) == 1 && !fresh.openChest(true), "C3 restored reward cannot pay twice");
+        fresh.choose(0);
+        skip.choose(0);
+        auto checkPenalty = [&](Run &test) {
+            if (stage == 2) return std::abs(test.player.speed - .88f * skip.player.speed) < .01f;
+            if (stage == 3) return std::abs(test.dashPeriod - 1.30f * skip.dashPeriod) < .01f;
+            test.shots.push_back({test.player.x, test.player.y, 0, 0, 5, 10, 1, true});
+            test.tick();
+            return std::abs(test.player.maxHp - test.player.hp - 12) < .01f;
+        };
+        bool effective = checkPenalty(fresh);
+        fresh.player.hp = 0;
+        fresh.tick();
+        rule(effective && fresh.start() && checkPenalty(fresh), "C3 penalty remains exact on retry");
+        fresh.menu();
+        rule(fresh.newCampaign() && !fresh.progress.curses && (stage != 2 || fresh.count(11) == 1),
+             "C4 restart clears curses but retains an artifact");
+    }
+    for (int stage : {4, 5, 6}) {
+        Run r = chest(stage);
+        rule(r.pactReward().card < 0 && !r.openChest(true) && r.openChest(), "C1 the last three stages offer no pact");
+    }
+    auto full = chest(2);
+    full.progress.artifacts = {9, 10, 11, 12, 13, 14};
+    rule(full.pactReward().star == 3 && full.openChest(true) && full.progress.artifacts.size() == 6,
+         "C2 full collection gets a gold skill instead");
+    auto malformed = reward("1");
+    malformed.insert(1, R"("curses":8,)");
+    rule(!loads(malformed) && loads(reward("1")), "C3 reject corrupt mask, read old saves");
 }
 
 void exploration() {
@@ -793,6 +919,8 @@ int main(int argc, char **argv) try {
     swords();
     immunity();
     randomPlay();
+    milestones();
+    pacts();
     exploration();
     crowd();
     evolution();

@@ -15,6 +15,7 @@ class Art {
         int frames = 1;
     };
     std::unordered_map<std::string, Sprite> images;
+    std::unordered_map<std::string, int> crowns; // First row of the head in a hero sheet.
     Texture2D ground{}, veil{};
     std::vector<bool> pools; // One flag per ground pixel.
     int terrainId = -1;
@@ -35,6 +36,8 @@ class Art {
               Color tint = WHITE) const;
     static void weaponIcon(Weapon type, Vector2 at, float size);
     void weaponEffects(const Run &r) const;
+    static void adorn(int style, Vector2 at, float scale, float time, float lift);
+    [[nodiscard]] float headroom(int id, int look, bool evolved) const; // From the hero's position up to a crown.
     void landmarks(const Run &r) const;
     void minimap(const Run &r, Rectangle area) const;
     void field(const Run &r, float t);

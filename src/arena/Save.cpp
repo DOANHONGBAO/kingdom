@@ -35,6 +35,24 @@ bool Save::parse(Run &r) try {
         if (perks.size() > p.perks.size()) return false;
         std::copy(perks.begin(), perks.end(), p.perks.begin());
     }
+    if (j.contains("curses")) {
+        const auto &mask = j.at("curses");
+        if (!mask.is_number_integer() || mask < 0 || mask > 7) return false;
+        p.curses = mask.get<int>();
+    }
+    if (j.contains("goals")) {
+        const auto &goalsData = j.at("goals");
+        if (!goalsData.is_array() || goalsData.size() > goals.size()) return false;
+        for (std::size_t i = 0; i < goalsData.size(); ++i) {
+            const auto &n = goalsData.at(i);
+            if (!n.is_number_integer() || n < 0 || n > goals[i].target) return false;
+            p.milestones[i] = n.get<int>();
+        }
+    }
+    for (auto key : {"claimed", "style"})
+        if (j.contains(key) && (!j.at(key).is_number_integer() || j.at(key) < 0 || j.at(key) > 255)) return false;
+    p.claimed = j.value("claimed", 0);
+    p.style = j.value("style", 0);
     const bool priced = j.contains("heroes"); // Added with the locked heroes.
     if (priced) j.at("heroes").get_to(p.heroes);
     Save tmp;
@@ -209,6 +227,7 @@ bool Save::write(const Run &r) try {
         {"dice", dice}, {"rolled", rolled}, {"stars", levels}, {"offerStars", stars}, {"lockedStar", lockedStar},
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},
         {"points", p.points}, {"skills", p.skills}, {"artifacts", p.artifacts},
+        {"goals", p.milestones}, {"claimed", p.claimed}, {"style", p.style}, {"curses", p.curses},
         {"perks", p.perks},   {"heroes", p.heroes},      {"shapes", p.shapes},   {"worn", p.worn}};
     auto temp = file;
     temp += ".tmp";

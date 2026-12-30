@@ -236,6 +236,8 @@ void Views::recap() {
             text(r.news, 860, 588, 19, mint);
         }
     }
+    if (r.pending() && (chest || boss || r.phase == Phase::Victory))
+        text("Có quà nhiệm vụ   ·   Nhấn Q tại đại sảnh", 860, 563, 16, gold);
     if (boss) {
         panel({146, 556, 400, 48}, gold, rgb(0x2c2440));
         text("Boss rơi", 166, 580, 18, soft, 0);
@@ -244,13 +246,18 @@ void Views::recap() {
         art.chest({362, 579}, 2);
         text("Rương cổ vật", 386, 580, 20, gold, 0);
     }
-    const std::string label = chest  ? "Nhận thưởng   ·   Enter"
+    const std::string label = r.pactReward().card >= 0 ? "Xem giao ước   ·   Enter"
+                              : chest  ? "Nhận thưởng   ·   Enter"
                               : lost ? "Thử lại   ·   Enter"
                               : boss ? "Mở rương cổ vật   ·   Enter"
                                      : "Màn hình chính   ·   Enter";
     const bool tree = r.phase != Phase::Victory;
     if (button({tree ? 586.f : 440.f, 616, tree ? 548.f : 400.f, 48}, label, true) || IsKeyPressed(KEY_ENTER)) {
         if (chest) {
+            if (r.pactReward().card >= 0) {
+                pactOpen = true;
+                return;
+            }
             r.openChest();
             toss();
         } else if (lost) {

@@ -13,11 +13,22 @@ void Art::load(const fs::path &path, int frames) {
     std::vector<unsigned char> data{std::istreambuf_iterator<char>(f), {}};
     Image src = LoadImageFromMemory(".png", data.data(), int(data.size()));
     if (!src.data) return;
+    const std::string key = path.stem().string();
+    if (key.starts_with("hero") && src.width == 8 * int(cellW)) // Where the head begins, for what floats above it.
+        for (int y = 0, found = 0; y < int(cellH) && !found; ++y)
+            for (int x = int(midX) - 8; x < int(midX) + 9 && !found; ++x)
+                if (GetImageColor(src, x, y).a > 0) crowns.emplace(key, y), found = 1;
     Texture2D tex = LoadTextureFromImage(src);
     UnloadImage(src);
     if (!tex.id) return;
     SetTextureFilter(tex, TEXTURE_FILTER_POINT);
-    images.emplace(path.stem().string(), Sprite{tex, frames});
+    images.emplace(key, Sprite{tex, frames});
+}
+float Art::headroom(int id, int look, bool evolved) const {
+    std::string key = sheet(id, look);
+    if (key.empty()) key = "hero" + std::to_string(id) + (evolved ? "e" : "");
+    const auto it = crowns.find(key);
+    return it == crowns.end() ? 17 : foot - 10 - float(it->second) + 4;
 }
 void Art::loadSet(const fs::path &dir) {
     using Json = nlohmann::json;
@@ -481,7 +492,9 @@ void Art::actors(const Run &r, float t) const {
     for (auto &g : fx.trail())
         figure(r.hero, look(r), r.evolved(Run::heroCard(r.hero)), {g.x, g.y}, 2, 1, 2, g.flip, Fade(Fx::glowOf(r.hero), .55f * g.life / g.span));
     aura(r, t);
-    figure(r.hero, look(r), r.evolved(Run::heroCard(r.hero)), {p.x, p.y}, 2, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
+    const bool gilded = r.evolved(Run::heroCard(r.hero));
+    figure(r.hero, look(r), gilded, {p.x, p.y}, 2, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
+    adorn(r.progress.style, {p.x, p.y}, 2, t, headroom(r.hero, look(r), gilded));
     if (p.dash > 0) DrawRing({p.x, p.y}, 26, 29, 0, 360, 40, SKYBLUE);
     fx.beams(r);
     for (auto &s : r.shots) {
