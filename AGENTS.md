@@ -24,6 +24,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Vòng chơi, sát thương, đợt quái, boss, phần thưởng, camera | [Run.hpp](src/arena/Run.hpp) và [Run.cpp](src/arena/Run.cpp) thuộc thư viện `arena_sim`. Giữ mô phỏng độc lập với raylib và bước thời gian 1/60 giây. |
 | Chỉnh chỉ số, kích thước đấu trường, mô tả thẻ | [data/arena.json](data/arena.json). Đối chiếu hiệu ứng thực tế trong `Run.cpp` khi sửa mô tả. |
 | Nhật thực, quái tinh anh, rương, phòng bí mật | [Omens.cpp](src/arena/Omens.cpp), chỉ số ở mục `omens` của `data/arena.json`, hình vẽ bằng mã ở [OmenArt.cpp](src/arena/OmenArt.cpp), màn hình ở [OmenViews.cpp](src/arena/OmenViews.cpp) |
+| Kinh nghiệm, ngọc và lên cấp | [Levels.cpp](src/arena/Levels.cpp), chỉ số ở mục `levels` của `data/arena.json`, hình vẽ ở [LevelArt.cpp](src/arena/LevelArt.cpp). Cấp nằm trong `Journal` và lưu ở `saves/arena-records.json`. Tối đa 120 viên ngọc, quá số đó thì gộp giá trị. |
 | Bảng tổng kết và kỷ lục | `Views::recap`, [Records.cpp](src/arena/Records.cpp). Đòn đánh mới cần ghi chỉ mục thẻ vào `Shot::card` hoặc tham số `card` của `explode`. |
 | Phím, menu, HUD, chọn thẻ và kỹ năng | [Views.cpp](src/arena/Views.cpp) |
 | Màn hình khởi đầu, cài đặt | [Title.cpp](src/arena/Title.cpp), [Settings.hpp](src/arena/Settings.hpp) |
@@ -39,12 +40,12 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 
 ## Vòng chơi và tương thích dữ liệu
 
-- Có ba ải. Trong mỗi ải, sống 300 giây ở từng phòng 1–3 để đi từ `Playing` qua `Chest` và `Cards` rồi sang phòng tiếp theo. Xúc xắc 1–2 bảo đảm có lính, 3–4 có phép, 5–6 có anh hùng. Mỗi rương được tung lại một lần.
+- Có ba ải. Trong mỗi ải, sống 300 giây ở từng phòng 1–3 để đi từ `Playing` qua `Chest` và `Cards` rồi sang phòng tiếp theo. Lên cấp tăng `Journal::rolls`, cuối nhịp mô phỏng `Run::nextDraft` mở `Cards` ngay giữa phòng với hai xúc xắc (`rolled`). Vượt phòng cho một phép hoặc kỹ năng sao Bạc. Mỗi lượt được tung lại một lần.
 - Phòng 4 yêu cầu hạ boss trước khi hết 300 giây. `Lost` cho thử lại phòng hiện tại. Sau khi thắng, chọn một cổ vật ở `Artifacts` rồi về `Menu` cho ải kế hoặc tới `Victory`. Thẻ, kỹ năng và cổ vật đi qua các ải.
-- `Run::hero` là anh hùng người chơi điều khiển và tính là bản đầu tiên của thẻ đó. `Run::count` cộng cả hai. Đủ ba bản thì `evolved` đúng. `Run::refresh` tính lại chỉ số và đội lính, giới hạn bởi `squad.max_soldiers`. Hiệu ứng cộng hưởng gắn với thứ tự trong `synergies` của JSON. Mọi sát thương lên quái đi qua `Run::strike`.
-- `saves/arena.json` nằm cạnh tệp thực thi. Bản lưu v2 khôi phục đầu phòng hoặc màn thưởng đang chờ, gồm lựa chọn và quyền tung lại. Bản v2 thêm `hero`, `room`, `banned`, `locked`. Bản v1 vẫn đọc được: anh hùng đầu tiên trong bộ thẻ trở thành anh hùng chính, lượt chọn thẻ đang mở quay lại lúc mở rương. Không lưu từng vị trí quái. Khi thử trên bản build khác, mỗi thư mục chạy có tệp lưu riêng.
+- `Run::cards` là danh sách `Pick` gồm thẻ và sao 1–4. `Run::stock` ghép ba bản cùng sao thành một, không phụ thuộc thứ tự nhận. `Run::might` tính sức mạnh của mọi bản theo `amount` và `growth` ở cuối mỗi dòng trong `cards` của JSON. Từ sao 3 thì `evolved` đúng. `Run::keptCards` trả về bộ thẻ lúc vào phòng khi phòng chưa xong. `Run::refresh` tính lại chỉ số và đội lính, giới hạn bởi `squad.max_soldiers`. Hiệu ứng cộng hưởng gắn với thứ tự trong `synergies` của JSON. Mọi sát thương lên quái đi qua `Run::strike`.
+- `saves/arena.json` nằm cạnh tệp thực thi. Bản lưu v3 khôi phục đầu phòng hoặc màn thưởng đang chờ, gồm lựa chọn và quyền tung lại. Bản v2 thêm `hero`, `room`, `banned`, `locked`. Bản v3 thêm `stars`, `offerStars`, `lockedStar`, `dice`, `rolled`. Thẻ từ bản cũ được tính sao Bạc. Bản v1 vẫn đọc được: anh hùng đầu tiên trong bộ thẻ trở thành anh hùng chính, lượt chọn thẻ đang mở quay lại lúc mở rương. Không lưu từng vị trí quái. Khi thử trên bản build khác, mỗi thư mục chạy có tệp lưu riêng.
 - `points` là xu, `skills` là ba ô gốc, `perks` là chín ô còn lại và không bắt buộc có trong bản lưu. `journal.shards` là vàng trong chiến dịch. `Run::newCampaign` và `Save::restart` giữ xu, nâng cấp và cổ vật.
-- Bản lưu ghi số thứ tự của `Phase` và chỉ mục thẻ. Các nhóm hiện tại là anh hùng 0–2, lính 3–5, phép 6–8, cổ vật 9–14. Khi đổi thứ tự hoặc mở rộng, kiểm tra cả logic trong `Run.cpp`, giới hạn trong `Save.cpp`, hiển thị và test. Nếu đổi ý nghĩa dữ liệu cũ, thêm chuyển đổi phiên bản và kiểm tra bằng bản lưu v1.
+- Bản lưu ghi số thứ tự của `Phase` và chỉ mục thẻ. Các nhóm hiện tại là anh hùng 0–2, lính 3–5, phép 6–8, cổ vật 9–14, kỹ năng riêng 15–20 (hai thẻ mỗi anh hùng). Khi đổi thứ tự hoặc mở rộng, kiểm tra cả logic trong `Run.cpp`, giới hạn trong `Save.cpp`, hiển thị và test. Nếu đổi ý nghĩa dữ liệu cũ, thêm chuyển đổi phiên bản và kiểm tra bằng bản lưu v1.
 
 ## Bản đồ và tài nguyên
 

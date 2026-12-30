@@ -28,6 +28,10 @@ bool Records::read(Run &run, std::size_t deck, Phase waiting) try {
     r.at("boons").get_to(log.boons);
     r.at("bossTime").get_to(log.bossTime);
     r.at("dealt").get_to(log.damage);
+    log.level = r.value("level", 1); // Absent in files from before levels existed.
+    log.xp = r.value("xp", 0);
+    log.rolls = r.value("rolls", 0);
+    if (log.rolls < 0 || log.rolls > run.maxLevel || log.level < 1 || log.level > run.maxLevel || log.xp < 0) return false;
     auto bad = [](auto n) { return n < 0; };
     if (log.shards < 0 || log.kills < 0 || std::any_of(log.boons.begin(), log.boons.end(), [](int n) {
             return n < 0 || n > 99;
@@ -45,9 +49,7 @@ bool Records::read(Run &run, std::size_t deck, Phase waiting) try {
 bool Records::write(const Run &run, std::size_t deck, Phase waiting) const try {
     if (file.empty()) return true;
     // An unfinished room restarts from its entrance, so its gains are not kept.
-    const bool unfinished =
-        run.phase == Phase::Playing || run.phase == Phase::Event || run.phase == Phase::Lost;
-    const Journal &log = unfinished ? run.entry : run.journal;
+    const Journal &log = run.midRoom() ? run.entry : run.journal;
     std::filesystem::create_directories(file.parent_path());
     const Json state = {{"kills", kills},
                         {"elites", elites},
@@ -61,6 +63,9 @@ bool Records::write(const Run &run, std::size_t deck, Phase waiting) const try {
                           {"kills", log.kills},
                           {"elites", log.elites},
                           {"secrets", log.secrets},
+                          {"level", log.level},
+                          {"xp", log.xp},
+                          {"rolls", log.rolls},
                           {"boons", log.boons},
                           {"bossTime", log.bossTime},
                           {"dealt", log.damage}}}};
