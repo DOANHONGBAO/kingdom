@@ -71,7 +71,11 @@ bool Save::parse(Run &r) try {
     }
     if (version == 3) {
         j.at("dice").get_to(tmp.dice);
-        j.at("rolled").get_to(tmp.rolled);
+        // The first v3 builds had no such field. Their open offer goes back to the chest.
+        if (j.contains("rolled"))
+            j.at("rolled").get_to(tmp.rolled);
+        else if (tmp.waiting == Phase::Cards)
+            tmp.waiting = Phase::Chest;
         j.at("offerStars").get_to(tmp.stars);
         j.at("lockedStar").get_to(tmp.lockedStar);
         if (tmp.lockedStar < 1 || tmp.lockedStar > 4) return false;

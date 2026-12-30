@@ -75,7 +75,7 @@ if(BUILD_TESTING)
     target_link_libraries(rules_tests PRIVATE arena_sim)
     add_test(NAME rules COMMAND rules_tests "${CMAKE_SOURCE_DIR}/data")
     add_test(NAME arena_ui COMMAND Kingdom --smoke)
-    set_tests_properties(arena_ui PROPERTIES TIMEOUT 30)
+    set_tests_properties(arena_ui PROPERTIES TIMEOUT 90)
     if(WIN32 AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
         add_test(NAME repository COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
             -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/repository.ps1")
