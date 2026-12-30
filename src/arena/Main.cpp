@@ -60,6 +60,42 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     view.showTree(false);
     view.showTitle(false);
     screenshot("lobby.png");
+    // In the hall the bag borrows the saved deck and must hand it back.
+    save.picks = {3, {6, 2}};
+    view.showBag(true, 3);
+    screenshot("bag-hall.png");
+    view.showBag(false);
+    check(r.cards.empty() && save.picks.size() == 2);
+    // B opens the bag, the arrows walk over what is held, and the fight waits meanwhile.
+    auto press = [&](int key) {
+        for (unsigned type : {2u, 1u}) { // Key down, then up, as raylib records them.
+            AutomationEvent event{0, type, {key}};
+            PlayAutomationEvent(event);
+            draw(view, true);
+        }
+    };
+    press(KEY_B);
+    check(view.bagEntry() == r.hero);
+    press(KEY_DOWN);
+    check(view.bagEntry() == 3);
+    press(KEY_RIGHT);
+    check(view.bagEntry() == 6);
+    press(KEY_UP);
+    check(view.bagEntry() == r.hero);
+    press(KEY_ESCAPE);
+    check(view.bagEntry() == -1 && r.phase == Phase::Menu);
+    Run before = r;
+    check(r.start());
+    press(KEY_B);
+    const float stopped = r.elapsed;
+    for (int i = 0; i < 20; ++i)
+        draw(view, true);
+    check(view.bagEntry() == r.hero && r.elapsed == stopped);
+    press(KEY_B);
+    check(view.bagEntry() == -1);
+    view.showPause(false);
+    r = before;
+    save.picks.clear();
     view.showHeroes(true);
     screenshot("heroes.png");
     view.showHeroes(false);
@@ -132,6 +168,13 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         view.showPause(true);
         screenshot(TextFormat("pause%d.png", hero));
         view.showPause(false);
+        if (hero == 0) r.progress.artifacts = {9, 11, 14};
+        if (hero == 2) r.journal.boons = {2, 0, 1, 0, 3};
+        view.showBag(true, std::array{4, 7, 2}[hero]);
+        screenshot(TextFormat("bag%d.png", hero));
+        view.showBag(false);
+        r.progress.artifacts.clear();
+        r.journal.boons = {};
         r.phase = Phase::Chest;
         r.journal.level = 8;
         r.journal.rolls = 1;
@@ -245,25 +288,27 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.tick();
             screenshot(TextFormat("foes%d.png", stage));
         }
-    // A tough pack within reach: the knight for ice and lightning, then the mage for fire.
-    for (int hero : {1, 2}) {
+    // A tough pack within reach: the mage for fire. Then one that only archers
+    // reach, half of it frozen, because the knight's own blows would cover the ice and the bolts.
+    for (int hero : {2, 1}) {
         r.menu();
         r.setHero(hero);
         r.progress.stage = 1;
         r.progress.bestRoom = 1;
-        check(r.resume(hero == 1 ? std::vector<Pick>{{3, 3}, {3, 2}, {5, 3}} : std::vector<Pick>{{4, 3}}, 2));
+        check(r.resume(hero == 1 ? std::vector<Pick>{{3, 3}, {3, 3}, {3, 2}} : std::vector<Pick>{{4, 3}}, 2));
         for (int i = 0; i < 24; ++i) {
             Enemy e;
             e.kind = Kind(i % 3);
             e.id = 2000 + i;
             e.radius = 17;
             e.hp = e.maxHp = 1e5f;
-            e.x = r.player.x + (110 + i % 4 * 45) * std::cos(i * .8f);
-            e.y = r.player.y + (90 + i % 4 * 35) * std::sin(i * .8f);
+            e.x = r.player.x + ((hero == 1 ? 215 : 110) + i % 4 * 45) * std::cos(i * 2.4f);
+            e.y = r.player.y + ((hero == 1 ? 190 : 90) + i % 4 * 35) * std::sin(i * 2.4f);
+            e.chill = hero == 1 && i % 2 ? 9.f : 0.f;
             r.enemies.push_back(e);
         }
         bool bolt = false;
-        for (int i = 0; i < 240 && !(bolt && i > 85); ++i) { // The knight's picture waits for a bolt.
+        for (int i = 0; i < 120 && !(bolt && i > (hero == 1 ? 24 : 73)); ++i) { // Until a bolt flies.
             r.player.hp = r.player.maxHp;
             r.tick();
             bolt = hero == 2 || std::any_of(r.cues.begin(), r.cues.end(), [](const Cue &c) { return c.type == Cue::Arc; });

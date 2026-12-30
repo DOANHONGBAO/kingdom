@@ -195,6 +195,7 @@ class Run {
     [[nodiscard]] bool kindred(int card) const; // Shares the hero's element, so its effect is stronger.
     [[nodiscard]] bool evolved(int card) const; // Gold or better. A hero needs one such skill.
     [[nodiscard]] std::string blurb(Pick pick) const; // Description with its numbers filled in.
+    [[nodiscard]] std::string holding(int card) const; // The same, for everything held of a card.
     [[nodiscard]] bool canTake(int card) const; // May come out of a chest.
     [[nodiscard]] bool active(int synergy) const;
     [[nodiscard]] int completes(int card) const; // Synergy this card would open, or -1.
@@ -264,6 +265,7 @@ class Run {
     void heroSkill();
     void dashSkill();
     void volley(int count, float arc, float power, int card);
+    [[nodiscard]] std::string filled(int card, bool evolved, float value) const;
     [[nodiscard]] float might(int card) const; // Effect of all copies of a card together.
     void spawn(Kind kind);
     void placeOutsideView(Enemy &enemy);

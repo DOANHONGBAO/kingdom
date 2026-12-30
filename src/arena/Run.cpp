@@ -351,8 +351,18 @@ float Run::might(int card) const {
 
 std::string Run::blurb(Pick pick) const {
     const Card &c = catalog.at(pick.card);
-    std::string out = pick.star >= 3 && !c.evolvedDescription.empty() ? c.evolvedDescription : c.description;
-    const float value = c.amount * std::pow(worth[pick.star - 1], c.growth);
+    return filled(pick.card, pick.star >= 3, c.amount * std::pow(worth[pick.star - 1], c.growth));
+}
+
+std::string Run::holding(int card) const {
+    // Soldiers fight one by one, so theirs is the strength of the best. Copies of the rest add up.
+    if (catalog.at(card).category == Category::Troop) return blurb({card, std::max(1, star(card))});
+    return filled(card, evolved(card), might(card) + (card == skillOf(0, hero) ? catalog.at(card).amount : 0));
+}
+
+std::string Run::filled(int card, bool evolved, float value) const {
+    const Card &c = catalog.at(card);
+    std::string out = evolved && !c.evolvedDescription.empty() ? c.evolvedDescription : c.description;
     auto fill = [&](const std::string &mark, float v) {
         const auto at = out.find(mark);
         if (at == std::string::npos) return;

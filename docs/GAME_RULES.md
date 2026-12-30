@@ -14,7 +14,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | T2 | Mỗi thao tác chỉ được nhận ở đúng màn của nó. Thao tác sai màn hoặc sai ô bị từ chối và không thay đổi gì. | Đang có |
 | T3 | Hero chết cùng lúc hạ boss hoặc hết giờ thì tính là thua. | Đang có |
 | T4 | Boss chết đúng lúc hết giờ thì tính là thắng. | Đang có |
-| T5 | Trận đấu dừng hẳn khi đang chọn thẻ, ở phòng bí mật hoặc tạm dừng. | Đang có |
+| T5 | Trận đấu dừng hẳn khi đang chọn thẻ, ở phòng bí mật, mở túi đồ hoặc tạm dừng. | Đang có |
 | T6 | Sau khi chọn thẻ giữa trận, hero bất tử 1 giây. Rời phòng bí mật thì 2 giây. | Đang có |
 
 ## 2. Lên cấp và xúc xắc

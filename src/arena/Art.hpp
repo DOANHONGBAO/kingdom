@@ -48,6 +48,7 @@ class Art {
     void shard(Vector2 at, float size) const; // Gold, spent during a campaign.
     void coin(Vector2 at, float size) const;  // Xu, spent on lasting upgrades.
     void boon(int id, Vector2 at, float size) const;
+    static const std::vector<const char *> &emblemRows(Element element); // Empty for Element::None.
     static void emblem(Element element, Vector2 at, float size); // Nothing for Element::None.
     void omens(const Run &r, float t) const;
     void gems(const Run &r, float t) const; // LevelArt.cpp, as is levelUp.
