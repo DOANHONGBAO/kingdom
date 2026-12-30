@@ -275,7 +275,7 @@ void Art::shot(const Shot &s, float t) const {
 }
 // Drawn by sprite pixel, because a common height shrinks the tall sprites to half the detail of the rest.
 float Art::foeHeight(int stage, const Enemy &e) const {
-    static constexpr float zoom[]{2.5f, 3, 3, 3, 3, 3, 2, 2, 3};
+    static constexpr float zoom[]{2.5f, 3, 3, 3, 3, 4, 2, 2, 3};
     const int id = 3 * (stage - 1) + int(e.kind);
     return size("enemy" + std::to_string(id)).y * zoom[id] * (e.affix == Affix::None ? 1 : 1.7f);
 }
