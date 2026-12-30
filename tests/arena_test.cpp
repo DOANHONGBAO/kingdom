@@ -150,9 +150,10 @@ void offers(const Run &run, bool artifacts) {
 
 void effect(Run &run, int card) {
     if (card < 6) {
-        check(run.allies.size() == (card < 3 ? 1u : 2u), "Incorrect companion count");
+        check(run.allies.size() == (card < 3 ? 0u : 2u), "Incorrect soldier count");
         for (auto ally : run.allies)
-            check(ally.card == card, "Wrong companion type");
+            check(ally.card == card, "Wrong soldier type");
+        check(run.count(card) == (card < 3 ? 2 : 1), "Card copy was not counted");
         return;
     }
     check(run.allies.empty(), "Spell summoned an ally");
@@ -177,6 +178,7 @@ void dice(const Path &data) {
     source.phase = Phase::Chest; // Real transition is covered in campaign().
     std::array<bool, 6> faces{};
     std::array<bool, 9> cards{};
+    cards[0] = cards[2] = true; // Only the chosen hero, card 1 by default, may be offered.
     for (int i = 0; i < 128; ++i) {
         check(source.openChest() && source.phase == Phase::Cards && source.canReroll &&
                   !source.openChest() && !source.choose(-1) && !source.choose(3),
@@ -204,11 +206,124 @@ void dice(const Path &data) {
     check(std::find(cards.begin(), cards.end(), false) == cards.end(), "Unreachable card");
 }
 
+Run chest(const Path &data, int hero, const std::vector<int> &deck, unsigned seed = 5) {
+    Run run(data, seed);
+    Progress save;
+    save.bestRoom = 2;
+    check(run.restore(save) && run.setHero(hero) && run.resume(deck, 3) && !run.setHero(0),
+          "Could not set up squad fixture");
+    run.phase = Phase::Chest;
+    return run;
+}
+
+void squads(const Path &data) {
+    // Three identical troop cards merge, and no deck can exceed the soldier limit.
+    Run pair = chest(data, 1, {3, 3}), trio = chest(data, 1, {3, 3, 3});
+    check(pair.allies.size() == 4 && !pair.evolved(3) && !pair.allies[0].evolved, "Evolved too early");
+    check(trio.allies.size() == 3 && trio.evolved(3) && trio.allies[0].evolved && !trio.canTake(3),
+          "Three copies did not evolve");
+    Run crowd = chest(data, 1, {3, 3, 4, 4, 5, 5});
+    check(int(crowd.allies.size()) == crowd.maxSoldiers && crowd.maxSoldiers == 10, "Soldier cap failed");
+    for (int c : {3, 4, 5})
+        check(std::any_of(crowd.allies.begin(), crowd.allies.end(), [&](auto &a) { return a.card == c; }),
+              "A soldier type was squeezed out of the squad");
+    // The chosen hero is the first of its three copies, and changing hero moves them all.
+    Run mage = chest(data, 2, {2, 2});
+    check(mage.evolved(2) && !mage.evolved(0) && mage.allies.empty(), "Hero did not evolve");
+    mage.menu();
+    check(mage.setHero(0) && mage.hero == 0 && !mage.setHero(3), "Could not change hero in the lobby");
+    Run other = chest(data, 0, {2, 1});
+    check(other.evolved(0) && other.cards == std::vector<int>{0, 0}, "Copies did not follow the hero");
+    const float before = other.player.maxHp;
+    other.phase = Phase::Playing;
+    check(other.addCard(4) && other.allies.size() == 2 && other.player.maxHp == before && !other.addCard(9),
+          "Card granted mid-room was not applied");
+}
+
+void synergies(const Path &data) {
+    for (int i = 0; i < 9; ++i) {
+        Run probe(data, 1);
+        const auto [a, b] = probe.pairs[i].cards;
+        const int hero = a < 3 ? a : b == 8 ? 0 : 1; // Avoid a second pair with b.
+        Run half = chest(data, hero, a < 3 ? std::vector<int>{} : std::vector<int>{a});
+        check(!half.active(i) && half.completes(b) == i, "Half a pair opened a synergy");
+        Run full = chest(data, hero, a < 3 ? std::vector<int>{b} : std::vector<int>{a, b});
+        check(full.active(i) && full.completes(b) == -1, "Pair did not open its synergy");
+    }
+    // Meteor shower with the archer sets enemies on fire. Alone it does not.
+    for (bool lit : {true, false}) {
+        Run run = chest(data, lit ? 0 : 1, {7});
+        run.phase = Phase::Playing;
+        bool burned = false;
+        for (int n = 0; n < 600 && run.phase == Phase::Playing; ++n) {
+            run.tick();
+            for (auto &e : run.enemies)
+                burned |= e.burn > 0;
+        }
+        check(burned == lit, "Fire arrows did not match the synergy");
+    }
+    // The evolved spring revives once per room.
+    Run spring = chest(data, 1, {8, 8, 8});
+    spring.phase = Phase::Playing;
+    auto kill = [&] {
+        spring.player.invulnerable = 0;
+        spring.shots.push_back({spring.player.x, spring.player.y, 0, 0, 5, 9999, 1, true});
+        spring.tick();
+    };
+    kill();
+    check(spring.phase == Phase::Playing && spring.player.hp > 0, "Evolved spring did not revive");
+    kill();
+    check(spring.phase == Phase::Lost, "Evolved spring revived twice");
+}
+
+void drafting(const Path &data) {
+    for (unsigned seed = 1; seed <= 60; ++seed) {
+        Run run = chest(data, seed % 3, {3, 3, 6}, seed);
+        check(!run.lock(0) && !run.banish(0) && run.openChest(), "Draft tool worked outside a draft");
+        offers(run, false);
+        const int kept = run.choices[seed % 3];
+        check(run.lock(seed % 3) && run.locked == kept, "Could not hold a card");
+        check(run.reroll(), "Could not reroll");
+        offers(run, false);
+        auto shown = [&](int c) {
+            return std::find(run.choices.begin(), run.choices.end(), c) != run.choices.end();
+        };
+        check(shown(kept), "Reroll dropped the held card");
+        const int slot = run.choices[0] == kept ? 1 : 0;
+        check(run.choose(slot) && run.locked == kept, "Another pick released the held card");
+        run.phase = Phase::Chest;
+        check(run.openChest() && shown(kept), "Held card missing from the next chest");
+        int removed = 0;
+        for (int tries = 0; tries < 9; ++tries)
+            for (int i = 0; i < 3; ++i) {
+                const int c = run.choices[i];
+                if (!run.banish(i)) continue;
+                ++removed;
+                check(c >= 3 && !shown(c) && !run.canTake(c) && run.locked != c, "Banished card stayed");
+            }
+        check(removed == run.maxBanned, "Wrong number of banishes");
+        for (int n = 0; n < 12; ++n) {
+            run.phase = Phase::Chest;
+            check(run.openChest(), "Draft ran out of cards");
+            auto ids = run.choices;
+            std::sort(ids.begin(), ids.end());
+            check(ids[0] < ids[1] && ids[1] < ids[2], "Repeated card in an offer");
+            int left = 0;
+            for (int c = 0; c < 9; ++c)
+                left += run.canTake(c);
+            for (int c : ids)
+                check(left < 3 || run.canTake(c), "Offered a card with no use");
+            check(run.choose(0), "Could not take a card");
+        }
+    }
+}
+
 void campaign(const Path &data) {
     Run run(data, 2026);
     for (int stage = 1; stage <= 3; ++stage) {
-        check(run.progress.stage == stage && run.start() && run.room == 1 && run.cards.empty(),
-              "Stage did not begin with a fresh deck");
+        check(run.progress.stage == stage && run.start() && run.room == 1 &&
+                  int(run.cards.size()) == 3 * (stage - 1),
+              "Deck did not carry over to the next stage");
         for (int room = 1; room <= 3; ++room) {
             check(run.room == room && run.elapsed == 0 && !run.bossRoom() && !run.boss(),
                   "Wrong survival room after transition");
@@ -235,20 +350,25 @@ void campaign(const Path &data) {
             }
             check(run.upgrade(room - 1) && run.openChest(), "Could not spend point or open chest");
             offers(run, false);
-            check(run.choose(0) && static_cast<int>(run.cards.size()) == room, "Stage deck lost cards");
+            check(run.choose(0) && int(run.cards.size()) == 3 * (stage - 1) + room,
+                  "Deck lost cards");
             Run resumed(data, 99);
-            check(resumed.restore(run.progress) && !resumed.resume({9}) &&
-                      !resumed.resume(std::vector<int>(room + 1, 0)),
+            check(resumed.restore(run.progress) && !resumed.resume({9}, 1) &&
+                      !resumed.resume(run.cards, room + 2) && !resumed.resume(run.cards, 0),
                   "Accepted invalid checkpoint");
-            check(resumed.resume(run.cards) && resumed.room == room + 1 && resumed.cards == run.cards &&
+            check(resumed.resume(run.cards, room + 1) && resumed.room == room + 1 && resumed.cards == run.cards &&
                       resumed.allies.size() == run.allies.size() && resumed.bossRoom() == (room == 3),
                   "Could not resume saved deck and room");
         }
         check(run.bossRoom() && run.boss() && run.phase == Phase::Playing, "Missing boss after room 3");
         const auto deck = run.cards;
         const auto bossHealth = run.boss()->maxHp;
-        run.shots.push_back({run.player.x, run.player.y, 0, 0, 5, run.player.maxHp + 1, 1, true});
-        run.tick();
+        // Armor may soften the blow and an evolved spring may revive once.
+        for (int blow = 0; blow < 2 && run.phase == Phase::Playing; ++blow) {
+            run.player.invulnerable = 0;
+            run.shots.push_back({run.player.x, run.player.y, 0, 0, 5, run.player.maxHp * 5, 1, true});
+            run.tick();
+        }
         check(run.phase == Phase::Lost && run.start() && run.bossRoom() && run.boss() &&
                   run.boss()->hp == bossHealth && run.cards == deck,
               "Boss retry lost cards or room state");
@@ -287,8 +407,9 @@ void campaign(const Path &data) {
 void balance(const Path &data) {
     constexpr int preference[] = {4, 0, 2, 3, 5, 1, 8, 7, 6, 5, 2, 6, 1, 4, 3};
     int victories = 0;
-    for (unsigned seed = 1; seed <= 8; ++seed) {
+    for (unsigned seed = 1; seed <= 12; ++seed) {
         Run run(data, seed);
+        run.setHero(seed % 3);
         for (int room = 0; room < 12; ++room) {
             if (run.phase == Phase::Menu) {
                 if (run.progress.points && !run.upgrade(0)) run.upgrade(1);
@@ -307,9 +428,11 @@ void balance(const Path &data) {
             check(run.choose(slot), "Balance run could not claim reward");
         }
         if (run.phase == Phase::Victory) ++victories;
+        std::cout << "  hero " << run.hero << " seed " << seed << ": stage " << run.progress.stage
+                  << " room " << run.room << (run.phase == Phase::Victory ? " won" : " lost") << '\n';
     }
-    std::cout << "Full campaigns with ordinary player stats and no retries: " << victories << "/8 won\n";
-    check(victories > 0, "No full campaign victories across the eight test seeds");
+    std::cout << "Full campaigns with ordinary player stats and no retries: " << victories << "/12 won\n";
+    check(victories > 0, "No full campaign victories across the twelve test seeds");
 }
 } // namespace
 
@@ -320,6 +443,9 @@ int main(int argc, char **argv) try {
     stationary(data);
     roaming(data);
     dice(data);
+    squads(data);
+    synergies(data);
+    drafting(data);
     campaign(data);
     movement(data);
     balance(data);

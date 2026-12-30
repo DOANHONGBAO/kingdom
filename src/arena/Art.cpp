@@ -31,6 +31,7 @@ Art::Art(const fs::path &dir) {
         for (auto &file : fs::directory_iterator(dir / "ui"))
             if (file.path().extension() == ".png") load(file.path(), 1);
     load(dir.parent_path() / "tiny/soldier.png", 1);
+    paintOriginals();
     auto fonts = fs::path(std::getenv("WINDIR") ? std::getenv("WINDIR") : "C:/Windows") / "Fonts";
     std::vector<int> codes;
     for (auto [a, b] : {std::pair{32, 383}, {384, 447}, {7680, 7935}, {8211, 8226}, {8592, 8595}})
@@ -176,10 +177,11 @@ void Art::field(const Run &r, float t) {
 }
 // The free Soldier animation supplies the body and weapon. The two heraldic
 // outfits use independent capes and crests anchored to the helmet each frame.
-void Art::champion(Vector2 at, float size, int row, int frame, bool flip, bool blue, Color tint) const {
+void Art::champion(Vector2 at, float size, int row, int frame, bool flip, int cloak,
+                   Color tint) const {
     auto it = images.find("soldier");
     if (it == images.end()) {
-        draw(blue ? "ally1" : "hero", at, 18 * size, frame, flip, tint);
+        draw(cloak == 1 ? "ally1" : "hero", at, 18 * size, frame, flip, tint);
         return;
     }
     const int bob = row == 0   ? -(frame == 2 || frame == 3)
@@ -195,9 +197,9 @@ void Art::champion(Vector2 at, float size, int row, int frame, bool flip, bool b
                     Color c = rgb(*p == '#'   ? 0x17162b
                                   : *p == 'g' ? 0xffbd3b
                                   : *p == 'w' ? 0xfff5af
-                                  : *p == 'd' ? (blue ? 0x254578 : 0x8d263d)
-                                  : *p == 'r' ? (blue ? 0x3d81f6 : 0xe23936)
-                                              : (blue ? 0x73faff : 0xff8442));
+                                  : *p == 'd' ? std::array{0x8d263d, 0x254578, 0xa8642a}[cloak]
+                                  : *p == 'r' ? std::array{0xe23936, 0x3d81f6, 0xffc546}[cloak]
+                                              : std::array{0xff8442, 0x73faff, 0xfff3d8}[cloak]);
                     DrawRectangle(int(x) + (flip ? -i - 1 : i) * s, int(y) + (top + bob) * s, s, s,
                                   Fade(c, tint.a / 255.f));
                 }
@@ -215,6 +217,46 @@ void Art::champion(Vector2 at, float size, int row, int frame, bool flip, bool b
           {"...######", "..#rhhrrr#", ".#hrrddrrr#", "#rd##..#dg#", "#d#.....#g#", "##......###"});
     if (row != 2 || frame < 3) stamp(-4, -1, {"#rrrrrg", "..#ddgw"});
 }
+// Friendly shots tell their source apart: arrows, blades, fireballs, shells and stars.
+void Art::shot(const Shot &s, float t) const {
+    const float len = std::max(1.f, std::hypot(s.vx, s.vy)), dx = s.vx / len, dy = s.vy / len;
+    auto at = [&](float along, float side) {
+        return Vector2{s.x + dx * along - dy * side, s.y + dy * along + dx * side};
+    };
+    const Color fire = rgb(0xff8a3c), ink = rgb(0x17162b);
+    if (s.card == 0 || s.card == 3) {
+        const Color shaft = s.burning ? fire : s.card == 0 ? rgb(0xfff3d8) : rgb(0xb8f08a);
+        const float n = s.card == 0 ? 15.f : 11.f;
+        if (s.burning) DrawCircleGradient(int(s.x), int(s.y), 15, Fade(fire, .7f), Fade(fire, 0));
+        DrawLineEx(at(-n - 1, 0), at(n * .4f, 0), 5, ink);
+        DrawLineEx(at(-n, 0), at(n * .4f, 0), 2.5f, shaft);
+        DrawTriangle(at(n, 0), at(n * .3f, -5), at(n * .3f, 5), s.burning ? YELLOW : WHITE);
+        if (s.burning) draw("flame", at(-2, 0), 14, int(t * 14 + s.x), false);
+    } else if (s.card == 1 || s.card == 5) {
+        const float k = s.card == 1 ? s.radius * 1.9f : 8.f;
+        const Color c = s.pierce ? rgb(0xffd257) : s.card == 1 ? rgb(0x9fe8ff) : rgb(0x8fb4ff);
+        const float turn = std::atan2(dy, dx) * RAD2DEG;
+        DrawCircleGradient(int(s.x), int(s.y), k * 1.5f, Fade(c, .4f), Fade(c, 0));
+        DrawRing(at(-k * .7f, 0), k * .75f, k * 1.25f, turn - 62, turn + 62, 14, c);
+        DrawRing(at(-k * .7f, 0), k * 1.05f, k * 1.25f, turn - 48, turn + 48, 14, WHITE);
+    } else if (s.card == 2) {
+        const Color c = s.burning ? rgb(0xc27bff) : fire;
+        DrawLineEx(at(-20, 0), at(0, 0), 7, Fade(c, .45f));
+        DrawCircleGradient(int(s.x), int(s.y), 17, c, Fade(c, 0));
+        DrawCircleV({s.x, s.y}, 6.5f, rgb(0xffc546));
+        DrawCircleV(at(1.5f, 0), 3.5f, WHITE);
+    } else if (s.card == 4) {
+        const bool big = s.blast > 60;
+        DrawLineEx(at(-14, 0), at(0, 0), 5, Fade(big ? fire : LIGHTGRAY, .5f));
+        DrawCircleV({s.x, s.y}, big ? 8.f : 6.f, ink);
+        DrawCircleV(at(1, -1), big ? 5.5f : 3.5f, big ? fire : rgb(0x737a95));
+    } else {
+        const Color c = s.burning ? fire : rgb(0xffe07a);
+        DrawLineEx(at(-17, 0), at(0, 0), 4, Fade(c, .5f));
+        DrawPoly({s.x, s.y}, 4, 7.5f, t * 300, c);
+        DrawPoly({s.x, s.y}, 4, 4, -t * 300, WHITE);
+    }
+}
 void Art::actors(const Run &r, float t) const {
     for (auto &w : r.warnings) {
         const float amount = 1 - w.remaining / w.duration;
@@ -230,6 +272,10 @@ void Art::actors(const Run &r, float t) const {
         float h = e.radius * (big ? 2.4f : 2.2f);
         DrawEllipse(int(e.x), int(e.y + h * .39f), h * .43f, h * .14f, Fade(BLACK, .35f));
         draw(key, {e.x, e.y}, h, int(e.age * 9) + e.id, e.x < p.x, e.flash > 0 ? rgb(0xff957c) : WHITE);
+        if (e.burn > 0)
+            for (int k = 0; k < (big ? 5 : 2); ++k)
+                draw("flame", {e.x + (k - (big ? 2.f : .5f)) * h * .24f, e.y + h * (k % 2 ? .02f : .2f)},
+                     big ? 32.f : 20.f, int(t * 10) + k + e.id, k % 2, Fade(WHITE, .9f));
         if (!big && e.hp < e.maxHp) {
             DrawRectangle(int(e.x) - 12, int(e.y - h * .6f), 24, 4, rgb(0x35181c));
             DrawRectangle(int(e.x) - 11, int(e.y - h * .6f) + 1, int(22 * e.hp / e.maxHp), 2,
@@ -237,12 +283,12 @@ void Art::actors(const Run &r, float t) const {
         }
     }
     for (auto &a : r.allies) {
-        DrawEllipse(int(a.x), int(a.y + 14), 14, 5, Fade(SKYBLUE, .66f));
-        if (a.card == 1)
-            champion({a.x, a.y}, 2, 1, int(t * 9) % 8, p.aimX < 0, true);
-        else
-            draw("ally" + std::to_string(a.card), {a.x, a.y}, a.card < 3 ? 38 : 30, int(t * 7),
-                 p.aimX < 0);
+        DrawEllipse(int(a.x), int(a.y + 14), a.evolved ? 17 : 14, 5,
+                    Fade(a.evolved ? GOLD : SKYBLUE, .66f));
+        draw((a.evolved ? "evo" : "ally") + std::to_string(a.card), {a.x, a.y - (a.evolved ? 3.f : 0.f)},
+             a.evolved ? 34 : 30, int(t * 7), p.aimX < 0);
+        if (a.card == 5 && a.evolved && a.guard > .75f)
+            DrawRing({a.x, a.y}, 18, 21, 0, 360, 24, Fade(SKYBLUE, (a.guard - .75f) * 4));
     }
     DrawCircleGradient(int(p.x), int(p.y), 45, Fade(GOLD, .36f), BLANK);
     DrawEllipse(int(p.x), int(p.y + 18), 21, 7, rgb(0xf6c859));
@@ -252,9 +298,13 @@ void Art::actors(const Run &r, float t) const {
     const int frame = row == 2   ? std::clamp(int((.24f - p.swing) * 25), 0, 5)
                       : row == 1 ? int(t * 12) % 8
                                  : int(t * 6) % 6;
-    champion({p.x, p.y}, 2, row, frame, p.aimX < 0, false, Fade(WHITE, blink ? .62f : 1.f));
+    hero(r.hero, r.evolved(r.hero), {p.x, p.y}, 2, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
     if (p.dash > 0) DrawRing({p.x, p.y}, 26, 29, 0, 360, 40, SKYBLUE);
     for (auto &s : r.shots) {
+        if (!s.hostile && s.card >= 0) {
+            shot(s, t);
+            continue;
+        }
         Color c = s.hostile ? rgb(0xff532e) : rgb(0x6cf9ff);
         DrawLineEx({s.x - s.vx * .025f, s.y - s.vy * .025f}, {s.x, s.y}, s.radius * .85f, Fade(c, .74f));
         DrawCircleGradient(int(s.x), int(s.y), s.radius * 2.4f, c, BLANK);

@@ -13,7 +13,10 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, nh
 | WASD hoặc phím mũi tên | Di chuyển, camera theo nhân vật |
 | Space | Lướt theo hướng đi gần nhất, tránh sát thương trong khi lướt |
 | Enter | Vào ải, thử lại hoặc mở rương khi có lời nhắc |
-| 1 / 2 / 3 | Chọn một trong ba thẻ hoặc cổ vật |
+| 1 / 2 / 3 | Chọn một trong ba thẻ hoặc cổ vật, hoặc chọn anh hùng |
+| Shift + 1 / 2 / 3 | Giữ thẻ đó cho lượt sau (hoặc bấm ổ khóa trên thẻ) |
+| Ctrl + 1 / 2 / 3 | Loại thẻ đó đến hết chiến dịch (hoặc bấm dấu X trên thẻ) |
+| H | Đổi anh hùng ở đại sảnh |
 | R | Tung lại một lần khi mở thẻ |
 | K | Xem kỹ năng ở đại sảnh hoặc lúc chọn thẻ |
 | P hoặc Esc | Tạm dừng hoặc tiếp tục trận |
@@ -34,7 +37,14 @@ Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 
 
 ### Thẻ, cổ vật và điểm kỹ năng
 
-Mở rương để tung xúc xắc. Mặt 1–2 đảm bảo có thẻ lính, 3–4 có phép, 5–6 có anh hùng. Hai thẻ còn lại lấy ngẫu nhiên trong các thẻ chưa xuất hiện ở lượt đó. Giữ một thẻ đến hết ải, hoặc tung lại toàn bộ một lần. Hạ boss cho phép chọn một trong ba cổ vật và mang hiệu ứng sang ải sau.
+Mở rương để tung xúc xắc. Mặt 1–2 đảm bảo có thẻ lính, 3–4 có phép, 5–6 có anh hùng. Hai thẻ còn lại lấy ngẫu nhiên. Chọn một thẻ để giữ đến hết chiến dịch, hoặc tung lại một lần.
+
+- **Anh hùng và lính:** người chơi điều khiển một trong ba anh hùng, chọn ở đại sảnh. Rương chỉ đưa thẻ của anh hùng đang chọn. Đổi anh hùng ở đại sảnh sẽ chuyển các bản đã ghép sang anh hùng mới. Mỗi thẻ lính gọi hai lính, tổng cộng tối đa 10. Lính vượt giới hạn tăng sát thương cho cả đội.
+- **Tiến hóa:** ba bản giống nhau hợp thành dạng mạnh hơn. Anh hùng khởi đầu tính là bản đầu tiên. Ba thẻ lính cùng loại trở thành ba lính tinh nhuệ.
+- **Cộng hưởng:** chín cặp thẻ mở hiệu ứng riêng, liệt kê trong màn tạm dừng và `synergies` của cấu hình.
+- **Giữ và loại:** thẻ được giữ chắc chắn có mặt ở lượt sau, kể cả khi tung lại. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
+
+ Hạ boss cho phép chọn một trong ba cổ vật và mang hiệu ứng sang ải sau.
 
 Cây kỹ năng có ba nhánh, mỗi nhánh bốn bậc. Mỗi bậc tăng 15% sát thương, 20 máu hoặc 8% tốc chạy tùy nhánh. Nhận một điểm khi lần đầu vượt mỗi phòng và khi nhận cổ vật của boss. Xem chi tiết trong [cấu hình chiến dịch](data/arena.json).
 

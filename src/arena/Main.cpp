@@ -1,5 +1,6 @@
 #include "Views.hpp"
 #include <cmath>
+#include <fstream>
 #include <iostream>
 namespace fs = std::filesystem;
 using namespace arena;
@@ -27,6 +28,9 @@ void smoke(Run &r, Views &view, Save &save, bool capture) {
         UnloadImage(img);
     };
     screenshot("lobby.png");
+    view.showHeroes(true);
+    screenshot("heroes.png");
+    view.showHeroes(false);
     check(r.start());
     for (int i = 0; i < 18000; ++i) {
         r.tick(640 + 400 * std::cos(i * .008f) - r.player.x,
@@ -38,6 +42,8 @@ void smoke(Run &r, Views &view, Save &save, bool capture) {
     check(r.openChest());
     screenshot("cards.png");
     check(save.write(r));
+    check(r.lock(1));
+    const int kept = r.choices[1];
     check(r.reroll() && save.write(r));
     Run replay = r;
     replay.menu();
@@ -46,16 +52,48 @@ void smoke(Run &r, Views &view, Save &save, bool capture) {
     check(loaded.read(replay));
     loaded.enter(replay);
     check(replay.phase == Phase::Cards && replay.choices == r.choices && replay.die == r.die);
+    check(replay.locked == kept && replay.choices[2] == kept && replay.hero == r.hero);
     check(!replay.canReroll && replay.choose(0) && loaded.write(replay));
     replay.menu();
     check(loaded.read(replay));
     loaded.enter(replay);
     check(replay.room == 2 && replay.cards.size() == 1 && replay.cards.front() == r.choices[0]);
+    // Version 1 saves had one pick per room and several heroes at once.
+    std::ofstream(save.file) << R"({"version":1,"picks":[2,4,0],"phase":0,"offers":[0,0,0],"die":0,
+        "reroll":false,"stage":2,"bestRoom":3,"points":1,"skills":[2,1,0],"artifacts":[9]})";
+    replay.menu();
+    check(loaded.read(replay));
+    loaded.enter(replay);
+    check(replay.bossRoom() && replay.hero == 2 && replay.count(2) == 2 && replay.count(4) == 1);
+    check(replay.progress.stage == 2 && replay.progress.artifacts.size() == 1);
+    // A late deck: evolved hero, soldiers and spells at the squad limit.
+    for (int hero = 0; hero < 3; ++hero) {
+        r.menu();
+        r.setHero(hero);
+        r.progress.bestRoom = 2;
+        check(r.resume({hero, hero, 3, 3, 4, 4, 5, 5, 5, 6, 7, 7, 7}, 3));
+        check(int(r.allies.size()) == r.maxSoldiers);
+        for (int j = 0; j < 3300; ++j)
+            r.tick(std::cos(j * .01f), std::sin(j * .01f));
+        r.player.hp = r.player.maxHp;
+        check(r.phase == Phase::Playing);
+        screenshot(TextFormat("squad%d.png", hero));
+        view.showPause(true);
+        screenshot(TextFormat("pause%d.png", hero));
+        view.showPause(false);
+        r.phase = Phase::Chest;
+        check(r.openChest());
+        r.choices = {3, 6, 8};
+        r.locked = 6;
+        screenshot(TextFormat("evolve%d.png", hero));
+    }
+    r.menu();
+    r.setHero(1);
     for (int i = 1; i <= 3; ++i) {
         r.menu();
         r.progress.stage = i;
         r.progress.bestRoom = 3;
-        check(r.resume({0, 3, 7}));
+        check(r.resume({3, 7}, 4));
         for (int j = 0; j < 145; ++j)
             r.tick(.74f, .47f);
         screenshot(TextFormat("boss%d.png", i));
@@ -66,7 +104,7 @@ void smoke(Run &r, Views &view, Save &save, bool capture) {
             check(r.phase == Phase::Artifacts && save.write(r));
             screenshot("artifacts.png");
             check(r.choose(0) && r.phase == Phase::Menu && save.write(r));
-            check(save.picks.empty() && save.waiting == Phase::Menu);
+            check(save.picks.size() == 2 && save.room == 1 && save.waiting == Phase::Menu);
             check(loaded.read(r) && r.progress.stage == 2 && r.progress.artifacts.size() == 1);
         }
     }

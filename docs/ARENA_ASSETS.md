@@ -5,6 +5,7 @@ Hai thư mục tham khảo do người dùng cung cấp được mở chỉ đ�
 - **The King Is Watching** cung cấp chuyển động của quái, boss, một số đồng đội và từng vật trang trí rời. Công cụ chọn sprite theo chỉ mục trong bản `data.win` cục bộ. Bộ đọc `2zoq` sử dụng BZip2 và biến thể QOI của GameMaker, đối chiếu [mô tả bộ chuyển đổi QOI](https://github.com/UnderminersTeam/UndertaleModTool/blob/master/UndertaleModLib/Util/QoiConverter.cs). Không nhập bản đồ hoặc toàn cảnh.
 - **Booster Pack Heroes** cung cấp các biểu tượng rương, xúc xắc, phép và cổ vật từ ảnh Unity. Vị trí khung và nội dung thẻ được xây dựng trong `Views.cpp`.
 - **[Tiny RPG Character Asset Pack 01 của Zerie](https://zerie.itch.io/tiny-rpg-character-asset-pack)** cung cấp chuyển động Soldier từ gói miễn phí trong `asset/`. Mã `Art::champion` thêm chùm lông mũ và áo choàng đỏ hoặc xanh theo khung chuyển động. Bản thử sử dụng khung 100×100.
+- **Hình tự vẽ** trong `src/arena/Sprites.cpp` gồm Nữ xạ thủ, Pháp sư lửa, dạng tiến hóa của cả ba loại lính, cánh vàng và ngọn lửa. Chúng được viết bằng mã nên có mặt cả khi thiếu bộ hình cục bộ, và phân phối được cùng game.
 - **Đấu trường** dùng lưới nhiễu và đường mòn thay đổi theo ải và phòng trong `src/arena/Art.cpp`. Kích thước vùng đi lại và giới hạn camera đọc từ `data/arena.json`.
 
 ## Tạo lại trên máy phát triển

@@ -26,18 +26,27 @@ struct Enemy {
     Kind kind{};
     int id{};
     float x{}, y{}, radius{}, hp{}, maxHp{}, speed{}, cooldown{}, flash{}, age{};
+    float burn{}, burnPower{}; // Seconds left and damage per second.
+    int burnCard{-1};
 };
 struct Shot {
     float x{}, y{}, vx{}, vy{}, radius{}, damage{}, life{};
     bool hostile{};
+    int card{-1};  // Catalog index of the source. Hero shots carry the hero card.
+    int pierce{};  // Extra enemies this shot may pass through.
+    float blast{}; // Explodes on impact when positive.
+    bool burning{};
+    int hit{}; // Last enemy id, so a piercing shot strikes each body once.
 };
 struct Warning {
     float x{}, y{}, radius{}, remaining{}, duration{}, damage{};
 };
 struct Ally {
     float x{}, y{};
-    int card{}; // Index into catalog.
+    int card{}; // Index into catalog, always a troop.
     float cooldown{};
+    bool evolved{};
+    float guard{}; // Seconds until an evolved guard can block again.
 };
 struct Effect {
     float x{}, y{}, radius{}, remaining{}, duration{};
@@ -45,6 +54,11 @@ struct Effect {
 };
 struct Card {
     Category category{};
+    std::string name, description;
+    std::string evolvedName, evolvedDescription; // Empty for artifacts.
+};
+struct Synergy {
+    std::array<int, 2> cards{};
     std::string name, description;
 };
 struct Progress {
@@ -71,7 +85,12 @@ class Run {
     std::vector<Ally> allies;
     std::vector<Effect> effects;
     std::vector<Card> catalog;
-    std::vector<int> cards;       // Current stage picks. 0..2 heroes, 3..5 troops, 6..8 spells.
+    int hero{1};                  // The one hero, 0..2. Counts as the first copy of its card.
+    std::vector<int> cards;       // Campaign picks. 0..2 heroes, 3..5 troops, 6..8 spells.
+    std::vector<int> banned;      // Cards removed from chests until the campaign ends.
+    int locked{-1};               // Card held for the next offer, or -1.
+    int maxSoldiers{}, maxBanned{};
+    std::vector<Synergy> pairs;
     std::array<int, 3> choices{}; // Catalog indices. Artifacts at 9..14.
     std::array<std::string, 3> bossNames;
 
@@ -79,8 +98,17 @@ class Run {
     [[nodiscard]] const Enemy *boss() const;
     [[nodiscard]] Vec cameraCenter() const;
     bool restore(const Progress &saved);        // Menu only.
-    bool resume(const std::vector<int> &picks); // Start the next unclaimed room in the saved deck.
-    bool start();                               // Menu -> fresh stage, or Lost -> retry current room.
+    bool resume(const std::vector<int> &picks, int atRoom); // Start a room with the saved deck.
+    bool start();           // Menu -> room 1 with the current deck, or Lost -> retry current room.
+    bool setHero(int id);   // Menu only. Copies already collected follow the new hero.
+    bool lock(int slot);    // Cards only. Toggles the card kept for the next offer.
+    bool banish(int slot);  // Cards only. Removes a troop or spell and deals a replacement.
+    bool addCard(int card); // Grants a card at any time and refreshes stats and soldiers.
+    [[nodiscard]] int count(int card) const;
+    [[nodiscard]] bool evolved(int card) const { return card >= 0 && card < 9 && count(card) >= 3; }
+    [[nodiscard]] bool canTake(int card) const; // Still useful in a chest.
+    [[nodiscard]] bool active(int synergy) const;
+    [[nodiscard]] int completes(int card) const; // Synergy this card would open, or -1.
     void tick(float dx = 0, float dy = 0, bool dash = false); // Once per 1/60 s.
     bool openChest();                                         // Chest -> Cards, die 1..6.
     bool reroll();                                            // Once in Cards.
@@ -94,6 +122,7 @@ class Run {
     };
     std::array<Stats, 6> stats_{};
     Stats base_{};
+    std::array<Stats, 3> heroes_{}; // Multipliers over base_. Radius holds the blast size.
     std::array<float, 3> skills_{};
     std::mt19937 rng_;
     int ticks_{}, limit_{}, nextId_{}, bossPattern_{}, maxEnemies_{};
@@ -102,8 +131,13 @@ class Run {
     float threat_{}, waveGrowth_{}, shotRadius_{}, shotLife_{}, minSpawnPeriod_{};
     float warningTime_{}, spellPeriod_{}, dashBase_{};
     float recycleRange_{}, spawnMargin_{}, pursuitRange_{};
+    float aftershock_{}, squadPower_{1}, armor_{1}, stageHealth_{}, stageDamage_{};
+    bool revived_{};
     Vec direction_{1, 0};
     void beginRoom();
+    void refresh();
+    void updateSquad();
+    void castSpells();
     void deal(bool artifacts);
     void spawn(Kind kind);
     void placeOutsideView(Enemy &enemy);
@@ -113,8 +147,11 @@ class Run {
     void updateShots();
     void bossSkill(Enemy &enemy);
     void hurt(float amount);
-    void explode(float x, float y, float radius, float power, bool hostile);
-    [[nodiscard]] int count(int card) const;
+    void strike(Enemy &enemy, float power, int card);
+    void ignite(Enemy &enemy, int card);
+    void explode(float x, float y, float radius, float power, bool hostile, int card = -1,
+                 bool burning = false);
+    bool fire(float x, float y, Shot shot, bool main);
     [[nodiscard]] float random(float min, float max);
 };
 

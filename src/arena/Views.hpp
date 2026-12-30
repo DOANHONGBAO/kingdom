@@ -15,11 +15,26 @@ class Views {
     bool button(Rectangle, const std::string &, bool primary = false, bool enabled = true);
     void panel(Rectangle, Color rim, Color bg);
     float keycap(const std::string &key, float x, float y, bool active = true);
-    void portrait(int card, Vector2 at, float box, bool moving);
+    void portrait(int card, Vector2 at, float box, bool moving, bool evolved = false);
     void slots(const std::vector<int> &owned, float x, float y, float size, bool next);
     void describe(const std::string &, float x, float y, float width, float size);
     void cardBack(Rectangle);
     void cardFace(int slot, Rectangle, bool over);
+    // Squad.cpp
+    bool choosing{}, launching{};
+    float toast{};
+    std::string hint;
+    std::vector<std::string> toasts;
+    void heroes();
+    void squad(float x, float y, float size, int focus = -1);
+    void synergies(float x, float y);
+    [[nodiscard]] unsigned activePairs() const; // One bit per synergy.
+    void announce(int card, int copies, unsigned before);
+    void ribbon(const std::string &, float x, float y, Color);
+    void cardTools(int slot, Rectangle);
+    bool useTools(int slot, Rectangle);
+    void cardExtras(int card, Rectangle scene);
+    void enterRun();
     void menu();
     void abilities();
     void reward();
@@ -29,6 +44,8 @@ class Views {
 
   public:
     Views(Run &run, Art &a, Save &s, bool badSave) : r(run), art(a), save(s), saveError(badSave) {}
+    void showHeroes(bool on) { choosing = on; } // For the capture test, as is showPause.
+    void showPause(bool on) { paused = on; }
     void frame(float dt, float scale, Vector2 offset, bool interactive);
 };
 } // namespace arena

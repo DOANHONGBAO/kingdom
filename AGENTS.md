@@ -24,6 +24,8 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Vòng chơi, sát thương, đợt quái, boss, phần thưởng, camera | [Run.hpp](src/arena/Run.hpp) và [Run.cpp](src/arena/Run.cpp) thuộc thư viện `arena_sim`. Giữ mô phỏng độc lập với raylib và bước thời gian 1/60 giây. |
 | Chỉnh chỉ số, kích thước đấu trường, mô tả thẻ | [data/arena.json](data/arena.json). Đối chiếu hiệu ứng thực tế trong `Run.cpp` khi sửa mô tả. |
 | Phím, menu, HUD, chọn thẻ và kỹ năng | [Views.cpp](src/arena/Views.cpp) |
+| Chọn anh hùng, cột đội hình, cộng hưởng, giữ và loại thẻ | [Squad.cpp](src/arena/Squad.cpp) |
+| Hình tự vẽ của anh hùng, lính tiến hóa, cánh và lửa | [Sprites.cpp](src/arena/Sprites.cpp), mỗi chữ là một điểm ảnh |
 | Nền, sprite, hoạt ảnh, vùng báo đòn boss | [Art.cpp](src/arena/Art.cpp) và [ghi chú tài nguyên](docs/ARENA_ASSETS.md) |
 | Lưu và khôi phục | [Save.cpp](src/arena/Save.cpp) và các hàm `Run::restore`, `Run::resume` |
 
@@ -32,8 +34,9 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 ## Vòng chơi và tương thích dữ liệu
 
 - Có ba ải. Trong mỗi ải, sống 300 giây ở từng phòng 1–3 để đi từ `Playing` qua `Chest` và `Cards` rồi sang phòng tiếp theo. Xúc xắc 1–2 bảo đảm có lính, 3–4 có phép, 5–6 có anh hùng. Mỗi rương được tung lại một lần.
-- Phòng 4 yêu cầu hạ boss trước khi hết 300 giây. `Lost` cho thử lại phòng hiện tại. Sau khi thắng, chọn một cổ vật ở `Artifacts` rồi về `Menu` cho ải kế hoặc tới `Victory`. Thẻ chỉ theo người chơi trong một ải. Kỹ năng và cổ vật đi qua các ải.
-- `saves/arena.json` nằm cạnh tệp thực thi. Bản lưu v1 khôi phục đầu phòng hoặc màn thưởng đang chờ, gồm lựa chọn và quyền tung lại. Không lưu từng vị trí quái. Khi thử trên bản build khác, mỗi thư mục chạy có tệp lưu riêng.
+- Phòng 4 yêu cầu hạ boss trước khi hết 300 giây. `Lost` cho thử lại phòng hiện tại. Sau khi thắng, chọn một cổ vật ở `Artifacts` rồi về `Menu` cho ải kế hoặc tới `Victory`. Thẻ, kỹ năng và cổ vật đi qua các ải.
+- `Run::hero` là anh hùng người chơi điều khiển và tính là bản đầu tiên của thẻ đó. `Run::count` cộng cả hai. Đủ ba bản thì `evolved` đúng. `Run::refresh` tính lại chỉ số và đội lính, giới hạn bởi `squad.max_soldiers`. Hiệu ứng cộng hưởng gắn với thứ tự trong `synergies` của JSON. Mọi sát thương lên quái đi qua `Run::strike`.
+- `saves/arena.json` nằm cạnh tệp thực thi. Bản lưu v2 khôi phục đầu phòng hoặc màn thưởng đang chờ, gồm lựa chọn và quyền tung lại. Bản v2 thêm `hero`, `room`, `banned`, `locked`. Bản v1 vẫn đọc được: anh hùng đầu tiên trong bộ thẻ trở thành anh hùng chính, lượt chọn thẻ đang mở quay lại lúc mở rương. Không lưu từng vị trí quái. Khi thử trên bản build khác, mỗi thư mục chạy có tệp lưu riêng.
 - Bản lưu ghi số thứ tự của `Phase` và chỉ mục thẻ. Các nhóm hiện tại là anh hùng 0–2, lính 3–5, phép 6–8, cổ vật 9–14. Khi đổi thứ tự hoặc mở rộng, kiểm tra cả logic trong `Run.cpp`, giới hạn trong `Save.cpp`, hiển thị và test. Nếu đổi ý nghĩa dữ liệu cũ, thêm chuyển đổi phiên bản và kiểm tra bằng bản lưu v1.
 
 ## Bản đồ và tài nguyên

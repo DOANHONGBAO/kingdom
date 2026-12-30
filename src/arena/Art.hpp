@@ -14,6 +14,7 @@ class Art {
     Texture2D ground{};
     int terrainId = -1;
     void load(const std::filesystem::path &file, int frames);
+    void paintOriginals(); // Sprites.cpp
 
   public:
     Font font{}, title{};
@@ -27,8 +28,11 @@ class Art {
               Color tint = WHITE) const;
     void field(const Run &r, float t);
     void prepare(const Run &r);
-    void champion(Vector2 at, float size, int row, int frame, bool flip, bool blue = false,
-                  Color tint = WHITE) const;
+    void champion(Vector2 at, float size, int row, int frame, bool flip, int cloak = 0,
+                  Color tint = WHITE) const; // Cloak: 0 red, 1 blue, 2 gold.
+    void hero(int id, bool evolved, Vector2 at, float size, int row, int frame, bool flip,
+              Color tint = WHITE) const;
+    void shot(const Shot &s, float t) const;
     void actors(const Run &r, float t) const;
 };
 } // namespace arena

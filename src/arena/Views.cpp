@@ -82,14 +82,14 @@ float Views::keycap(const std::string &key, float x, float y, bool active) {
     text(key, x, y - 1, 15, active ? ink : soft);
     return w;
 }
-void Views::portrait(int c, Vector2 at, float box, bool moving) {
+void Views::portrait(int c, Vector2 at, float box, bool moving, bool evolved) {
     int step = moving ? int(time * 7) : 0;
-    if (c == 1) {
-        art.champion({at.x, at.y + box * .06f}, std::max(1.f, std::floor(box / 22)), 0, step % 6, false,
-                     true);
+    if (c < 3) {
+        art.hero(c, evolved, {at.x, at.y + box * .06f}, std::max(1.f, std::floor(box / 22)), 0, step % 6,
+                 false);
         return;
     }
-    auto key = (c < 6 ? "ally" : "card") + num(c);
+    auto key = (c >= 6 ? "card" : evolved ? "evo" : "ally") + num(c);
     if (!art.has(key) && c >= 6) {
         icon(*emblems[int(r.catalog[c].category)], at.x, at.y, std::max(2, int(box / 14)),
              accentOf(r.catalog[c].category));
@@ -147,6 +147,12 @@ bool Views::button(Rectangle b, const std::string &label, bool primary, bool ena
     return hover && click;
 }
 void Views::saveNow() { saveError = !save.write(r); }
+void Views::enterRun() {
+    save.enter(r);
+    intro = 3;
+    toast = 0;
+    saveNow();
+}
 void Views::menu() {
     const auto &p = r.progress;
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .86f));
@@ -178,13 +184,20 @@ void Views::menu() {
              x, y + 281, 16, accent);
     }
     std::string label = save.waiting != Phase::Menu ? "Nhận thưởng"
-                        : save.picks.empty() ? "Vào ải  " + num(p.stage)
-                                             : "Tiếp tục   /   Phòng " + num(int(save.picks.size() + 1));
-    if (button({344, 551, 304, 59}, label, true) || IsKeyPressed(KEY_ENTER)) {
-        save.enter(r);
-        intro = 3;
-        saveNow();
-    } else if (button({660, 551, 276, 59}, "Kỹ năng   ·   " + num(p.points) + " điểm") ||
+                        : save.room == 1     ? "Vào ải  " + num(p.stage)
+                                             : "Tiếp tục   /   Phòng " + num(save.room);
+    const bool fresh = save.waiting == Phase::Menu && save.picks.empty() && save.room == 1;
+    const bool swap = button({211, 551, 252, 59}, "") || IsKeyPressed(KEY_H);
+    art.hero(r.hero, false, {246, 578}, 2, 0, int(time * 6) % 6, false);
+    text(r.catalog[r.hero].name, 278, 571, 18, paper, 0);
+    text("Đổi anh hùng   ·   H", 278, 594, 14, soft, 0);
+    if (button({476, 551, 304, 59}, label, true) || IsKeyPressed(KEY_ENTER)) {
+        choosing = launching = fresh;
+        if (!fresh) enterRun();
+    } else if (swap) {
+        choosing = true;
+        launching = false;
+    } else if (button({793, 551, 276, 59}, "Kỹ năng   ·   " + num(p.points) + " điểm") ||
                IsKeyPressed(KEY_K))
         skills = true;
     text("3 phòng sinh tồn   ·   5 phút mỗi phòng   ·   1 trận boss", 640, 649, 21, paper);
@@ -251,10 +264,10 @@ void Views::hud() {
     // Hero and health
     frameBox({10, 5, 86, 86}, danger ? ColorLerp(gold, blood, pulse) : gold, rgb(0x4d4668), ink);
     DrawCircleGradient(53, 50, 38, Fade(gold, .3f), Fade(gold, 0));
-    art.champion({53, 54}, 3, 0, int(time * 6) % 6, false);
+    art.hero(r.hero, false, {53, 50}, 3, 0, int(time * 6) % 6, false);
     icon(heartIcon, 124, 24, danger && pulse > .5f ? 4 : 3, blood);
     gauge({146, 9, 276, 30}, hp, hpTrail, blood, 25 / p.maxHp);
-    auto life = num(int(std::ceil(p.hp))) + " / " + num(int(p.maxHp));
+    auto life = num(int(std::ceil(p.hp))) + " / " + num(int(std::ceil(p.maxHp)));
     for (auto [x, y] : {std::pair{-1, 0}, {1, 0}, {0, -1}, {1, 2}})
         text(life, 284.f + x, 24.f + y, 20, shadow);
     text(life, 284, 24, 20, WHITE);
@@ -297,8 +310,19 @@ void Views::hud() {
     icon(skullIcon, 802, 33, 3, paper);
     text(num(r.kills), 827, 25, 25, paper, 0);
     text("hạ gục", 827, 47, 15, soft, 0);
-    text("Đội hình", 992, 33, 16, soft, 2);
-    slots(r.cards, 1004, 10, 46, false);
+    int pairs = 0;
+    for (int i = 0; i < int(r.pairs.size()); ++i)
+        pairs += r.active(i);
+    icon(swordIcon, 936, 33, 3, colors[1]);
+    text(num(int(r.allies.size())) + " / " + num(r.maxSoldiers), 960, 25, 22, paper, 0);
+    text("lính", 960, 47, 15, soft, 0);
+    icon(starIcon, 1066, 33, 3, pairs ? gold : rim);
+    text(num(pairs), 1090, 25, 22, paper, 0);
+    text("cộng hưởng", 1090, 47, 15, soft, 0);
+    squad(12, 104, 46);
+    if (toast > 0)
+        for (size_t i = 0; i < toasts.size(); ++i)
+            ribbon(toasts[i], 640, 164 + 32 * float(i), Fade(gold, std::min(1.f, toast)));
     if (button({1206, 9, 60, 46}, "")) paused = true;
     for (int x : {1227, 1239})
         DrawRectangle(x, 22, 7, 20, paper);
@@ -369,7 +393,7 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
     const Card &card = r.catalog[c];
     const Color accent = accentOf(card.category), deep = ColorLerp(ink, accent, .3f);
     const float x = b.x + b.width / 2, y = b.y;
-    const bool relic = card.category == Category::Artifact;
+    const bool relic = card.category == Category::Artifact, evo = !relic && r.count(c) >= 2;
     if (over)
         for (int i = 1; i <= 4; ++i)
             DrawRectangleRec({b.x - 4 * i, b.y - 4 * i, b.width + 8 * i, b.height + 8 * i},
@@ -395,33 +419,29 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
         DrawEllipse(int(x), int(floor), 104, 13, Fade(shadow, .6f));
         DrawEllipse(int(x), int(floor - 2), 96, 9, ColorLerp(ink, accent, .42f));
         const int step = int(time * 7);
-        if (c == 1)
-            art.champion({x, floor - 38}, 4, 0, step % 6, false, true);
+        if (c < 3)
+            art.hero(c, evo, {x, floor - 40}, 4, 0, step % 6, false);
         else {
-            auto key = "ally" + num(c);
+            auto key = (evo ? "evo" : "ally") + num(c);
             auto size = art.size(key);
-            const float scale = c == 0 ? 7 : c == 4 ? 4 : c == 5 ? 5 : 6;
-            for (int j : {-1, 1}) {
-                if (c < 3 && j > 0) break;
-                float at = c < 3 ? x : x + j * 50;
-                art.draw(key, {at, floor - size.y * scale / 2 + (c < 3 ? 0 : j * 3)}, size.y * scale,
-                         step + j + 1, c >= 3 && j > 0);
-            }
+            const float scale = evo ? (c == 4 ? 3 : 4) : c == 4 ? 4 : c == 5 ? 5 : 6;
+            for (int j : {-1, 1})
+                art.draw(key, {x + j * 50, floor - size.y * scale / 2 + j * 3}, size.y * scale,
+                         step + j + 1, j > 0);
         }
     } else {
         DrawRectangle(int(x) - 66, int(scene.y) + 8, 132, 132, shadow);
         DrawRectangle(int(x) - 64, int(scene.y) + 10, 128, 128, deep);
         portrait(c, {x, scene.y + 74}, 128, false);
     }
-    const int have = relic ? 0 : int(std::count(r.cards.begin(), r.cards.end(), c));
-    if (have) {
-        DrawRectangle(int(scene.x) + 2, int(scene.y) + 120, 54, 26, Fade(shadow, .9f));
-        text("Có " + num(have), scene.x + 29, scene.y + 133, 17, gold);
+    if (!relic) {
+        cardExtras(c, scene);
+        cardTools(slot, b);
     }
-    text(card.name, x, y + 224, 28, paper);
+    text(evo ? card.evolvedName : card.name, x, y + 224, 28, paper);
     DrawRectangle(int(x) - 60, int(y) + 245, 120, 2, ColorLerp(ink, accent, .5f));
     DrawPoly({x, y + 246}, 4, 5, 0, accent);
-    describe(card.description, x, y + 271, b.width - 40, 18);
+    describe(evo ? card.evolvedDescription : card.description, x, y + 271, b.width - 40, 18);
     const Rectangle foot{b.x + 16, y + b.height - 54, b.width - 32, 38};
     frameBox(foot, accent, over ? accent : rgb(0x29273d), over ? ColorBrightness(accent, -.2f) : ink, 2);
     keycap(num(slot + 1), x - 32, foot.y + 19);
@@ -435,6 +455,8 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
 }
 void Views::choices() {
     const bool relic = r.phase == Phase::Artifacts, ready = relic || rolling <= 0;
+    int focus = -1;
+    hint.clear();
     DrawRectangleGradientV(0, 0, 1280, 720, Fade(shadow, .95f), Fade(rgb(0x1a1730), .86f));
     const std::string heading = relic ? "CỔ VẬT CỦA BOSS" : "RƯƠNG CHIẾN LỢI PHẨM";
     text(heading, 640, 43, 38, gold);
@@ -474,7 +496,10 @@ void Views::choices() {
         // Cards turn over one after another once the die has settled.
         const float turn = relic ? 1 : ready ? std::clamp((dealt - i * .11f) / .26f, 0.f, 1.f) : 0;
         const bool open = turn >= 1, over = open && CheckCollisionPointRec(mouse, b);
-        if (over) b.y -= 8;
+        if (over) {
+            b.y -= 8;
+            focus = r.choices[i];
+        }
         const float squeeze = std::max(.02f, std::abs(1 - 2 * turn)), x = b.x + b.width / 2;
         DrawEllipse(int(x), 566, 138 * squeeze, 8, Fade(shadow, .7f));
         rlPushMatrix();
@@ -486,8 +511,12 @@ void Views::choices() {
         else
             cardFace(i, b, over);
         rlPopMatrix();
+        if (open && !relic && useTools(i, b)) return;
         if (open && ((over && click) || IsKeyPressed(KEY_ONE + i))) {
+            const int c = r.choices[i], copies = r.count(c);
+            const unsigned before = activePairs();
             if (r.choose(i)) {
+                if (!relic) announce(c, copies, before);
                 intro = 2;
                 saveNow();
             }
@@ -495,11 +524,23 @@ void Views::choices() {
         }
     }
 
-    const auto &owned = relic ? r.progress.artifacts : r.cards;
     const float left = relic ? 490 : 140;
     frameBox({left, 584, 300, 54}, rgb(0x4a465f), rgb(0x242237), ink, 2);
-    text(relic ? "Đang có" : "Đội hình", left + 20, 611, 20, paper, 0);
-    slots(owned, left + 132, 589, 44, true);
+    if (relic) {
+        text("Đang có", left + 20, 611, 20, paper, 0);
+        slots(r.progress.artifacts, left + 132, 589, 44, true);
+    } else {
+        text("Giữ:  " + (r.locked < 0 ? "chưa có" : r.catalog[r.locked].name), left + 16, 601, 17,
+             r.locked < 0 ? soft : gold, 0);
+        text("Loại thẻ:  còn " + num(r.maxBanned - int(r.banned.size())) + " lượt", left + 16, 623, 17,
+             soft, 0);
+        text("Đội hình", 70, 196, 17, soft);
+        squad(43, 212, 54, focus);
+        if (hint.empty() && focus >= 0 && r.completes(focus) >= 0) {
+            const auto &pair = r.pairs[r.completes(focus)];
+            hint = pair.name + ":  " + pair.description;
+        }
+    }
     if (!relic) {
         const bool can = ready && r.canReroll;
         const bool pressed = button({490, 584, 300, 54}, r.canReroll ? "Tung lại" : "Đã tung lại", false, can);
@@ -512,8 +553,9 @@ void Views::choices() {
         keycap("K", 1108, 611);
         if (ready && (tree || IsKeyPressed(KEY_K))) skills = true;
     }
-    text(relic ? "Cổ vật có hiệu lực vĩnh viễn." : "Chọn một thẻ cho đội hình đến hết ải này.", 640, 682,
-         19, soft);
+    text(relic ? "Cổ vật có hiệu lực vĩnh viễn." : !hint.empty() ? hint
+                 : "Thẻ theo bạn đến hết chiến dịch. Đủ ba thẻ giống nhau sẽ tiến hóa.",
+         640, 682, 19, hint.empty() ? soft : gold);
 }
 void Views::reward() {
     if (r.phase == Phase::Cards || r.phase == Phase::Artifacts) {
@@ -558,6 +600,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     delta = dt;
     dealt = rolling > 0 ? 0 : dealt + dt;
     rolling = std::max(0.f, rolling - dt);
+    if (!paused) toast = std::max(0.f, toast - dt);
     if (interactive && IsKeyPressed(KEY_F11)) ToggleBorderlessWindowed();
 #ifdef KINGDOM_DEV
     if (IsKeyPressed(KEY_F1)) debug = !debug;
@@ -596,6 +639,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     BeginMode2D({offset, {}, 0, scale});
     if (skills)
         abilities();
+    else if (choosing && r.phase == Phase::Menu)
+        heroes();
     else if (r.phase == Phase::Menu)
         menu();
     else if (r.phase != Phase::Playing)
@@ -604,7 +649,10 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         hud();
     else {
         DrawRectangle(0, 0, 1280, 720, Fade(shadow, .82f));
-        panel({331, 127, 618, 460}, gold, ink);
+        panel({331, 127, 618, 400}, gold, ink);
+        squad(12, 104, 46);
+        text("CỘNG HƯỞNG", 640, 556, 19, gold);
+        synergies(560, 588);
         text("TẠM DỪNG", 640, 196, 34, gold);
         text("WASD / mũi tên   ·   Space lướt   ·   F11 toàn màn hình", 640, 257, 20, paper);
         text("Về sảnh sẽ lưu đội hình và bắt đầu lại phòng này.", 640, 300, 19, soft);
