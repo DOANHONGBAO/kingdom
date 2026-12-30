@@ -533,7 +533,10 @@ bool Run::choose(int slot) {
         ++room;
         beginRoom();
     } else if (phase == Phase::Artifacts) {
-        if (!count(c)) progress.artifacts.push_back(c);
+        if (count(c))
+            earn(spareCoins);
+        else
+            progress.artifacts.push_back(c);
         if (progress.stage < 3) {
             ++progress.stage;
             progress.bestRoom = 0;

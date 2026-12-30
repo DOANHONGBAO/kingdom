@@ -386,6 +386,7 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
         frameBox({x - 68, scene.y + 6, 136, 136}, accent, deep, deep, 2);
         portrait(c, {x, scene.y + 74}, 128, false);
     }
+    if (relic && r.count(c)) ribbon("Đã có, đổi " + num(r.spareCoins) + " xu", x, scene.y + 16, gold);
     if (!relic) {
         cardExtras({c, star}, scene);
         cardTools(slot, b);

@@ -117,6 +117,14 @@ void upgrades(const Path &data) {
               run.progress.perks == perks && run.progress.artifacts.size() == 2 && run.journal.shards == 0,
           "New campaign lost permanent progress");
     check(run.start() && !run.newCampaign(), "Restarted during a fight");
+
+    // A full collection turns the boss chest into coins.
+    run.progress.artifacts = {9, 10, 11, 12, 13, 14};
+    run.phase = Phase::Artifacts;
+    run.choices = {9, 10, 11};
+    const int coins = run.progress.points;
+    check(run.choose(0) && run.progress.points == coins + run.spareCoins && run.progress.artifacts.size() == 6,
+          "A spare artifact paid nothing");
 }
 
 void stationary(const Path &data) {

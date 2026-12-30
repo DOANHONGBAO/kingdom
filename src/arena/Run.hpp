@@ -133,7 +133,7 @@ class Run {
     int unlockLevel{};            // Levels a parent needs before its child opens.
     int roomCoins{};
     std::array<int, 3> bossCoins{}; // Paid when the boss falls, beside the artifact chest.
-    static constexpr int maxPoints = 99;
+    static constexpr int maxPoints = 99, spareCoins = 2; // Spare: for an artifact already owned.
     std::array<int, 3> choices{}; // A troop, a spell and a hero skill. Or artifacts, at 9..14.
     std::array<int, 3> stars{1, 1, 1};
     std::array<std::string, 3> bossNames;

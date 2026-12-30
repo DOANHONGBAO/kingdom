@@ -118,11 +118,11 @@ bool Save::finished(const Progress &p) const {
 }
 void Save::restart(Run &r) {
     if (!r.newCampaign()) return;
-    room = 1;
-    picks.clear();
-    banned.clear();
-    locked = -1;
-    waiting = Phase::Menu;
+    // Everything but the hero and the file belongs to the old campaign, later fields included.
+    Save next;
+    next.hero = hero;
+    next.file = file;
+    *this = std::move(next);
 }
 void Save::setHero(Run &r, int id) {
     if (!r.setHero(id)) return;

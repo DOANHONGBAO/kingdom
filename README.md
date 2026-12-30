@@ -58,7 +58,7 @@ Mở rương để tung xúc xắc. Mặt 1–2 đảm bảo có thẻ lính, 3�
 - **Cộng hưởng:** chín cặp thẻ mở hiệu ứng riêng, liệt kê trong màn tạm dừng và `synergies` của cấu hình.
 - **Giữ và loại:** thẻ được giữ chắc chắn có mặt ở lượt sau, kể cả khi tung lại. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
 
-Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật để giữ mãi, kể cả khi bắt đầu chiến dịch mới.
+Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật để giữ mãi, kể cả khi bắt đầu chiến dịch mới. Chọn cổ vật đã có sẽ đổi thành 2 xu.
 
 **Cây nâng cấp** có hiệu lực mãi và mua bằng xu. Boss ải 1, 2, 3 trả 3, 4, 5 xu, mỗi phòng vượt lần đầu trong chiến dịch trả 1 xu. Vàng thì khác: chỉ tiêu trong chiến dịch, ở phòng bí mật và lúc đổi phước lành. Ô bên dưới mở khi ô bên trên đạt bậc 2.
 
