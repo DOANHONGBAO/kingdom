@@ -119,7 +119,7 @@ void Views::secretRoom() {
     text("PHÒNG BÍ MẬT", 604, 134, 17, violet, 0);
     text(room.title, 604, 172, 35, paper, 0);
     text(room.story, 604, 220, 18, soft, 0);
-    text("Máu " + num(int(std::ceil(r.player.hp))) + " / " + num(int(r.player.maxHp)), 604, 285, 19, soft, 0);
+    text("Máu " + num(int(std::ceil(r.player.hp))) + " / " + num(int(std::ceil(r.player.maxHp))), 604, 285, 19, soft, 0);
     art.shard({1096, 284}, 3);
     text(num(r.journal.shards) + " mảnh", 1078, 285, 19, paper, 2);
     const std::string boon =

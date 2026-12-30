@@ -8,6 +8,7 @@ Hai thư mục tham khảo do người dùng cung cấp được mở chỉ đ�
 - **Hình tự vẽ** trong `src/arena/Sprites.cpp` gồm Nữ xạ thủ, Pháp sư lửa, dạng tiến hóa của cả ba loại lính, cánh vàng và ngọn lửa. Chúng được viết bằng mã nên có mặt cả khi thiếu bộ hình cục bộ, và phân phối được cùng game.
 - **Đấu trường** dùng lưới nhiễu và đường mòn thay đổi theo ải và phòng trong `src/arena/Art.cpp`. Kích thước vùng đi lại và giới hạn camera đọc từ `data/arena.json`.
 - **Đầm lầy, thiên đàng, địa ngục** dùng 21 hình trong `assets_custom/maps`, do `tools/draw_maps.py` tự vẽ từ đầu. Các hình này được đưa lên Git và đóng gói cùng game. Màu nền và mật độ vật trang trí nằm trong `src/arena/Terrain.cpp`. Giữ dung nham tối hơn đạn địch và vòng báo đòn.
+- **Khung, thanh máu, nút, chữ số** của giao diện do mã trong `src/arena/Skin.hpp` tự vẽ trên lưới 2 px, không cần tệp ảnh. Kiểu viền chạm và hoa văn góc tham khảo phong cách của [Tiny RPG Mana Soul GUI](https://opengameart.org/content/tiny-rpg-mana-soul-gui) (CC0), không sao chép hình của bộ này. Khi thêm màn mới, dùng `frameBox`, `gauge` và `button` trong `Views.cpp` để giữ cùng chất liệu.
 
 ## Tạo lại trên máy phát triển
 

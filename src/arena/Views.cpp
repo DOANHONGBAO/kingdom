@@ -1,4 +1,5 @@
 #include "Views.hpp"
+#include "Skin.hpp"
 #include <algorithm>
 #include <cmath>
 #include <rlgl.h>
@@ -43,33 +44,13 @@ const std::array<const Icon *, 4> emblems{&crownIcon, &swordIcon, &starIcon, &ge
 const std::array<const char *, 4> kinds{"ANH HÙNG", "LÍNH", "PHÉP THUẬT", "CỔ VẬT"};
 Color accentOf(Category c) { return c == Category::Artifact ? gold : colors[int(c)]; }
 
-// Stepped pixel corners with a gradient fill.
+// A border of 3 is the ornate frame, 2 the plain one used for small boxes.
 void frameBox(Rectangle b, Color line, Color top, Color bottom, int border = 3) {
-    int x = int(b.x), y = int(b.y), w = int(b.width), h = int(b.height);
-    DrawRectangle(x - 1, y + 3, w + 2, h - 6, shadow);
-    DrawRectangle(x + 3, y - 1, w - 6, h + 2, shadow);
-    DrawRectangle(x, y + 4, w, h - 8, line);
-    DrawRectangle(x + 4, y, w - 8, h, line);
-    DrawRectangle(x + 2, y + 2, w - 4, h - 4, line);
-    DrawRectangleGradientV(x + border, y + border, w - 2 * border, h - 2 * border, top, bottom);
-    for (int i : {x + border, x + w - border - 3})
-        for (int j : {y + border, y + h - border - 3})
-            DrawRectangle(i, j, 3, 3, line);
+    skin::frame(b, line, top, bottom, border > 2);
 }
 // The pale segment behind the fill shows how much was just lost.
 void gauge(Rectangle v, float f, float trail, Color c, float tick = 0) {
-    int x = int(v.x), y = int(v.y), w = int(v.width), h = int(v.height);
-    DrawRectangle(x + 2, y, w - 4, h, shadow);
-    DrawRectangle(x, y + 2, w, h - 4, shadow);
-    x += 3, y += 3, w -= 6, h -= 6;
-    DrawRectangle(x, y, w, h, rgb(0x36324a));
-    int lost = int(w * std::clamp(trail, 0.f, 1.f)), fill = int(std::ceil(w * std::clamp(f, 0.f, 1.f)));
-    DrawRectangle(x, y, lost, h, rgb(0xd98a4e));
-    DrawRectangleGradientV(x, y, fill, h, c, ColorBrightness(c, -.38f));
-    DrawRectangle(x, y, fill, std::max(2, h / 5), Fade(WHITE, .34f));
-    if (tick > 0)
-        for (float t = tick; t < .999f; t += tick)
-            DrawRectangle(x + int(w * t), y + h / 2, 2, h - h / 2, Fade(shadow, .5f));
+    skin::gauge(v, f, trail, c, tick);
 }
 } // namespace
 float Views::keycap(const std::string &key, float x, float y, bool active) {
@@ -114,7 +95,7 @@ void Views::slots(const std::vector<int> &owned, float x, float y, float size, b
         else if (open)
             text("+", mid.x, mid.y, 24, gold);
         else
-            DrawPoly(mid, 4, 5, 0, rgb(0x4a465f));
+            skin::diamond(mid.x, mid.y, 2, rgb(0x4a465f));
     }
 }
 void Views::text(const std::string &s, float x, float y, float size, Color tint, int align,
@@ -126,15 +107,10 @@ void Views::text(const std::string &s, float x, float y, float size, Color tint,
                spacing, tint);
 }
 void Views::panel(Rectangle b, Color line, Color fill) {
-    int x = int(b.x), y = int(b.y), w = int(b.width), h = int(b.height);
-    DrawRectangle(x + 4, y + 6, w - 8, h, Fade(shadow, .9f));
-    DrawRectangle(x + 4, y, w - 8, h, shadow);
-    DrawRectangle(x, y + 4, w, h - 8, shadow);
-    DrawRectangle(x + 3, y + 3, w - 6, h - 6, line);
-    DrawRectangle(x + 5, y + 5, w - 10, h - 10, fill);
-    for (int i : {x + 6, x + w - 6})
-        for (int j : {y + 6, y + h - 6})
-            DrawPoly({float(i), float(j)}, 4, 4, 0, line);
+    if (b.height > 100)
+        skin::frame(b, line, fill, ColorLerp(fill, shadow, .3f), true);
+    else
+        skin::slab(b, line, fill);
 }
 bool Views::button(Rectangle b, const std::string &label, bool primary, bool enabled) {
     bool hover = enabled && CheckCollisionPointRec(mouse, b);
@@ -260,67 +236,58 @@ void Views::hud() {
         DrawRectangleGradientH(1160, 70, 120, 650, clear, edge);
         DrawRectangleGradientV(0, 630, 1280, 90, clear, edge);
     }
-    DrawRectangleGradientV(0, 0, 1280, 65, rgb(0x2b2842), rgb(0x171624));
-    DrawRectangle(0, 65, 1280, 5, shadow);
-    DrawRectangle(0, 66, 1280, 2, rgb(0xb98645));
+    skin::masonry(1280, 64);
+    skin::rail(0, 64, 1280);
 
     // Hero and health
     frameBox({10, 5, 86, 86}, danger ? ColorLerp(gold, blood, pulse) : gold, rgb(0x4d4668), ink);
-    DrawCircleGradient(53, 50, 38, Fade(gold, .3f), Fade(gold, 0));
+    skin::glow(53, 48, 36, Fade(gold, .5f));
     art.hero(r.hero, false, {53, 50}, 3, 0, int(time * 6) % 6, false);
-    icon(heartIcon, 124, 24, danger && pulse > .5f ? 4 : 3, blood);
-    gauge({146, 9, 276, 30}, hp, hpTrail, blood, 25 / p.maxHp);
+    icon(heartIcon, 121, 24, danger && pulse > .5f ? 4 : 3, blood);
+    gauge({150, 9, 272, 30}, hp, hpTrail, blood, 25 / p.maxHp);
     auto life = num(int(std::ceil(p.hp))) + " / " + num(int(std::ceil(p.maxHp)));
-    for (auto [x, y] : {std::pair{-1, 0}, {1, 0}, {0, -1}, {1, 2}})
-        text(life, 284.f + x, 24.f + y, 20, shadow);
-    text(life, 284, 24, 20, WHITE);
+    skin::digits(life, 286, 24, 2, paper);
 
     // Dash
     const bool ready = p.dashCooldown <= 0;
     const Color wind = rgb(0x6fd9ff);
     keycap("Space", 134, 52, ready);
-    gauge({170, 45, 160, 14}, 1 - p.dashCooldown / r.dashPeriod, 0,
+    gauge({170, 44, 160, 16}, 1 - p.dashCooldown / r.dashPeriod, 0,
           ready ? wind : ColorBrightness(wind, -.35f));
     text(ready ? "Lướt" : TextFormat("Lướt  %.1f", p.dashCooldown), 342, 52, 17, ready ? wind : soft, 0);
 
     // Stage plaque
-    for (int k : {0, 1}) {
-        int q = 3 * k;
-        Color c = k ? rgb(0x201e31) : rgb(0xb98645);
-        DrawRectangle(532 + q, 0, 216 - 2 * q, 80 - q, c);
-        DrawRectangle(540 + q, 80 - q, 200 - 2 * q, 7, c);
-        DrawRectangle(548 + q, 87 - q, 184 - 2 * q, 6, c);
-    }
+    frameBox({534, -8, 212, 98}, rgb(0xd08a3c), rgb(0x2c2440), rgb(0x211a31));
+    for (int x : {534, 746})
+        skin::stud(float(x), 66, 5, rgb(0xd08a3c));
     text("ẢI " + num(r.progress.stage) + (r.bossRoom() ? "  ·  BOSS" : "  ·  PHÒNG " + num(r.room)), 640,
          14, 17, soft);
     int left = int(std::ceil(r.duration - r.elapsed));
     Color clock = left >= 30 ? gold : r.bossRoom() ? ColorLerp(ORANGE, blood, pulse) : mint;
-    text(TextFormat("%02d:%02d", left / 60, left % 60), 640, 43, 38, clock);
+    skin::digits(TextFormat("%02d:%02d", left / 60, left % 60), 640, 43, 4, clock);
     DrawRectangle(586, 73, 100, 2, rgb(0x5a546f));
     for (int i = 1; i <= 4; ++i) {
         float x = 550.f + 36 * i;
         Color c = i < r.room ? rgb(0xb98645) : i == r.room ? paper : rgb(0x5a546f);
-        if (i == r.room) DrawCircleGradient(int(x), 74, 15, Fade(gold, .7f), Fade(gold, 0));
+        if (i == r.room) skin::glow(x, 74, 15, Fade(gold, .8f));
         if (i == 4)
             icon(skullIcon, x, 74, 2, c);
-        else {
-            DrawPoly({x, 74}, 4, 9, 0, shadow);
-            DrawPoly({x, 74}, 4, i == r.room ? 7.f : 6.f, 0, c);
-        }
+        else
+            skin::stud(x, 74, i == r.room ? 3 : 2, c);
     }
 
     // Kills, deck, pause
     icon(skullIcon, 802, 33, 3, paper);
-    text(num(r.kills), 827, 25, 25, paper, 0);
+    skin::digits(num(r.kills), 829, 24, 3, paper, 0);
     text("hạ gục", 827, 47, 15, soft, 0);
     int pairs = 0;
     for (int i = 0; i < int(r.pairs.size()); ++i)
         pairs += r.active(i);
     icon(swordIcon, 936, 33, 3, colors[1]);
-    text(num(int(r.allies.size())) + " / " + num(r.maxSoldiers), 960, 25, 22, paper, 0);
+    skin::digits(num(int(r.allies.size())) + "/" + num(r.maxSoldiers), 962, 24, 3, paper, 0);
     text("lính", 960, 47, 15, soft, 0);
     icon(starIcon, 1066, 33, 3, pairs ? gold : rim);
-    text(num(pairs), 1090, 25, 22, paper, 0);
+    skin::digits(num(pairs), 1092, 24, 3, paper, 0);
     text("cộng hưởng", 1090, 47, 15, soft, 0);
     squad(12, squadTop(), 46);
     if (toast > 0)
@@ -383,13 +350,18 @@ void Views::describe(const std::string &s, float x, float y, float width, float 
     flush();
 }
 void Views::cardBack(Rectangle b) {
-    frameBox(b, rgb(0xb98645), rgb(0x37325a), rgb(0x1b1a2b));
-    DrawRectangleLinesEx({b.x + 14, b.y + 14, b.width - 28, b.height - 28}, 2, rgb(0x5a5078));
-    float x = b.x + b.width / 2, y = b.y + b.height / 2;
-    DrawCircleGradient(int(x), int(y), 96, Fade(gold, .3f), Fade(gold, 0));
+    frameBox(b, rgb(0xd08a3c), rgb(0x2f2a4c), rgb(0x272240));
+    const float x = b.x + b.width / 2, y = b.y + b.height / 2;
+    skin::glow(x, y, 108, Fade(gold, .4f));
     // The eclipse: a ring of light behind a dark disc.
-    DrawCircleV({x, y}, 52, gold);
-    DrawCircleV({x + 5, y - 3}, 48, ink);
+    for (int i = 0; i < 12; ++i) {
+        const float a = i * PI / 6;
+        skin::diamond(x + 78 * std::cos(a), y + 78 * std::sin(a), i % 3 ? 1 : 3, gold, 4);
+    }
+    skin::disc(x, y, 58, 58, rgb(0xa75430));
+    skin::disc(x, y, 54, 54, gold);
+    skin::disc(x - 2, y + 2, 50, 50, paper);
+    skin::disc(x + 4, y - 4, 48, 48, ink);
 }
 void Views::cardFace(int slot, Rectangle b, bool over) {
     const int c = r.choices[slot];
@@ -409,18 +381,17 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
 
     const Rectangle scene{b.x + 16, y + 48, b.width - 32, 148};
     frameBox(scene, ColorLerp(ink, accent, .55f), rgb(0x1a1929), deep, 2);
-    BeginBlendMode(BLEND_ADDITIVE);
-    DrawCircleGradient(int(x), int(scene.y + 78), 72, Fade(accent, .38f), Fade(accent, 0));
-    EndBlendMode();
+    skin::glow(x, scene.y + 72, 66, Fade(accent, .42f));
     for (int k = 0; k < 16; ++k) {
         float px = scene.x + 10 + (k * 97 + slot * 29) % int(scene.width - 20);
         float py = scene.y + scene.height - 10 - std::fmod(k * k * 23 + time * (9 + k % 5), 128.f);
-        DrawRectangle(int(px), int(py), 3, 3, Fade(accent, .55f));
+        DrawRectangle(int(px) / 2 * 2, int(py) / 2 * 2, 2, k % 3 ? 2 : 4, Fade(accent, .7f));
     }
     const float floor = scene.y + 126;
     if (c < 6) {
-        DrawEllipse(int(x), int(floor), 104, 13, Fade(shadow, .6f));
-        DrawEllipse(int(x), int(floor - 2), 96, 9, ColorLerp(ink, accent, .42f));
+        skin::disc(x, floor + 4, 108, 14, shadow);
+        skin::disc(x, floor, 104, 13, ColorLerp(ink, accent, .3f));
+        skin::disc(x, floor - 2, 96, 9, ColorLerp(ink, accent, .5f));
         const int step = int(time * 7);
         if (c < 3)
             art.hero(c, evo, {x, floor - 40}, 4, 0, step % 6, false);
@@ -433,8 +404,7 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
                          step + j + 1, j > 0);
         }
     } else {
-        DrawRectangle(int(x) - 66, int(scene.y) + 8, 132, 132, shadow);
-        DrawRectangle(int(x) - 64, int(scene.y) + 10, 128, 128, deep);
+        frameBox({x - 68, scene.y + 6, 136, 136}, accent, deep, deep, 2);
         portrait(c, {x, scene.y + 74}, 128, false);
     }
     if (!relic) {
@@ -443,16 +413,15 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
     }
     text(evo ? card.evolvedName : card.name, x, y + 224, 28, paper);
     DrawRectangle(int(x) - 60, int(y) + 245, 120, 2, ColorLerp(ink, accent, .5f));
-    DrawPoly({x, y + 246}, 4, 5, 0, accent);
+    skin::stud(x, y + 246, 3, accent);
     describe(evo ? card.evolvedDescription : card.description, x, y + 271, b.width - 40, 18);
-    const Rectangle foot{b.x + 16, y + b.height - 54, b.width - 32, 38};
+    const Rectangle foot{b.x + 42, y + b.height - 62, b.width - 84, 40};
     frameBox(foot, accent, over ? accent : rgb(0x29273d), over ? ColorBrightness(accent, -.2f) : ink, 2);
-    keycap(num(slot + 1), x - 32, foot.y + 19);
-    text("Chọn", x + 18, foot.y + 19, 20, over ? ink : accent);
+    keycap(num(slot + 1), x - 32, foot.y + 20);
+    text("Chọn", x + 18, foot.y + 20, 20, over ? ink : accent);
 
     if (!relic && slot == 0) { // Run::deal puts the card promised by the die first.
-        DrawRectangle(int(x) - 83, int(y) - 18, 166, 27, shadow);
-        DrawRectangle(int(x) - 81, int(y) - 16, 162, 23, accent);
+        skin::slab({x - 86, y - 18, 172, 28}, accent, accent);
         text("Xúc xắc bảo đảm", x, y - 4, 17, ink);
     }
 }
@@ -464,10 +433,13 @@ void Views::choices() {
     const std::string heading = relic ? "CỔ VẬT CỦA BOSS" : "RƯƠNG CHIẾN LỢI PHẨM";
     text(heading, 640, 43, 38, gold);
     const float half = MeasureTextEx(art.font, heading.c_str(), 38, .35f).x / 2 + 26;
-    DrawRectangleGradientH(int(640 - half - 150), 42, 150, 2, Fade(gold, 0), gold);
-    DrawRectangleGradientH(int(640 + half), 42, 150, 2, gold, Fade(gold, 0));
-    for (float x : {640 - half, 640 + half})
-        DrawPoly({x, 43}, 4, 7, 0, gold);
+    for (float side : {-1.f, 1.f}) {
+        const int end = int(640 + side * (half + 130)), start = int(640 + side * half);
+        skin::rail(std::min(start, end), 41, 130);
+        skin::stud(float(end), 43, 2, gold);
+        skin::stud(start + side * 22, 43, 3, gold);
+        skin::stud(float(start), 43, 5, gold);
+    }
 
     if (relic)
         text("Chọn một cổ vật để giữ cho các ải sau.", 640, 118, 23, paper);
@@ -475,7 +447,7 @@ void Views::choices() {
         const int face = ready ? r.die : 1 + int(time * 22) % 6;
         const float hop = ready ? 0 : 7 * std::abs(std::sin(time * 19));
         frameBox({250, 77, 780, 74}, rim, rgb(0x2b2940), ink, 2);
-        DrawEllipse(300, 144, 28, 5, Fade(shadow, .7f));
+        skin::disc(300, 143, 28, 6, shadow, 2);
         art.draw("die" + num(face), {300, 113 - hop}, 64);
         if (!art.has("die1")) text(num(face), 300, 113, 42, gold);
         for (int i = 0; i < 3; ++i) {
@@ -504,7 +476,7 @@ void Views::choices() {
             focus = r.choices[i];
         }
         const float squeeze = std::max(.02f, std::abs(1 - 2 * turn)), x = b.x + b.width / 2;
-        DrawEllipse(int(x), 566, 138 * squeeze, 8, Fade(shadow, .7f));
+        skin::disc(x, 566, 138 * squeeze, 10, Fade(shadow, .7f), 2);
         rlPushMatrix();
         rlTranslatef(x, 0, 0);
         rlScalef(squeeze, 1, 1);

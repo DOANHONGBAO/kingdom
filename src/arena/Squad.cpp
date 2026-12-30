@@ -1,5 +1,6 @@
 // Hero choice, squad column, evolution progress, synergies, and the lock and banish tools.
 #include "Views.hpp"
+#include "Skin.hpp"
 #include <algorithm>
 #include <cmath>
 namespace arena {
@@ -8,30 +9,20 @@ const Color gold = rgb(0xffcc67), paper = rgb(0xfff3d8), ink = rgb(0x181827), so
             dim = rgb(0x4a465f), shadow = rgb(0x100f1f), blood = rgb(0xf0475a), sky = rgb(0x6fd9ff);
 const std::array<Color, 3> colors{rgb(0x74ebce), rgb(0x97c8ff), rgb(0xf29eff)};
 std::string num(int n) { return std::to_string(n); }
-void tile(Rectangle b, Color line, Color fill) {
-    int x = int(b.x), y = int(b.y), w = int(b.width), h = int(b.height);
-    DrawRectangle(x - 1, y + 1, w + 2, h - 2, shadow);
-    DrawRectangle(x + 1, y - 1, w - 2, h + 2, shadow);
-    DrawRectangle(x, y + 2, w, h - 4, line);
-    DrawRectangle(x + 2, y, w - 4, h, line);
-    DrawRectangle(x + 2, y + 2, w - 4, h - 4, fill);
-}
+void tile(Rectangle b, Color line, Color fill) { skin::frame(b, line, fill, fill, false); }
 // Three gems, one per copy. The third one lights up when this card would evolve.
 void gems(float x, float y, int have, bool next, float time) {
     for (int i = 0; i < 3; ++i) {
-        const Vector2 at{x + (i - 1) * 14, y};
         const bool on = i < have, soon = next && i == have;
-        DrawPoly(at, 4, 7, 0, shadow);
-        DrawPoly(at, 4, 5, 0, on ? gold : soon ? Fade(gold, .35f + .35f * std::sin(time * 5)) : dim);
-        if (on) DrawPoly({at.x - 1, at.y - 1}, 4, 2, 0, paper);
+        skin::stud(x + (i - 1) * 14, y, 2,
+                   on ? gold : soon ? ColorLerp(dim, gold, .4f + .3f * std::sin(time * 5)) : dim);
     }
 }
 } // namespace
 
 void Views::ribbon(const std::string &s, float x, float y, Color c) {
     const float w = MeasureTextEx(art.font, s.c_str(), 16, .35f).x + 26;
-    DrawRectangleRec({x - w / 2 - 2, y - 13, w + 4, 26}, shadow);
-    DrawRectangleRec({x - w / 2, y - 11, w, 22}, c);
+    skin::frame({std::round(x - w / 2), y - 13, w, 26}, c, c, c, false);
     text(s, x, y, 16, ink);
 }
 
@@ -158,9 +149,9 @@ void Views::heroes() {
         const Card &card = r.catalog[i];
         panel(b, on ? gold : over ? paper : dim, on ? rgb(0x34304a) : ink);
         const Color glow = std::array{rgb(0x8fdc74), rgb(0xff7a5c), rgb(0xff9a45)}[i];
-        DrawRectangleGradientV(int(b.x) + 12, 140, 286, 150, shadow, Fade(glow, .3f));
-        DrawCircleGradient(int(x), 218, 80, Fade(glow, .4f), Fade(glow, 0));
-        DrawEllipse(int(x), 272, 70, 9, Fade(shadow, .7f));
+        skin::frame({b.x + 14, 142, 282, 148}, ColorLerp(ink, glow, .5f), ink, ColorLerp(ink, glow, .28f), false);
+        skin::glow(x, 214, 72, Fade(glow, .5f));
+        skin::disc(x, 270, 72, 10, Fade(shadow, .8f), 2);
         art.hero(i, false, {x, 226}, 4, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
         if (on) ribbon("Đang chọn", x, 144, gold);
         text(card.name, x, 316, 27, paper);
