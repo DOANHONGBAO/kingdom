@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <fstream>
@@ -10,6 +11,7 @@ struct Settings {
     static constexpr std::array<int, 4> rates{30, 60, 120, 144};
     bool fullscreen = false, shake = true, autoPause = true, showFps = false;
     int size = 0, rate = 1; // Indices into the lists above.
+    int speed = 1;          // The fight runs 1, 2 or 3 times as fast.
     std::filesystem::path file;
     // A damaged file only costs the preferences, so it falls back to the defaults.
     void read() {
@@ -28,13 +30,16 @@ struct Settings {
         flag("showFps", showFps);
         index("size", size);
         index("rate", rate);
+        index("speed", speed);
+        speed = std::max(1, speed);
     }
     bool write() const {
         std::error_code failed;
         std::filesystem::create_directories(file.parent_path(), failed);
         std::ofstream out(file);
         out << nlohmann::json{{"fullscreen", fullscreen}, {"shake", shake}, {"autoPause", autoPause},
-                              {"showFps", showFps},       {"size", size},   {"rate", rate}}
+                              {"showFps", showFps},       {"size", size},   {"rate", rate},
+                              {"speed", speed}}
                    .dump(2);
         out.close();
         return bool(out);

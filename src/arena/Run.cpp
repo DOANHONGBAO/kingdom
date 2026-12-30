@@ -162,6 +162,8 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
                       melee(i) ? positive(row, "slash") : i == 2 ? positive(row, "blast") : 0.f,
                       positive(row, "damage"), positive(row, "period")};
         blade_[i] = row.contains("blade") ? positive(row, "blade") : 1.f;
+        heroCost[i] = row.value("cost", 0);
+        if (heroCost[i] < 0 || heroCost[i] > maxPoints) throw std::runtime_error("Invalid hero price");
     }
     const auto &t = cfg.at("traits");
     traits_ = {positive(t, "crit"),       positive(t, "stun"),          positive(t, "stun_rest"),
@@ -224,6 +226,8 @@ bool Run::restore(const Progress &saved) {
     for (int id : saved.artifacts)
         if (id < 9 || id > 14 || std::count(saved.artifacts.begin(), saved.artifacts.end(), id) != 1)
             return false;
+    for (int id : saved.heroes)
+        if (id < 0 || id >= heroCount || std::count(saved.heroes.begin(), saved.heroes.end(), id) != 1) return false;
     progress = saved;
     return true;
 }
@@ -387,11 +391,22 @@ std::string Run::filled(int card, bool evolved, float value) const {
 }
 
 bool Run::setHero(int id) {
-    if (phase != Phase::Menu || id < 0 || id >= heroCount) return false;
+    if (phase != Phase::Menu || !heroOpen(id)) return false;
     hero = id;
     for (Pick &p : cards)
         p.card = skillOf(p.card, hero);
     if (locked >= 0) locked = skillOf(locked, hero);
+    return true;
+}
+
+bool Run::heroOpen(int id) const {
+    return id >= 0 && id < heroCount && (!heroCost[id] || owns(progress.heroes, id));
+}
+
+bool Run::unlockHero(int id) {
+    if (phase != Phase::Menu || id < 0 || id >= heroCount || heroOpen(id) || progress.points < heroCost[id]) return false;
+    progress.points -= heroCost[id];
+    progress.heroes.push_back(id);
     return true;
 }
 
@@ -502,6 +517,11 @@ void Run::beginRoom() {
     grazed_.clear();
     revived_ = fallen_ = false;
     refresh();
+    for (std::size_t i = 0; i < allies.size(); ++i) { // Already in place when the room opens.
+        const Vec at = station(int(i));
+        allies[i].x = at.x;
+        allies[i].y = at.y;
+    }
     beginOmens();
     if (bossRoom()) spawn(Kind::Boss);
 }
@@ -527,6 +547,8 @@ void Run::refresh() {
     armor_ = (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f) * (1 - bonus(Plating));
 
     // The best soldiers march first and types take turns. The rest wait to be merged.
+    // Those already in the field keep their place, so a new card does not call everyone back.
+    auto veterans = std::move(allies);
     allies.clear();
     std::array<Stock, 3> held{stock(3), stock(4), stock(5)};
     for (int star = 4; star > 0; --star)
@@ -535,7 +557,14 @@ void Run::refresh() {
             for (int i = 0; i < 3; ++i)
                 if (held[i][star - 1] > 0 && static_cast<int>(allies.size()) < maxSoldiers) {
                     --held[i][star - 1];
-                    allies.push_back({player.x, player.y, 3 + i, 0, star});
+                    Ally ally{player.x, player.y, 3 + i, 0, star};
+                    const auto old = std::find_if(veterans.begin(), veterans.end(), [&](auto &a) { return a.card == ally.card; });
+                    if (old != veterans.end()) {
+                        ally = *old;
+                        ally.star = star;
+                        veterans.erase(old);
+                    }
+                    allies.push_back(ally);
                     more = true;
                 }
         }
@@ -996,19 +1025,76 @@ bool Run::fire(float x, float y, Shot shot, bool main) {
     return true;
 }
 
-void Run::updateSquad() {
-    // Up to six soldiers share one ring. A larger squad splits into two.
+void Run::placeSquad(float x, float y) {
+    post = {x - player.x, y - player.y};
+    const float far = std::hypot(post.x, post.y);
+    if (far < 45)
+        post = {};
+    else if (far > 260)
+        post = {post.x * 260 / far, post.y * 260 / far};
+}
+
+// Up to six soldiers share one ring. A larger squad splits into two. The ring does not turn.
+Vec Run::station(int i) const {
     const int total = static_cast<int>(allies.size()), inner = total > 6 ? 4 : total;
-    for (int i = 0; i < total; ++i) {
+    const bool outer = i >= inner;
+    const float a = outer ? circle * (i - inner + .5f) / (total - inner) : circle * (i + .5f) / inner;
+    const float reach = outer ? 112 : 62;
+    return {std::clamp(player.x + post.x + reach * std::cos(a), left + 10, right - 10),
+            std::clamp(player.y + post.y + reach * std::sin(a), top + 10, bottom - 10)};
+}
+
+bool Run::march(Ally &ally, Vec to, float near) {
+    const float gap = std::hypot(to.x - ally.x, to.y - ally.y);
+    if (gap <= near) return true;
+    // Always faster than the hero, and more so when left far behind.
+    const float step = std::min(gap - near * .5f, dt * player.speed * (1.45f + gap / 400));
+    const Vec dir = unit(to.x - ally.x, to.y - ally.y);
+    ally.x = std::clamp(ally.x + dir.x * step, left + 10, right - 10);
+    ally.y = std::clamp(ally.y + dir.y * step, top + 10, bottom - 10);
+    if (std::abs(dir.x) > .2f) ally.faceLeft = dir.x < 0;
+    return gap - step <= near; // Even while the goal itself moves on.
+}
+
+// Guards carry swords, so they leave their place for whatever comes near it.
+void Run::guard(Ally &ally, Vec home) {
+    constexpr float watch = 190;
+    const Enemy *target = nullptr;
+    float best = 1e9f;
+    for (const auto &e : enemies) {
+        if (e.hp <= 0 || !touches(e.x - home.x, e.y - home.y, watch + e.radius)) continue;
+        // Nearest first, but rather one that nobody else runs at.
+        float d = std::hypot(e.x - ally.x, e.y - ally.y) - (e.id == ally.prey ? 30.f : 0.f);
+        for (const auto &other : allies)
+            if (&other != &ally && other.prey == e.id) d += 90;
+        if (d < best) {
+            best = d;
+            target = &e;
+        }
+    }
+    ally.prey = target ? target->id : -1;
+    if (target)
+        ally.moving = !march(ally, {target->x, target->y}, target->radius + 34);
+    else if (ally.moving || !touches(home.x - ally.x, home.y - ally.y, 30))
+        ally.moving = !march(ally, home, 4);
+}
+
+void Run::updateSquad() {
+    for (int i = 0; i < static_cast<int>(allies.size()); ++i) {
         auto &ally = allies[i];
-        const bool outer = i >= inner;
-        const float a = outer ? -elapsed * .9f + circle * (i - inner) / (total - inner)
-                              : elapsed * 1.4f + circle * i / inner;
-        const float reach = outer ? 92 : 54;
-        ally.x = std::clamp(player.x + reach * std::cos(a), left + 10, right - 10);
-        ally.y = std::clamp(player.y + reach * std::sin(a), top + 10, bottom - 10);
+        const Vec home = station(i);
         ally.guard = std::max(0.f, ally.guard - dt);
-        if ((ally.cooldown -= dt) > 0) continue;
+        ally.cooldown = std::max(0.f, ally.cooldown - dt);
+        if (ally.card == 5)
+            guard(ally, home);
+        else {
+            // Shooters hold their ground until the hero is well away, then run to their place.
+            // The slack differs, so they do not all stop firing at once.
+            const float slack = 80.f + 14.f * float(i % 5);
+            if (ally.moving || !touches(home.x - ally.x, home.y - ally.y, slack)) ally.moving = !march(ally, home, 6);
+            if (ally.moving) continue; // They fire only while standing.
+        }
+        if (ally.cooldown > 0) continue;
         const bool evo = ally.evolved();
         const Card &card = catalog[ally.card];
         const float unit = player.damage * (1 + bonus(Drill)) * card.amount * std::pow(worth[ally.star - 1], card.growth);
@@ -1026,7 +1112,6 @@ void Run::updateSquad() {
             period = 1.13f;
             shot.blast = std::array{36.f, 48.f, 72.f, 95.f}[ally.star - 1] * (active(5) ? 1.5f : 1.f);
         } else {
-            // Guards carry swords, so they strike only what comes near them.
             if (const int cuts = slash(ally.x, ally.y, evo ? 78.f : 62.f, .8f * unit, 5, evo)) {
                 ally.cooldown = .65f * haste;
                 if (active(14)) heal(.3f * float(std::min(cuts, 3)));
@@ -1034,7 +1119,10 @@ void Run::updateSquad() {
             continue;
         }
         shot.damage = power * unit;
-        if (fire(ally.x, ally.y, shot, false)) ally.cooldown = period * haste;
+        if (fire(ally.x, ally.y, shot, false)) {
+            ally.cooldown = period * haste;
+            if (std::abs(shots.back().vx) > 60) ally.faceLeft = shots.back().vx < 0;
+        }
     }
 }
 
