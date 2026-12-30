@@ -31,7 +31,8 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 ### Màn hình khởi đầu
 
 - **Tiếp tục** vào thẳng phòng hoặc rương đang chờ. **Bắt đầu mới** chọn anh hùng rồi chơi lại từ ải 1. Bộ thẻ cũ mất khi trận mới bắt đầu, còn xu, cây nâng cấp và cổ vật được giữ.
-- **Cài đặt** gồm toàn màn hình, kích thước cửa sổ, giới hạn khung hình, rung màn hình, tự dừng khi rời cửa sổ và hiện FPS. Có thể mở lúc tạm dừng. Lựa chọn lưu ở `saves/arena-settings.json`.
+- **Cài đặt** gồm toàn màn hình, kích thước cửa sổ, giới hạn khung hình, rung màn hình, tự dừng khi rời cửa sổ, hiện FPS và âm lượng nhạc. Có thể mở lúc tạm dừng. Lựa chọn lưu ở `saves/arena-settings.json`.
+- **Nhạc nền** đổi theo màn hình đầu, đại sảnh, từng phòng và từng boss, giữ nhịp bình thường ở tốc độ x2, x3. Nhạc nhỏ lại khi tạm dừng hoặc chọn thẻ, tắt dần khi rời cửa sổ nếu bật tự dừng. Danh sách và tác giả ở [assets_cc0/music](assets_cc0/music/README.md).
 
 ### Luật chơi
 

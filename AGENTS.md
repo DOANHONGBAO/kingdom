@@ -29,6 +29,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Phím, menu, HUD, chọn thẻ và kỹ năng | [Views.cpp](src/arena/Views.cpp) |
 | Hai xúc xắc: hình khối, lắc, nảy, dừng | [Dice.cpp](src/arena/Dice.cpp), gọi từ `Views::toss` và `Views::choices`. Kết quả có sẵn trong `Run::dice`, hoạt ảnh chỉ tính từ thời gian nên luôn dừng đúng mặt. |
 | Màn hình khởi đầu, cài đặt | [Title.cpp](src/arena/Title.cpp), [Settings.hpp](src/arena/Settings.hpp) |
+| Nhạc | [data/music.json](data/music.json) khai báo bản nhạc và bản dùng cho từng phòng, boss. Ải mới: thêm một mục vào `stages`, nếu chưa có thì mượn nhạc từ ải 1 trở đi. `gain` cân độ to giữa các bản. [Score.cpp](src/arena/Score.cpp) chọn bản nhạc và không cần thiết bị âm thanh, [Jukebox.cpp](src/arena/Jukebox.cpp) phát và chuyển nhạc, `Views::loudness` tính âm lượng. Tệp nhạc và giấy phép ở [assets_cc0/music](assets_cc0/music/README.md). Thiếu loa hoặc tệp nhạc thì game vẫn chạy, không có tiếng. |
 | Cây nâng cấp | Chỉ số ở mục `tree` của `data/arena.json`, thứ tự theo `enum Upgrade`. Hiệu ứng trong `Run::refresh`, màn hình ở [Tree.cpp](src/arena/Tree.cpp) |
 | Chọn anh hùng, cột đội hình, cộng hưởng, giữ và loại thẻ | [Squad.cpp](src/arena/Squad.cpp) |
 | Hình tự vẽ của anh hùng, lính tiến hóa, cánh và lửa | [Sprites.cpp](src/arena/Sprites.cpp), mỗi chữ là một điểm ảnh. Bốn anh hùng sau (3–6), vũ khí, ụ súng, mìn và biểu tượng kỹ năng của họ ở [HeroSprites.hpp](src/arena/HeroSprites.hpp) |
@@ -67,6 +68,7 @@ Chương trình ưu tiên `data/arena.json` và `assets_local/arena/` cạnh t�
 - [Quy định nghiệp vụ](docs/GAME_RULES.md) ghi luật cho xúc xắc, sao, phần thưởng, thua và lưu. Khi đổi luật, sửa tệp này cùng [rules](tests/rules_test.cpp).
 - [campaign](tests/arena_test.cpp) kiểm tra mô phỏng và tiến trình. Một số ca tăng máu để đi hết chiến dịch, nên kết quả không đo độ khó với người chơi thật.
 - [omens](tests/omens_test.cpp) kiểm tra nhật thực, quái tinh anh, phòng bí mật và kỷ lục.
+- [music](tests/music_test.cpp) kiểm tra nhạc cho từng phòng và boss, tệp nhạc, dòng ghi công và âm lượng trong cài đặt.
 - [elements](tests/elements_test.cpp) kiểm tra hệ, gồm sức mạnh khi cùng hệ và giới hạn của sét.
 - [arena_ui](src/arena/Main.cpp) chạy `Kingdom.exe --smoke` với OpenGL và tệp lưu tạm. Test mô phỏng một phòng 300 giây, kiểm tra tung lại, nạp thưởng và chuyển ải. Khi sửa hình, chạy `--capture` trong thư mục riêng dưới `out/` rồi xem ảnh khi né đòn và chọn thưởng.
 - [repository](tests/repository.ps1) chạy trên Windows trong bản clone có `.git`. Test kiểm tra quy tắc bỏ qua tệp, Git index và số liệu chiến dịch.

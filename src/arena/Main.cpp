@@ -1,4 +1,5 @@
 #include "Dice.hpp"
+#include "Jukebox.hpp"
 #include "Views.hpp"
 #include <algorithm>
 #include <cmath>
@@ -407,6 +408,44 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     fs::remove(save.file);
     fs::remove(save.file.parent_path() / (save.file.stem().string() + "-settings.json"));
 }
+// Plays silently: every track must open, and a boss must take over from the title.
+void listen(Run &r, const fs::path &list, const fs::path &tracks) {
+    r.menu();
+    Jukebox mute(list, tracks, false); // As on a computer without a sound device.
+    mute.update(r, true, 1, .1f);
+    check(!mute.sounding() && mute.playing().empty());
+    Jukebox lost(list, tracks / "missing");
+    lost.update(r, true, 1, .1f);
+    check(lost.playing().empty());
+}
+void hear(Run &r, const fs::path &list, const fs::path &tracks) {
+    Jukebox box(list, tracks);
+    if (!box.sounding()) {
+        std::cout << "No sound device, music not played\n";
+        return;
+    }
+    SetMasterVolume(0);
+    const Score score(list);
+    for (const auto &[key, track] : score.tracks())
+        check(box.opens(key));
+    auto play = [&](bool front, int steps) {
+        for (int i = 0; i < steps; ++i) {
+            box.update(r, front, 1, 1.f / 60);
+            WaitTime(1. / 60);
+        }
+    };
+    r.menu();
+    play(true, 90);
+    check(box.playing() == score.pick(r, true) && box.heard() > .5f && box.count() == 1);
+    r.progress.stage = 1;
+    r.progress.bestRoom = 3;
+    check(r.resume({}, 4));
+    play(false, 15);
+    check(box.count() == 2); // Fading.
+    play(false, 75);
+    check(box.playing() == score.pick(r, false) && box.count() == 1 && box.heard() > .5f);
+    r.menu();
+}
 #ifdef KINGDOM_DEV
 // Kingdom.exe --effects N plays one scene frame by frame. Scenes 0..2 are the first heroes with
 // a full squad, 3..5 are the bosses and 6..9 the later heroes with their own skills. Every fourth frame of the last three seconds is saved.
@@ -530,6 +569,10 @@ int main(int argc, char **argv) try {
                            ("kingdom-arena-" + std::to_string(std::random_device{}()) + ".json")
                      : base / "saves/arena.json";
     Views view(r, art, save, !test && !save.read(r));
+    auto list = base / "data/music.json";
+    if (!fs::is_regular_file(list)) list = source / "data/music.json";
+    auto tracks = base / "assets_cc0/music";
+    if (!fs::is_directory(tracks)) tracks = source / "assets_cc0/music";
 #ifdef KINGDOM_DEV
     if (showcase) {
         effects(r, view, art, std::clamp(std::atoi(argv[2]), 0, 9));
@@ -540,11 +583,17 @@ int main(int argc, char **argv) try {
         return 0;
     }
 #endif
-    if (test)
+    if (test) {
         smoke(r, view, art, save, capture);
-    else
-        for (view.applySettings(); !WindowShouldClose() && !view.closing();)
+        listen(r, list, tracks);
+        hear(r, list, tracks);
+    } else {
+        Jukebox music(list, tracks);
+        for (view.applySettings(); !WindowShouldClose() && !view.closing();) {
             draw(view, true);
+            music.update(r, view.onTitle(), view.loudness(), GetFrameTime());
+        }
+    }
     return 0;
 } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';

@@ -11,6 +11,7 @@ Hai thư mục tham khảo do người dùng cung cấp được mở chỉ đ�
 - **Đấu trường** dùng lưới nhiễu và đường mòn thay đổi theo ải và phòng trong `src/arena/Art.cpp`. Kích thước vùng đi lại và giới hạn camera đọc từ `data/arena.json`.
 - **Đầm lầy, thiên đàng, địa ngục** dùng 21 hình trong `assets_custom/maps`, do `tools/draw_maps.py` tự vẽ từ đầu. Các hình này được đưa lên Git và đóng gói cùng game. Màu nền và mật độ vật trang trí nằm trong `src/arena/Terrain.cpp`. Giữ dung nham tối hơn đạn địch và vòng báo đòn.
 - **Khung, thanh máu, nút, chữ số** của giao diện do mã trong `src/arena/Skin.hpp` tự vẽ trên lưới 2 px, không cần tệp ảnh. Kiểu viền chạm và hoa văn góc tham khảo phong cách của [Tiny RPG Mana Soul GUI](https://opengameart.org/content/tiny-rpg-mana-soul-gui) (CC0), không sao chép hình của bộ này. Khi thêm màn mới, dùng `frameBox`, `gauge` và `button` trong `Views.cpp` để giữ cùng chất liệu.
+- **Nhạc nền** trong `assets_cc0/music` gồm 16 bản CC0 từ OpenGameArt, được đưa lên Git và đóng gói cùng game. Tác giả và nguồn ở [README](../assets_cc0/music/README.md) của thư mục.
 - **Phông VT323** của Peter Hull trong `assets_custom/fonts`, tải từ [kho Google Fonts](https://github.com/google/fonts/tree/main/ofl/vt323), theo giấy phép SIL Open Font License. Giữ `OFL.txt` cạnh tệp phông khi phân phối. Chữ từ cỡ 22 trở lên dùng phông này, chữ nhỏ dùng Segoe UI để dấu tiếng Việt dễ đọc.
 
 ## Tạo lại trên máy phát triển

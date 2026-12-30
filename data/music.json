@@ -1,0 +1,30 @@
+{
+  "tracks": {
+    "title": { "file": "ancient_evil_awakens.ogg", "gain": 0.51 },
+    "hall": { "file": "where_time_stands_still.ogg", "gain": 0.58 },
+    "meadow": { "file": "grasslands.ogg", "gain": 0.6 },
+    "march": { "file": "army_approaching.ogg", "gain": 0.53 },
+    "swamp": { "file": "witchs_lair.ogg", "gain": 0.47 },
+    "graveyard": { "file": "catacombs.ogg", "gain": 0.55 },
+    "heaven": { "file": "encounter_with_the_witches.ogg", "gain": 0.64 },
+    "ash": { "file": "thael_mines.ogg", "gain": 0.59 },
+    "hell": { "file": "apocalypse.ogg", "gain": 0.57 },
+    "secret": { "file": "whispers_from_beyond.ogg", "gain": 0.72 },
+    "victory": { "file": "victory_theme.ogg", "gain": 0.51 },
+    "lost": { "file": "innocence.ogg", "gain": 1.15 },
+    "boss_epic": { "file": "epic_boss_battle.ogg", "gain": 0.39 },
+    "boss_metal": { "file": "heavy_boss_battle_1.ogg", "gain": 0.63 },
+    "boss_final": { "file": "the_final_mega_boss.ogg", "gain": 0.76 },
+    "boss_pursuit": { "file": "determined_pursuit.ogg", "gain": 0.77 }
+  },
+  "title": "title",
+  "hall": "hall",
+  "secret": "secret",
+  "victory": "victory",
+  "lost": "lost",
+  "stages": [
+    { "rooms": ["meadow", "march", "swamp"], "boss": "boss_epic" },
+    { "rooms": ["graveyard", "march", "heaven"], "boss": "boss_metal" },
+    { "rooms": ["ash", "march", "hell"], "boss": "boss_final" }
+  ]
+}

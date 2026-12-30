@@ -185,6 +185,14 @@ void Views::applySettings() {
     saveError |= !settings.write();
 }
 
+float Views::loudness() const {
+    if (settings.autoPause && !IsWindowFocused()) return 0;
+    const bool waiting = r.phase == Phase::Cards || r.phase == Phase::Chest ||
+                         (r.phase == Phase::Playing && (paused || bagOpen || options));
+    const float level = float(settings.music) / 10; // Squared, because ears hear ratios.
+    return level * level * (waiting ? .4f : 1.f);
+}
+
 void Views::settingsScreen() {
     if (r.phase == Phase::Menu) backdrop();
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .8f));
@@ -204,9 +212,9 @@ void Views::settingsScreen() {
                                    {"Tự dừng khi rời cửa sổ", state(settings.autoPause), true},
                                    {"Hiện số khung hình", state(settings.showFps), true}}};
     for (int i = 0; i < 6; ++i) {
-        const float y = 150.f + 56 * i;
-        text(rows[i].label, 360, y + 22, 20, rows[i].enabled ? paper : soft, 0);
-        if (!button({700, y, 220, 44}, rows[i].value, false, rows[i].enabled)) continue;
+        const float y = 146.f + 49 * i;
+        text(rows[i].label, 360, y + 21, 20, rows[i].enabled ? paper : soft, 0);
+        if (!button({700, y, 220, 42}, rows[i].value, false, rows[i].enabled)) continue;
         if (i == 0) settings.fullscreen = !settings.fullscreen;
         if (i == 1) {
             const int screen = GetCurrentMonitor(), next = (settings.size + 1) % 4;
@@ -220,7 +228,16 @@ void Views::settingsScreen() {
         if (i == 5) settings.showFps = !settings.showFps;
         applySettings();
     }
-    DrawRectangle(360, 494, 560, 2, dim);
+    const float y = 146.f + 49 * 6;
+    text("Âm lượng nhạc", 360, y + 21, 20, paper, 0);
+    text(settings.music ? num(settings.music * 10) + "%" : "Tắt", 810, y + 21, 20, paper);
+    const int step = int(button({868, y, 52, 42}, "+", false, settings.music < 10)) -
+                     int(button({700, y, 52, 42}, "-", false, settings.music > 0));
+    if (step) {
+        settings.music += step;
+        saveError |= !settings.write();
+    }
+    DrawRectangle(360, 497, 560, 2, dim);
     text("Di chuyển: WASD hoặc phím mũi tên    ·    Lướt: Space", 640, 520, 17, soft);
     text("Tạm dừng: P hoặc Esc    ·    Túi đồ: B    ·    Nâng cấp: K    ·    Đổi anh hùng: H", 640, 546, 17, soft);
     if (button({522, 584, 236, 50}, "Xong", true) || IsKeyPressed(KEY_ESCAPE)) options = false;
