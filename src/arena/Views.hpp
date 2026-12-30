@@ -71,6 +71,8 @@ class Views {
     void reward();
     void choices();
     bool showMap{true};
+    void toss(); // Throws the dice of a new draft, if it has any.
+    unsigned throws{};
     void hud();
     Records records;
     bool recapped{}; // The boss summary was seen, so show the artifacts.
@@ -108,6 +110,7 @@ class Views {
     void showConfirm(bool on) { confirming = on; }
     void showHeroes(bool on) { choosing = on; } // For the capture test, as is showPause.
     void showPause(bool on) { paused = on; }
+    void showToss(float age); // Freezes nothing: the next frame goes on from there.
     void frame(float dt, float scale, Vector2 offset, bool interactive);
 };
 } // namespace arena
