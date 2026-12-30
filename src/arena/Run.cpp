@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <functional>
 #include <numbers>
 #include <stdexcept>
 
@@ -138,7 +139,8 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
              positive(o, "portal_chance"),
              positive(o, "portal_seconds")};
     const auto &l = cfg.at("levels");
-    maxLevel = integer(l, "max_level", 99);
+    maxLevel = integer(l, "max_level", 999);
+    rollEvery = integer(l, "roll_every", maxLevel);
     growth_ = {positive(l, "first"), positive(l, "step"), positive(l, "curve"), positive(l, "magnet"),
                positive(l, "hp"), positive(l, "damage"), positive(l, "energy"), {}};
     if (l.at("worth").size() != growth_.worth.size()) throw std::runtime_error("Arena requires 5 gem values");
@@ -170,6 +172,27 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         blade_[i] = row.contains("blade") ? positive(row, "blade") : 1.f;
         heroCost[i] = row.value("cost", 0);
         if (heroCost[i] < 0 || heroCost[i] > maxPoints) throw std::runtime_error("Invalid hero price");
+    }
+    const auto &ev = cfg.at("evolution");
+    evolution_ = {positive(ev, "hp"), positive(ev, "damage"), positive(ev, "energy"),
+                  positive(ev, "reach"), positive(ev, "burst"), positive(ev, "blow")};
+    ev.at("levels").get_to(evolveAt);
+    if (evolveAt.empty() || evolveAt[0] < 2 || evolveAt.back() > maxLevel ||
+        std::adjacent_find(evolveAt.begin(), evolveAt.end(), std::greater_equal<>()) != evolveAt.end())
+        throw std::runtime_error("Invalid evolution levels");
+    for (const auto &row : cfg.at("heroes")) {
+        Look look;
+        look.forms = row.value("forms", look.forms);
+        if (row.contains("shape")) {
+            const auto &shape = row.at("shape");
+            look.shape = shape.at("name");
+            look.item = shape.at("item");
+            look.text = shape.at("text");
+            if (shape.contains("element")) look.element = elementNamed(shape.at("element"));
+            if (look.shape.empty() || look.item.empty() || look.text.empty())
+                throw std::runtime_error("Missing shape text");
+        }
+        looks.push_back(std::move(look));
     }
     const auto &t = cfg.at("traits");
     traits_ = {positive(t, "crit"),       positive(t, "stun"),          positive(t, "stun_rest"),
@@ -219,11 +242,16 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         if (c.name.empty() || c.description.empty()) throw std::runtime_error("Missing card text");
         catalog.push_back(std::move(c));
     }
+    // Special items follow the last card. Saves name them by hero, so new cards may come before them.
+    firstShape_ = catalogSize;
+    for (const Look &look : looks)
+        catalog.push_back({Category::Artifact, look.item, look.text, {}, {}});
 }
 
 bool Run::restore(const Progress &saved) {
     if (phase != Phase::Menu || saved.stage < 1 || saved.stage > 3 || saved.bestRoom < 0 ||
-        saved.bestRoom > 3 || saved.points < 0 || saved.points > maxPoints)
+        saved.bestRoom > 3 || saved.points < 0 || saved.points > maxPoints || saved.shapes < 0 ||
+        saved.shapes >> looks.size() || (saved.worn & ~saved.shapes))
         return false;
     for (int n : saved.skills)
         if (n < 0 || n > maxSkill) return false;
@@ -320,6 +348,7 @@ int Run::skillOf(int card, int hero) {
 
 int Run::count(int card) const {
     if (card >= 9 && card < 15) return owns(progress.artifacts, card);
+    if (card >= firstShape_) return ownsShape(shapeOf(card));
     return static_cast<int>(std::count_if(cards.begin(), cards.end(), [&](auto &p) { return p.card == card; })) +
            (card == heroCard(hero));
 }
@@ -354,7 +383,12 @@ int Run::merges(Pick pick) const {
 }
 
 Element Run::element(int card) const {
-    return card < 0 ? Element::None : catalog.at(card == 14 ? heroCard(hero) : card).element;
+    if (card < 0) return Element::None;
+    if (card == 14) card = heroCard(hero);
+    // A special shape may turn the hero and the hero's skills to another element.
+    if (const int owner = ownerOf(card); owner >= 0 && wears(owner) && looks[owner].element != Element::None)
+        return looks[owner].element;
+    return catalog.at(card).element;
 }
 
 bool Run::kindred(int card) const {
@@ -532,6 +566,9 @@ void Run::beginRoom() {
     buildClock_ = .5f;
     beat_ = 0;
     grazed_.clear();
+    wells.clear();
+    evolveTime = 0;
+    cuts_ = 0;
     revived_ = fallen_ = false;
     refresh();
     for (std::size_t i = 0; i < allies.size(); ++i) { // Already in place when the room opens.
@@ -622,6 +659,8 @@ void Run::deal(bool artifacts, bool fresh) {
             pool.insert(pool.end(), old.begin(), old.end());
         }
         std::copy_n(pool.begin(), 3, choices.begin());
+        // The last place goes to the special item of this hero until it is owned.
+        if (shapeOf(shapeCard(hero)) >= 0 && !ownsShape(hero)) choices[2] = shapeCard(hero);
         return;
     }
     // A level-up rolls for a troop, a spell and a hero skill. A cleared room gives silver
@@ -704,7 +743,10 @@ bool Run::choose(int slot) {
     } else if (phase == Phase::Artifacts) {
         if (count(c))
             earn(spareCoins);
-        else
+        else if (const int owner = shapeOf(c); owner >= 0) {
+            progress.shapes |= 1 << owner;
+            progress.worn |= 1 << owner;
+        } else
             progress.artifacts.push_back(c);
         if (progress.stage < 3) {
             ++progress.stage;
@@ -1316,7 +1358,7 @@ void Run::tickGadgets() {
     if (hero != 6) return;
     if ((buildClock_ -= dt) <= 0) {
         buildClock_ = traits_.build;
-        while (turrets.size() >= (evolved(heroCard(6)) ? 3u : 2u))
+        while (turrets.size() >= (evolved(heroCard(6)) ? 3u : 2u) + std::size_t(form() / 2))
             turrets.erase(turrets.begin());
         turrets.push_back({player.x, player.y, traits_.turretLife, .3f, 0, player.aimX < 0});
     }
@@ -1385,9 +1427,12 @@ void Run::cut() {
         power *= traits_.crit + knack_;
     }
     if (hero == 5) power *= 1 + traits_.rage * (1 - player.hp / player.maxHp);
-    const int hit = slash(player.x, player.y, heroes_[hero].radius * (evo && hero != 3 ? 1.3f : 1.f), power, card, gold);
+    const float reach = heroes_[hero].radius * (evo && hero != 3 ? 1.3f : 1.f) * formReach();
+    const int hit = slash(player.x, player.y, reach, power, card, gold);
     if (!hit) return;
-    shotClock_ = player.firePeriod;
+    const bool dragon = hero == 1 && shifted();
+    if (dragon) dragonCut(reach);
+    shotClock_ = player.firePeriod * (dragon ? 1.12f : 1.f);
     beat_ = gold ? 0 : beat_ + 1;
     if (hero == 5) heal((traits_.steal + knack_) * float(std::min(hit, 5)));
 }
@@ -1402,13 +1447,17 @@ void Run::shoot() {
         shot.damage = player.damage * blade_[hero];
         shot.card = heroCard(hero);
         if (hero == 0) {
-            shot.pierce = int(evolved(0)) + int(active(1));
-            shot.burning = active(0);
+            shot.pierce = int(evolved(0)) + int(active(1)) + form() / 2;
+            shot.burning = active(0) || shifted();
+            if (shifted()) shot.damage *= .7f;
         } else if (hero == 2) {
-            shot.blast = heroes_[2].radius * (evolved(2) ? 1.5f : 1.f) * (active(5) ? 1.5f : 1.f);
+            shot.blast = heroes_[2].radius * (evolved(2) ? 1.5f : 1.f) * (active(5) ? 1.5f : 1.f) * formReach();
             shot.burning = evolved(2);
         }
-        if (fire(player.x, player.y, shot, true)) shotClock_ = player.firePeriod;
+        if (fire(player.x, player.y, shot, true)) {
+            shotClock_ = player.firePeriod;
+            if (hero == 0 && shifted()) foxfire(shot);
+        }
     }
     updateSquad();
     castSpells();
@@ -1442,6 +1491,7 @@ void Run::updateShots() {
                 continue;
             if (shot.blast > 0) {
                 explode(shot.x, shot.y, shot.blast, shot.damage, false, shot.card, shot.burning);
+                if (shot.card == 2 && shifted()) openWell(shot.x, shot.y, shot.blast * 2);
                 return true;
             }
             wound(e, shot.damage, shot.card);
@@ -1490,6 +1540,7 @@ void Run::tick(float dx, float dy, bool dash) {
     }
     if (player.hp > 0 && !bossRoom()) tickExploration();
     tickGems();
+    tickEvolution();
     tickOmens();
     if (phase != Phase::Playing) return;
     updateEnemies();

@@ -22,12 +22,22 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| X1 | Cứ vài cấp hero được tung ba xúc xắc một lần, rồi chọn một trong ba thẻ: lính, phép, kỹ năng hero. Số cấp giữa hai lượt tung do phần tiến hóa hero chốt. | Trang |
+| X1 | Cứ 5 cấp hero được tung ba xúc xắc một lần, rồi chọn một trong ba thẻ: lính, phép, kỹ năng hero. Một chiến dịch có tối đa 24 lượt. | Trang, số 5 là đề xuất |
 | X2 | Ba mặt giống nhau ra 3 sao (vàng). Ba số liền nhau, thứ tự nào cũng được, ra 2 sao (bạc). Còn lại ra 1 sao (đồng). Tỉ lệ lần lượt là 6/216, 24/216 và 186/216. Bạch kim chỉ có khi ghép. | Trang |
 | X3 | Lên nhiều cấp cùng lúc thì được đủ mọi lượt tung đã kiếm, lần lượt từng lượt. Không lượt nào bị mất, kể cả khi lên cấp đúng lúc hết phòng hoặc hạ boss. | Đề xuất |
 | X4 | Mỗi lượt chọn được tung lại một lần. | Đang có |
 | X5 | Tối đa cấp 120 trong một chiến dịch. Chiến dịch mới bắt đầu lại từ cấp 1. Ở cấp tối đa không nhận thêm kinh nghiệm hay lượt tung. | Trang |
-| X6 | Hero tiến hóa ở các cấp 30, 60, 90 và 120. Một số hero đổi dạng khi có vật phẩm đặc biệt. | Trang |
+| X6 | Hero tiến hóa ở các cấp 30, 60, 90 và 120. Mỗi lần đổi hình, đổi tên, tăng mạnh chỉ số, hồi đầy máu, bất tử 2,6 giây và tung một vụ nổ quanh mình. | Trang, phần hồi máu, bất tử và nổ là đề xuất |
+| X7 | Mỗi lần tiến hóa cộng 30 máu, 10% sát thương và 5% năng lượng. Hero cận chiến và pháp sư đánh rộng thêm 8%. Cứ hai lần tiến hóa thì tên của xạ thủ xuyên thêm một quái và thợ máy dựng thêm một ụ súng. | Đề xuất |
+
+## 2a. Vật phẩm đổi hình dạng
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| B1 | Nữ xạ thủ, Kỵ sĩ bình minh và Pháp sư lửa có một vật phẩm riêng. Hạ boss bằng hero đó thì ô thứ ba của rương cổ vật là vật phẩm này, cho tới khi đã có. | Trang, hero nào và cách nhận là đề xuất |
+| B2 | Vật phẩm giữ mãi, kể cả khi thua hay bắt đầu chiến dịch mới. | Đề xuất |
+| B3 | Có vật phẩm thì hero đổi hình ngay. Dùng hoặc cất ở màn chọn anh hùng, không đổi được giữa trận. | Đề xuất |
+| B4 | Đang đổi hình thì hero vẫn lên cấp và nhận chỉ số tiến hóa như thường, chỉ hình vẽ và lối đánh là của dạng đặc biệt. | Đề xuất |
 
 ## 3. Lính, sao và thẻ
 
@@ -131,10 +141,6 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | G4 | Mọi vị trí nằm trong bản đồ và mọi chỉ số là số hữu hạn. | Đang có |
 | G5 | Mô phỏng luôn chạy bước 1/60 giây, không phụ thuộc tốc độ khung hình. | Đang có |
 | G6 | Tốc độ x2 và x3 chạy nhiều bước hơn trong mỗi khung hình, không đổi độ dài một bước. Luật, sát thương và phần thưởng giữ nguyên. | Trang, cách làm là đề xuất |
-
-## Chỗ mã chưa đạt
-
-- **X1, X5, X6:** mã hiện cho tung xúc xắc ở mỗi cấp, tối đa cấp 30 và chưa có tiến hóa theo cấp. Phần này đang làm ở nhánh tiến hóa hero.
 
 ## Đo tải ngày 30/12/2026
 

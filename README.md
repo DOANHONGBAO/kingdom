@@ -66,9 +66,19 @@ Nhấn **M** để ẩn hoặc hiện bản đồ nhỏ. Chấm xanh trắng là
 
 ### Kinh nghiệm và cấp
 
-Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh dưới HUD cho biết còn bao xa tới cấp sau. Lính thường cho 1–2 điểm, quái tinh anh 25, boss 80. Hết phòng thì mọi ngọc còn trên sân được gom hộ. Mỗi cấp tăng 5 máu tối đa và hồi 5 máu, thêm 2% sát thương và 2% năng lượng, tức là lướt và phép hồi nhanh hơn. Tối đa cấp 30.
+Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh dưới HUD cho biết còn bao xa tới cấp sau. Lính thường cho 1–2 điểm, quái tinh anh 25, boss 80. Hết phòng thì mọi ngọc còn trên sân được gom hộ. Mỗi cấp tăng 1 máu, 0,3% sát thương và 0,2% năng lượng, tức là lướt và phép hồi nhanh hơn. Tối đa cấp 120.
 
 Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước lành. Thử lại phòng thì cấp và thẻ trở về lúc vào phòng. Điểm kỹ năng vẫn nhận riêng khi vượt phòng. Chỉ số nằm ở mục `levels` của [cấu hình](data/arena.json).
+
+**Tiến hóa anh hùng** ở cấp 30, 60, 90 và 120. Mỗi lần, anh hùng đổi hình và tên, hồi đầy máu, tung một vụ nổ quanh mình và mạnh lên rõ rệt. Màn chọn anh hùng cho xem trước bốn dạng. Chỉ số ở mục `evolution`.
+
+**Vật phẩm đổi hình dạng** nằm ở ô thứ ba của rương boss khi chơi đúng anh hùng, và được giữ mãi. Nhấn T ở màn chọn anh hùng để dùng hoặc cất.
+
+| Anh hùng | Vật phẩm | Hình dạng | Lối đánh |
+|---|---|---|---|
+| Nữ xạ thủ | Mặt nạ Linh Hồ | Linh hồ xạ thủ | Bắn ba lửa hồ ly vào ba quái, thiêu cháy |
+| Kỵ sĩ bình minh | Ngọc Rồng Cổ | Long kỵ sĩ | Chém rộng, thiêu cháy, cứ ba nhát phun lửa một lần |
+| Pháp sư lửa | Cổ thư Bóng Đêm | Ma vương hắc ám | Cầu bóng tối nổ rồi hút quái lại một chỗ |
 
 ### Anh hùng
 
@@ -103,7 +113,7 @@ Nhấn B hoặc nút hình túi để xem anh hùng, kỹ năng, lính, phép, c
 
 ### Thẻ, cổ vật và điểm kỹ năng
 
-Mỗi lần lên cấp, trận đấu dừng lại để tung ba xúc xắc rồi chọn một trong ba thẻ: một lính, một phép và một kỹ năng của anh hùng đang chơi. Tổ hợp quyết định số sao của cả ba thẻ. Mỗi lượt được tung lại một lần. Nhấp chuột hoặc nhấn Enter để bỏ qua hoạt ảnh lắc.
+Cứ 5 cấp, trận đấu dừng lại để tung ba xúc xắc rồi chọn một trong ba thẻ: một lính, một phép và một kỹ năng của anh hùng đang chơi. Tổ hợp quyết định số sao của cả ba thẻ. Mỗi lượt được tung lại một lần. Nhấp chuột hoặc nhấn Enter để bỏ qua hoạt ảnh lắc.
 
 | Tổ hợp | Sao | Tỷ lệ |
 |---|---|---|
@@ -118,7 +128,7 @@ Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, 
 - **Ghép sao:** ba bản giống nhau, cùng số sao tự ghép thành một bản cao hơn một sao, tối đa Bạch kim. Quy tắc này dùng cho lính, phép và kỹ năng. Mỗi thẻ lính gọi đúng một lính.
 - **Anh hùng và lính:** người chơi điều khiển một trong bảy anh hùng, chọn ở đại sảnh. Mỗi anh hùng có ba kỹ năng, gồm một tăng chỉ số, một tự kích hoạt và một kích hoạt khi lướt. Đổi anh hùng ở đại sảnh sẽ chuyển kỹ năng sang loại tương ứng. Tối đa 10 lính đi theo, ưu tiên lính nhiều sao. Lính còn lại chờ ghép.
 - **Lính di chuyển:** lính tự chạy theo anh hùng rồi đứng vào chỗ. Xạ thủ và pháo chỉ bắn khi đứng, vệ binh chạy ra chém quái tới gần rồi quay về.
-- **Tiến hóa:** thẻ từ sao Vàng trở lên đổi tên, đổi hình và có thêm hiệu ứng. Anh hùng tiến hóa khi có một kỹ năng sao Vàng.
+- **Thẻ sao Vàng:** thẻ từ sao Vàng trở lên đổi tên, đổi hình và có thêm hiệu ứng. Anh hùng mạnh thêm khi có một kỹ năng sao Vàng.
 - **Cộng hưởng:** 17 cặp thẻ mở hiệu ứng riêng, liệt kê trong màn tạm dừng và `synergies` của cấu hình.
 - **Hệ:** mỗi anh hùng và loại lính thuộc một hệ, kỹ năng riêng theo hệ của anh hùng. Lính cùng hệ với anh hùng, chính đòn của anh hùng và kỹ năng riêng có hiệu ứng mạnh hơn 50%. Chỉ số ở mục `elements` của cấu hình.
 
@@ -127,7 +137,7 @@ Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, 
   | Hỏa | Pháp sư lửa, Bá tước máu, Lính pháo | Đốt cháy 3 giây, mỗi giây 12% sát thương của đòn |
   | Băng | Kỵ sĩ bình minh, Sát thủ bóng đêm, Vệ binh | Làm chậm 25% trong 1,5 giây, boss chỉ chịu 40% mức đó |
   | Lôi | Nữ xạ thủ, Chiến tướng búa sấm, Thợ máy, Xạ thủ | Sét lan sang một quái gần nhất trong 140 điểm ảnh, gây 30% sát thương của đòn |
-- **Giữ và loại:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thẻ lính đang giữ chờ tới lần lên cấp kế tiếp. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
+- **Giữ và loại:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thẻ lính đang giữ chờ tới lần tung xúc xắc kế tiếp. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
 
 Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật để giữ mãi, kể cả khi bắt đầu chiến dịch mới. Chọn cổ vật đã có sẽ đổi thành 2 xu.
 

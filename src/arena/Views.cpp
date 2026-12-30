@@ -67,6 +67,14 @@ float Views::keycap(const std::string &key, float x, float y, bool active) {
 void Views::portrait(int c, Vector2 at, float box, bool moving, int star) {
     const bool evolved = star >= 3;
     int step = moving ? int(time * 7) : 0;
+    if (const int owner = r.shapeOf(c); owner >= 0 && art.has("item" + num(owner))) {
+        art.draw("item" + num(owner), at, 24 * std::max(1.f, std::floor(box / 24)));
+        return;
+    }
+    if (c == Run::heroCard(r.hero) && !art.sheet(r.hero, art.look(r)).empty()) {
+        art.figureIn(r.hero, art.look(r), evolved, {at.x - box / 2, at.y - box / 2, box, box}, std::max(1.f, std::floor(box / 40)), step % 6);
+        return;
+    }
     if (Run::kindOf(c) == 0) {
         const float inner = box - 6;
         art.heroIn(Run::ownerOf(c), evolved, {at.x - inner / 2, at.y - inner / 2, inner, inner},
@@ -185,8 +193,8 @@ void Views::menu() {
                                              : "Tiếp tục   /   Phòng " + num(save.room);
     const bool fresh = save.waiting == Phase::Menu && save.picks.empty() && save.room == 1;
     const bool swap = button({211, 551, 252, 59}, "") || IsKeyPressed(KEY_H);
-    art.heroIn(r.hero, false, {218, 556, 56, 48}, 1, int(time * 6) % 6);
-    text(r.catalog[Run::heroCard(r.hero)].name, 278, 571, 18, paper, 0);
+    art.figureIn(r.hero, art.look(r), false, {218, 556, 56, 48}, 1, int(time * 6) % 6);
+    text(r.title(), 278, 571, 18, paper, 0);
     text("Đổi anh hùng   ·   H", 278, 594, 14, soft, 0);
     if (button({476, 551, 304, 59}, label, true) || IsKeyPressed(KEY_ENTER)) {
         choosing = launching = fresh;
@@ -228,7 +236,7 @@ void Views::hud() {
     // Hero and health
     frameBox({10, 5, 86, 86}, danger ? ColorLerp(gold, blood, pulse) : gold, rgb(0x4d4668), ink);
     skin::glow(53, 48, 36, Fade(gold, .5f));
-    art.heroIn(r.hero, r.evolved(Run::heroCard(r.hero)), {16, 11, 74, 70}, 2, int(time * 6) % 6);
+    art.figureIn(r.hero, art.look(r), r.evolved(Run::heroCard(r.hero)), {16, 11, 74, 70}, 2, int(time * 6) % 6);
     ribbon("Cấp " + num(r.journal.level), 53, 86, gold);
     icon(heartIcon, 121, 24, danger && pulse > .5f ? 4 : 3, blood);
     gauge({150, 9, 272, 30}, hp, hpTrail, blood, 25 / p.maxHp);
@@ -406,7 +414,9 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
         frameBox({x - 68, scene.y + 6, 136, 136}, accent, deep, deep, 2);
         portrait(c, {x, scene.y + 74}, 128, false);
     }
-    if (relic && r.count(c)) ribbon("Đã có, đổi " + num(r.spareCoins) + " xu", x, scene.y + 16, gold);
+    if (r.shapeOf(c) >= 0)
+        ribbon("Vật phẩm đặc biệt", x, scene.y + 16, rgb(0x6fd9ff));
+    else if (relic && r.count(c)) ribbon("Đã có, đổi " + num(r.spareCoins) + " xu", x, scene.y + 16, gold);
     if (!relic) {
         cardExtras({c, star}, scene);
         elementTag(c, scene.x + 5, scene.y + 42);
@@ -437,7 +447,7 @@ void Views::choices() {
     int focus = -1;
     hint.clear();
     DrawRectangleGradientV(0, 0, 1280, 720, Fade(shadow, .95f), Fade(rgb(0x1a1730), .86f));
-    const std::string heading = relic ? "RƯƠNG CỔ VẬT CỦA BOSS" : r.rolled ? "LÊN CẤP " + num(r.journal.level - r.journal.rolls) : "THƯỞNG VƯỢT PHÒNG";
+    const std::string heading = relic ? "RƯƠNG CỔ VẬT CỦA BOSS" : r.rolled ? "LÊN CẤP " + num(r.rollLevel()) : "THƯỞNG VƯỢT PHÒNG";
     text(heading, 640, 43, 38, gold);
     const float half = measure(heading, 38) / 2 + 26;
     for (float side : {-1.f, 1.f}) {
@@ -685,6 +695,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         art.actors(r, r.elapsed);
         art.eclipse(r, r.elapsed);
         art.levelUp(r);
+        art.evolution(r, time);
     }
     EndMode2D();
     BeginMode2D({offset, {}, 0, scale});

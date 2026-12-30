@@ -18,6 +18,11 @@ struct Entry {
     bool boon{};
     Rectangle box{};
 };
+std::string nameOf(const Run &r, int id) {
+    const Card &card = r.catalog[id];
+    if (id == Run::skillOf(0, r.hero) && (r.form() || r.shifted())) return r.title();
+    return r.evolved(id) && !card.evolvedName.empty() ? card.evolvedName : card.name;
+}
 void jewel(const ElementTag &tag, Vector2 at, float size) {
     if (tag.icon.empty())
         skin::stud(at.x, at.y, int(size), tag.color);
@@ -102,7 +107,7 @@ void Views::bag() {
     auto of = [&](Category kind) {
         std::vector<int> all;
         for (int c = 0; c < int(r.catalog.size()); ++c)
-            if (r.catalog[c].category == kind) all.push_back(c);
+            if (r.catalog[c].category == kind && r.shapeOf(c) < 0) all.push_back(c); // Special items belong to the hero.
         return all;
     };
     const auto troops = of(Category::Troop), spells = of(Category::Spell), relics = of(Category::Artifact);
@@ -177,8 +182,8 @@ void Views::bag() {
         const auto tag = elementOf(r, e.id);
         if (e.id == self) {
             skin::glow(b.x + 48, b.y + 46, 40, Fade(gold, .4f));
-            art.heroIn(r.hero, r.evolved(e.id), {b.x + 6, b.y + 6, 86, 82}, 2, int(time * 6) % 6);
-            text(r.evolved(e.id) ? card.evolvedName : card.name, b.x + 98, b.y + 32, 19, paper, 0);
+            art.figureIn(r.hero, art.look(r), r.evolved(e.id), {b.x + 6, b.y + 6, 86, 82}, 2, int(time * 6) % 6);
+            text(nameOf(r, e.id), b.x + 98, b.y + 32, 19, paper, 0);
             if (tag) {
                 jewel(*tag, {b.x + 106, b.y + 60}, 2);
                 text("Hệ " + tag->name + "   ·   Cấp " + num(r.journal.level), b.x + 122, b.y + 60, 16, tag->color, 0);
@@ -207,7 +212,7 @@ void Views::bag() {
     if (e.boon)
         art.boon(e.id, {x, 190}, 12);
     else if (e.id == self)
-        art.hero(r.hero, grown, {x, 220}, 2, 0, int(time * 7) % 6, false);
+        art.figureIn(r.hero, art.look(r), grown, {scene.x + 4, scene.y + 4, scene.width - 8, scene.height - 8}, 3, int(time * 7) % 6);
     else
         portrait(e.id, {x, 190}, 120, true, star);
     static constexpr std::array<const char *, 4> names{"Anh hùng", "Lính", "Phép", "Cổ vật"};
@@ -219,7 +224,7 @@ void Views::bag() {
         text(label, scene.x + scene.width - 14, 138, 17, tag->color, 2);
         jewel(*tag, {scene.x + scene.width - 28 - w, 138}, 2);
     }
-    text(e.boon ? boonInfo[e.id].name : grown && !card->evolvedName.empty() ? card->evolvedName : card->name, x, 290, 28, paper);
+    text(e.boon ? boonInfo[e.id].name : nameOf(r, e.id), x, 290, 28, paper);
 
     float y = 322;
     auto line = [&](const std::string &label, const std::string &value, Color c) {
@@ -256,7 +261,12 @@ void Views::bag() {
         if (card->category == Category::Artifact) line("Thời hạn", "Vĩnh viễn", paper);
         if (e.id == self) {
             line("Cấp", num(r.journal.level) + "/" + num(r.maxLevel), paper);
-            line("Tiến hóa", grown ? "Đã đạt" : "Cần một kỹ năng sao Vàng", grown ? mint : paper);
+            const int form = r.form(), last = int(r.evolveAt.size());
+            line("Tiến hóa", form < last ? "Dạng tiếp theo ở cấp " + num(r.evolveAt[form]) : "Đã đạt dạng cuối", form < last ? paper : mint);
+            line("Thức tỉnh", grown ? "Đã đạt" : "Cần một kỹ năng sao Vàng", grown ? mint : paper);
+            if (r.shapeOf(r.shapeCard(r.hero)) >= 0)
+                line("Vật phẩm đặc biệt", !r.ownsShape(r.hero) ? "Chưa có, tìm ở rương boss" : r.catalog[r.shapeCard(r.hero)].name + (r.shifted() ? "" : " (đang cất)"),
+                     r.shifted() ? mint : soft);
         }
         if (tag && !tag->effect.empty()) line("", tag->effect, tag->color); // The scene above names it.
         bool first = true;

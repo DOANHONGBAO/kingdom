@@ -77,7 +77,7 @@ void Views::backdrop() {
     for (auto [id, x, y, size] : {std::tuple{left, 750.f, 566.f, 4.f}, std::tuple{right, 1060.f, 566.f, 4.f},
                                   std::tuple{r.hero, 905.f, 584.f, 5.f}}) {
         skin::disc(x, y + 10 * size, 15 * size, 3 * size, Fade(shadow, .75f));
-        art.hero(id, false, {x, y}, size, 0, (step + id) % 6, x > 1000);
+        art.figure(id, id == r.hero ? art.look(r) : 0, false, {x, y}, size, 0, (step + id) % 6, x > 1000);
     }
     DrawRectangleGradientH(0, 0, 700, 720, Fade(shadow, .82f), Fade(shadow, 0));
 }

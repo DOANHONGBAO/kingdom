@@ -194,6 +194,7 @@ void Views::heroes() {
         if (eyed < 0) save.setHero(r, i);
         viewed = i;
     };
+    text("Phím T: dùng hoặc cất vật phẩm đổi hình dạng.", 84, 52, 15, soft, 0);
     text(num(r.progress.points) + " xu", 1196, 52, 22, paper, 2);
     art.coin({1216, 52}, 3);
     for (int i = 0; i < n; ++i) {
@@ -229,15 +230,49 @@ void Views::heroes() {
     const Color glow = rgb(who.glow);
     panel({44, 298, 1192, 324}, glow, rgb(0x25233a));
     skin::frame({62, 316, 228, 288}, ColorLerp(ink, glow, .5f), ink, ColorLerp(ink, glow, .28f), false);
-    skin::glow(176, 440, 100, Fade(glow, .5f));
-    skin::disc(176, 522, 84, 12, Fade(shadow, .8f), 2);
+    skin::glow(176, 420, 90, Fade(glow, .5f));
+    skin::disc(176, 486, 76, 11, Fade(shadow, .8f), 2);
     // He shows his attack every other second.
     const float beat = std::fmod(time, 2.4f);
     const bool strike = beat < .36f;
-    const bool grown = CheckCollisionPointRec(mouse, {682, 510, 540, 92}); // Pointing at the gold form shows it in full.
-    art.hero(viewed, grown, {176, 482}, grown ? 3 : 4, strike ? 2 : 0, strike ? int(beat / .06f) : int(time * 6) % 6, false);
-    text(grown ? card.evolvedName : card.name, 176, 578, 19, grown ? gold : paper);
+    // Pointing at a form or at the special item shows it in full.
+    const int forms = int(r.evolveAt.size()), item = r.shapeCard(viewed);
+    const bool special = r.shapeOf(item) >= 0, owned = special && r.ownsShape(viewed), worn = r.wears(viewed);
+    const Rectangle pocket{236, 324, 46, 46};
+    const bool overItem = special && CheckCollisionPointRec(mouse, pocket);
+    int shown = overItem || worn ? Art::shapeLook : 0;
+    std::string name = shown ? r.looks[viewed].shape : card.name;
+    for (int k = 0; k < forms; ++k) {
+        const Rectangle tab{68.f + 54 * k, 538, 52, 62};
+        const bool over = CheckCollisionPointRec(mouse, tab);
+        if (over) {
+            shown = k + 1;
+            if (k < int(r.looks[viewed].forms.size())) name = r.looks[viewed].forms[k];
+        }
+        tile(tab, over ? paper : dim, ink);
+        art.figureIn(viewed, k + 1, false, {tab.x + 3, tab.y + 3, 46, 42}, 1, int(time * 6) % 6);
+        text(num(r.evolveAt[k]), tab.x + 26, 590, 14, over ? paper : soft);
+    }
+    const int row0 = strike ? 2 : 0, frame0 = strike ? int(beat / .06f) : int(time * 6) % 6;
+    const bool grown = CheckCollisionPointRec(mouse, {682, 510, 540, 92}); // So does the form of a gold skill.
+    if (grown) {
+        shown = 0;
+        name = card.evolvedName;
+    }
+    art.figure(viewed, shown, grown, {176, 452}, 3, row0, frame0, false);
+    text(name, 176, 520, 18, grown ? gold : paper);
     elementTag(base, 70, 336);
+    if (special) {
+        tile(pocket, overItem ? paper : worn ? sky : dim, worn ? rgb(0x24405c) : ink);
+        portrait(item, {pocket.x + 23, pocket.y + 23}, 24, false);
+        if (!owned) DrawRectangleRec({pocket.x + 3, pocket.y + 3, 40, 40}, Fade(ink, .55f));
+        if (overItem)
+            text(r.catalog[item].name + (!owned ? ": ở rương boss" : worn ? ": đang dùng" : ": đang cất"), 176, 498, 14, worn ? sky : soft);
+        if (owned && ((overItem && click) || IsKeyPressed(KEY_T))) {
+            r.wear(viewed, !worn);
+            saveNow();
+        }
+    }
 
     describe(who.style, 480, 334, 340, 20);
     describe(who.trait, 480, 360, 340, 17);

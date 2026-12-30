@@ -248,6 +248,34 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         }
         screenshot(TextFormat("evolve%d.png", hero));
     }
+    // Every form and shape of every hero in a fight, then the evolution itself.
+    for (int hero = 0; hero < Run::heroCount; ++hero)
+        for (int look = 1; look <= 5; ++look) {
+            if (look == 5 && r.shapeOf(r.shapeCard(hero)) < 0) continue;
+            r.menu();
+            r.setHero(hero);
+            r.progress.stage = 1 + look % 3;
+            r.progress.bestRoom = 2;
+            r.progress.shapes = r.progress.worn = look == 5 ? 1 << hero : 0;
+            r.journal.level = look == 5 ? 60 : r.evolveAt[look - 1];
+            check(r.resume({3, 5}, 2) && r.form() == (look == 5 ? 2 : look) && r.shifted() == (look == 5));
+            check(!art.sheet(hero, art.look(r)).empty());
+            for (int j = 0; j < 1500; ++j) {
+                settle(r);
+                r.player.hp = r.player.maxHp;
+                r.tick(std::cos(j * .01f), std::sin(j * .01f));
+            }
+            settle(r);
+            r.cues.clear(); // Nothing was drawn, so the backlog would flash all at once.
+            for (int j = 0; j < 40; ++j) {
+                settle(r);
+                r.player.hp = r.player.maxHp;
+                r.tick(1, .2f);
+                draw(view, false);
+            }
+            settle(r);
+            screenshot(TextFormat("form%d-%d.png", hero, look));
+        }
     // The later heroes alone among sturdy foes, in the middle of a blow.
     for (int hero = 3; hero < Run::heroCount; ++hero) {
         r.menu();
@@ -282,6 +310,35 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         screenshot(TextFormat("blow%d.png", hero));
     }
     r.menu();
+    r.progress.shapes = r.progress.worn = 3;
+    r.progress.bestRoom = 0;
+    r.setHero(0);
+    view.showHeroes(true);
+    screenshot("heroes-items.png");
+    view.showHeroes(false);
+    r.setHero(2);
+    r.progress.stage = 1;
+    r.progress.shapes = r.progress.worn = 0;
+    r.journal.level = 119;
+    check(r.start());
+    for (int j = 0; j < 300; ++j) {
+        settle(r);
+        r.player.hp = r.player.maxHp;
+        r.tick();
+    }
+    settle(r);
+    r.gems.push_back({r.player.x, r.player.y, r.xpNeeded()});
+    r.tick();
+    check(r.journal.level == 120 && r.evolveTime > 0);
+    settle(r);
+    for (int j = 0; j < 40; ++j) {
+        settle(r);
+        r.tick();
+        if (j == 12) screenshot("evolving.png");
+    }
+    screenshot("evolving-late.png");
+    r.menu();
+    r.journal = {};
     r.setHero(1);
     for (int i = 1; i <= 3; ++i) {
         r.menu();

@@ -22,7 +22,7 @@ void Art::gems(const Run &r, float t) const {
 
 // Above the actors.
 void Art::levelUp(const Run &r) const {
-    if (r.levelTime <= 0) return;
+    if (r.levelTime <= 0 || r.evolveTime > 0) return;
     const float age = 2 - r.levelTime, fade = std::min(1.f, r.levelTime * 1.5f);
     const Color gold = rgb(0xffcc67);
     const auto &p = r.player;

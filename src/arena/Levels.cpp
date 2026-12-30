@@ -18,7 +18,10 @@ int Run::xpNeeded() const {
 }
 
 float Run::levelBonus(int stat) const {
-    return float(journal.level - 1) * (stat == 0 ? growth_.hp * std::min(1.f, heroes_[hero].hp) : stat == 1 ? growth_.damage : growth_.energy);
+    if (stat == 0) // Fragile heroes stay fragile.
+        return (float(journal.level - 1) * growth_.hp + float(form()) * evolution_.hp) * std::min(1.f, heroes_[hero].hp);
+    return float(journal.level - 1) * (stat == 1 ? growth_.damage : growth_.energy) +
+           float(form()) * (stat == 1 ? evolution_.damage : evolution_.energy);
 }
 
 void Run::dropGem(const Enemy &e) {
@@ -45,16 +48,17 @@ void Run::gainXp(int amount) {
     journal.xp += amount;
     while (journal.level < maxLevel && journal.xp >= xpNeeded()) {
         journal.xp -= xpNeeded();
-        const float damage = 1 + levelBonus(1), energy = 1 + levelBonus(2);
+        const float health = levelBonus(0), damage = 1 + levelBonus(1), energy = 1 + levelBonus(2);
+        const int before = form();
         ++journal.level;
         // Scale in place, so blessings and soldiers already on the field stay as they are.
         player.damage *= (1 + levelBonus(1)) / damage;
         dashPeriod = std::max(shortestDash(), dashPeriod * energy / (1 + levelBonus(2)));
-        const float health = growth_.hp * std::min(1.f, heroes_[hero].hp); // Fragile heroes stay fragile.
-        player.maxHp += health;
-        player.hp += health;
+        player.maxHp += levelBonus(0) - health;
+        player.hp += levelBonus(0) - health;
         levelTime = 2;
-        ++journal.rolls;
+        if (journal.level % rollEvery == 0) ++journal.rolls;
+        if (form() > before) evolve();
     }
     if (journal.level >= maxLevel) journal.xp = 0;
 }
