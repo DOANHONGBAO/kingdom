@@ -36,6 +36,7 @@ class Views {
     float toast{};
     std::string hint;
     std::vector<std::string> toasts;
+    int eyed{-1}; // A locked hero under inspection, or -1.
     void heroes();
     void squad(float x, float y, float size, int focus = -1);
     [[nodiscard]] float squadTop() const; // Leaves room for the row of blessings.
@@ -71,6 +72,8 @@ class Views {
     void reward();
     void choices();
     void hud();
+    void speedButtons();
+    void setSpeed(int times); // 1..3, kept in the settings.
     Records records;
     bool recapped{}; // The boss summary was seen, so show the artifacts.
     void pointer(Vec at, Color, bool strong); // Edge arrow for something out of view.
@@ -105,7 +108,11 @@ class Views {
     void showTree(bool on) { skills = on; }
     void showSettings(bool on) { options = on; }
     void showConfirm(bool on) { confirming = on; }
-    void showHeroes(bool on) { choosing = on; } // For the capture test, as is showPause.
+    void showHeroes(bool on, int look = -1) { // For the capture test, as is showPause.
+        choosing = on;
+        eyed = look;
+    }
+    [[nodiscard]] int speed() const { return settings.speed; }
     void showPause(bool on) { paused = on; }
     void frame(float dt, float scale, Vector2 offset, bool interactive);
 };

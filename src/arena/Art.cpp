@@ -364,8 +364,8 @@ void Art::actors(const Run &r, float t) const {
             DrawRectangle(px - 1, py - 1, 7, 7, rgb(0x100f1f));
             DrawRectangle(px, py, 5, 5, rank);
         }
-        draw((evo ? "evo" : "ally") + std::to_string(a.card), {a.x, a.y - (evo ? 3.f : 0.f)},
-             evo ? 34 : 30, int(t * 7), p.aimX < 0);
+        draw((evo ? "evo" : "ally") + std::to_string(a.card), {a.x, a.y - (evo ? 3.f : 0.f) + (a.moving ? 0.f : float(int(t * 2.5f + a.x) % 2))},
+             evo ? 34 : 30, a.moving ? int(t * 11) : 0, a.faceLeft);
         if (a.card == 5 && evo && a.guard > .75f)
             DrawRing({a.x, a.y}, 18, 21, 0, 360, 24, Fade(SKYBLUE, (a.guard - .75f) * 4));
     }

@@ -66,6 +66,8 @@ struct Ally {
     float cooldown{};
     int star{1};
     float guard{}; // Seconds until a gold guard can block again.
+    bool moving{}, faceLeft{};
+    int prey{-1}; // Id of the enemy a guard runs at.
     [[nodiscard]] bool evolved() const { return star >= 3; }
 };
 // Built by the engineer.
@@ -127,6 +129,7 @@ struct Progress {
     std::vector<int> artifacts;  // Persistent indices into catalog.
     int bestRoom{};              // Normal rooms credited for skill points in this stage.
     std::array<int, upgradeCount - 3> perks{}; // Levels of the upgrades after the three skills.
+    std::vector<int> heroes;     // Heroes bought with coins. Those without a price are always open.
 };
 
 class Run {
@@ -161,6 +164,8 @@ class Run {
     std::vector<int> banned;      // Cards removed from chests until the campaign ends.
     int locked{-1}, lockedStar{1}; // Card held for the next offer, or -1.
     int maxSoldiers{}, maxBanned{};
+    Vec post{}; // Where the soldiers stand, from the hero. {} is all around him.
+    std::array<int, heroCount> heroCost{}; // Coins to unlock a hero, 0 for the open ones.
     std::vector<Synergy> pairs;
     std::vector<Node> tree;       // Indexed by Upgrade.
     int unlockLevel{};            // Levels a parent needs before its child opens.
@@ -196,7 +201,11 @@ class Run {
     bool restore(const Progress &saved);        // Menu only.
     bool resume(const std::vector<Pick> &picks, int atRoom); // Start a room with the saved deck.
     bool start();           // Menu -> room 1 with the current deck, or Lost -> retry current room.
-    bool setHero(int id);   // Menu only. Copies already collected follow the new hero.
+    bool setHero(int id);   // Menu only, unlocked heroes only. Copies already collected follow the new hero.
+    [[nodiscard]] bool heroOpen(int id) const;
+    bool unlockHero(int id); // Menu only. Pays its price.
+    void placeSquad(float x, float y); // World position of the post. On the hero himself it resets.
+    [[nodiscard]] Vec station(int ally) const; // Where this soldier belongs now.
     bool lock(int slot);    // Cards only. Toggles the card kept for the next offer.
     bool banish(int slot);  // Cards only. Removes a troop or spell and deals another of its kind.
     bool addCard(Pick pick); // Grants a card at any time and refreshes stats and soldiers.
@@ -299,6 +308,8 @@ class Run {
     void beginRoom();
     void refresh();
     void updateSquad();
+    bool march(Ally &ally, Vec to, float near); // True once within near of the goal.
+    void guard(Ally &ally, Vec home);
     void castSpells();
     void earn(int coins) { progress.points = std::min(maxPoints, progress.points + coins); }
     void deal(bool artifacts, bool fresh = true);
