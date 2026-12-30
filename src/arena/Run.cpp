@@ -45,7 +45,7 @@ bool owns(const std::vector<int> &list, int id) {
 // Worth of one copy per star, counted in bronze copies. Slightly over three per step, so
 // merging never weakens a deck.
 constexpr std::array<float, 4> worth{1, 3.3f, 11, 36};
-constexpr int catalogSize = 21;
+constexpr int catalogSize = 33;
 
 bool draftable(int card) { return card >= 0 && card < catalogSize && (card < 9 || card > 14); }
 bool heroic(int card) { return card < 3 || card > 14; }
@@ -148,22 +148,30 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     const auto &squad = cfg.at("squad");
     maxSoldiers = integer(squad, "max_soldiers", 40);
     maxBanned = integer(squad, "max_banished", 3); // Each kind keeps at least one card.
-    if (cfg.at("heroes").size() != 3 || cfg.at("synergies").size() != 9)
-        throw std::runtime_error("Arena requires 3 heroes and 9 synergies");
-    for (int i = 0; i < 3; ++i) {
+    if (cfg.at("heroes").size() != heroCount || cfg.at("synergies").size() != 17)
+        throw std::runtime_error("Arena requires 7 heroes and 17 synergies");
+    for (int i = 0; i < heroCount; ++i) {
         const auto &row = cfg.at("heroes").at(i);
-        heroes_[i] = {positive(row, "hp"), positive(row, "speed"), i ? positive(row, i == 1 ? "slash" : "blast") : 0.f,
+        heroes_[i] = {positive(row, "hp"), positive(row, "speed"),
+                      melee(i) ? positive(row, "slash") : i == 2 ? positive(row, "blast") : 0.f,
                       positive(row, "damage"), positive(row, "period")};
+        blade_[i] = row.contains("blade") ? positive(row, "blade") : 1.f;
     }
+    const auto &t = cfg.at("traits");
+    traits_ = {positive(t, "crit"),       positive(t, "stun"),          positive(t, "stun_rest"),
+               positive(t, "boss_stun"),  positive(t, "boss_stun_rest"), positive(t, "drain"),
+               positive(t, "rage"),       positive(t, "steal"),         positive(t, "turret_damage"),
+               positive(t, "turret_period"), positive(t, "turret_life"), positive(t, "turret_build")};
+    if (traits_.drain > .1f) throw std::runtime_error("Drain too strong");
     for (const auto &row : cfg.at("synergies")) {
         Synergy s{row.at("cards").get<std::array<int, 2>>(), row.at("name"), row.at("description")};
-        if (s.cards[0] < 0 || s.cards[0] >= s.cards[1] || s.cards[1] > 8 || s.name.empty() ||
+        if (s.cards[0] < 0 || s.cards[0] >= s.cards[1] || s.cards[1] > 24 || s.name.empty() ||
             s.description.empty())
             throw std::runtime_error("Invalid synergy");
         pairs.push_back(std::move(s));
     }
     if (cfg.at("enemies").size() != 3 || cfg.at("bosses").size() != 3 || cfg.at("cards").size() != catalogSize)
-        throw std::runtime_error("Arena requires 3 enemies, 3 bosses and 21 cards");
+        throw std::runtime_error("Arena requires 3 enemies, 3 bosses and 33 cards");
     for (int i = 0; i < 3; ++i) {
         stats_[i] = stats(cfg.at("enemies").at(i));
         if (stats_[i].radius > spawnMargin_ || stats_[i].radius > 60)
@@ -226,6 +234,8 @@ void Run::menu() {
     effects.clear();
     cues.clear();
     allies.clear();
+    turrets.clear();
+    mines.clear();
 }
 
 bool Run::newCampaign() {
@@ -269,13 +279,13 @@ void Run::await(Phase reward) {
 int Run::quality(int a, int b) { return a == b ? (a == 6 ? 4 : 3) : a + b >= 8 ? 2 : 1; }
 
 int Run::skillOf(int card, int hero) {
-    return !heroic(card) ? card : card < 3 ? hero : 15 + 2 * hero + (card - 15) % 2;
+    return heroic(card) ? heroCard(hero, kindOf(card)) : card;
 }
 
 int Run::count(int card) const {
     if (card >= 9 && card < 15) return owns(progress.artifacts, card);
     return static_cast<int>(std::count_if(cards.begin(), cards.end(), [&](auto &p) { return p.card == card; })) +
-           (card == hero);
+           (card == heroCard(hero));
 }
 
 Stock Run::stock(int card, Pick extra) const {
@@ -308,8 +318,8 @@ int Run::merges(Pick pick) const {
 }
 
 bool Run::evolved(int card) const {
-    if (card >= 3) return star(card) >= 3;
-    return card == hero && std::any_of(cards.begin(), cards.end(), [&](auto &p) {
+    if (kindOf(card) != 0) return star(card) >= 3;
+    return card == heroCard(hero) && std::any_of(cards.begin(), cards.end(), [&](auto &p) {
                return heroic(p.card) && star(p.card) >= 3;
            });
 }
@@ -320,7 +330,7 @@ float Run::might(int card) const {
     for (int i = 0; i < 4; ++i)
         total += worth[i] * held[i];
     // Sorcery covers the damaging spells and the two skills of each hero.
-    const float lift = card == 6 || card == 7 || card > 14 ? 1 + bonus(Sorcery) : 1;
+    const float lift = card == 6 || card == 7 || kindOf(card) > 0 ? 1 + bonus(Sorcery) : 1;
     return total > 0 ? lift * catalog[card].amount * std::pow(total, catalog[card].growth) : 0;
 }
 
@@ -342,7 +352,7 @@ std::string Run::blurb(Pick pick) const {
 }
 
 bool Run::setHero(int id) {
-    if (phase != Phase::Menu || id < 0 || id > 2) return false;
+    if (phase != Phase::Menu || id < 0 || id >= heroCount) return false;
     hero = id;
     for (Pick &p : cards)
         p.card = skillOf(p.card, hero);
@@ -440,9 +450,14 @@ void Run::beginRoom() {
     effects.clear();
     cues.clear();
     allies.clear();
+    turrets.clear();
+    mines.clear();
     player = {};
     player.radius = base_.radius;
-    aftershock_ = 0;
+    aftershock_ = decoy_ = 0;
+    buildClock_ = .5f;
+    beat_ = 0;
+    grazed_.clear();
     revived_ = false;
     refresh();
     beginOmens();
@@ -453,7 +468,7 @@ void Run::refresh() {
     const auto &h = heroes_[hero];
     const float before = player.maxHp, relic = 1 + bonus(Refining);
     // The hero itself already grants one bronze copy of its own card.
-    auto own = [&](int c) { return might(c) + (c == hero ? catalog[c].amount : 0); };
+    auto own = [&](int c) { return might(c) + (c == heroCard(hero) ? catalog[c].amount : 0); };
     player.maxHp = base_.hp * h.hp + progress.skills[1] * skills_[1] + own(1) + 90 * relic * count(10) +
                    levelBonus(0);
     player.speed = base_.speed * h.speed *
@@ -464,6 +479,7 @@ void Run::refresh() {
     player.hp += std::max(0.f, player.maxHp - before);
     player.firePeriod = base_.period * h.period / (1 + own(0) + .55f * relic * count(11)) / (1 + bonus(Tempo));
     dashPeriod = dashBase_ * (1 - .45f * relic * count(12)) * (1 - bonus(Gale)) / (1 + levelBonus(2));
+    knack_ = hero < 3 ? 0 : own(heroCard(hero));
     regen_ = might(8) + 2 * relic * count(13) + bonus(Mending);
     armor_ = (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f) * (1 - bonus(Plating));
 
@@ -671,6 +687,7 @@ void Run::move(float dx, float dy, bool dash) {
     auto &p = player;
     p.dashCooldown = std::max(0.f, p.dashCooldown - dt);
     p.invulnerable = std::max(0.f, p.invulnerable - dt);
+    const bool dashing = p.dash > 0;
     p.dash = std::max(0.f, p.dash - dt);
     const Vec movement = unit(dx, dy);
     p.moving = dx != 0 || dy != 0;
@@ -688,10 +705,21 @@ void Run::move(float dx, float dy, bool dash) {
     p.x = std::clamp(p.x + dir.x * step, left + p.radius, right - p.radius);
     p.y = std::clamp(p.y + dir.y * step, top + p.radius, bottom - p.radius);
     p.hp = std::min(p.maxHp, p.hp + regen_ * dt);
+    decoy_ = std::max(0.f, decoy_ - dt);
+    // The count bleeds by himself, but never below a third of his health.
+    if (hero == 5 && !active(13) && p.hp > p.maxHp * .34f) p.hp -= p.maxHp * traits_.drain * dt;
+    if (p.dash > 0 && hero == 3) dashCut();
+    if (dashing && p.dash == 0) dashEnd();
 }
 
 void Run::hurt(float amount) {
     if (player.invulnerable > 0 || player.dash > 0) return;
+    if (active(9) && decoy_ == 0) { // A guard steps in front of the assassin.
+        decoy_ = 12;
+        player.invulnerable = immunity_;
+        effects.push_back({player.x, player.y, 60, .4f, .4f, false});
+        return;
+    }
     player.hp = std::max(0.f, player.hp - amount * armor_);
     player.invulnerable = immunity_;
     if (player.hp <= 0 && evolved(8) && !revived_) {
@@ -712,8 +740,19 @@ void Run::ignite(Enemy &e, int card) {
     e.burnCard = card;
 }
 
-void Run::explode(float x, float y, float radius, float power, bool hostile, int card,
-                  bool burning) {
+// Stunned enemies stand still and cannot hurt by touch. A pause between two stuns keeps the
+// field from freezing for good, and bosses shake it off quickly.
+void Run::stun(Enemy &e, float scale) {
+    if (e.hp <= 0 || e.steady > 0) return;
+    const bool big = e.kind == Kind::Boss;
+    e.daze = std::min(2.f, traits_.stun * scale * (1 + knack_)) * (big ? traits_.bossStun : 1);
+    e.steady = e.daze + (big ? traits_.bossRest : traits_.rest);
+    e.charge = 0;
+}
+
+int Run::explode(float x, float y, float radius, float power, bool hostile, int card,
+                 bool burning) {
+    int hit = 0;
     effects.push_back({x, y, radius, .32f, .32f, hostile});
     cue({Cue::Blast, x, y, 1, 0, radius, card, hostile, burning});
     if (hostile) {
@@ -721,10 +760,14 @@ void Run::explode(float x, float y, float radius, float power, bool hostile, int
     } else {
         for (auto &e : enemies)
             if (touches(x - e.x, y - e.y, radius + e.radius)) {
+                ++hit;
                 strike(e, power, card);
                 if (burning) ignite(e, card);
+                if (ownerOf(card) == 4 || (hero == 4 && ((card == 6 && active(11)) || (card == 4 && active(12)))))
+                    stun(e);
             }
     }
+    return hit;
 }
 
 void Run::bossSkill(Enemy &e) {
@@ -770,15 +813,20 @@ void Run::updateEnemies() {
         if (e.hp <= 0) continue;
         const auto &s = stats_[e.kind == Kind::Boss ? progress.stage + 2 : static_cast<int>(e.kind)];
         const float power = s.damage * e.power * (e.kind == Kind::Boss ? 1 : 1 + stageDamage_ * (progress.stage - 1));
-        e.age += dt;
-        e.cooldown -= dt;
         e.flash = std::max(0.f, e.flash - dt);
+        e.steady = std::max(0.f, e.steady - dt);
         if (e.burn > 0) {
             const float flash = e.flash; // Burning has its own flames instead of a hit flash.
             strike(e, e.burnPower * dt, e.burnCard);
             e.flash = flash;
             if ((e.burn -= dt) <= 0) e.burnPower = 0;
         }
+        if (e.daze > 0) {
+            e.daze -= dt;
+            continue;
+        }
+        e.age += dt;
+        e.cooldown -= dt;
         if (e.kind != Kind::Boss && !touches(camera.x - e.x, camera.y - e.y, recycleRange_))
             placeOutsideView(e);
         const float dx = player.x - e.x, dy = player.y - e.y;
@@ -848,7 +896,7 @@ bool Run::fire(float x, float y, Shot shot, bool main) {
         shots.push_back(shot);
     };
     launch(x, y, 0);
-    cue({Cue::Shot, x, y, dir.x, dir.y, shot.radius, shot.card, false, shot.burning});
+    cue({Cue::Shot, x, y, dir.x, dir.y, shot.radius, shot.card, false, shot.burning, shot.minor});
     if (!main) return true;
     if (player.swing == 0) player.swing = .24f;
     player.aimX = dir.x;
@@ -896,8 +944,10 @@ void Run::updateSquad() {
             shot.blast = std::array{36.f, 48.f, 72.f, 95.f}[ally.star - 1] * (active(5) ? 1.5f : 1.f);
         } else {
             // Guards carry swords, so they strike only what comes near them.
-            if (slash(ally.x, ally.y, evo ? 78.f : 62.f, .8f * unit, 5, evo))
+            if (const int cuts = slash(ally.x, ally.y, evo ? 78.f : 62.f, .8f * unit, 5, evo)) {
                 ally.cooldown = .65f * haste;
+                if (active(14)) heal(.3f * float(std::min(cuts, 3)));
+            }
             continue;
         }
         shot.damage = power * unit;
@@ -944,46 +994,161 @@ void Run::volley(int n, float arc, float power, int card) {
     }
 }
 
-// Cards 15, 17 and 19 act on their own clock, half a beat away from the spells.
+// The timed skill of each hero, half a beat away from the spells.
 void Run::heroSkill() {
     if ((skillClock_ -= dt) > 0) return;
     skillClock_ = spellPeriod_ / (1 + levelBonus(2));
-    const int card = 15 + 2 * hero;
+    const int card = heroCard(hero, 1);
     if (!count(card)) return;
     const bool evo = evolved(card);
     const float power = might(card);
-    if (hero == 0)
-        volley(evo ? 15 : 9, 1.3f, power, card);
-    else if (hero == 1)
-        explode(player.x, player.y, evo ? 250.f : 190.f, player.damage * power, false, card);
-    else {
+    auto &p = player;
+    switch (hero) {
+    case 0: volley(evo ? 15 : 9, 1.3f, power, card); break;
+    case 2: {
         // Meteors fall on the nearest enemies in view.
         const Vec camera = cameraCenter();
         std::vector<std::pair<float, Vec>> near;
         for (const auto &e : enemies)
             if (e.hp > 0 && std::abs(e.x - camera.x) < halfWidth && std::abs(e.y - camera.y) < halfHeight)
-                near.push_back({squared(e.x - player.x, e.y - player.y), {e.x, e.y}});
+                near.push_back({squared(e.x - p.x, e.y - p.y), {e.x, e.y}});
         std::sort(near.begin(), near.end(), [](auto &a, auto &b) { return a.first < b.first; });
         const std::size_t n = std::min<std::size_t>(evo ? 3 : 1, near.size());
         for (std::size_t i = 0; i < n; ++i)
-            explode(near[i].second.x, near[i].second.y, 110, player.damage * power, false, card, true);
+            explode(near[i].second.x, near[i].second.y, 110, p.damage * power, false, card, true);
+        break;
+    }
+    case 3:
+        explode(p.x, p.y, evo ? 200.f : 150.f, p.damage * power, false, card);
+        p.invulnerable = std::max(p.invulnerable, evo ? 1.f : .6f);
+        break;
+    case 5: {
+        const float price = .04f * p.maxHp;
+        if (p.hp > .25f * p.maxHp + price) p.hp -= price;
+        const int hit = explode(p.x, p.y, evo ? 250.f : 190.f, p.damage * power, false, card);
+        heal((evo ? 2.f : 1.f) * float(std::min(hit, 10)));
+        break;
+    }
+    case 6: {
+        // Every turret launches. Without any, the engineer fires it himself.
+        std::vector<Vec> from;
+        for (const auto &t : turrets)
+            from.push_back({t.x, t.y - 10});
+        if (from.empty()) from.push_back({p.x, p.y});
+        for (const Vec at : from)
+            for (int i = 0; i < (evo ? 2 : 1); ++i) {
+                Shot rocket;
+                rocket.radius = 8;
+                rocket.damage = p.damage * power;
+                rocket.card = card;
+                rocket.blast = evo ? 100.f : 80.f;
+                rocket.minor = true;
+                fire(at.x, at.y + 14.f * float(i), rocket, false);
+            }
+        break;
+    }
+    default: explode(p.x, p.y, evo ? 250.f : 190.f, p.damage * power, false, card); break;
     }
 }
 
-// Cards 16, 18 and 20 answer every dash.
+// The dash skill of each hero. The warlord acts where the dash ends and the assassin all along it.
 void Run::dashSkill() {
-    const int card = 16 + 2 * hero;
-    if (!count(card)) return;
+    grazed_.clear();
+    refunded_ = false;
+    const int card = heroCard(hero, 2);
+    if (!count(card) || hero == 3 || hero == 4) return;
     const bool evo = evolved(card);
     const float power = might(card);
     if (hero == 0)
         volley(evo ? 20 : 12, circle, power, card);
-    else
-        explode(player.x, player.y, evo ? 210.f : 150.f, player.damage * power, false, card, hero == 2);
+    else if (hero == 6) {
+        constexpr std::size_t most = 15;
+        for (int i = 0; i < (evo ? 3 : 1); ++i) {
+            const float a = circle * float(i) / 3, r = evo ? 34.f : 0.f;
+            if (mines.size() >= most) mines.erase(mines.begin());
+            mines.push_back({std::clamp(player.x + r * std::cos(a), left + 10, right - 10),
+                             std::clamp(player.y + r * std::sin(a), top + 10, bottom - 10), 25,
+                             player.damage * power, 0});
+        }
+    } else {
+        const int hit = explode(player.x, player.y, evo ? 210.f : 150.f, player.damage * power, false, card, hero == 2);
+        if (hero == 5) heal((evo ? 2.f : 1.f) * float(std::min(hit, 10)));
+    }
+}
+
+// Cuts each body the assassin dashes through once.
+void Run::dashCut() {
+    const int card = heroCard(3, 2);
+    if (!count(card)) return;
+    const bool evo = evolved(card);
+    const float power = player.damage * might(card);
+    for (auto &e : enemies) {
+        if (e.hp <= 0 || !touches(e.x - player.x, e.y - player.y, (evo ? 72.f : 48.f) + e.radius) || owns(grazed_, e.id))
+            continue;
+        grazed_.push_back(e.id);
+        strike(e, power, card);
+        cue({Cue::Hit, e.x, e.y, direction_.x, direction_.y, e.radius, heroCard(3)});
+        if (evo && e.hp <= 0 && !refunded_) {
+            refunded_ = true;
+            player.dashCooldown *= .5f;
+        }
+    }
+}
+
+// The warlord lands: everybody near is dragged in, struck and stunned.
+void Run::dashEnd() {
+    const int card = heroCard(4, 2);
+    if (hero != 4 || !count(card)) return;
+    const float reach = evolved(card) ? 320.f : 240.f;
+    for (auto &e : enemies) {
+        if (e.hp <= 0 || e.kind == Kind::Boss || !touches(e.x - player.x, e.y - player.y, reach)) continue;
+        const float gap = std::hypot(e.x - player.x, e.y - player.y), rest = player.radius + e.radius + 24;
+        if (gap <= rest) continue;
+        const float k = std::max(rest, gap * .4f) / gap;
+        e.x = player.x + (e.x - player.x) * k;
+        e.y = player.y + (e.y - player.y) * k;
+    }
+    explode(player.x, player.y, reach, player.damage * might(card), false, card);
+}
+
+void Run::tickGadgets() {
+    std::erase_if(mines, [this](Mine &m) {
+        m.age += dt;
+        if ((m.life -= dt) <= 0) return true;
+        if (m.age < .35f || std::none_of(enemies.begin(), enemies.end(), [&](auto &e) {
+                return e.hp > 0 && touches(e.x - m.x, e.y - m.y, 26 + e.radius);
+            }))
+            return false;
+        explode(m.x, m.y, 110, m.power, false, heroCard(6, 2));
+        return true;
+    });
+    std::erase_if(turrets, [](Turret &t) { return (t.life -= dt) <= 0; });
+    if (hero != 6) return;
+    if ((buildClock_ -= dt) <= 0) {
+        buildClock_ = traits_.build;
+        while (turrets.size() >= (evolved(heroCard(6)) ? 3u : 2u))
+            turrets.erase(turrets.begin());
+        turrets.push_back({player.x, player.y, traits_.turretLife, .3f, 0, player.aimX < 0});
+    }
+    for (auto &t : turrets) {
+        t.kick = std::max(0.f, t.kick - dt);
+        if ((t.cooldown -= dt) > 0) continue;
+        Shot shot;
+        shot.radius = shotRadius_;
+        shot.damage = player.damage * traits_.turret * (1 + knack_);
+        shot.card = heroCard(6);
+        shot.minor = true;
+        shot.pierce = int(active(1));
+        if (active(16)) shot.blast = 46;
+        if (!fire(t.x, t.y - 10, shot, false)) continue;
+        t.faceLeft = shots.back().vx < 0;
+        t.kick = .1f;
+        t.cooldown = traits_.turretPeriod * (active(15) ? .7f : 1.f);
+    }
 }
 
 // One full turn of a blade. Cuts everyone around the point once somebody comes within reach.
-bool Run::slash(float x, float y, float reach, float power, int card, bool gold) {
+int Run::slash(float x, float y, float reach, float power, int card, bool gold) {
     const Enemy *target = nullptr;
     float best = reach * reach;
     for (const auto &e : enemies) {
@@ -993,42 +1158,62 @@ bool Run::slash(float x, float y, float reach, float power, int card, bool gold)
             target = &e;
         }
     }
-    if (!target) return false;
+    if (!target) return 0;
     const Vec dir = unit(target->x - x, target->y - y);
-    if (card == 1) {
+    const int owner = ownerOf(card);
+    if (owner >= 0) {
         if (player.swing == 0) player.swing = .24f;
         if (dir.x != 0 || dir.y != 0) {
             player.aimX = dir.x;
             player.aimY = dir.y;
         }
     }
+    int hit = 0;
     cue({Cue::Slash, x, y, dir.x, dir.y, reach, card, false, gold});
     for (auto &e : enemies)
         if (e.hp > 0 && touches(e.x - x, e.y - y, reach + e.radius)) {
+            ++hit;
             strike(e, power, card);
+            if (owner == 4) stun(e);
+            if (owner == 3 && gold && active(10)) ignite(e, card);
             const Vec away = unit(e.x - x, e.y - y);
             cue({Cue::Hit, e.x, e.y, away.x, away.y, e.radius, card});
         }
-    return true;
+    return hit;
+}
+
+// The blow of a hero who only fights up close. It is held while nobody is near.
+void Run::cut() {
+    const int card = heroCard(hero);
+    const bool evo = evolved(card);
+    // The twin shot relic makes the blow twice as hard.
+    float power = player.damage * blade_[hero] * (count(14) ? 2 + bonus(Refining) : 1);
+    bool gold = hero == 1 && evo;
+    if (hero == 3 && beat_ + 1 >= (evo ? 3 : 4)) {
+        gold = true;
+        power *= traits_.crit + knack_;
+    }
+    if (hero == 5) power *= 1 + traits_.rage * (1 - player.hp / player.maxHp);
+    const int hit = slash(player.x, player.y, heroes_[hero].radius * (evo && hero != 3 ? 1.3f : 1.f), power, card, gold);
+    if (!hit) return;
+    shotClock_ = player.firePeriod;
+    beat_ = gold ? 0 : beat_ + 1;
+    if (hero == 5) heal((traits_.steal + knack_) * float(std::min(hit, 5)));
 }
 
 void Run::shoot() {
     shotClock_ = std::max(0.f, shotClock_ - dt);
-    if (shotClock_ == 0 && hero == 1) {
-        // The knight only fights up close and holds the blow while nobody is near.
-        // The twin shot relic makes him cut twice as hard.
-        if (slash(player.x, player.y, heroes_[1].radius * (evolved(1) ? 1.3f : 1.f),
-                  player.damage * (count(14) ? 2 + bonus(Refining) : 1), 1, evolved(1)))
-            shotClock_ = player.firePeriod;
+    if (shotClock_ == 0 && melee(hero)) {
+        cut();
     } else if (shotClock_ == 0) {
         Shot shot;
         shot.radius = shotRadius_;
-        shot.damage = player.damage;
-        shot.card = hero;
+        shot.damage = player.damage * blade_[hero];
+        shot.card = heroCard(hero);
         if (hero == 0) {
             shot.pierce = int(evolved(0)) + int(active(1));
             shot.burning = active(0);
-        } else {
+        } else if (hero == 2) {
             shot.blast = heroes_[2].radius * (evolved(2) ? 1.5f : 1.f) * (active(5) ? 1.5f : 1.f);
             shot.burning = evolved(2);
         }
@@ -1037,6 +1222,7 @@ void Run::shoot() {
     updateSquad();
     castSpells();
     heroSkill();
+    tickGadgets();
 }
 
 void Run::updateShots() {
@@ -1069,7 +1255,7 @@ void Run::updateShots() {
             }
             strike(e, shot.damage, shot.card);
             const Vec dir = unit(shot.vx, shot.vy);
-            cue({Cue::Hit, shot.x, shot.y, dir.x, dir.y, e.radius, shot.card, false, shot.burning});
+            cue({Cue::Hit, shot.x, shot.y, dir.x, dir.y, e.radius, shot.card, false, shot.burning, shot.minor});
             if (shot.burning) ignite(e, shot.card);
             shot.hit = e.id;
             return shot.pierce-- <= 0;

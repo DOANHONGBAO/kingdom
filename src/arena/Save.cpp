@@ -5,7 +5,7 @@
 namespace arena {
 namespace {
 bool real(int card, int star = 1) {
-    return card >= 0 && card < 21 && (card < 9 || card > 14) && star >= 1 && star <= 4;
+    return card >= 0 && card < 33 && (card < 9 || card > 14) && star >= 1 && star <= 4;
 }
 } // namespace
 using Json = nlohmann::json;
@@ -57,7 +57,7 @@ bool Save::read(Run &r) try {
         j.at("room").get_to(tmp.room);
         j.at("banned").get_to(tmp.banned);
         j.at("locked").get_to(tmp.locked);
-        if (tmp.hero < 0 || tmp.hero > 2 || (tmp.locked != -1 && !real(tmp.locked)) ||
+        if (tmp.hero < 0 || tmp.hero >= Run::heroCount || (tmp.locked != -1 && !real(tmp.locked)) ||
             int(tmp.banned.size()) > r.maxBanned)
             return false;
         for (int c : tmp.banned)

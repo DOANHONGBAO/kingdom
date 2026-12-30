@@ -18,7 +18,7 @@ int Run::xpNeeded() const {
 }
 
 float Run::levelBonus(int stat) const {
-    return float(journal.level - 1) * (stat == 0 ? growth_.hp : stat == 1 ? growth_.damage : growth_.energy);
+    return float(journal.level - 1) * (stat == 0 ? growth_.hp * std::min(1.f, heroes_[hero].hp) : stat == 1 ? growth_.damage : growth_.energy);
 }
 
 void Run::dropGem(const Enemy &e) {
@@ -50,8 +50,9 @@ void Run::gainXp(int amount) {
         // Scale in place, so blessings and soldiers already on the field stay as they are.
         player.damage *= (1 + levelBonus(1)) / damage;
         dashPeriod *= energy / (1 + levelBonus(2));
-        player.maxHp += growth_.hp;
-        player.hp += growth_.hp;
+        const float health = growth_.hp * std::min(1.f, heroes_[hero].hp); // Fragile heroes stay fragile.
+        player.maxHp += health;
+        player.hp += health;
         levelTime = 2;
         ++journal.rolls;
     }
