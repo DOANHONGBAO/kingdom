@@ -598,6 +598,9 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     view.showTrials(false);
     for (Mode mode : {Mode::Rush, Mode::Endless, Mode::Daily}) {
         check(r.enter(mode, 1, 20261230));
+        r.tick();
+        check(r.phase == Phase::Cards && r.rolled && r.rollLevel() == 0); // No level brought this roll.
+        screenshot(TextFormat("trial-dice%d.png", int(mode)));
         for (int i = 0; i < 260; ++i) {
             settle(r);
             r.tick(std::cos(i * .02f), std::sin(i * .02f));
