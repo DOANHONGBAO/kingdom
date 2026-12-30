@@ -464,6 +464,7 @@ void randomPlay() {
     cfg["room_seconds"] = 12;
     cfg["spawn"]["surge_seconds"] = 4;
     cfg["levels"]["first"] = 4;
+    cfg["levels"]["curve"] = .0001;
     cfg["levels"]["step"] = .1; // Fast enough to pass every evolution.
     const fs::path quick = folder / "quick";
     fs::create_directories(quick);
@@ -888,7 +889,7 @@ void evolution() {
             const std::string before = r.title();
             r.player.hp = 1;
             levelUp(r);
-            grows = grows && r.form() == i + 1 && r.evolveTime > 0 && r.player.maxHp > hp + (hero == 3 ? 5 : 20) &&
+            grows = grows && r.form() == i + 1 && r.evolveTime > 0 && r.player.maxHp > hp + (hero == 3 ? 2 : 5) &&
                     r.player.damage > damage * 1.05f && r.title() != before && r.player.hp > r.player.maxHp * .9f;
             settle(r);
             if (i < 3) levelUp(r, 29);
@@ -939,12 +940,96 @@ void evolution() {
     const bool kept = save.read(owner) && owner.ownsShape(0) && owner.wears(0) && owner.progress.artifacts.empty();
     save.restart(owner);
     rule(kept && owner.ownsShape(0), "B2 the special item is kept in the save and in a new campaign");
-    const bool fire = owner.element(0) == Element::Fire && owner.shifted();
-    rule(fire && owner.wear(0, false) && owner.element(0) == Element::Storm && !owner.shifted() && owner.wear(0, true) &&
-             !owner.wear(1, true) && !owner.wear(5, true),
+    const bool fire = owner.element(0) == Element::Storm && !owner.shifted(); // Only worn. The change comes in a fight.
+    rule(fire && owner.wear(0, false) && !owner.wears(0) && owner.wear(0, true) && !owner.wear(1, true) && !owner.wear(5, true),
          "B3 the item is used or put away in the hall, and only when owned");
     owner.start();
-    rule(!owner.wear(0, false) && owner.shifted(), "B3 the shape does not change during a fight");
+    rule(!owner.wear(0, false) && owner.wears(0), "B3 the item cannot be put away during a fight");
+
+    // The item fills up, turns the hero for a while and lets go again. The form stays as it was.
+    bool filled = true;
+    for (int hero = 0; hero < Run::heroCount; ++hero) {
+        Run r(data, 9);
+        for (int i = 3; i < Run::heroCount; ++i)
+            if (r.heroCost[i]) r.progress.heroes.push_back(i);
+        r.progress.shapes = r.progress.worn = 1u << hero;
+        r.setHero(hero);
+        r.start();
+        const Element own = r.element(Run::heroCard(hero));
+        r.fury = .999f;
+        float on = 0;
+        for (int i = 0; i < 1200; ++i) {
+            r.enemies.clear();
+            r.tick();
+            if (!r.shifted()) continue;
+            on += 1.f / 60;
+            if (r.looks[hero].element != Element::None) filled = filled && r.element(Run::heroCard(hero)) == r.looks[hero].element;
+        }
+        filled = filled && std::abs(on - r.shapeSpan) < .1f && !r.shifted() && r.element(Run::heroCard(hero)) == own && r.form() == 0;
+        r.fury = .5f;
+        lose(r);
+        filled = filled && r.fury == 0 && !r.shifted();
+    }
+    rule(filled, "X9 a full item turns every hero for twelve seconds and then empties");
+
+    // What each form adds.
+    bool strikes = true, circles = true, dashes = true, darkens = true;
+    for (int hero = 0; hero < Run::heroCount; ++hero) {
+        auto fight = [&](int level) {
+            Run r(data, 9);
+            for (int i = 3; i < Run::heroCount; ++i)
+                if (r.heroCost[i]) r.progress.heroes.push_back(i);
+            r.setHero(hero);
+            r.journal.level = level;
+            r.start();
+            settle(r);
+            return r;
+        };
+        auto put = [](Run &r, float dx) {
+            r.enemies.clear();
+            Enemy e;
+            e.id = 900000;
+            e.radius = 17;
+            e.hp = e.maxHp = 1e7f;
+            e.x = r.player.x + dx;
+            e.y = r.player.y;
+            r.enemies.push_back(e);
+        };
+        auto harm = [&](int level, float dx, int ticks, bool dash, int crowd = 1) {
+            Run r = fight(level);
+            float lost = 0;
+            for (int i = 0; i < ticks; ++i) {
+                put(r, dx);
+                for (int k = 1; k < crowd; ++k) { // More around, the first one stays the nearest.
+                    Enemy e = r.enemies[0];
+                    e.id += k;
+                    const float a = .3f * float(k % 2 ? k : -k);
+                    e.x = r.player.x + (dx + 12) * std::cos(a);
+                    e.y = r.player.y + (dx + 12) * std::sin(a);
+                    r.enemies.push_back(e);
+                }
+                r.tick(0, 0, dash && i == 0);
+                for (auto &e : r.enemies)
+                    if (e.id >= 900000) lost += e.maxHp - e.hp;
+            }
+            return lost / r.player.damage;
+        };
+        strikes = strikes && harm(30, 90, 240, false, 5) > harm(29, 90, 240, false, 5) * 1.1f;
+        circles = circles && fight(59).guards().empty() && fight(60).guards().size() == 2 && fight(120).guards().size() == 4;
+        dashes = dashes && harm(90, -60, 30, true) > harm(89, -60, 30, true) + .3f;
+        Run last = fight(120);
+        bool dark = false;
+        for (int i = 0; i < 400; ++i) {
+            put(last, 400);
+            last.tick();
+            dark = dark || last.eclipseTime > 0;
+        }
+        darkens = darkens && dark;
+    }
+    rule(strikes, "X8 the first form adds a strike to every attack");
+    rule(circles, "X8 guards circle the hero from the second form on");
+    rule(dashes, "X8 the third form blasts where a dash begins and ends");
+    rule(darkens, "X8 the last form brings the eclipse");
 }
 
 // Q: foes, chiefs and the phases of a boss.

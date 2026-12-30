@@ -240,14 +240,15 @@ void Views::heroes() {
     const bool special = r.shapeOf(item) >= 0, owned = special && r.ownsShape(viewed), worn = r.wears(viewed);
     const Rectangle pocket{236, 324, 46, 46};
     const bool overItem = special && CheckCollisionPointRec(mouse, pocket);
-    int shown = overItem || worn ? Art::shapeLook : 0;
-    std::string name = shown ? r.looks[viewed].shape : card.name;
+    int shown = overItem ? Art::shapeLook : 0;
+    std::string name = shown ? r.looks[viewed].shape : card.name, power;
     for (int k = 0; k < forms; ++k) {
         const Rectangle tab{68.f + 54 * k, 538, 52, 62};
         const bool over = CheckCollisionPointRec(mouse, tab);
         if (over) {
             shown = k + 1;
             if (k < int(r.looks[viewed].forms.size())) name = r.looks[viewed].forms[k];
+            if (k < int(r.looks[viewed].powers.size())) power = r.looks[viewed].powers[k];
         }
         tile(tab, over ? paper : dim, ink);
         art.figureIn(viewed, k + 1, false, {tab.x + 3, tab.y + 3, 46, 42}, 1, int(time * 6) % 6);
@@ -274,8 +275,14 @@ void Views::heroes() {
         }
     }
 
-    describe(who.style, 480, 334, 340, 20);
-    describe(who.trait, 480, 360, 340, 17);
+    if (overItem) power = r.catalog[item].description;
+    if (power.empty()) {
+        describe(who.style, 480, 334, 340, 20);
+        describe(who.trait, 480, 360, 340, 17);
+    } else {
+        text(overItem ? "Hạ quái để đầy thanh, rồi hóa hình " + num(int(r.shapeSpan)) + " giây" : "Mở ở lần tiến hóa này", 480, 330, 17, gold);
+        describe(power, 480, 358, 340, 18);
+    }
     text(elementInfo[int(r.element(base))].effect, 480, 410, 16, elementColor(r.element(base)));
     for (int k = 0; k < 3; ++k) {
         const float y = 434.f + 26 * k;

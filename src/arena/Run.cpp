@@ -175,7 +175,9 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     }
     const auto &ev = cfg.at("evolution");
     evolution_ = {positive(ev, "hp"), positive(ev, "damage"), positive(ev, "energy"),
-                  positive(ev, "reach"), positive(ev, "burst"), positive(ev, "blow")};
+                  positive(ev, "reach"), positive(ev, "burst"), positive(ev, "blow"),
+                  positive(ev, "fury_kills"), positive(ev, "fury_seconds"), positive(ev, "eclipse_period")};
+    shapeSpan = positive(ev, "shape_seconds");
     ev.at("levels").get_to(evolveAt);
     if (evolveAt.empty() || evolveAt[0] < 2 || evolveAt.back() > maxLevel ||
         std::adjacent_find(evolveAt.begin(), evolveAt.end(), std::greater_equal<>()) != evolveAt.end())
@@ -183,6 +185,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     for (const auto &row : cfg.at("heroes")) {
         Look look;
         look.forms = row.value("forms", look.forms);
+        look.powers = row.value("powers", look.powers);
         if (row.contains("shape")) {
             const auto &shape = row.at("shape");
             look.shape = shape.at("name");
@@ -408,7 +411,7 @@ Element Run::element(int card) const {
     if (card < 0) return Element::None;
     if (card == 14) card = heroCard(hero);
     // A special shape may turn the hero and the hero's skills to another element.
-    if (const int owner = ownerOf(card); owner >= 0 && wears(owner) && looks[owner].element != Element::None)
+    if (const int owner = ownerOf(card); owner == hero && shifted() && looks[owner].element != Element::None)
         return looks[owner].element;
     return catalog.at(card).element;
 }
@@ -596,7 +599,9 @@ void Run::beginRoom() {
     beat_ = 0;
     grazed_.clear();
     wells.clear();
-    evolveTime = 0;
+    bolts.clear();
+    evolveTime = shapeTime = fury = eclipseTime = guardClock_ = lastDash_ = 0;
+    eclipseClock_ = 4;
     cuts_ = 0;
     revived_ = fallen_ = false;
     stones_.clear();
@@ -1465,7 +1470,8 @@ void Run::cut() {
     if (!hit) return;
     const bool dragon = hero == 1 && shifted();
     if (dragon) dragonCut(reach);
-    shotClock_ = player.firePeriod * (dragon ? 1.12f : 1.f);
+    shotClock_ = player.firePeriod;
+    formStrike();
     beat_ = gold ? 0 : beat_ + 1;
     if (hero == 5) heal((traits_.steal + knack_) * float(std::min(hit, 5)));
 }
@@ -1490,6 +1496,7 @@ void Run::shoot() {
         if (fire(player.x, player.y, shot, true)) {
             shotClock_ = player.firePeriod;
             if (hero == 0 && shifted()) foxfire(shot);
+            formStrike();
         }
     }
     updateSquad();
@@ -1597,6 +1604,7 @@ void Run::tick(float dx, float dy, bool dash) {
     std::erase_if(enemies, [&](const Enemy &e) {
         if (e.hp > 0) return false;
         ++kills;
+        enrage(e);
         defeated(e);
         lastBreath(e, young);
         effects.push_back({e.x, e.y, e.radius * 1.35f, .18f, .18f, false});

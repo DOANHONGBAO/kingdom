@@ -122,15 +122,19 @@ Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh
 
 Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước lành. Thử lại phòng thì cấp và thẻ trở về lúc vào phòng. Điểm kỹ năng vẫn nhận riêng khi vượt phòng. Chỉ số nằm ở mục `levels` của [cấu hình](data/arena.json).
 
-**Tiến hóa anh hùng** ở cấp 30, 60, 90 và 120. Mỗi lần, anh hùng đổi hình và tên, hồi đầy máu, tung một vụ nổ quanh mình và mạnh lên rõ rệt. Màn chọn anh hùng cho xem trước bốn dạng. Chỉ số ở mục `evolution`.
+**Tiến hóa anh hùng** ở cấp 30, 60, 90 và 120. Trận đấu dừng lại cho màn biến hình, rồi anh hùng có hình mới, tên mới và một chiêu mới: đòn phụ ở mỗi lần đánh, vật hộ vệ bay quanh người, lướt gây nổ, và nhật thực đánh cả màn hình mỗi 15 giây. Ô cạnh thanh máu cho biết còn bao lâu tới lần sau. Trỏ vào từng dạng ở màn chọn anh hùng để đọc chiêu. Chỉ số ở mục `evolution`.
 
-**Vật phẩm đổi hình dạng** nằm ở ô thứ ba của rương boss khi chơi đúng anh hùng, và được giữ mãi. Nhấn T ở màn chọn anh hùng để dùng hoặc cất.
+**Vật phẩm hóa hình** nằm ở ô thứ ba của rương boss khi chơi đúng anh hùng, và được giữ mãi. Hạ quái để đầy thanh, rồi anh hùng tự hóa hình trong 12 giây và đánh nhanh hơn hẳn. Nhấn T ở màn chọn anh hùng để dùng hoặc cất.
 
 | Anh hùng | Vật phẩm | Hình dạng | Lối đánh |
 |---|---|---|---|
-| Nữ xạ thủ | Mặt nạ Linh Hồ | Linh hồ xạ thủ | Bắn ba lửa hồ ly vào ba quái, thiêu cháy |
-| Kỵ sĩ bình minh | Ngọc Rồng Cổ | Long kỵ sĩ | Chém rộng, thiêu cháy, cứ ba nhát phun lửa một lần |
-| Pháp sư lửa | Cổ thư Bóng Đêm | Ma vương hắc ám | Cầu bóng tối nổ rồi hút quái lại một chỗ |
+| Nữ xạ thủ | Mặt nạ Linh Hồ | Linh hồ xạ thủ | Mỗi lần bắn ra ba lửa hồ ly vào ba quái, thiêu cháy. |
+| Kỵ sĩ bình minh | Ngọc Rồng Cổ | Long kỵ sĩ | Chém rộng 25%, thiêu cháy, cứ ba nhát phun lửa một lần. |
+| Pháp sư lửa | Cổ thư Bóng Đêm | Ma vương hắc ám | Cầu bóng tối nổ rồi hút quái lại một chỗ. |
+| Sát thủ bóng đêm | Nanh Ảnh Quỷ | Ảnh quỷ | Mỗi nhát chém nổ bóng tối quanh mình. |
+| Chiến tướng búa sấm | Trái tim Titan | Titan bão tố | Mỗi nhát búa nổ sấm quanh mình. |
+| Bá tước máu | Huyết Nguyệt Thạch | Chúa dơi huyết nguyệt | Mỗi nhát chém nổ máu quanh mình. |
+| Thợ máy | Lõi Cơ Giáp | Cơ giáp chiến thần | Mỗi lần bắn phóng thêm ba tên lửa. |
 
 ### Anh hùng
 

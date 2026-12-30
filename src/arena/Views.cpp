@@ -249,6 +249,8 @@ void Views::hud() {
     auto life = num(int(std::ceil(p.hp))) + " / " + num(int(std::ceil(p.maxHp)));
     skin::digits(life, 286, 24, 2, paper);
 
+    growth();
+
     // Dash
     const bool ready = p.dashCooldown <= 0;
     const Color wind = rgb(0x6fd9ff);
@@ -626,6 +628,13 @@ void Views::reward() {
         recap();
 }
 void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
+    if (morph > 0 && interactive) { // Everything else waits for the evolution scene.
+        const bool skip = IsMouseButtonPressed(MOUSE_LEFT_BUTTON) || web::tapped() || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE);
+        const float left = morph - std::min(dt, .1f);
+        morph = skip && morph < 2.9f ? 0 : std::max(left, 0.f);
+        if (morph <= 0 && r.phase == Phase::Cards) toss();
+        interactive = false;
+    }
     mouse = interactive ? Vector2{(GetMouseX() - offset.x) / scale, (GetMouseY() - offset.y) / scale}
                         : Vector2{-1, -1};
     click = interactive && (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) | web::tapped());
@@ -665,9 +674,15 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             // More steps of the same length, so the rules stay the same at any speed.
             accumulator += std::min(dt, .20f) * float(settings.speed);
             while (accumulator >= 1.f / 60 && r.phase == Phase::Playing) {
+                const int form = r.form();
                 r.tick(dx, dy, dash);
                 dash = false;
                 accumulator -= 1.f / 60;
+                if (r.form() > form) {
+                    showMorph(r.form(), 0);
+                    accumulator = 0;
+                    break;
+                }
             }
             if (r.phase != Phase::Playing) {
                 accumulator = 0;
@@ -712,7 +727,9 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     }
     EndMode2D();
     BeginMode2D({offset, {}, 0, scale});
-    if (options)
+    if (morph > 0)
+        morphScene();
+    else if (options)
         settingsScreen();
     else if (bagOpen)
         bag();
