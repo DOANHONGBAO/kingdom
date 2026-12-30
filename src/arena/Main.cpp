@@ -27,13 +27,13 @@ void settle(Run &r) {
         check(r.choose(0));
 }
 void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
-    auto screenshot = [&](const char *filename) {
+    auto screenshot = [&](const std::string &filename) { // By value: TextFormat reuses its buffers while drawing.
         for (int i = 0; i < 3; i++)
             draw(view, false);
         Image img = LoadImageFromScreen();
         check(img.data && img.width == 1280 && img.height == 720);
         check(ColorToInt(GetImageColor(img, 600, 38)) != ColorToInt(BLACK));
-        if (capture) check(ExportImage(img, filename));
+        if (capture) check(ExportImage(img, filename.c_str()));
         UnloadImage(img);
     };
     screenshot("title.png");

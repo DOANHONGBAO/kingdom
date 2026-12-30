@@ -31,7 +31,7 @@ void Run::readModes(const nlohmann::json &cfg) {
     };
     trial_ = {number("eclipse", "enemy_hp"),  number("eclipse", "enemy_damage"),
               number("rush", "heal"),         number("endless", "heal"),
-              number("endless", "lap_hp"),    number("endless", "lap_damage"),
+              number("endless", "wave_hp"),    number("endless", "wave_damage"),
               int(number("rush", "level")),   int(number("rush", "level_step")),
               int(number("rush", "rolls")),   int(number("rush", "rolls_next")),
               int(number("endless", "seconds")), int(number("endless", "rolls")),
@@ -150,9 +150,9 @@ void Run::beginLaws() {
     duration = limit_ / 60.f;
     const int known = night ? std::min(lawCount, wave / 4) : mode == Mode::Campaign ? progress.eclipse : 0;
     laws = ((1u << known) - 1) | (mode == Mode::Daily ? plan.laws : 0);
-    const float step = float(mode == Mode::Campaign ? progress.eclipse : lap);
-    toughness_ = 1 + step * (night ? trial_.lapHp : trial_.hp);
-    menace_ = 1 + step * (night ? trial_.lapDamage : trial_.damage);
+    // Nights compound, so every deck meets its match in the end.
+    toughness_ = night ? std::pow(1 + trial_.waveHp, float(wave)) : 1 + trial_.hp * float(progress.eclipse);
+    menace_ = 1 + (night ? trial_.waveDamage * float(wave) : trial_.damage * float(progress.eclipse));
     meteorClock_ = 5;
     raged_ = risen_ = false;
 }

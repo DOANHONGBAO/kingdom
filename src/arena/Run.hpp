@@ -309,7 +309,7 @@ class Run {
         std::array<int, 5> worth{}; // Walker, runner, shooter, elite, boss.
     } growth_;
     struct Trial {
-        float hp{}, damage{}, rushHeal{}, nightHeal{}, lapHp{}, lapDamage{};
+        float hp{}, damage{}, rushHeal{}, nightHeal{}, waveHp{}, waveDamage{};
         int level{}, levelStep{}, rolls{}, rollsNext{}, seconds{}, nightRolls{}, bossRolls{}, startRolls{};
     } trial_;
     struct Parked {

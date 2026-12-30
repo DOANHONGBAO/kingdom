@@ -32,9 +32,9 @@
   },
   "modes": {
     "eclipse": { "enemy_hp": 0.1, "enemy_damage": 0.06 },
-    "rush": { "level": 12, "level_step": 8, "rolls": 12, "rolls_next": 8, "heal": 0.35 },
+    "rush": { "level": 12, "level_step": 8, "rolls": 9, "rolls_next": 6, "heal": 0.35 },
     "endless": {
-      "seconds": 90, "start_rolls": 2, "rolls": 2, "boss_rolls": 4, "heal": 0.2, "lap_hp": 0.6, "lap_damage": 0.2
+      "seconds": 90, "start_rolls": 2, "rolls": 1, "boss_rolls": 3, "heal": 0.2, "wave_hp": 0.12, "wave_damage": 0.08
     }
   },
   "omens": {
