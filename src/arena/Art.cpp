@@ -166,7 +166,7 @@ void Art::field(const Run &r, float t) {
                     DrawEllipse(int(px), int(py), wide * .46f, wide * .13f, Fade(BLACK, .21f));
                 const bool near = sz > 38 && std::abs(px - r.player.x) < wide * .5f + 15 &&
                                   std::abs(py - sz * .45f - r.player.y) < sz * .5f + 15;
-                draw(prop.key, {px, py - sz * .47f}, sz, int(t * 7 + h % 7), false,
+                draw(prop.key, {px, py - sz * .47f}, sz, propFrame(prop.key, h, t), false,
                      Fade(WHITE, near ? .4f : 1));
                 continue;
             }
@@ -190,7 +190,7 @@ void Art::field(const Run &r, float t) {
             if (sz > 20) DrawEllipse(int(px), int(py), sz * .34f, sz * .095f, Fade(BLACK, .21f));
             bool near = std::abs(px - r.player.x) < sz * .69f &&
                         std::abs(py - sz * .4f - r.player.y) < sz * .71f;
-            draw(key, {px, py - sz * .43f}, sz, int(t * 4 + h % 7), false, Fade(WHITE, near ? .4f : 1));
+            draw(key, {px, py - sz * .43f}, sz, propFrame(key, h, t), false, Fade(WHITE, near ? .4f : 1));
         }
     DrawRectangleLinesEx({r.left, r.top, r.right - r.left, r.bottom - r.top}, 7, Fade(GOLD, .85f));
     for (int i = 0; i < 48; ++i) {
@@ -282,6 +282,12 @@ void Art::shot(const Shot &s, float t) const {
         DrawPoly({s.x, s.y}, 4, 4, -t * 300, WHITE);
     }
 }
+// Drawn by sprite pixel, because a common height shrinks the tall sprites to half the detail of the rest.
+float Art::foeHeight(int stage, const Enemy &e) const {
+    static constexpr float zoom[]{2.5f, 3, 3, 3, 3, 4, 2, 2, 3};
+    const int id = 3 * (stage - 1) + int(e.kind);
+    return size("enemy" + std::to_string(id)).y * zoom[id] * (e.affix == Affix::None ? 1 : 1.7f);
+}
 void Art::actors(const Run &r, float t) const {
     fx.ground(r);
     for (auto &w : r.warnings) {
@@ -295,10 +301,10 @@ void Art::actors(const Run &r, float t) const {
         bool big = e.kind == Kind::Boss;
         int i = r.progress.stage - 1;
         auto key = big ? "boss" + std::to_string(i) : "enemy" + std::to_string(3 * i + int(e.kind));
-        float h = e.radius * (big ? 3.7f : 2.2f);
+        float h = big ? e.radius * 3.7f : foeHeight(r.progress.stage, e);
         const float y = e.y - (big ? h * .14f : 0); // A boss towers over its unchanged hit circle.
         DrawEllipse(int(e.x), int(y + h * .39f), h * .43f, h * .14f, Fade(BLACK, .35f));
-        draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.x < p.x, e.flash > 0 ? rgb(0xff957c) : WHITE);
+        draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft, e.flash > 0 ? rgb(0xff957c) : WHITE);
         if (e.burn > 0)
             for (int k = 0; k < (big ? 5 : 2); ++k)
                 draw("flame", {e.x + (k - (big ? 2.f : .5f)) * h * .24f, e.y + h * (k % 2 ? .02f : .2f)},
@@ -349,7 +355,7 @@ void Art::actors(const Run &r, float t) const {
         Color c = s.hostile ? rgb(0xff532e) : rgb(0x6cf9ff);
         DrawLineEx({s.x - s.vx * .025f, s.y - s.vy * .025f}, {s.x, s.y}, s.radius * .85f, Fade(c, .74f));
         DrawCircleGradient(int(s.x), int(s.y), s.radius * 2.4f, c, BLANK);
-        if (s.hostile) draw("fireball", {s.x, s.y}, s.radius * 1.9f, int(t * 12), s.vx > 0);
+        if (s.hostile) draw("fireball", {s.x, s.y}, s.radius * 1.9f, int(t * 12), s.vx < 0);
         DrawCircleV({s.x, s.y}, s.radius * .65f, s.hostile ? YELLOW : WHITE);
     }
     for (auto &e : r.effects) {

@@ -1,4 +1,5 @@
 #pragma once
+#include <string_view>
 
 namespace arena {
 
@@ -27,5 +28,9 @@ struct Prop {
 };
 // Decoration for a grid cell of the last three maps, chosen by its hash.
 Prop decorate(Map map, unsigned cell, bool pool);
+
+// Most prop sheets hold variants (season, shade, damage), not an animation.
+// Returns the frame to show: a running one for real animations, else one fixed by the cell.
+int propFrame(std::string_view key, unsigned cell, float time);
 
 } // namespace arena

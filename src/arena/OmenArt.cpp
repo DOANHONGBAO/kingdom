@@ -182,7 +182,7 @@ void Art::eclipse(const Run &r, float t) {
     }
     for (auto &e : r.enemies) {
         if (e.affix == Affix::None) continue;
-        const float top = e.y - e.radius * 1.35f;
+        const float top = e.y - std::max(e.radius * 1.35f, foeHeight(r.progress.stage, e) * .5f);
         stamp(crownRows, {e.x, top - 5}, 3);
         const std::string name = affixNames[int(e.affix)];
         const float w = MeasureTextEx(font, name.c_str(), 18, .35f).x;

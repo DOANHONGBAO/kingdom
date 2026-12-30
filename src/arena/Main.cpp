@@ -151,6 +151,23 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             for (int i = 0; i < 420; ++i)
                 r.tick(1, .35f);
             screenshot(TextFormat("map%d-%d.png", stage, room));
+            if (room > 1) continue;
+            // Each body on both sides of the player, plain and elite, to check size and facing.
+            r.enemies.clear();
+            r.shots.clear();
+            for (int i = 0; i < 12; ++i) {
+                Enemy e;
+                e.kind = Kind(i % 3);
+                e.id = 1000 + i;
+                e.affix = i < 6 ? Affix::None : Affix(1 + i % 3);
+                e.radius = i < 6 ? 17.f : 32.f;
+                e.hp = e.maxHp = 1e6f;
+                e.x = r.player.x + (i / 3 % 2 ? 1 : -1) * (150.f + i % 3 * 130);
+                e.y = r.player.y + (i < 6 ? -60.f : 130.f);
+                r.enemies.push_back(e);
+            }
+            r.tick();
+            screenshot(TextFormat("foes%d.png", stage));
         }
     fs::remove(save.file);
 }

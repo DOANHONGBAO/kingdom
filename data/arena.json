@@ -23,9 +23,9 @@
     "portal_chance": 0.75, "portal_seconds": 55
   },
   "enemies": [
-    { "hp": 33, "speed": 82, "radius": 15, "damage": 12, "period": 1.0 },
-    { "hp": 19, "speed": 130, "radius": 12, "damage": 9, "period": 3.7 },
-    { "hp": 46, "speed": 64, "radius": 18, "damage": 9, "period": 3.9 }
+    { "hp": 33, "speed": 82, "radius": 17, "damage": 12, "period": 1.0 },
+    { "hp": 19, "speed": 130, "radius": 14, "damage": 9, "period": 3.7 },
+    { "hp": 46, "speed": 64, "radius": 20, "damage": 9, "period": 3.9 }
   ],
   "bosses": [
     { "name": "Lãnh chúa tro tàn", "hp": 6600, "speed": 70, "radius": 47, "damage": 21, "period": 3.9 },

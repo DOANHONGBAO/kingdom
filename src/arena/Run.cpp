@@ -673,7 +673,7 @@ void Run::updateEnemies() {
         const float dx = player.x - e.x, dy = player.y - e.y;
         Vec d = unit(dx, dy);
         float forward = e.speed;
-        float strafe = 0;
+        float strafe = 0, look = dx; // Horizontal direction the body faces.
         if (e.kind == Kind::Boss) {
             if ((bossClock_ -= dt) <= 0) bossSkill(e);
             strafe = std::sin(e.age * 1.7f) * 42;
@@ -682,7 +682,10 @@ void Run::updateEnemies() {
             forward += std::min(player.speed * 1.5f, gap * 2.5f);
         } else if (e.affix != Affix::None) {
             forward = driveElite(e, d);
-            if (e.charge > 0) d = e.heading;
+            if (e.charge > 0) {
+                d = e.heading;
+                look = d.x * 100;
+            }
         } else if (e.kind == Kind::Runner) {
             if (e.cooldown <= 0) e.cooldown += s.period;
             if (e.cooldown > s.period - .38f)
@@ -690,13 +693,17 @@ void Run::updateEnemies() {
             else
                 strafe = 93 * std::sin(e.age * 6 + e.id);
         } else if (e.kind == Kind::Shooter) {
-            if (touches(dx, dy, 290)) forward = -e.speed * .35f;
+            // Hold between the two ranges, so it does not step back and forth on one line.
+            if (touches(dx, dy, 290)) forward = touches(dx, dy, 260) ? -e.speed * .35f : 0;
+            // A retreating shooter turns to walk away and turns back around its shot.
+            if (e.cooldown > .5f && e.cooldown < s.period - .35f) look = forward < 0 ? -dx : forward > 0 ? dx : 0;
             if (e.cooldown <= 0) {
                 shots.push_back(
                     {e.x, e.y, d.x * hostileSpeed_, d.y * hostileSpeed_, 6, power, 7, true});
                 e.cooldown = s.period;
             }
         }
+        if (std::abs(look) > 4) e.faceLeft = look < 0; // Keeps its side while straight above or below.
         e.x = std::clamp(e.x + (forward * d.x - strafe * d.y) * dt, left + e.radius, right - e.radius);
         e.y = std::clamp(e.y + (forward * d.y + strafe * d.x) * dt, top + e.radius, bottom - e.radius);
         if (touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);

@@ -33,6 +33,7 @@ struct Enemy {
     Affix affix{};
     float power{1}, cast{}, charge{}; // Damage multiplier, windup and rush time left.
     Vec heading{};                    // Direction of a rush.
+    bool faceLeft{};
 };
 struct Shot {
     float x{}, y{}, vx{}, vy{}, radius{}, damage{}, life{};
