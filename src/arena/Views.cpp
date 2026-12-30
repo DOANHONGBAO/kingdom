@@ -1,4 +1,5 @@
 #include "Views.hpp"
+#include "Dice.hpp"
 #include "Skin.hpp"
 #include <algorithm>
 #include <cmath>
@@ -421,6 +422,9 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
 }
 void Views::choices() {
     const bool relic = r.phase == Phase::Artifacts, ready = relic || !r.rolled || rolling <= 0;
+    const bool settled = ready && dealt >= dice::fly; // The dice lie in their two slots.
+    const std::array<float, 2> slot{291, 351};
+    const int result = r.rolled ? Run::quality(r.dice[0], r.dice[1]) : 1;
     int focus = -1;
     hint.clear();
     DrawRectangleGradientV(0, 0, 1280, 720, Fade(shadow, .95f), Fade(rgb(0x1a1730), .86f));
@@ -441,20 +445,18 @@ void Views::choices() {
     else if (!r.rolled)
         text("Chọn một kỹ năng hoặc phép sao Bạc.", 640, 118, 24, paper);
     else {
-        // Both dice tumble out of step, then the row below them lights up the combination.
-        std::array<int, 2> face = r.dice;
         frameBox({250, 77, 780, 74}, rim, rgb(0x2b2940), ink, 2);
-        for (int i = 0; i < 2; ++i) {
-            if (!ready) face[i] = 1 + int(time * (22 + 5 * i) + 3 * i) % 6;
-            const float hop = ready ? 0 : 7 * std::abs(std::sin(time * (19 + 4 * i) + i)), at = 291.f + 60 * i;
-            skin::disc(at, 141, 24, 5, shadow, 2);
-            art.draw("die" + num(face[i]), {at, 114 - hop}, 54);
-            if (!art.has("die1")) text(num(face[i]), at, 114, 42, gold);
-        }
-        const int tier = Run::quality(face[0], face[1]);
+        for (float x : slot) skin::disc(x, 134, 22, 7, shadow, 2);
+        if (settled)
+            for (int i = 0; i < 2; ++i)
+                dice::draw({slot[i], 114}, 20, dice::pose(i, r.dice[i], 9, throws).turn, skin::outline);
+        // The lights run along the row until both dice lie still.
+        const float age = dice::toss - rolling;
+        const bool known = ready || age > dice::land + .07f;
+        const int tier = known ? result : 1 + int(age * 15) % 4;
         for (int i = 0; i < 4; ++i) {
             const bool on = tier == i + 1;
-            const Color metal = starColors[i];
+            const Color metal = known ? starColors[i] : ColorLerp(ink, starColors[i], .55f);
             Rectangle b{388.f + 158 * i, 88, 152, 52};
             frameBox(b, on ? metal : rgb(0x45415a), on ? ColorLerp(ink, metal, .42f) : ink,
                      on ? ColorLerp(ink, metal, .2f) : ink, 2);
@@ -468,7 +470,7 @@ void Views::choices() {
     for (int i = 0; i < 3; ++i) {
         Rectangle b{140.f + 350 * i, 182, 300, 376};
         // Cards turn over one after another once the die has settled.
-        const float turn = ready ? std::clamp((dealt - i * .11f) / .26f, 0.f, 1.f) : 0;
+        const float wait = r.rolled && !relic ? .14f : 0, turn = ready ? std::clamp((dealt - wait - i * .11f) / .26f, 0.f, 1.f) : 0;
         const bool open = turn >= 1, over = open && CheckCollisionPointRec(mouse, b);
         if (over) {
             b.y -= 8;
@@ -492,7 +494,7 @@ void Views::choices() {
             if (r.choose(i)) {
                 if (!relic) announce(c, forged, before);
                 if (r.phase == Phase::Cards)
-                    rolling = r.rolled ? .58f : 0, dealt = 0; // The next draft follows at once.
+                    toss(); // The next draft follows at once.
                 else if (relic || r.elapsed == 0)
                     intro = 2;
                 saveNow();
@@ -526,8 +528,7 @@ void Views::choices() {
         const bool pressed = button({490, 584, 300, 54}, r.canReroll ? "Tung lại" : "Đã tung lại", false, can);
         keycap("R", 758, 611, can);
         if ((pressed || (can && IsKeyPressed(KEY_R))) && r.reroll()) {
-            rolling = r.rolled ? .47f : 0;
-            dealt = 0;
+            toss();
             saveNow();
         }
         const bool tree = button({840, 584, 300, 54}, "Nâng cấp   ·   " + num(r.progress.points) + " xu");
@@ -537,6 +538,40 @@ void Views::choices() {
     text(relic ? "Cổ vật có hiệu lực vĩnh viễn." : !hint.empty() ? hint
                  : "Ba bản giống nhau, cùng số sao sẽ ghép lên một sao.",
          640, 682, 19, hint.empty() ? soft : gold);
+    if (relic || !r.rolled || settled) return;
+    // The throw takes the stage in front of the face-down cards, then the dice move up to their slots.
+    constexpr Vector2 middle{640, 410};
+    constexpr float big = 50;
+    const Color metal = starColors[result - 1];
+    if (!ready) {
+        const float age = dice::toss - rolling;
+        DrawRectangle(0, 156, 1280, 564, Fade(shadow, .72f * std::min(1.f, age / .12f)));
+        dice::tumble(middle, big, r.dice, age, throws, metal, result);
+        if (const float shown = age - dice::land - .07f; shown > 0) {
+            const std::string name = starNames[result - 1];
+            const float pop = 40 + 14 * std::max(0.f, 1 - shown / .1f);
+            text(name, 642, 484, pop, shadow);
+            text(name, 640, 482, pop, metal);
+            medals(result, 640, 520, 3);
+        }
+        return;
+    }
+    const float t = dealt / dice::fly, k = t * t * (3 - 2 * t);
+    for (int i = 0; i < 2; ++i) {
+        const Vector2 from = dice::rest(i, middle, big);
+        dice::draw({from.x + (slot[i] - from.x) * k, from.y + (114 - from.y) * k - 26 * std::sin(PI * k)},
+                   big + (20 - big) * k, dice::pose(i, r.dice[i], 9, throws).turn, metal);
+    }
+}
+void Views::toss() {
+    ++throws;
+    rolling = r.phase == Phase::Cards && r.rolled ? dice::toss : 0;
+    dealt = 0;
+}
+void Views::showToss(float age) {
+    rolling = dice::toss - age;
+    dealt = std::max(0.f, -rolling);
+    rolling = std::max(0.f, rolling);
 }
 void Views::reward() {
     if (r.phase == Phase::Cards || (r.phase == Phase::Artifacts && recapped)) {
@@ -556,6 +591,11 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     delta = dt;
     dealt = rolling > 0 ? 0 : dealt + dt;
     rolling = std::max(0.f, rolling - dt);
+    if (rolling > 0 && interactive && (click || IsKeyPressed(KEY_ENTER))) { // Skip the throw.
+        rolling = 0;
+        dealt = dice::fly;
+        click = false;
+    }
     if (!paused) toast = std::max(0.f, toast - dt);
     if (interactive && IsKeyPressed(KEY_F11)) {
         settings.fullscreen = !settings.fullscreen;
@@ -584,7 +624,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             if (r.phase != Phase::Playing) {
                 accumulator = 0;
                 if (r.phase == Phase::Cards) // A level-up. The room goes on afterwards.
-                    rolling = .58f, dealt = 0;
+                    toss();
                 else {
                     if (r.phase != Phase::Event) records.submit(r);
                     recapped = false;
