@@ -80,7 +80,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     maxSkill = integer(k, "max_level", 100);
     skills_ = {positive(k, "damage_bonus"), positive(k, "hp_bonus"), positive(k, "speed_bonus")};
     tree = {{"Sức mạnh", "+{}% sát thương", skills_[0], maxSkill, 1, -1},
-            {"Sinh lực", "+{} máu tối đa", skills_[1], maxSkill, 1, -1},
+            {"Sinh lực", "+{}% thời gian bất tử sau khi trúng đòn", skills_[1], maxSkill, 1, -1},
             {"Nhanh nhẹn", "+{}% tốc chạy", skills_[2], maxSkill, 1, -1}};
     unlockLevel = integer(cfg.at("tree"), "unlock_level", maxSkill);
     for (const auto &row : cfg.at("tree").at("nodes")) {
@@ -106,7 +106,6 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     maxEnemies_ = integer(s, "max_alive", 1000);
     threat_ = positive(s, "room_scaling");
     stageHealth_ = positive(s, "stage_health"); // The deck carries over, so later stages hit back.
-    stageDamage_ = positive(s, "stage_damage");
     surgePeriod = integer(s, "surge_seconds", 3600);
     surgeSize = integer(s, "surge_count", 100);
     waveGrowth_ = positive(s, "time_scaling");
@@ -117,6 +116,9 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     shotLife_ = positive(p, "shot_life");
     spellPeriod_ = positive(p, "spell_period");
     immunity_ = positive(p, "invulnerability");
+    shieldDelay_ = positive(p, "shield_delay");
+    shieldPeriod_ = positive(p, "shield_period");
+    push_ = positive(p, "push");
     dashPeriod = dashBase_ = positive(p, "dash_period");
     dashTime_ = positive(p, "dash_duration");
     dashSpeed_ = positive(p, "dash_speed");
@@ -142,7 +144,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     maxLevel = integer(l, "max_level", 999);
     rollEvery = integer(l, "roll_every", maxLevel);
     growth_ = {positive(l, "first"), positive(l, "step"), positive(l, "curve"), positive(l, "magnet"),
-               positive(l, "hp"), positive(l, "damage"), positive(l, "energy"), {}};
+               positive(l, "damage"), positive(l, "energy"), {}};
     if (l.at("worth").size() != growth_.worth.size()) throw std::runtime_error("Arena requires 5 gem values");
     for (std::size_t i = 0; i < growth_.worth.size(); ++i) {
         growth_.worth[i] = l.at("worth").at(i).get<int>();
@@ -174,6 +176,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         const float arc = row.value("arc", 0.f);
         if (!(arc >= 0 && arc <= 360)) throw std::runtime_error("Invalid blade arc");
         sweep_[i] = arc * circle / 720;
+        shields_[i] = positive(row, "shield");
         heroCost[i] = row.value("cost", 0);
         if (heroCost[i] < 0 || heroCost[i] > maxPoints) throw std::runtime_error("Invalid hero price");
     }
@@ -516,11 +519,12 @@ bool Run::addCard(Pick pick) {
     cards.push_back(pick);
     refresh();
     // refresh() starts from base stats, so blessings go back on top without healing twice.
-    const float hp = player.hp;
+    const float hp = player.hp, shield = player.shield;
     for (int b = 0; b < boonCount; ++b)
         for (int n = 0; n < journal.boons[b]; ++n)
             applyBoon(b);
     player.hp = std::min(hp, player.maxHp);
+    player.shield = std::min(shield, player.maxShield);
     return true;
 }
 
@@ -595,7 +599,8 @@ void Run::beginRoom() {
     mines.clear();
     player = {};
     player.radius = base_.radius;
-    aftershock_ = decoy_ = 0;
+    aftershock_ = decoy_ = heart_ = mend_ = 0;
+    chip_ = .5f;
     buildClock_ = .5f;
     beat_ = 0;
     grazed_.clear();
@@ -618,11 +623,14 @@ void Run::beginRoom() {
 
 void Run::refresh() {
     const auto &h = heroes_[hero];
-    const float before = player.maxHp, relic = 1 + bonus(Refining);
+    const float before = player.maxHp, guarded = player.maxShield, relic = 1 + bonus(Refining);
     // The hero itself already grants one bronze copy of its own card.
     auto own = [&](int c) { return might(c) + (c == heroCard(hero) ? catalog[c].amount : 0); };
-    player.maxHp = base_.hp * h.hp + progress.skills[1] * skills_[1] + own(1) + 90 * relic * count(10) +
-                   levelBonus(0);
+    // Only the form of the hero raises his health, and nothing raises the shield. The rest softens blows.
+    player.maxHp = base_.hp * h.hp + levelBonus(0);
+    player.maxShield = shields_[hero];
+    immune_ = immunity_ * (1 + skills_[1] * progress.skills[1]);
+    player.shield += std::max(0.f, player.maxShield - guarded);
     player.speed = base_.speed * h.speed *
                    (1 + skills_[2] * progress.skills[2] + (count(5) ? .1f : 0) + .2f * relic * count(12));
     player.damage =
@@ -633,8 +641,8 @@ void Run::refresh() {
     dashPeriod = dashBase_ * (1 - .45f * relic * count(12)) * (1 - bonus(Gale)) / (1 + levelBonus(2));
     dashPeriod = std::max(dashPeriod, shortestDash());
     knack_ = hero < 3 ? 0 : own(heroCard(hero));
-    regen_ = might(8) + 2 * relic * count(13) + bonus(Mending);
-    armor_ = (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f) * (1 - bonus(Plating));
+    regen_ = (might(8) + 3 * relic * count(13) + bonus(Mending)) / 60; // The cards count per minute.
+    armor_ = (1 - std::min(.5f, own(1))) * (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f) * (1 - bonus(Plating));
 
     if (progress.curses & 1) armor_ *= 1.20f;
     if (progress.curses & 2) player.speed *= .88f;
@@ -663,7 +671,7 @@ void Run::refresh() {
                 }
         }
     if (active(8))
-        regen_ += .3f * std::count_if(allies.begin(), allies.end(), [](auto &a) { return a.card == 5; });
+        regen_ += .5f / 60 * std::count_if(allies.begin(), allies.end(), [](auto &a) { return a.card == 5; });
 }
 
 int Run::level(int node) const {
@@ -882,7 +890,6 @@ void Run::spawn(Kind kind) {
         e.speed = s.speed * b.speed * (1 + extra * .32f);
         placeOutsideView(e);
         empower(e);
-        e.power *= b.damage;
     }
     enemies.push_back(e);
 }
@@ -901,36 +908,68 @@ void Run::move(float dx, float dy, bool dash) {
         p.dash = dashTime_;
         p.dashCooldown = dashPeriod;
         p.invulnerable = std::max(p.invulnerable, dashTime_);
-        if (active(2)) p.hp = std::min(p.maxHp, p.hp + .03f * p.maxHp);
+        if (active(2)) heal(.1f);
         dashSkill();
     }
     const auto dir = p.dash > 0 ? direction_ : movement;
     const float step = dt * (p.dash > 0 ? dashSpeed_ : p.speed);
-    p.x = std::clamp(p.x + dir.x * step, left + p.radius, right - p.radius);
-    p.y = std::clamp(p.y + dir.y * step, top + p.radius, bottom - p.radius);
-    p.hp = std::min(p.maxHp, p.hp + regen_ * dt);
+    p.x = std::clamp(p.x + dir.x * step + p.pushX * dt, left + p.radius, right - p.radius);
+    p.y = std::clamp(p.y + dir.y * step + p.pushY * dt, top + p.radius, bottom - p.radius);
+    p.pushX *= .86f;
+    p.pushY *= .86f;
+    p.calm += dt;
+    if (p.calm >= shieldDelay_ && p.shield < p.maxShield) {
+        p.shield = std::min(p.maxShield, p.shield + 1);
+        p.calm = shieldDelay_ - shieldPeriod_;
+    }
+    heal(regen_ * dt);
     decoy_ = std::max(0.f, decoy_ - dt);
+    heart_ = std::max(0.f, heart_ - dt);
     // The count bleeds by himself, but never below a third of his health.
-    if (hero == 5 && !active(13) && p.hp > p.maxHp * .34f) p.hp -= p.maxHp * traits_.drain * dt;
+    if (hero == 5 && !active(13) && p.hp - 1 >= p.maxHp * .33f) heal(-p.maxHp * traits_.drain * dt);
     if (p.dash > 0 && hero == 3) dashCut();
     if (dashing && p.dash == 0) dashEnd();
 }
 
-void Run::hurt(float amount) {
+void Run::heal(float amount) {
+    if (amount > 0 && law(Law::Wounds)) amount *= .5f;
+    mend_ += amount;
+    const float whole = mend_ > 0 ? std::floor(mend_ + 1e-4f) : std::ceil(mend_ - 1e-4f);
+    mend_ -= whole;
+    player.hp = std::min(player.maxHp, player.hp + whole);
+    if (player.hp >= player.maxHp) mend_ = std::min(mend_, 0.f); // Nothing is saved up at full health.
+}
+
+void Run::hurt(float points, Vec push) {
     if (player.invulnerable > 0 || player.dash > 0) return;
     if (active(9) && decoy_ == 0) { // A guard steps in front of the assassin.
         decoy_ = 12;
-        player.invulnerable = immunity_;
+        player.invulnerable = immune_;
         effects.push_back({player.x, player.y, 60, .4f, .4f, false});
         return;
     }
-    player.hp = std::max(0.f, player.hp - amount * menace_ * armor_);
-    player.invulnerable = immunity_;
+    if (count(10) && heart_ == 0) { // The stone heart takes one blow whole.
+        heart_ = 25 / (1 + bonus(Refining));
+        player.invulnerable = immune_;
+        effects.push_back({player.x, player.y, 60, .4f, .4f, false});
+        return;
+    }
+    // Percentages act over several blows: with 20% armor every fifth point is stopped.
+    chip_ += points * menace_ * armor_;
+    const float loss = std::floor(chip_ + 1e-4f), stopped = std::min(player.shield, loss);
+    chip_ -= loss;
+    player.shield -= stopped;
+    player.hp = std::max(0.f, player.hp - (loss - stopped));
+    player.calm = 0;
+    player.pushX = push.x * push_;
+    player.pushY = push.y * push_;
+    player.invulnerable = immune_;
     if (player.hp <= 0 && (!evolved(8) || revived_)) {
         fallen_ = true; // Final, whatever still heals during this tick.
     } else if (player.hp <= 0) {
         revived_ = true;
-        player.hp = player.maxHp * .5f;
+        player.hp = std::ceil(player.maxHp * .5f);
+        player.shield = player.maxShield;
         player.invulnerable = 2;
         effects.push_back({player.x, player.y, 160, .5f, .5f, false});
     }
@@ -1223,7 +1262,7 @@ void Run::updateSquad() {
         } else {
             if (const int cuts = slash(ally.x, ally.y, evo ? 78.f : 62.f, .8f * unit, 5, evo)) {
                 ally.cooldown = .65f * haste;
-                if (active(14)) heal(.3f * float(std::min(cuts, 3)));
+                if (active(14)) heal(.01f * float(std::min(cuts, 3)));
             }
             continue;
         }
@@ -1310,9 +1349,9 @@ void Run::heroSkill() {
         break;
     case 5: {
         const float price = .04f * p.maxHp;
-        if (p.hp > .25f * p.maxHp + price) p.hp -= price;
+        if (p.hp > .25f * p.maxHp + 1) heal(-price);
         const int hit = explode(p.x, p.y, evo ? 250.f : 190.f, p.damage * power, false, card);
-        heal((evo ? 2.f : 1.f) * float(std::min(hit, 10)));
+        heal((evo ? .1f : .05f) * float(std::min(hit, 10)));
         break;
     }
     case 6: {
@@ -1358,7 +1397,7 @@ void Run::dashSkill() {
         }
     } else {
         const int hit = explode(player.x, player.y, evo ? 210.f : 150.f, player.damage * power, false, card, hero == 2);
-        if (hero == 5) heal((evo ? 2.f : 1.f) * float(std::min(hit, 10)));
+        if (hero == 5) heal((evo ? .1f : .05f) * float(std::min(hit, 10)));
     }
 }
 
@@ -1499,7 +1538,7 @@ void Run::cut() {
     if (dragon) dragonCut(reach);
     shotClock_ = player.firePeriod * (dragon ? 1.12f : 1.f);
     beat_ = gold ? 0 : beat_ + 1;
-    if (hero == 5) heal((traits_.steal + knack_) * float(std::min(hit, 5)));
+    if (hero == 5) heal((traits_.steal + knack_) * .01f * float(std::min(hit, 5)));
 }
 
 void Run::shoot() {
@@ -1554,7 +1593,7 @@ void Run::updateShots() {
                 }
             if (!touches(player.x - shot.x, player.y - shot.y, player.radius + shot.radius))
                 return false;
-            hurt(shot.damage);
+            hurt(shot.damage, unit(shot.vx, shot.vy));
             return true;
         }
         for (auto &e : enemies) {
@@ -1588,7 +1627,6 @@ bool Run::ended() {
 void Run::tick(float dx, float dy, bool dash) {
     if (phase != Phase::Playing) return;
     if (ended()) return;
-    const float health = player.hp;
     elapsed = ++ticks_ / 60.f;
     move(dx, dy, dash);
     std::erase_if(effects, [](Effect &fx) { return (fx.remaining -= dt) <= 0; });
@@ -1638,7 +1676,6 @@ void Run::tick(float dx, float dy, bool dash) {
     });
     enemies.insert(enemies.end(), young.begin(), young.end());
     if (ended()) return;
-    if (law(Law::Wounds) && player.hp > health) player.hp = (player.hp + health) / 2;
     if (journal.rolls > 0) {
         nextDraft(); // The end of the room, if this was it, waits for one more tick.
     } else if (trial() && (bossRoom() ? !boss() : ticks_ >= limit_)) {

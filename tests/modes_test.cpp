@@ -165,11 +165,16 @@ void lawEffects() {
     Run hurt = level(5), fine = level(4);
     for (Run *run : {&hurt, &fine}) {
         run->addCard({8, 4});
-        run->enemies.clear();
+        run->player.maxHp = 1000;
         run->player.hp = 20;
-        run->tick();
+        for (int n = 0; n < 3000; ++n) { // Fifty seconds, away from every foe.
+            run->enemies.clear();
+            run->warnings.clear();
+            run->portal = {};
+            run->tick();
+        }
     }
-    rule(std::abs((fine.player.hp - 20) - 2 * (hurt.player.hp - 20)) < .01f && hurt.player.hp > 20, "E3 deep wounds halve healing");
+    rule(std::abs((fine.player.hp - 20) - 2 * (hurt.player.hp - 20)) <= 1 && hurt.player.hp > 22, "E3 deep wounds halve healing");
 
     auto corpses = [](int eclipse) {
         Run run = level(eclipse);

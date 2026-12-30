@@ -33,11 +33,10 @@ void Run::applyBoon(int boon) {
     if (boon == 0) player.damage *= 1.12f;
     if (boon == 1) player.firePeriod /= 1.10f;
     if (boon == 2) {
-        player.maxHp += 25;
-        player.hp += 25;
+        armor_ *= .94f;
     }
     if (boon == 3) player.speed *= 1.06f;
-    if (boon == 4) regen_ += .7f;
+    if (boon == 4) regen_ += 1.f / 60;
 }
 
 void Run::grant(int boon) {
@@ -110,12 +109,12 @@ float Run::driveElite(Enemy &e, Vec toward) {
     } else if (casting && e.cast == 0) {
         e.cooldown = e.affix == Affix::Ember ? 4.2f : 6.5f;
         if (e.affix == Affix::Ember) {
-            const float turn = chance(0, circle), power = stats_[1].damage * 1.6f * e.power;
+            const float turn = chance(0, circle);
             for (int i = 0; i < 4; ++i) {
                 const float r = i ? 118.f : 0.f, a = turn + circle * i / 3;
                 const float time = warningTime_ + .12f * i;
                 warnings.push_back(
-                    {player.x + r * std::cos(a), player.y + r * std::sin(a), 58, time, time, power});
+                    {player.x + r * std::cos(a), player.y + r * std::sin(a), 58, time, time, menace(e)});
             }
         } else
             for (int i = 0; i < 5; ++i)
@@ -185,7 +184,7 @@ void Run::collect(const Drop &drop) {
     const int boon = pick(boonCount), shards = int(std::round((12 + 14 * darkness()) * (1 + bonus(Greed))));
     journal.shards += shards;
     grant(boon);
-    player.hp = std::min(player.maxHp, player.hp + player.maxHp * .2f);
+    heal(std::ceil(player.maxHp * .2f));
     announce(std::string(boonInfo[boon].name) + "  " + boonInfo[boon].effect + "  ·  +" +
              std::to_string(shards) + " vàng");
 }
@@ -276,7 +275,7 @@ bool Run::decide(int slot) {
     phase = Phase::Playing;
     auto &p = player;
     const std::string gift = std::string(boonInfo[boonOffer].name) + "  " + boonInfo[boonOffer].effect;
-    auto heal = [&](float part) { p.hp = std::min(p.maxHp, p.hp + p.maxHp * part); };
+    auto heal = [&](float part) { p.hp = std::min(p.maxHp, p.hp + std::ceil(p.maxHp * part)); };
     news.clear();
     newsTime = 0;
     if (slot == 2 && secret != Secret::Spring) {
@@ -291,7 +290,7 @@ bool Run::decide(int slot) {
         }
     } else if (secret == Secret::Altar) {
         if (slot == 0) {
-            p.hp = std::max(1.f, p.hp * .6f);
+            p.hp = std::max(1.f, std::ceil(p.hp * .6f));
             grant(boonOffer);
             grant(boonOffer);
             announce(gift + "  ×2");

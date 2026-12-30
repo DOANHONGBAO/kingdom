@@ -308,6 +308,7 @@ void deaths() {
         count.enemies.push_back(near);
     }
     count.player.hp = .1f;
+    count.player.shield = 0;
     count.tick();
     rule(count.phase == Phase::Lost, "T3 the blood count cannot drink himself back from death");
 
@@ -715,9 +716,11 @@ void pacts() {
         auto checkPenalty = [&](Run &test) {
             if (stage == 2) return std::abs(test.player.speed - .88f * skip.player.speed) < .01f;
             if (stage == 3) return std::abs(test.dashPeriod - 1.30f * skip.dashPeriod) < .01f;
+            test.player.hp = test.player.maxHp = 100;
+            test.player.shield = 0;
             test.shots.push_back({test.player.x, test.player.y, 0, 0, 5, 10, 1, true});
             test.tick();
-            return std::abs(test.player.maxHp - test.player.hp - 12) < .01f;
+            return test.player.hp == 88;
         };
         bool effective = checkPenalty(fresh);
         fresh.player.hp = 0;
@@ -776,9 +779,9 @@ void exploration() {
     r.supplies = {{r.player.x, r.player.y, false}};
     r.tick();
     rule(r.supplies.size() == 1, "K3 do not waste healing at full health");
-    r.player.hp = r.player.maxHp / 2;
+    r.player.hp = 3;
     r.tick();
-    rule(r.supplies.empty() && std::abs(r.player.hp - r.player.maxHp * .75f) < .01f, "K3 heal once");
+    rule(r.supplies.empty() && r.player.hp == 5, "K3 heal a quarter once, in whole points");
     r.supplies = {{r.player.x, r.player.y, true}};
     r.tick();
     rule(r.supplies.size() == 1, "K3 unused magnet remains when the field is empty");
@@ -888,7 +891,7 @@ void evolution() {
             const std::string before = r.title();
             r.player.hp = 1;
             levelUp(r);
-            grows = grows && r.form() == i + 1 && r.evolveTime > 0 && r.player.maxHp > hp + (hero == 3 ? 5 : 20) &&
+            grows = grows && r.form() == i + 1 && r.evolveTime > 0 && r.player.maxHp == hp + 1 &&
                     r.player.damage > damage * 1.05f && r.title() != before && r.player.hp > r.player.maxHp * .9f;
             settle(r);
             if (i < 3) levelUp(r, 29);

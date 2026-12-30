@@ -82,7 +82,7 @@ int Run::pickBreed(Kind kind) {
 
 float Run::menace(const Enemy &e) const {
     if (e.kind == Kind::Boss) return bossOf(e).damage;
-    return stats_[int(e.kind)].damage * e.power * (1 + stageDamage_ * float(progress.stage - 1));
+    return e.affix == Affix::None ? 1.f : 2.f; // Ordinary foes cost one point, elites two.
 }
 
 void Run::spawnChief() {
@@ -172,7 +172,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         for (int arm = 0; arm < 3; ++arm) {
             const float a = spiralTurn_ + circle * arm / 3;
             shots.push_back({e.x, e.y, std::cos(a) * hostileSpeed_, std::sin(a) * hostileSpeed_, 7,
-                             bossOf(e).damage * .5f, 6, true});
+                             std::ceil(bossOf(e).damage * .5f), 6, true});
         }
     }
     if (e.cast > 0 || e.charge > 0) {
@@ -210,7 +210,7 @@ void Run::bossSkill(Enemy &e) {
     };
     auto shoot = [&](float angle, float share) {
         shots.push_back({e.x, e.y, std::cos(angle) * hostileSpeed_, std::sin(angle) * hostileSpeed_, 7,
-                         b.damage * share, 6, true});
+                         std::ceil(b.damage * share), 6, true});
     };
     const float dx = player.x - e.x, dy = player.y - e.y, gap = std::max(1.f, std::hypot(dx, dy));
     const Vec d{dx / gap, dy / gap};
@@ -275,7 +275,7 @@ void Run::bossSkill(Enemy &e) {
         case Skill::Homing: // Slower than the player, and they give up after a while.
             for (int i = 0; i < 4 + e.wrath; ++i) {
                 const float a = std::atan2(d.y, d.x) + .55f * (float(i) - .5f * float(3 + e.wrath));
-                shots.push_back({e.x, e.y, std::cos(a) * 165, std::sin(a) * 165, 10, b.damage * .7f, 5.5f, true});
+                shots.push_back({e.x, e.y, std::cos(a) * 165, std::sin(a) * 165, 10, std::ceil(b.damage * .7f), 5.5f, true});
                 shots.back().chase = 4;
             }
             break;
@@ -309,7 +309,7 @@ void Run::bossSkill(Enemy &e) {
                 const float a = t + circle * .5f * float(i);
                 havens.push_back({std::clamp(player.x + 270 * std::cos(a), left + 110, right - 110),
                                   std::clamp(player.y + 270 * std::sin(a), top + 110, bottom - 110), 100, 2.8f, 2.8f,
-                                  b.damage * 1.8f});
+                                  std::ceil(b.damage * 1.8f)});
             }
             announce("Chạy vào vòng sáng!");
             break;

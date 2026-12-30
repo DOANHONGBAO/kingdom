@@ -16,6 +16,7 @@ std::string num(int n) { return std::to_string(n); }
 // Text icons drawn by the game itself, so they show even without the local art set.
 // '#' main tint, 'o' highlight, 'x' shade, 'k' outline.
 using Icon = std::initializer_list<const char *>;
+const Icon shieldIcon{"kkkkkkkkk", "k#oo####k", "k#o####xk", "k######xk", ".k####xk.", "..k##xk..", "...kkk..."};
 const Icon heartIcon{".kkk.kkk.", "k###k###k", "k#oo####k", "k#o####xk", "k######xk",
                      ".k####xk.", "..k##xk..", "...kxk...", "....k...."},
     skullIcon{".kkkkkkk.", "k#######k", "k#######k", "k#kk#kk#k", "k#kk#kk#k",
@@ -244,18 +245,24 @@ void Views::hud() {
     skin::glow(53, 48, 36, Fade(gold, .5f));
     art.figureIn(r.hero, art.look(r), r.evolved(Run::heroCard(r.hero)), {16, 11, 74, 70}, 2, int(time * 6) % 6);
     ribbon("Cấp " + num(r.journal.level), 53, 86, gold);
-    icon(heartIcon, 121, 24, danger && pulse > .5f ? 4 : 3, blood);
-    gauge({150, 9, 272, 30}, hp, hpTrail, blood, 25 / p.maxHp);
+    icon(heartIcon, 121, 17, danger && pulse > .5f ? 3 : 2, blood);
+    gauge({150, 6, 272, 20}, hp, hpTrail, blood, p.maxHp < 40 ? 1 / p.maxHp : 0);
+    // The shield below it flashes while it comes back.
+    const Color steel = rgb(0x8fb4e8);
+    const float guard = p.maxShield > 0 ? std::clamp(p.shield / p.maxShield, 0.f, 1.f) : 0;
+    icon(shieldIcon, 121, 45, 2, guard > 0 ? steel : soft);
+    gauge({150, 28, 272, 18}, guard, 0, steel, p.maxShield < 40 ? 1 / p.maxShield : 0);
+    skin::digits(num(int(p.shield)) + " / " + num(int(p.maxShield)), 286, 37, 2, paper);
     auto life = num(int(std::ceil(p.hp))) + " / " + num(int(std::ceil(p.maxHp)));
-    skin::digits(life, 286, 24, 2, paper);
+    skin::digits(life, 286, 16, 2, paper);
 
     // Dash
     const bool ready = p.dashCooldown <= 0;
     const Color wind = rgb(0x6fd9ff);
-    keycap("Space", 134, 52, ready);
-    gauge({170, 44, 160, 16}, 1 - p.dashCooldown / r.dashPeriod, 0,
+    keycap("Space", 134, 58, ready);
+    gauge({170, 51, 160, 13}, 1 - p.dashCooldown / r.dashPeriod, 0,
           ready ? wind : ColorBrightness(wind, -.35f));
-    text(ready ? "Lướt" : TextFormat("Lướt  %.1f", p.dashCooldown), 342, 52, 17, ready ? wind : soft, 0);
+    text(ready ? "Lướt" : TextFormat("Lướt  %.1f", p.dashCooldown), 342, 57, 16, ready ? wind : soft, 0);
 
     // Stage plaque
     frameBox({534, -8, 212, 98}, rgb(0xd08a3c), rgb(0x2c2440), rgb(0x211a31));
@@ -748,7 +755,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         DrawRectangle(0, 0, 1280, 720, Fade(shadow, .82f));
         panel({331, 127, 618, 412}, gold, ink);
         squad(12, squadTop(), 46);
-        text("Cấp " + num(r.journal.level) + ":   +" + num(int(std::lround(r.levelBonus(0)))) + " máu   ·   +" +
+        text("Cấp " + num(r.journal.level) + ":   +" + num(int(std::lround(r.levelBonus(0)))) + " máu tối đa   ·   +" +
                  num(int(std::lround(r.levelBonus(1) * 100))) + "% sát thương   ·   +" +
                  num(int(std::lround(r.levelBonus(2) * 100))) + "% năng lượng (lướt, phép)",
              640, 325, 18, mint);

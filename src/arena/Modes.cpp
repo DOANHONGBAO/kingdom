@@ -143,7 +143,7 @@ void Run::nextWave() {
     }
     const unsigned before = laws;
     beginRoom();
-    player.hp = player.maxHp * std::min(1.f, left + (mode == Mode::Rush ? trial_.rushHeal : trial_.nightHeal));
+    player.hp = std::ceil(player.maxHp * std::min(1.f, left + (mode == Mode::Rush ? trial_.rushHeal : trial_.nightHeal)) - 1e-3f);
     if (const unsigned added = laws & ~before) {
         const auto &law = lawInfo[std::countr_zero(added)];
         announce(std::string("Luật mới, ") + law.name + ": " + law.text);
@@ -175,10 +175,9 @@ void Run::tickLaws() {
         // Aimed at where the hero is heading, so standing still or turning back is the way out.
         const float ahead = player.moving ? player.speed * warningTime_ * .8f : 0, turn = chance(0, circle);
         const Vec at{player.x + direction_.x * ahead, player.y + direction_.y * ahead};
-        const float power = stats_[0].damage * 1.5f * (1 + stageDamage_ * float(progress.stage - 1));
         for (int i = 0; i < 4; ++i) {
             const float r = i ? 125.f : 0.f, a = turn + circle * float(i) / 3, time = warningTime_ + .1f * float(i);
-            warnings.push_back({at.x + r * std::cos(a), at.y + r * std::sin(a), 66, time, time, power});
+            warnings.push_back({at.x + r * std::cos(a), at.y + r * std::sin(a), 66, time, time, 2});
         }
     }
     const Enemy *big = law(Law::Fury) && bossRoom() ? boss() : nullptr;
@@ -211,8 +210,7 @@ void Run::secondLife() {
 
 void Run::leaveCorpse(const Enemy &e) {
     if (!law(Law::Corpses) || e.kind == Kind::Boss || e.ward || warnings.size() >= maxCorpses || pick(3)) return;
-    const float power = stats_[0].damage * (1 + stageDamage_ * float(progress.stage - 1));
-    warnings.push_back({e.x, e.y, 60, .9f, .9f, power});
+    warnings.push_back({e.x, e.y, 60, .9f, .9f, 1});
 }
 
 int Run::score() const {

@@ -61,6 +61,9 @@ struct Player {
     bool moving{};
     float swing{};
     float aimX{1}, aimY{}, speed{}, damage{}, firePeriod{};
+    // Health and shield are whole points. The shield takes a blow first and comes back after a calm moment.
+    float shield{}, maxShield{}, calm{};
+    float pushX{}, pushY{}; // Speed left from the last shot that struck.
 };
 struct Enemy {
     Kind kind{};
@@ -431,7 +434,7 @@ class Run {
     } traits_;
     float knack_{};     // Strength of the special trait of heroes 3..6, from copies of their card.
     int beat_{};        // Cuts since the last critical one.
-    float decoy_{}, buildClock_{};
+    float decoy_{}, heart_{}, immune_{}, buildClock_{};
     std::vector<int> grazed_; // Enemies already cut by this dash.
     bool refunded_{};
     struct Omen {
@@ -443,9 +446,12 @@ class Run {
         float burn{}, burnTime{}, slow{}, slowTime{}, bossSlow{}, arc{}, arcRange{}, kindred{};
     } elements_;
     struct Growth {
-        float first{}, step{}, curve{}, magnet{}, hp{}, damage{}, energy{};
+        float first{}, step{}, curve{}, magnet{}, damage{}, energy{};
         std::array<int, 5> worth{}; // Walker, runner, shooter, elite, boss.
     } growth_;
+    float shieldDelay_{}, shieldPeriod_{}, push_{};
+    std::array<float, heroCount> shields_{};
+    float mend_{}, chip_{.5f}; // Parts of a point: of healing still to come, and of damage not yet dealt.
     struct Evolution {
         float hp{}, damage{}, energy{}, reach{}, burst{}, blow{};
     } evolution_;
@@ -481,7 +487,7 @@ class Run {
     float threat_{}, waveGrowth_{}, shotRadius_{}, shotLife_{}, minSpawnPeriod_{};
     float warningTime_{}, spellPeriod_{}, dashBase_{};
     float recycleRange_{}, spawnMargin_{}, pursuitRange_{};
-    float aftershock_{}, skillClock_{}, armor_{1}, stageHealth_{}, stageDamage_{};
+    float aftershock_{}, skillClock_{}, armor_{1}, stageHealth_{};
     bool revived_{}, cleared_{}, fallen_{};
     Deck entryDeck_; // As it was at this room's entrance.
     [[nodiscard]] Deck deck() const { return {cards, banned, locked, lockedStar, kills}; }
@@ -503,7 +509,7 @@ class Run {
     void stun(Enemy &enemy, float scale = 1);
     void dashCut();
     void dashEnd();
-    void heal(float amount) { player.hp = std::min(player.maxHp, player.hp + amount); }
+    void heal(float amount); // Parts of a point add up. A negative amount bleeds, past the shield.
     void tickGadgets();
     void dashSkill();
     void volley(int count, float arc, float power, int card);
@@ -526,7 +532,7 @@ class Run {
 
     [[nodiscard]] float menace(const Enemy &enemy) const; // Damage of its touch and its shots.
     void lastBreath(const Enemy &enemy, std::vector<Enemy> &young);
-    void hurt(float amount);
+    void hurt(float points, Vec push = {}); // The push is a direction, for shots.
     bool ended(); // Turns a death into Lost.
     // Leaves a gap after every dash, so that no haste makes the hero immune for good.
     [[nodiscard]] float shortestDash() const { return 2.5f * dashTime_; }

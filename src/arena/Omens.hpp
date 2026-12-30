@@ -26,9 +26,9 @@ struct Boon {
 };
 inline constexpr std::array<Boon, boonCount> boonInfo{{{"Lưỡi trăng", "+12% sát thương"},
                                                        {"Nhịp trống trận", "+10% tốc đánh"},
-                                                       {"Bùa sinh lực", "+25 máu tối đa"},
+                                                       {"Bùa sinh lực", "-6% sát thương nhận vào"},
                                                        {"Giày gió", "+6% tốc chạy"},
-                                                       {"Huyết ấn", "Hồi 0,7 máu mỗi giây"}}};
+                                                       {"Huyết ấn", "+1 máu mỗi phút"}}};
 inline constexpr std::array<const char *, 4> affixNames{"", "Cuồng Nộ", "Hỏa Ấn", "Chiêu Hồn"};
 
 // Totals of the current run. A failed room is rolled back when it is retried.

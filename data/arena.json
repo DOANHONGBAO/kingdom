@@ -5,17 +5,18 @@
     "recycle_range": 1040, "boss_pursuit_range": 305
   },
   "player": {
-    "hp": 125, "speed": 238, "radius": 15, "damage": 35, "period": 0.28,
+    "hp": 1, "speed": 238, "radius": 15, "damage": 35, "period": 0.28,
+    "shield_delay": 5, "shield_period": 5, "push": 520,
     "invulnerability": 0.65, "dash_period": 1.8, "dash_duration": 0.2, "dash_speed": 765,
     "shot_radius": 6, "shot_speed": 735, "shot_life": 2.0, "spell_period": 3.2
   },
-  "skills": { "max_level": 4, "damage_bonus": 0.15, "hp_bonus": 20, "speed_bonus": 0.08 },
+  "skills": { "max_level": 4, "damage_bonus": 0.15, "hp_bonus": 0.08, "speed_bonus": 0.08 },
   "tree": {
     "unlock_level": 2, "room_coins": 1, "boss_coins": [3, 4, 5, 6, 7, 8],
     "nodes": [
       { "name": "Luyện binh", "text": "+{}% sát thương của lính", "value": 0.1, "levels": 3, "cost": 1, "parent": 0 },
       { "name": "Bí pháp", "text": "+{}% sát thương phép, kỹ năng", "value": 0.12, "levels": 3, "cost": 2, "parent": 3 },
-      { "name": "Hồi sức", "text": "+{} máu mỗi giây", "value": 0.4, "levels": 3, "cost": 1, "parent": 1 },
+      { "name": "Hồi sức", "text": "+{} máu mỗi phút", "value": 1, "levels": 3, "cost": 1, "parent": 1 },
       { "name": "Da đồng", "text": "-{}% sát thương nhận vào", "value": 0.04, "levels": 3, "cost": 2, "parent": 5 },
       { "name": "Nhịp chiến", "text": "+{}% tốc đánh", "value": 0.05, "levels": 3, "cost": 1, "parent": 2 },
       { "name": "Gió lốc", "text": "-{}% thời gian hồi lướt", "value": 0.08, "levels": 3, "cost": 2, "parent": 7 },
@@ -27,7 +28,7 @@
   "spawn": {
     "surge_seconds": 55, "surge_count": 12,
     "period": 0.85, "min_period": 0.18, "max_alive": 110,
-    "room_scaling": 0.4, "time_scaling": 1.85, "stage_health": 3.4, "stage_damage": 0.62,
+    "room_scaling": 0.4, "time_scaling": 1.85, "stage_health": 3.4,
     "hostile_shot_speed": 194, "warning_seconds": 1.05
   },
   "exploration": {
@@ -36,9 +37,9 @@
   },
   "modes": {
     "eclipse": { "enemy_hp": 0.1, "enemy_damage": 0.06 },
-    "rush": { "level": 12, "level_step": 5, "rolls": 13, "rolls_next": 8, "heal": 0.5, "boss_hp": 0.18, "boss_damage": 0.3 },
+    "rush": { "level": 12, "level_step": 5, "rolls": 13, "rolls_next": 8, "heal": 0.5, "boss_hp": 0.18, "boss_damage": 0.6 },
     "endless": {
-      "seconds": 90, "start_rolls": 2, "rolls": 1, "boss_rolls": 3, "heal": 0.2, "wave_hp": 0.12, "wave_damage": 0.08, "boss_hp": 0.25, "boss_damage": 0.35
+      "seconds": 90, "start_rolls": 2, "rolls": 1, "boss_rolls": 3, "heal": 0.2, "wave_hp": 0.12, "wave_damage": 0.08, "boss_hp": 0.25, "boss_damage": 0.6
     }
   },
   "omens": {
@@ -49,11 +50,11 @@
   },
   "levels": {
     "max_level": 120, "roll_every": 5, "first": 19, "step": 3.5, "curve": 0.0001, "magnet": 165,
-    "hp": 1, "damage": 0.003, "energy": 0.002, "worth": [1, 1, 2, 25, 80]
+    "damage": 0.003, "energy": 0.002, "worth": [1, 1, 2, 25, 80]
   },
   "evolution": {
     "levels": [30, 60, 90, 120],
-    "hp": 30, "damage": 0.1, "energy": 0.05, "reach": 0.08, "burst": 270, "blow": 5
+    "hp": 1, "damage": 0.1, "energy": 0.05, "reach": 0.08, "burst": 270, "blow": 5
   },
   "enemies": [
     { "hp": 33, "speed": 82, "radius": 17, "damage": 12, "period": 1.0 },
@@ -106,52 +107,52 @@
     { "sprite": "greytrex", "stage": 6, "room": 2, "kind": "walker", "hp": 1.6, "speed": 0.9, "radius": 1.25, "damage": 1.3, "trait": "charge", "zoom": 4 }
   ],
   "bosses": [
-    { "name": "Lãnh chúa tro tàn", "sprite": "boss0", "hp": 110000, "speed": 80, "radius": 47, "damage": 75, "period": 3.0, "phases": [[["fissure"], ["fissure", "nova"], ["rush"]], [["rush", "nova"], ["fissure", "rain"], ["beam"]], [["rush"], ["fissure", "nova"], ["beam", "rain"], ["vortex"]]] },
-    { "name": "Nữ vương vực sâu", "sprite": "boss1", "hp": 230000, "speed": 92, "radius": 50, "damage": 125, "period": 2.9, "phases": [[["ring"], ["homing"], ["ring", "nova"]], [["ward", "ring"], ["homing", "nova"], ["doom"]], [["homing", "ring"], ["doom"], ["spiral", "ring"], ["ward", "nova"]]] },
-    { "name": "Tử thần nhật thực", "sprite": "boss2", "hp": 850000, "speed": 100, "radius": 55, "damage": 165, "period": 2.7, "phases": [[["cross"], ["rush"], ["cross", "nova"]], [["beam"], ["cross", "homing"], ["ward", "rush"]], [["doom"], ["beam", "cross"], ["rush", "nova"], ["vortex", "homing"]]] },
-    { "name": "Bọ cạp hoàng kim", "sprite": "scorpion", "hp": 1000000, "speed": 104, "radius": 52, "damage": 155, "period": 2.7, "zoom": 2, "phases": [[["rush"], ["fan", "pincer"], ["homing"]], [["ward", "fan"], ["rush", "nova"], ["pincer", "rain"]], [["rush", "homing"], ["vortex"], ["beam", "fan"], ["doom"]]] },
-    { "name": "Rồng băng vĩnh cửu", "sprite": "icedragon", "hp": 1700000, "speed": 104, "radius": 50, "damage": 200, "period": 2.6, "zoom": 2, "phases": [[["spiral"], ["rain", "fan"], ["rush", "ring"]], [["beam", "rain"], ["doom"], ["homing", "pincer"]], [["spiral", "rain"], ["ward", "ring"], ["doom", "nova"], ["beam", "homing"], ["rush"]]] },
-    { "name": "Mặt trời đen", "sprite": "blacksun", "hp": 2200000, "speed": 100, "radius": 56, "damage": 230, "period": 2.5, "zoom": 2, "phases": [[["vortex"], ["spiral", "rain"], ["beam"]], [["ward", "cross"], ["doom", "nova"], ["homing", "pincer"], ["rush"]], [["beam", "rain"], ["vortex", "homing"], ["doom", "spiral"], ["rush", "cross"], ["ward", "nova"]]] }
+    { "name": "Lãnh chúa tro tàn", "sprite": "boss0", "hp": 110000, "speed": 80, "radius": 47, "damage": 2, "period": 3.0, "phases": [[["fissure"], ["fissure", "nova"], ["rush"]], [["rush", "nova"], ["fissure", "rain"], ["beam"]], [["rush"], ["fissure", "nova"], ["beam", "rain"], ["vortex"]]] },
+    { "name": "Nữ vương vực sâu", "sprite": "boss1", "hp": 230000, "speed": 92, "radius": 50, "damage": 3, "period": 2.9, "phases": [[["ring"], ["homing"], ["ring", "nova"]], [["ward", "ring"], ["homing", "nova"], ["doom"]], [["homing", "ring"], ["doom"], ["spiral", "ring"], ["ward", "nova"]]] },
+    { "name": "Tử thần nhật thực", "sprite": "boss2", "hp": 850000, "speed": 100, "radius": 55, "damage": 4, "period": 2.7, "phases": [[["cross"], ["rush"], ["cross", "nova"]], [["beam"], ["cross", "homing"], ["ward", "rush"]], [["doom"], ["beam", "cross"], ["rush", "nova"], ["vortex", "homing"]]] },
+    { "name": "Bọ cạp hoàng kim", "sprite": "scorpion", "hp": 1000000, "speed": 104, "radius": 52, "damage": 4, "period": 2.7, "zoom": 2, "phases": [[["rush"], ["fan", "pincer"], ["homing"]], [["ward", "fan"], ["rush", "nova"], ["pincer", "rain"]], [["rush", "homing"], ["vortex"], ["beam", "fan"], ["doom"]]] },
+    { "name": "Rồng băng vĩnh cửu", "sprite": "icedragon", "hp": 1700000, "speed": 104, "radius": 50, "damage": 6, "period": 2.6, "zoom": 2, "phases": [[["spiral"], ["rain", "fan"], ["rush", "ring"]], [["beam", "rain"], ["doom"], ["homing", "pincer"]], [["spiral", "rain"], ["ward", "ring"], ["doom", "nova"], ["beam", "homing"], ["rush"]]] },
+    { "name": "Mặt trời đen", "sprite": "blacksun", "hp": 2200000, "speed": 100, "radius": 56, "damage": 7, "period": 2.5, "zoom": 2, "phases": [[["vortex"], ["spiral", "rain"], ["beam"]], [["ward", "cross"], ["doom", "nova"], ["homing", "pincer"], ["rush"]], [["beam", "rain"], ["vortex", "homing"], ["doom", "spiral"], ["rush", "cross"], ["ward", "nova"]]] }
   ],
   "chiefs": [
-    { "name": "Ếch chúa đầm lầy", "sprite": "frog", "hp": 5000, "speed": 80, "radius": 36, "damage": 28, "period": 4.2, "zoom": 4, "phases": [[["nova"], ["rush"]]] },
-    { "name": "Tre tinh trăm tay", "sprite": "bamboo", "hp": 12000, "speed": 70, "radius": 38, "damage": 32, "period": 4, "zoom": 3, "phases": [[["ring"], ["fan"]]] },
-    { "name": "Ma trơi khổng lồ", "sprite": "wisp", "hp": 30000, "speed": 88, "radius": 36, "damage": 45, "period": 4, "zoom": 3, "phases": [[["spiral"], ["rain"]]] },
-    { "name": "Thiên cẩu lam", "sprite": "bluetengu", "hp": 50000, "speed": 96, "radius": 38, "damage": 52, "period": 3.8, "zoom": 3, "phases": [[["rush"], ["fan"], ["ring"]]] },
-    { "name": "Hỏa linh", "sprite": "blaze", "hp": 90000, "speed": 90, "radius": 36, "damage": 65, "period": 3.8, "zoom": 3, "phases": [[["rain"], ["nova", "fissure"], ["homing"]]] },
-    { "name": "Hồng giáp võ sĩ", "sprite": "redsamurai", "hp": 130000, "speed": 96, "radius": 40, "damage": 75, "period": 3.6, "zoom": 3, "phases": [[["rush"], ["cross"]]] },
-    { "name": "Hùng miêu vàng", "sprite": "goldracoon", "hp": 190000, "speed": 90, "radius": 42, "damage": 85, "period": 3.8, "zoom": 3, "phases": [[["rush"], ["pincer"], ["summon"]]] },
-    { "name": "Cua độc nhãn", "sprite": "crab", "hp": 240000, "speed": 92, "radius": 38, "damage": 95, "period": 3.6, "zoom": 3, "phases": [[["fan"], ["ring", "nova"], ["homing"]]] },
-    { "name": "Nhớt băng cổ đại", "sprite": "bigslime", "hp": 310000, "speed": 86, "radius": 42, "damage": 105, "period": 3.8, "zoom": 4, "phases": [[["summon", "ring"], ["nova"], ["rush"]]] },
-    { "name": "Lam giáp võ sĩ", "sprite": "bluesamurai", "hp": 380000, "speed": 98, "radius": 40, "damage": 115, "period": 3.5, "zoom": 3, "phases": [[["rush"], ["cross"], ["fan", "pincer"]]] },
-    { "name": "Hắc thiên cẩu", "sprite": "redtengu", "hp": 470000, "speed": 100, "radius": 38, "damage": 125, "period": 3.5, "zoom": 3, "phases": [[["rush", "fan"], ["rain"], ["homing"]]] },
-    { "name": "Bạch tuộc huyết hải", "sprite": "kraken", "hp": 560000, "speed": 88, "radius": 44, "damage": 135, "period": 3.5, "zoom": 3, "phases": [[["spiral"], ["vortex"], ["homing", "nova"]]] }
+    { "name": "Ếch chúa đầm lầy", "sprite": "frog", "hp": 5000, "speed": 80, "radius": 36, "damage": 2, "period": 4.2, "zoom": 4, "phases": [[["nova"], ["rush"]]] },
+    { "name": "Tre tinh trăm tay", "sprite": "bamboo", "hp": 12000, "speed": 70, "radius": 38, "damage": 2, "period": 4, "zoom": 3, "phases": [[["ring"], ["fan"]]] },
+    { "name": "Ma trơi khổng lồ", "sprite": "wisp", "hp": 30000, "speed": 88, "radius": 36, "damage": 2, "period": 4, "zoom": 3, "phases": [[["spiral"], ["rain"]]] },
+    { "name": "Thiên cẩu lam", "sprite": "bluetengu", "hp": 50000, "speed": 96, "radius": 38, "damage": 2, "period": 3.8, "zoom": 3, "phases": [[["rush"], ["fan"], ["ring"]]] },
+    { "name": "Hỏa linh", "sprite": "blaze", "hp": 90000, "speed": 90, "radius": 36, "damage": 2, "period": 3.8, "zoom": 3, "phases": [[["rain"], ["nova", "fissure"], ["homing"]]] },
+    { "name": "Hồng giáp võ sĩ", "sprite": "redsamurai", "hp": 130000, "speed": 96, "radius": 40, "damage": 2, "period": 3.6, "zoom": 3, "phases": [[["rush"], ["cross"]]] },
+    { "name": "Hùng miêu vàng", "sprite": "goldracoon", "hp": 190000, "speed": 90, "radius": 42, "damage": 3, "period": 3.8, "zoom": 3, "phases": [[["rush"], ["pincer"], ["summon"]]] },
+    { "name": "Cua độc nhãn", "sprite": "crab", "hp": 240000, "speed": 92, "radius": 38, "damage": 3, "period": 3.6, "zoom": 3, "phases": [[["fan"], ["ring", "nova"], ["homing"]]] },
+    { "name": "Nhớt băng cổ đại", "sprite": "bigslime", "hp": 310000, "speed": 86, "radius": 42, "damage": 3, "period": 3.8, "zoom": 4, "phases": [[["summon", "ring"], ["nova"], ["rush"]]] },
+    { "name": "Lam giáp võ sĩ", "sprite": "bluesamurai", "hp": 380000, "speed": 98, "radius": 40, "damage": 3, "period": 3.5, "zoom": 3, "phases": [[["rush"], ["cross"], ["fan", "pincer"]]] },
+    { "name": "Hắc thiên cẩu", "sprite": "redtengu", "hp": 470000, "speed": 100, "radius": 38, "damage": 3, "period": 3.5, "zoom": 3, "phases": [[["rush", "fan"], ["rain"], ["homing"]]] },
+    { "name": "Bạch tuộc huyết hải", "sprite": "kraken", "hp": 560000, "speed": 88, "radius": 44, "damage": 3, "period": 3.5, "zoom": 3, "phases": [[["spiral"], ["vortex"], ["homing", "nova"]]] }
   ],
   "heroes": [
-    { "hp": 1.0, "speed": 1.06, "damage": 1.0, "period": 0.85, "element": "storm",
+    { "hp": 5, "shield": 4, "speed": 1.06, "damage": 1.0, "period": 0.85, "element": "storm",
       "forms": ["Thợ săn rừng sâu", "Phong tiễn sứ", "Nguyệt ảnh xạ thần", "Nữ thần Nguyệt Thực"],
       "shape": { "name": "Linh hồ xạ thủ", "item": "Mặt nạ Linh Hồ", "element": "fire",
         "text": "Hóa Linh hồ: bắn 3 lửa hồ ly ×0,7 vào 3 quái, thiêu cháy." } },
-    { "hp": 1.0, "speed": 1.0, "damage": 1.35, "period": 0.9, "slash": 125, "arc": 45, "element": "ice",
+    { "hp": 6, "shield": 5, "speed": 1.0, "damage": 1.35, "period": 0.9, "slash": 125, "arc": 45, "element": "ice",
       "forms": ["Kỵ sĩ thép", "Hiệp sĩ sư tử", "Thánh kỵ hoàng kim", "Chiến thần Nhật Thực"],
       "shape": { "name": "Long kỵ sĩ", "item": "Ngọc Rồng Cổ", "element": "fire",
         "text": "Hóa Long kỵ sĩ: chém rộng 25%, thiêu cháy, chậm hơn 12%." } },
-    { "hp": 1.0, "speed": 1.0, "damage": 1.15, "period": 1.3, "blast": 62, "element": "fire",
+    { "hp": 4, "shield": 4, "speed": 1.0, "damage": 1.15, "period": 1.3, "blast": 62, "element": "fire",
       "forms": ["Hỏa thuật sư", "Phượng hoàng pháp sư", "Đại hiền giả", "Hỏa thần Nhật Thực"],
       "shape": { "name": "Ma vương hắc ám", "item": "Cổ thư Bóng Đêm",
         "text": "Hóa Ma vương: cầu bóng tối nổ rồi hút quái lại một chỗ." } },
-    { "cost": 8, "hp": 0.5, "speed": 1.15, "damage": 1.3, "period": 0.95, "slash": 95, "blade": 3.6, "element": "ice",
+    { "cost": 8, "hp": 3, "shield": 3, "speed": 1.15, "damage": 1.3, "period": 0.95, "slash": 95, "blade": 3.6, "element": "ice",
       "forms": ["Nhẫn giả bóng đêm", "Thích khách nguyệt ảnh", "Tử vũ song đao", "Tử thần Nhật Thực"] },
-    { "cost": 6, "hp": 1.15, "speed": 0.95, "damage": 1.0, "period": 2.1, "slash": 118, "blade": 2.4, "element": "storm",
+    { "cost": 6, "hp": 6, "shield": 5, "speed": 0.95, "damage": 1.0, "period": 2.1, "slash": 118, "blade": 2.4, "element": "storm",
       "forms": ["Lôi chùy vệ binh", "Cuồng chiến sấm sét", "Lôi vương bão tố", "Lôi thần Nhật Thực"] },
-    { "cost": 5, "hp": 0.9, "speed": 1.03, "damage": 1.0, "period": 1.35, "slash": 138, "blade": 1.5, "element": "fire",
+    { "cost": 5, "hp": 5, "shield": 4, "speed": 1.03, "damage": 1.0, "period": 1.35, "slash": 138, "blade": 1.5, "element": "fire",
       "forms": ["Huyết hiệp sĩ", "Huyết công tước", "Ma cà rồng chúa", "Huyết đế Nhật Thực"] },
-    { "cost": 4, "hp": 1.15, "speed": 1.0, "damage": 1.3, "period": 1.2, "blade": 0.7, "element": "storm",
+    { "cost": 4, "hp": 5, "shield": 5, "speed": 1.0, "damage": 1.3, "period": 1.2, "blade": 0.7, "element": "storm",
       "forms": ["Kỹ sư thiết giáp", "Pháo thủ phản lực", "Chiến giáp hoàng kim", "Cơ thần Nhật Thực"] }
   ],
   "traits": {
     "crit": 2.0, "stun": 0.7, "stun_rest": 1.1, "boss_stun": 0.4, "boss_stun_rest": 3.0,
-    "drain": 0.012, "rage": 1.0, "steal": 0.7,
+    "drain": 0.012, "rage": 1.0, "steal": 2,
     "turret_damage": 0.8, "turret_period": 0.45, "turret_life": 16, "turret_build": 5
   },
   "squad": { "max_soldiers": 10, "max_banished": 3, "elements": ["storm", "fire", "ice"] },
@@ -162,13 +163,13 @@
   "synergies": [
     { "cards": [0, 7], "name": "Mũi tên lửa", "description": "Mũi tên và tia sao thiêu cháy quái trong 3 giây." },
     { "cards": [0, 3], "name": "Mắt đại bàng", "description": "Tên của hero và xạ thủ xuyên thêm 1 quái." },
-    { "cards": [1, 8], "name": "Thánh quang", "description": "Mỗi lần lướt hồi 3% máu tối đa." },
+    { "cards": [1, 8], "name": "Thánh quang", "description": "Cứ 10 lần lướt hồi 1 máu." },
     { "cards": [1, 5], "name": "Tường khiên", "description": "Giảm 25% sát thương nhận vào." },
     { "cards": [2, 6], "name": "Hỏa chấn", "description": "Sóng chấn động thiêu cháy mọi quái trúng đòn." },
     { "cards": [2, 4], "name": "Thuốc súng rồng", "description": "Cầu lửa và đạn pháo nổ rộng thêm 50%." },
     { "cards": [3, 7], "name": "Mưa tên", "description": "Mưa sao bắn thêm 8 tia." },
     { "cards": [4, 6], "name": "Dư chấn", "description": "Sóng chấn động dội lại lần nữa với nửa sát thương." },
-    { "cards": [5, 8], "name": "Hộ vệ bất khuất", "description": "Mỗi vệ binh giúp hồi thêm 0,3 máu mỗi giây." },
+    { "cards": [5, 8], "name": "Hộ vệ bất khuất", "description": "Mỗi hai vệ binh giúp hồi thêm 1 máu mỗi phút." },
     { "cards": [5, 21], "name": "Thế thân", "description": "Vệ binh đỡ thay một đòn, mỗi 12 giây một lần." },
     { "cards": [7, 21], "name": "Sao băng đen", "description": "Nhát chí mạng thiêu cháy quái." },
     { "cards": [6, 22], "name": "Sấm động", "description": "Sóng chấn động làm choáng quái trúng đòn." },
@@ -181,8 +182,8 @@
   "cards": [
     ["Nữ xạ thủ", "Tăng {%}% tốc đánh.",
      "Nữ thần săn bắn", "Tăng {%}% tốc đánh. Mỗi lần bắn ba mũi tên xuyên 1 quái.", 0.18, 0.5],
-    ["Kỵ sĩ bình minh", "Thêm {} máu tối đa.",
-     "Thánh kỵ nhật thực", "Thêm {} máu tối đa. Nhát chém dài thêm 30%, giảm 20% sát thương nhận vào.", 35, 0.5],
+    ["Kỵ sĩ bình minh", "Giảm {%}% sát thương nhận vào.",
+     "Thánh kỵ nhật thực", "Giảm {%}% sát thương nhận vào, rồi thêm 20%. Nhát chém dài thêm 30%.", 0.06, 0.35],
     ["Pháp sư lửa", "Tăng {%}% sát thương.",
      "Đại pháp sư hỏa ngục", "Tăng {%}% sát thương. Cầu lửa nổ rộng thêm 50% và thiêu cháy quái.", 0.25, 0.5],
     ["Xạ thủ", "Một xạ thủ bắn nhanh, sát thương ×{}.",
@@ -195,13 +196,13 @@
      "Địa chấn", "Định kỳ gây ×{} sát thương trong bán kính 330.", 1.7, 0.5],
     ["Mưa sao", "Định kỳ bắn 16 tia theo mọi hướng, sát thương ×{}.",
      "Bão sao", "Bắn 24 tia sao xuyên 2 quái, sát thương ×{}.", 1.4, 0.5],
-    ["Suối thiêng", "Hồi {} máu mỗi giây.",
-     "Suối bất tử", "Hồi {} máu mỗi giây, hồi sinh 1 lần mỗi phòng.", 1.5, 0.5],
+    ["Suối thiêng", "Hồi {} máu mỗi phút.",
+     "Suối bất tử", "Hồi {} máu mỗi phút, hồi sinh 1 lần mỗi phòng.", 2, 0.5],
     ["Nanh rồng", "Tăng 55% sát thương đòn đánh."],
-    ["Trái tim đá", "Tăng 90 máu tối đa."],
+    ["Trái tim đá", "Cứ 25 giây đỡ trọn một đòn."],
     ["Đồng hồ cát", "Tăng 55% tốc đánh."],
     ["Cánh chim đêm", "Tăng 20% tốc chạy và giảm 45% hồi lướt."],
-    ["Chén thánh", "Hồi 2 máu mỗi giây."],
+    ["Chén thánh", "Hồi 3 máu mỗi phút."],
     ["Gương song sinh", "Mỗi lần bắn thêm một viên đạn."],
     ["Mưa tiễn", "Định kỳ bắn 9 mũi tên hình quạt, sát thương ×{}.",
      "Mưa tiễn thần", "Định kỳ bắn 15 mũi tên hình quạt, sát thương ×{}.", 1.2, 0.5],
@@ -219,8 +220,8 @@
      "Tử thần bóng tối", "Cứ ba nhát có một nhát chí mạng. Đòn chí mạng mạnh thêm {%}%.", 0.35, 0.5],
     ["Chiến tướng búa sấm", "Quái bị choáng lâu thêm {%}%.",
      "Lôi thần", "Quái bị choáng lâu thêm {%}%. Búa đập rộng thêm 30%.", 0.2, 0.5],
-    ["Bá tước máu", "Mỗi quái trúng lưỡi hái hồi thêm {} máu.",
-     "Huyết vương", "Mỗi quái trúng lưỡi hái hồi thêm {} máu. Lưỡi hái rộng thêm 30%.", 0.3, 0.5],
+    ["Bá tước máu", "Cứ 100 lần lưỡi hái trúng quái hồi thêm {} máu.",
+     "Huyết vương", "Cứ 100 lần lưỡi hái trúng quái hồi thêm {} máu. Lưỡi hái rộng thêm 30%.", 1, 0.5],
     ["Thợ máy", "Ụ súng mạnh thêm {%}%.",
      "Đại kỹ sư", "Ụ súng mạnh thêm {%}%. Dựng được 3 ụ súng cùng lúc.", 0.25, 0.5],
     ["Màn khói", "Định kỳ bất tử 0,6 giây và gây ×{} sát thương trong bán kính 150.",
@@ -231,10 +232,10 @@
      "Thiên lôi", "Định kỳ gây ×{} sát thương và làm choáng trong bán kính 250.", 2, 0.5],
     ["Nam châm sấm", "Lướt xong hút quái trong bán kính 240, gây ×{} sát thương và làm choáng.",
      "Tâm bão", "Lướt xong hút quái trong bán kính 320, gây ×{} sát thương và làm choáng.", 1.6, 0.5],
-    ["Tế máu", "Định kỳ đổi 4% máu, gây ×{} sát thương trong bán kính 190. Mỗi quái trúng hồi 1 máu.",
-     "Huyết tế", "Định kỳ đổi 4% máu, gây ×{} sát thương trong bán kính 250. Mỗi quái trúng hồi 2 máu.", 2.4, 0.5],
-    ["Hóa dơi", "Mỗi lần lướt gây ×{} sát thương trong bán kính 150. Mỗi quái trúng hồi 1 máu.",
-     "Bầy dơi đói", "Mỗi lần lướt gây ×{} sát thương trong bán kính 210. Mỗi quái trúng hồi 2 máu.", 1.8, 0.5],
+    ["Tế máu", "Định kỳ đổi 4% máu, gây ×{} sát thương trong bán kính 190. Cứ 20 quái trúng hồi 1 máu.",
+     "Huyết tế", "Định kỳ đổi 4% máu, gây ×{} sát thương trong bán kính 250. Cứ 10 quái trúng hồi 1 máu.", 2.4, 0.5],
+    ["Hóa dơi", "Mỗi lần lướt gây ×{} sát thương trong bán kính 150. Cứ 20 quái trúng hồi 1 máu.",
+     "Bầy dơi đói", "Mỗi lần lướt gây ×{} sát thương trong bán kính 210. Cứ 10 quái trúng hồi 1 máu.", 1.8, 0.5],
     ["Tên lửa", "Định kỳ mỗi ụ súng phóng một tên lửa nổ, sát thương ×{}.",
      "Mưa tên lửa", "Định kỳ mỗi ụ súng phóng hai tên lửa nổ rộng, sát thương ×{}.", 1.6, 0.5],
     ["Gài mìn", "Mỗi lần lướt thả một quả mìn nổ trong bán kính 110, sát thương ×{}.",

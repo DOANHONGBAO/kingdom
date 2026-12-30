@@ -39,7 +39,7 @@ const std::array<Room, secretCount> rooms{{
        {"Rời đi", "Trở lại trận đấu"}}}},
     {"Suối ánh trăng",
      "Mặt nước sáng dịu giữa bóng tối. Bạn chỉ được chọn một điều.",
-     {{{"Uống nước", "Hồi đầy máu"}, {"Ngâm mình", "+25 máu tối đa"}, {"Vớt đáy suối", "+15 vàng"}}}},
+     {{{"Uống nước", "Hồi đầy máu"}, {"Ngâm mình", "-6% sát thương nhận vào"}, {"Vớt đáy suối", "+15 vàng"}}}},
 }};
 } // namespace
 

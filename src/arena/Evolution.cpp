@@ -44,6 +44,7 @@ void Run::evolve() {
     evolveTime = evolveSpan;
     player.invulnerable = std::max(player.invulnerable, evolveSpan);
     player.hp = player.maxHp;
+    player.shield = player.maxShield;
     explode(player.x, player.y, evolution_.burst, player.damage * evolution_.blow, false, heroCard(hero));
 }
 
