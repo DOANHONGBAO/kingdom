@@ -7,6 +7,7 @@ Hai thư mục tham khảo do người dùng cung cấp được mở chỉ đ�
 - **[Tiny RPG Character Asset Pack 01 của Zerie](https://zerie.itch.io/tiny-rpg-character-asset-pack)** cung cấp chuyển động Soldier từ gói miễn phí trong `asset/`. Mã `Art::champion` thêm chùm lông mũ và áo choàng đỏ hoặc xanh theo khung chuyển động. Bản thử sử dụng khung 100×100.
 - **Hình tự vẽ** trong `src/arena/Sprites.cpp` gồm Nữ xạ thủ, Pháp sư lửa, dạng tiến hóa của cả ba loại lính, cánh vàng và ngọn lửa. Chúng được viết bằng mã nên có mặt cả khi thiếu bộ hình cục bộ, và phân phối được cùng game.
 - **Đấu trường** dùng lưới nhiễu và đường mòn thay đổi theo ải và phòng trong `src/arena/Art.cpp`. Kích thước vùng đi lại và giới hạn camera đọc từ `data/arena.json`.
+- **Đầm lầy, thiên đàng, địa ngục** dùng 21 hình trong `assets_custom/maps`, do `tools/draw_maps.py` tự vẽ từ đầu. Các hình này được đưa lên Git và đóng gói cùng game. Màu nền và mật độ vật trang trí nằm trong `src/arena/Terrain.cpp`. Giữ dung nham tối hơn đạn địch và vòng báo đòn.
 
 ## Tạo lại trên máy phát triển
 
