@@ -125,17 +125,23 @@ void Views::trials() {
     } else {
         const bool fixed = trialTab == 3;
         const DailyPlan day = r.daily(today());
-        trialHero = (trialHero + turn + Run::heroCount) % Run::heroCount;
+        auto change = [&](int step) { // Past the locked ones.
+            do
+                trialHero = (trialHero + step + Run::heroCount) % Run::heroCount;
+            while (!r.heroOpen(trialHero));
+        };
+        if (turn && !fixed) change(turn);
         const int who = fixed ? day.hero : trialHero;
         skin::frame({384, 172, 236, 250}, ColorLerp(ink, tint, .5f), ink, ColorLerp(ink, tint, .28f), false);
         skin::disc(502, 356, 70, 10, Fade(shadow, .8f), 2);
         art.hero(who, false, {502, 296}, 5, 0, int(time * 6) % 6, false);
         text(r.catalog[Run::heroCard(who)].name, 502, 396, 18, paper);
         if (!fixed) {
-            if (button({384, 434, 112, 44}, "Trước")) trialHero = (trialHero + Run::heroCount - 1) % Run::heroCount;
-            if (button({508, 434, 112, 44}, "Sau")) trialHero = (trialHero + 1) % Run::heroCount;
+            if (button({384, 434, 112, 44}, "Trước")) change(-1);
+            if (button({508, 434, 112, 44}, "Sau")) change(1);
             text("Phím trái, phải để đổi anh hùng", 502, 500, 15, soft);
-        }
+        } else if (!r.heroOpen(who))
+            text("Cho mượn trong thử thách", 502, 440, 16, tint);
         const float left = 652;
         float y = 188;
         auto line = [&](const std::string &s, Color c = soft) {

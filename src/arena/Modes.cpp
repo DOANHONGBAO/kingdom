@@ -54,7 +54,7 @@ DailyPlan Run::daily(int date) const {
 }
 
 bool Run::enter(Mode next, int who, int date) {
-    if (phase != Phase::Menu || mode != Mode::Campaign || next == Mode::Campaign || who < 0 || who >= heroCount)
+    if (phase != Phase::Menu || mode != Mode::Campaign || next == Mode::Campaign || (next != Mode::Daily && !heroOpen(who)))
         return false;
     parked_ = {progress, journal, entry, deck(), hero};
     mode = next;

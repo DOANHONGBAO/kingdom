@@ -23,7 +23,8 @@ void settle(Run &run, int slot = 0) {
         run.choose(slot);
 }
 void fell(Run &run) { // Kills the boss and takes the waiting cards.
-    for (int i = 0; i < 5 && run.phase == Phase::Playing && run.boss(); ++i) {
+    const int wave = run.wave;
+    for (int i = 0; i < 5 && run.phase == Phase::Playing && run.boss() && run.wave == wave; ++i) {
         for (auto &e : run.enemies)
             if (e.kind == Kind::Boss) e.hp = 0;
         run.player.hp = run.player.maxHp;
@@ -217,6 +218,7 @@ void trials() {
     home.progress.skills = {4, 2, 0};
     home.progress.eclipse = home.progress.eclipseOpen = 2;
     home.progress.artifacts = {9, 12};
+    home.progress.heroes = {5};
     home.journal.level = 9;
     home.journal.shards = 33;
     home.setHero(2);
@@ -240,6 +242,14 @@ void trials() {
         rule(in && guarded && lost && again && !fs::exists(save.file) && same(run, home) && run.mode == Mode::Campaign,
              "C1 a trial leaves the campaign as it was");
     }
+
+    Run poor = home;
+    poor.progress.heroes.clear();
+    int lent = 20261230;
+    while (poor.heroOpen(poor.daily(lent).hero))
+        ++lent;
+    rule(!poor.enter(Mode::Rush, 5) && poor.enter(Mode::Daily, 0, lent) && poor.hero == poor.plan.hero && (poor.menu(), !poor.heroOpen(poor.daily(lent).hero)),
+         "C4 only the daily challenge lends a locked hero");
 
     Run rush = home;
     rush.enter(Mode::Rush, 1);
@@ -347,13 +357,14 @@ void trials() {
 }
 
 // A bot that kites around the nearest foes. Prints how far it comes, for tuning only.
-void bots(int rounds) {
+void bots(int rounds, int only) {
     for (Mode mode : {Mode::Rush, Mode::Endless, Mode::Daily})
-        for (int hero = 0; hero < Run::heroCount; ++hero) {
+        for (int hero = 0; hero < Run::heroCount && int(mode) == only; ++hero) {
             float time = 0;
             int waves = 0, wins = 0, score = 0;
             for (int seed = 0; seed < rounds; ++seed) {
                 Run run(data, unsigned(100 + seed));
+                run.progress.heroes = {3, 4, 5, 6};
                 run.enter(mode, hero, 20270101 + seed * 7 + hero);
                 for (int i = 0; i < 60 * 3600 && run.phase != Phase::Lost && run.phase != Phase::Victory; ++i) {
                     if (run.phase == Phase::Cards) run.choose(i % 3);
@@ -391,10 +402,10 @@ void bots(int rounds) {
 } // namespace
 
 int main(int argc, char **argv) try {
-    if (argc < 2) throw std::runtime_error("Usage: modes_tests <dataDir> [--bots rounds]");
+    if (argc < 2) throw std::runtime_error("Usage: modes_tests <dataDir> [--bots rounds mode]");
     data = argv[1];
-    if (argc > 3 && !std::strcmp(argv[2], "--bots")) {
-        bots(std::atoi(argv[3]));
+    if (argc > 4 && !std::strcmp(argv[2], "--bots")) {
+        bots(std::atoi(argv[3]), std::atoi(argv[4]));
         return 0;
     }
     folder = fs::temp_directory_path() / ("kingdom-modes-" + std::to_string(std::random_device{}()));

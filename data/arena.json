@@ -61,10 +61,10 @@
     { "hp": 1.0, "speed": 1.06, "damage": 1.0, "period": 0.85, "element": "storm" },
     { "hp": 1.0, "speed": 1.0, "damage": 1.35, "period": 0.9, "slash": 125, "element": "ice" },
     { "hp": 1.0, "speed": 1.0, "damage": 1.0, "period": 1.3, "blast": 62, "element": "fire" },
-    { "hp": 0.3, "speed": 1.15, "damage": 1.0, "period": 0.95, "slash": 95, "blade": 3.6, "element": "ice" },
-    { "hp": 1.15, "speed": 0.95, "damage": 1.0, "period": 2.1, "slash": 118, "blade": 2.4, "element": "storm" },
-    { "hp": 0.9, "speed": 1.03, "damage": 1.0, "period": 1.35, "slash": 138, "blade": 1.5, "element": "fire" },
-    { "hp": 0.9, "speed": 1.0, "damage": 1.0, "period": 1.2, "blade": 0.7, "element": "storm" }
+    { "cost": 8, "hp": 0.3, "speed": 1.15, "damage": 1.0, "period": 0.95, "slash": 95, "blade": 3.6, "element": "ice" },
+    { "cost": 6, "hp": 1.15, "speed": 0.95, "damage": 1.0, "period": 2.1, "slash": 118, "blade": 2.4, "element": "storm" },
+    { "cost": 5, "hp": 0.9, "speed": 1.03, "damage": 1.0, "period": 1.35, "slash": 138, "blade": 1.5, "element": "fire" },
+    { "cost": 4, "hp": 0.9, "speed": 1.0, "damage": 1.0, "period": 1.2, "blade": 0.7, "element": "storm" }
   ],
   "traits": {
     "crit": 2.0, "stun": 0.7, "stun_rest": 1.1, "boss_stun": 0.4, "boss_stun_rest": 3.0,

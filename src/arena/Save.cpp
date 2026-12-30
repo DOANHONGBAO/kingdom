@@ -34,6 +34,8 @@ bool Save::parse(Run &r) try {
     }
     p.eclipse = j.value("eclipse", 0); // Added later, as is the next one.
     p.eclipseOpen = j.value("eclipseOpen", 0);
+    const bool priced = j.contains("heroes"); // Added with the locked heroes.
+    if (priced) j.at("heroes").get_to(p.heroes);
     Save tmp;
     tmp.file = file;
     const auto ids = j.at("picks").get<std::vector<int>>();
@@ -106,8 +108,14 @@ bool Save::parse(Run &r) try {
         }
     // A campaign won before the eclipse levels existed opens the first one.
     if (!j.contains("eclipseOpen") && tmp.finished(p)) p.eclipseOpen = 1;
+    // Every hero was free before, so an old campaign keeps the one it is played with.
+    if (!priced && r.heroCost[tmp.hero]) p.heroes.push_back(tmp.hero);
+    const Progress before = r.progress;
     if (!r.restore(p)) return false;
-    r.setHero(tmp.hero);
+    if (!r.setHero(tmp.hero)) {
+        r.progress = before;
+        return false;
+    }
     *this = std::move(tmp);
     return true;
 } catch (const std::exception &) {
@@ -190,7 +198,7 @@ bool Save::write(const Run &r) try {
         {"dice", dice}, {"rolled", rolled}, {"stars", levels}, {"offerStars", stars}, {"lockedStar", lockedStar},
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},
         {"points", p.points}, {"skills", p.skills}, {"artifacts", p.artifacts},
-        {"perks", p.perks}, {"eclipse", p.eclipse}, {"eclipseOpen", p.eclipseOpen}};
+        {"perks", p.perks},   {"heroes", p.heroes}, {"eclipse", p.eclipse}, {"eclipseOpen", p.eclipseOpen}};
     auto temp = file;
     temp += ".tmp";
     std::ofstream out(temp);
