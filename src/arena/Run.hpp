@@ -291,7 +291,7 @@ class Run {
     float warningTime_{}, spellPeriod_{}, dashBase_{};
     float recycleRange_{}, spawnMargin_{}, pursuitRange_{};
     float aftershock_{}, skillClock_{}, armor_{1}, stageHealth_{}, stageDamage_{};
-    bool revived_{}, cleared_{};
+    bool revived_{}, cleared_{}, fallen_{};
     Deck entryDeck_; // As it was at this room's entrance.
     [[nodiscard]] Deck deck() const { return {cards, banned, locked, lockedStar, kills}; }
     [[nodiscard]] int rollStar() const;
@@ -323,6 +323,9 @@ class Run {
     void updateShots();
     void bossSkill(Enemy &enemy);
     void hurt(float amount);
+    bool ended(); // Turns a death into Lost.
+    // Leaves a gap after every dash, so that no haste makes the hero immune for good.
+    [[nodiscard]] float shortestDash() const { return 2.5f * dashTime_; }
     float strike(Enemy &enemy, float power, int card); // All damage to enemies passes here.
     void wound(Enemy &enemy, float power, int card); // A direct hit: strike, then the element.
     void ignite(Enemy &enemy, int card);

@@ -7,6 +7,8 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <nlohmann/json.hpp>
+#include <random>
 #include <stdexcept>
 
 namespace {
@@ -237,6 +239,212 @@ void files() {
          "P6 oversized experience and gold are cut to their limits");
 }
 
+// Death is final within its tick, whatever heals afterwards.
+void deaths() {
+    Enemy near;
+    near.radius = 17;
+    near.hp = near.maxHp = 1e6f;
+    Run count(data, 4);
+    count.setHero(5);
+    count.start();
+    for (int i = 0; i < 5; ++i) {
+        near.id = 100 + i;
+        near.x = count.player.x + 20;
+        near.y = count.player.y;
+        count.enemies.push_back(near);
+    }
+    count.player.hp = .1f;
+    count.tick();
+    rule(count.phase == Phase::Lost, "T3 the blood count cannot drink himself back from death");
+
+    Run gem = playing();
+    gem.player.hp = .1f;
+    gem.warnings.push_back({gem.player.x, gem.player.y, 80, .001f, 1, 50});
+    gem.drops.push_back({gem.player.x, gem.player.y, 0, true});
+    gem.gems = {{gem.player.x, gem.player.y, gem.xpNeeded()}};
+    gem.tick();
+    rule(gem.phase == Phase::Lost, "T3 a chest or level in the same tick does not undo a death");
+
+    Run door = playing();
+    door.player.hp = .1f;
+    door.warnings.push_back({door.player.x, door.player.y, 80, .001f, 1, 50});
+    door.portal = {door.player.x, door.player.y, 30, true};
+    door.tick();
+    rule(door.phase == Phase::Lost, "T3 a secret room is no way out of death");
+
+    Run burnt = playing();
+    near.x = burnt.player.x;
+    near.y = burnt.player.y;
+    near.hp = .001f;
+    near.burn = 1;
+    near.burnPower = 100;
+    burnt.enemies = {near};
+    const float hp = burnt.player.hp;
+    burnt.tick();
+    rule(burnt.player.hp >= hp, "T7 an enemy that burnt to death does not strike");
+
+    // Corpses wait for the end of the tick. They must not feed skills that count their victims.
+    auto feast = [&](bool corpses) {
+        Run run(data, 4);
+        run.setHero(5);
+        run.start();
+        run.addCard({Run::heroCard(5, 1), 4});
+        run.player.hp = run.player.maxHp * .5f;
+        for (int i = 0; i < 120; ++i) {
+            run.gems.clear();
+            run.enemies.clear();
+            for (int k = 0; k < 8 && corpses; ++k) {
+                near.x = run.player.x + 60;
+                near.hp = near.burn = 0;
+                near.id = 1000 + 8 * i + k;
+                run.enemies.push_back(near);
+            }
+            run.tick();
+        }
+        return run.player.hp;
+    };
+    rule(std::abs(feast(true) - feast(false)) < .01f, "T7 dead enemies feed no skill");
+}
+
+// Every haste at once, at the highest level planned. Somebody must still be able to hit the hero.
+void immunity() {
+    for (int game = 0; game < 2 * Run::heroCount; ++game) {
+        const int hero = game % Run::heroCount, level = game < Run::heroCount ? 30 : 120;
+        Run run(data, 3);
+        run.setHero(hero);
+        run.progress.artifacts = {12};
+        for (int i = 3; i < upgradeCount; ++i)
+            run.progress.perks[i - 3] = run.tree[i].levels;
+        run.journal.level = level;
+        run.start();
+        run.addCard({Run::heroCard(hero, 1), 4});
+        run.addCard({Run::heroCard(hero, 2), 4});
+        int open = 0;
+        for (int i = 0; i < 1200; ++i) {
+            run.enemies.clear();
+            Enemy weak; // Dies to anything, which is what shortens the dash of the assassin.
+            weak.id = 5000 + i;
+            weak.radius = 17;
+            weak.hp = weak.maxHp = .01f;
+            weak.x = run.player.x;
+            weak.y = run.player.y + 60; // Out of touch, since a hit also gives a moment of immunity.
+            run.enemies.push_back(weak);
+            run.gems.clear();
+            run.player.hp = run.player.maxHp;
+            run.tick(i / 60 % 2 ? 1.f : -1.f, 0, true);
+            if (run.phase == Phase::Event) run.decide(2);
+            open += run.player.dash <= 0 && run.player.invulnerable <= 0;
+        }
+        std::cout << "      level " << level << ", hero " << hero << ": open to attack " << open / 12 << "%\n";
+        rule(open > 240, "A5 no hero stays immune by dashing");
+    }
+}
+
+// Plays short campaigns with random input, and loads the save at random moments.
+void randomPlay() {
+    std::ifstream in(data / "arena.json");
+    auto cfg = nlohmann::json::parse(in);
+    cfg["room_seconds"] = 12;
+    cfg["spawn"]["surge_seconds"] = 4;
+    cfg["levels"]["first"] = cfg["levels"]["step"] = 4;
+    const fs::path quick = folder / "quick";
+    fs::create_directories(quick);
+    std::ofstream(quick / "arena.json") << cfg.dump();
+    int loads = 0, wins = 0, losses = 0, broken = 0;
+    auto expect = [&](bool ok, const char *what) {
+        if (!ok && ++broken < 6) std::cout << "      random play: " << what << '\n';
+    };
+    for (int game = 0; game < Run::heroCount; ++game) {
+        std::mt19937 rng(game + 1);
+        auto pick = [&](int n) { return int(rng() % unsigned(n)); };
+        Run run(quick, game + 1);
+        Save save;
+        save.file = folder / "play.json";
+        Records records;
+        records.file = folder / "play-records.json";
+        save.setHero(run, game);
+        auto keep = [&] {
+            expect(save.write(run), "save refused");
+            expect(records.write(run, save.picks.size(), save.waiting), "records refused");
+        };
+        run.start();
+        keep();
+        Phase last = run.phase;
+        float dx = 1, dy = 0;
+        for (int step = 0; step < 60000 && run.phase != Phase::Victory; ++step) {
+            switch (run.phase) {
+            case Phase::Playing:
+                if (step % 40 == 0) dx = float(pick(3) - 1), dy = float(pick(3) - 1);
+                if (pick(400)) run.player.hp = run.player.maxHp;
+                if (pick(3000) == 0) run.player.hp = 0;
+                if (run.bossRoom() && run.elapsed > 6)
+                    for (auto &e : run.enemies)
+                        if (e.kind == Kind::Boss) e.hp = std::min(e.hp, 1.f);
+                run.tick(dx, dy, pick(30) == 0);
+                break;
+            case Phase::Cards:
+                if (pick(4) == 0) run.lock(pick(3));
+                if (pick(6) == 0) run.banish(pick(3));
+                if (pick(3) == 0) run.reroll();
+                if (pick(3) == 0) run.upgrade(pick(upgradeCount));
+                for (int i = 0; i < 3; ++i) {
+                    expect(run.canTake(run.choices[i]), "offered a card that cannot be taken");
+                    expect(run.stars[i] >= 1 && run.stars[i] <= 4, "offered an impossible star");
+                    expect(run.choices[i] != run.choices[(i + 1) % 3], "offered a card twice");
+                }
+                expect(run.choose(pick(3)), "card refused");
+                keep();
+                break;
+            case Phase::Chest: run.trade(); run.openChest(); keep(); break;
+            case Phase::Artifacts: run.choose(pick(3)); keep(); break;
+            case Phase::Event: if (!run.decide(pick(3))) run.decide(2); break;
+            case Phase::Lost: ++losses; run.start(); keep(); break;
+            case Phase::Menu: save.enter(run); keep(); break;
+            default: break;
+            }
+            const auto &p = run.player;
+            expect(std::isfinite(p.hp) && std::isfinite(p.damage) && std::isfinite(p.x) && p.hp <= p.maxHp + .01f, "impossible stats");
+            expect(run.phase != Phase::Playing || p.hp > 0, "fighting on after death");
+            expect(run.journal.shards >= 0 && run.progress.points >= 0 && run.journal.rolls >= 0, "negative purse");
+            expect(int(run.allies.size()) <= run.maxSoldiers && run.turrets.size() <= 3 && run.mines.size() <= 15 && run.shots.size() < 1500,
+                   "too much on the field");
+            const bool changed = run.phase != last && run.phase != Phase::Cards && run.phase != Phase::Event && run.phase != Phase::Playing;
+            last = run.phase;
+            if (changed) keep();
+            if ((changed || pick(700) == 0) && run.phase != Phase::Menu && run.phase != Phase::Victory) {
+                keep();
+                Run copy(quick, step);
+                Save again;
+                again.file = save.file;
+                Records totals;
+                totals.file = records.file;
+                const bool read = again.read(copy) && totals.read(copy, again.picks.size(), again.waiting);
+                expect(read, "own save refused");
+                if (!read) break;
+                again.enter(copy);
+                const Deck a = run.kept(), b = copy.kept();
+                const Journal &x = run.midRoom() ? run.entry : run.journal, &y = copy.journal;
+                expect(a.cards == b.cards && a.banned == b.banned && a.locked == b.locked && (a.locked < 0 || a.lockedStar == b.lockedStar),
+                       "deck changed by a reload");
+                expect(x.shards == y.shards && x.level == y.level && x.xp == y.xp && x.rolls == y.rolls && x.boons == y.boons,
+                       "totals changed by a reload");
+                expect(run.room == copy.room && run.hero == copy.hero && run.progress.stage == copy.progress.stage &&
+                           run.progress.points == copy.progress.points && run.progress.skills == copy.progress.skills &&
+                           run.progress.perks == copy.progress.perks && run.progress.artifacts == copy.progress.artifacts,
+                       "progress changed by a reload");
+                if (!run.midRoom()) expect(run.phase == copy.phase, "a waiting reward was lost by a reload");
+                ++loads;
+                if (pick(3) == 0) run = std::move(copy), save = std::move(again), last = run.phase;
+            }
+        }
+        wins += run.phase == Phase::Victory;
+    }
+    std::cout << "      random play: " << wins << " campaigns finished, " << losses << " losses, " << loads << " loads\n";
+    rule(broken == 0 && wins == Run::heroCount && losses > 0 && loads > 50, "S2 random play and reloads keep every rule");
+    fs::remove(quick / "arena.json");
+    fs::remove(quick);
+}
+
 // The richest deck in the last survival room, with enemies that hardly die.
 void crowd() {
     for (int hero = 0; hero < Run::heroCount; ++hero) {
@@ -280,8 +488,11 @@ int main(int argc, char **argv) try {
     retries();
     rewards();
     files();
+    deaths();
+    immunity();
+    randomPlay();
     crowd();
-    for (const char *name : {"save.json", "save.json.bak", "records.json", "records.json.bak"})
+    for (const char *name : {"save.json", "save.json.bak", "records.json", "records.json.bak", "play.json", "play-records.json"})
         fs::remove(folder / name);
     fs::remove(folder);
     std::cout << failures << " rules broken\n";

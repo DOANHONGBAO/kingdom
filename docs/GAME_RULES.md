@@ -12,10 +12,11 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 |---|---|---|
 | T1 | Mỗi ải có ba phòng sinh tồn 300 giây rồi tới phòng boss. Có ba ải. | Đang có |
 | T2 | Mỗi thao tác chỉ được nhận ở đúng màn của nó. Thao tác sai màn hoặc sai ô bị từ chối và không thay đổi gì. | Đang có |
-| T3 | Hero chết cùng lúc hạ boss hoặc hết giờ thì tính là thua. | Đang có |
+| T3 | Hero chết cùng lúc hạ boss hoặc hết giờ thì tính là thua. Đã chết thì mọi nguồn hồi máu, lên cấp, rương hay cổng bí mật trong cùng khoảnh khắc đều không cứu được. Chỉ Suối bất tử hồi sinh được, mỗi phòng một lần. | Đang có, phần sau là đề xuất |
 | T4 | Boss chết đúng lúc hết giờ thì tính là thắng. | Đang có |
 | T5 | Trận đấu dừng hẳn khi đang chọn thẻ, ở phòng bí mật, mở túi đồ hoặc tạm dừng. | Đang có |
 | T6 | Sau khi chọn thẻ giữa trận, hero bất tử 1 giây. Rời phòng bí mật thì 2 giây. | Đang có |
+| T7 | Quái đã chết không đánh, không bắn và không được tính là quái trúng đòn. | Đề xuất |
 
 ## 2. Lên cấp và xúc xắc
 
@@ -61,6 +62,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | A2 | Chiến tướng búa sấm làm choáng. Quái choáng đứng yên, không gây sát thương, và có khoảng nghỉ trước lần choáng sau. | Trang, khoảng nghỉ là đề xuất |
 | A3 | Bá tước tự mất máu nhưng dừng ở khoảng một phần ba máu tối đa. | Đề xuất |
 | A4 | Ụ súng và mìn chỉ tồn tại trong phòng hiện tại. | Đề xuất |
+| A5 | Không tướng nào bất tử mãi nhờ lướt nhanh. Hai lần lướt cách nhau ít nhất 0,5 giây. Màn khói che tối đa nửa thời gian hồi của nó. | Đề xuất |
 
 ## 4. Phần thưởng
 
