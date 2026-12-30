@@ -398,7 +398,7 @@ void Art::actors(const Run &r, float t) const {
         }
         const std::string key = (evo ? "evo" : "ally") + std::to_string(a.card);
         const float tall = sheeted(0) ? size(key).y * 2 : evo ? 34.f : 30.f; // Feet stay on the ring.
-        draw(key, {a.x, a.y + 17 - tall / 2}, tall, int(t * 7) + a.card, p.aimX < 0);
+        draw(key, {a.x, a.y + 17 - tall / 2 + (a.moving ? 0.f : float(int(t * 2.5f + a.x) % 2))}, tall, a.moving ? int(t * 11) + a.card : 0, a.faceLeft);
         if (a.card == 5 && evo && a.guard > .75f)
             DrawRing({a.x, a.y}, 18, 21, 0, 360, 24, Fade(SKYBLUE, (a.guard - .75f) * 4));
     }

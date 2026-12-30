@@ -283,6 +283,7 @@ void Views::hud() {
         DrawRectangle(x, 22, 7, 20, paper);
 
     bagButton({1204, 190, 66, 44});
+    speedButtons();
     if (auto boss = r.boss()) {
         const float life = boss->hp / boss->maxHp;
         bossTrail = r.elapsed < .1f ? life : std::max(life, bossTrail - delta * .25f);
@@ -573,6 +574,16 @@ void Views::showToss(float age) {
     dealt = std::max(0.f, -rolling);
     rolling = std::max(0.f, rolling);
 }
+void Views::setSpeed(int times) {
+    if (settings.speed == times) return;
+    settings.speed = times;
+    if (!settings.write()) saveError = true;
+}
+void Views::speedButtons() {
+    for (int n = 1; n <= 3; ++n)
+        if (button({1138.f + 45 * float(n - 1), 242, 42, 36}, "x" + num(n), settings.speed == n)) setSpeed(n);
+    keycap("Tab", 1116, 260);
+}
 void Views::reward() {
     if (r.phase == Phase::Cards || (r.phase == Phase::Artifacts && recapped)) {
         choices();
@@ -615,7 +626,13 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             float dy =
                 (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)) - (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W));
             dash |= IsKeyPressed(KEY_SPACE);
-            accumulator += std::min(dt, .20f);
+            if (IsKeyPressed(KEY_TAB)) setSpeed(settings.speed % 3 + 1);
+            if (IsMouseButtonPressed(MOUSE_RIGHT_BUTTON) && !r.allies.empty()) {
+                const Vec at = r.cameraCenter();
+                r.placeSquad(at.x + mouse.x - 640, at.y + mouse.y - 395);
+            }
+            // More steps of the same length, so the rules stay the same at any speed.
+            accumulator += std::min(dt, .20f) * float(settings.speed);
             while (accumulator >= 1.f / 60 && r.phase == Phase::Playing) {
                 r.tick(dx, dy, dash);
                 dash = false;
@@ -649,6 +666,12 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     if (r.phase == Phase::Playing) {
         art.gems(r, r.elapsed);
         art.omens(r, r.elapsed);
+        if (!r.allies.empty() && (r.post.x != 0 || r.post.y != 0)) { // The chosen post of the soldiers.
+            const int x = int(r.player.x + r.post.x), y = int(r.player.y + r.post.y);
+            DrawEllipseLines(x, y, 26, 11, Fade(gold, .8f));
+            DrawRectangle(x - 1, y - 30, 3, 31, rgb(0x5b3a2a));
+            DrawTriangle({float(x + 2), float(y - 30)}, {float(x + 2), float(y - 16)}, {float(x + 20), float(y - 23)}, gold);
+        }
         art.actors(r, r.elapsed);
         art.eclipse(r, r.elapsed);
         art.levelUp(r);
@@ -684,7 +707,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         synergies(560, 588);
         text("TẠM DỪNG", 640, 196, 34, gold);
         text("WASD / mũi tên   ·   Space lướt   ·   F11 toàn màn hình", 640, 257, 20, paper);
-        text("Về sảnh sẽ lưu đội hình và bắt đầu lại phòng này.", 640, 300, 19, soft);
+        text("Chuột phải chọn chỗ đứng cho lính   ·   Tab đổi tốc độ x1, x2, x3", 640, 281, 18, paper);
+        text("Về sảnh sẽ lưu đội hình và bắt đầu lại phòng này.", 640, 304, 18, soft);
         if (button({466, 349, 348, 48}, "Tiếp tục   ·   P", true)) paused = false;
         bagButton({466, 408, 348, 48});
         if (button({649, 467, 165, 48}, "Cài đặt")) options = true;

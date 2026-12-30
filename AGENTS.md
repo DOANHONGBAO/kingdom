@@ -31,12 +31,16 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Màn hình khởi đầu, cài đặt | [Title.cpp](src/arena/Title.cpp), [Settings.hpp](src/arena/Settings.hpp) |
 | Cây nâng cấp | Chỉ số ở mục `tree` của `data/arena.json`, thứ tự theo `enum Upgrade`. Hiệu ứng trong `Run::refresh`, màn hình ở [Tree.cpp](src/arena/Tree.cpp) |
 | Chọn anh hùng, cột đội hình, cộng hưởng, giữ và loại thẻ | [Squad.cpp](src/arena/Squad.cpp) |
-| Hình tự vẽ của anh hùng, lính tiến hóa, cánh và lửa | [Sprites.cpp](src/arena/Sprites.cpp), mỗi chữ là một điểm ảnh. Bốn anh hùng sau (3–6), vũ khí, ụ súng, mìn và biểu tượng kỹ năng của họ ở [HeroSprites.hpp](src/arena/HeroSprites.hpp) |
+| Hình tướng, lính, quái, boss | [draw_cast.py](tools/draw_cast.py) ghi vào `assets_custom/cast`, xem [ghi chú tài nguyên](docs/ARENA_ASSETS.md). Vẽ ở `Art::hero`, `Art::heroIn` (cắt theo khung cho ô nhỏ) và `Art::actors` |
+| Hình dự phòng bằng chữ, biểu tượng kỹ năng, vũ khí rời | [Sprites.cpp](src/arena/Sprites.cpp), mỗi chữ là một điểm ảnh. Bốn anh hùng sau (3–6), vũ khí, ụ súng, mìn và biểu tượng kỹ năng của họ ở [HeroSprites.hpp](src/arena/HeroSprites.hpp) |
 | Nét riêng của anh hùng 3–6: chí mạng, choáng, mất máu, ụ súng | `heroes` và `traits` trong `data/arena.json`, `Run::stun`, `Run::dashSkill`, `Run::tickGadgets`. Test ở `traits()` của [arena_test.cpp](tests/arena_test.cpp) |
 | Nền, sprite, hoạt ảnh, vùng báo đòn boss | [Art.cpp](src/arena/Art.cpp) và [ghi chú tài nguyên](docs/ARENA_ASSETS.md) |
 | Bản đồ: màu nền, vật trang trí, phòng nào dùng bản đồ nào | [Terrain.hpp](src/arena/Terrain.hpp), [Terrain.cpp](src/arena/Terrain.cpp) và [draw_maps.py](tools/draw_maps.py) |
 | Hiệu ứng đòn đánh, nổ, rung màn hình | [Fx.cpp](src/arena/Fx.cpp) đọc `Run::cues`, không đổi mô phỏng. Chạy `Kingdom.exe --effects 0..9` ở bản Dev để lưu ảnh từng cảnh và đo thời gian vẽ. |
 | Hệ của anh hùng và lính | `Run::element(card)`, `Run::kindred(card)`, `elementInfo` và hiệu ứng trong `Run::wound`. Hệ gán ở `heroes[].element` (`fire`, `ice`, `storm`) và `squad.elements` của `data/arena.json`, chỉ số ở `elements`. Đòn trực tiếp gọi `wound`, sát thương phụ gọi `strike`. Biểu tượng: `Art::emblem`, màu: `elementColor`. |
+| Lính đi theo, đứng bắn, chỗ đứng | `Run::station`, `march`, `guard`, `updateSquad` và `placeSquad` trong `Run.cpp` |
+| Mở khóa anh hùng | `cost` trong `heroes` của JSON, `Run::heroOpen`, `Run::unlockHero`, lưu ở `heroes` trong `saves/arena.json`. Test muốn dùng anh hùng 3–6 phải đặt `progress.heroes` trước `setHero`. |
+| Tốc độ x1, x2, x3 | `Views::setSpeed`, lưu trong `Settings`. Chỉ đổi số bước mô phỏng mỗi khung hình. |
 | Túi đồ | [Bag.cpp](src/arena/Bag.cpp). Hệ của tướng và lính nối vào qua `elementOf` trong [Bag.hpp](src/arena/Bag.hpp). |
 | Lưu và khôi phục | [Save.cpp](src/arena/Save.cpp) và các hàm `Run::restore`, `Run::resume` |
 

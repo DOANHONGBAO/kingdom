@@ -41,6 +41,16 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | L7 | Giữ được một thẻ, kèm số sao của nó. Mỗi chiến dịch loại được ba thẻ, và mỗi nhóm luôn còn ít nhất một thẻ. | Đang có |
 | L8 | Thẻ thay cho thẻ vừa bị loại có số sao của lượt tung, không lấy số sao của thẻ đang giữ. | Đề xuất |
 
+## 3a. Lính di chuyển
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| D1 | Lính không xoay quanh hero. Hero đi thì lính tự chạy theo, hero đứng thì lính về chỗ và đứng yên. | Trang |
+| D2 | Xạ thủ và pháo chỉ bắn khi đang đứng. Hero nhích nhẹ, trong khoảng 80 đến 136 điểm ảnh tùy lính, thì họ vẫn đứng bắn. Hero chạy lâu thì họ chạy, dừng bắn, rồi chạy tiếp. | Trang, khoảng cách là đề xuất |
+| D3 | Vệ binh rời chỗ để chém quái tới gần chỗ đứng của mình (190 điểm ảnh), rồi quay về. Vệ binh chỉ đánh gần. | Trang, khoảng cách là đề xuất |
+| D4 | Bấm chuột phải để chọn chỗ đứng của đội, xa hero nhiều nhất 260 điểm ảnh. Chỗ này đi theo hero. Bấm lên hero để đội đứng quanh hero như cũ. | Trang, khoảng cách và phím là đề xuất |
+| D5 | Lính chạy luôn nhanh hơn hero. Nhận thẻ mới không kéo lính đang đứng về chỗ hero. | Đề xuất |
+
 ## 3b. Hệ
 
 | Mã | Quy định | Nguồn |
@@ -62,13 +72,22 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | A3 | Bá tước tự mất máu nhưng dừng ở khoảng một phần ba máu tối đa. | Đề xuất |
 | A4 | Ụ súng và mìn chỉ tồn tại trong phòng hiện tại. | Đề xuất |
 
+## 3d. Mở khóa anh hùng
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| M1 | Lúc đầu chỉ có Nữ xạ thủ, Kỵ sĩ bình minh và Pháp sư lửa. Các anh hùng khác bị khóa. | Trang, ba người nào là đề xuất |
+| M2 | Mở khóa bằng xu ở màn chọn anh hùng: Thợ máy 4, Bá tước máu 5, Chiến tướng búa sấm 6, Sát thủ bóng đêm 8. Đã mở thì giữ mãi, kể cả khi bắt đầu chiến dịch mới. | Đề xuất |
+| M3 | Xem được chỉ số và kỹ năng của anh hùng đang khóa, nhưng không chọn được. | Đề xuất |
+| M4 | Bản lưu có từ trước khi có khóa giữ anh hùng đang chơi dở. Các anh hùng còn lại phải mở khóa. | Đề xuất |
+
 ## 4. Phần thưởng
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
 | P1 | Vượt một phòng thì được chọn một phép hoặc một kỹ năng. | Trang |
 | P2 | Hạ boss được xu và một rương cổ vật. | Trang |
-| P3 | Xu chỉ dùng để nâng cây kỹ năng vĩnh viễn. Xu và các bậc đã nâng không mất khi thua hay bắt đầu chiến dịch mới. | Trang, phần không mất là đề xuất |
+| P3 | Xu dùng để nâng cây kỹ năng vĩnh viễn và mở khóa anh hùng. Xu và các bậc đã nâng không mất khi thua hay bắt đầu chiến dịch mới. | Trang, phần không mất là đề xuất |
 | P4 | Xu của boss trả đúng một lần cho mỗi lần hạ, ngay khi boss chết. Thoát ở màn cổ vật rồi vào lại không được trả lần nữa. | Đề xuất |
 | P5 | Không cổ vật nào được nhận hai lần. Chọn cổ vật đã có thì đổi thành 2 xu. | Đề xuất |
 | P6 | Không được âm xu, âm vàng, hay mua khi chưa đủ. Xu tối đa 99. Vàng trong tệp lưu được cắt về tối đa 99.999. | Đề xuất |
@@ -93,6 +112,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | G3 | Hiệu ứng hình ảnh có trần riêng và không ảnh hưởng tới luật chơi. | Đang có |
 | G4 | Mọi vị trí nằm trong bản đồ và mọi chỉ số là số hữu hạn. | Đang có |
 | G5 | Mô phỏng luôn chạy bước 1/60 giây, không phụ thuộc tốc độ khung hình. | Đang có |
+| G6 | Tốc độ x2 và x3 chạy nhiều bước hơn trong mỗi khung hình, không đổi độ dài một bước. Luật, sát thương và phần thưởng giữ nguyên. | Trang, cách làm là đề xuất |
 
 ## Chỗ mã chưa đạt
 

@@ -16,6 +16,7 @@ void check(bool ok, const char *message) {
 // A quiet room with bodies placed at offsets from the player.
 Run stage(const Path &data, int hero, std::vector<Vec> bodies, std::vector<Pick> cards = {}) {
     Run run(data, 5);
+    run.progress.heroes = {3, 4, 5, 6};
     check(run.setHero(hero), "Could not pick a hero");
     run.progress.bestRoom = 1;
     check(run.resume(cards, 2), "Could not start a room");
@@ -49,6 +50,7 @@ void hit(Run &run, int card, float damage) {
 
 void owners(const Path &data) {
     Run run(data, 1);
+    run.progress.heroes = {3, 4, 5, 6};
     const std::array all{Element::Storm, Element::Ice, Element::Fire, Element::Storm, Element::Fire, Element::Ice};
     const std::array<Element, Run::heroCount> heroes{Element::Storm, Element::Ice, Element::Fire, Element::Ice,
                                                      Element::Storm, Element::Fire, Element::Storm};
