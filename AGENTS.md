@@ -22,7 +22,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 |---|---|
 | Khởi động, đường dẫn dữ liệu, chế độ kiểm thử | [Main.cpp](src/arena/Main.cpp) |
 | Vòng chơi, sát thương, đợt quái, boss, phần thưởng, camera | [Run.hpp](src/arena/Run.hpp) và [Run.cpp](src/arena/Run.cpp) thuộc thư viện `arena_sim`. Giữ mô phỏng độc lập với raylib và bước thời gian 1/60 giây. |
-| Loại quái, chiêu boss, trùm phụ | [Foes.cpp](src/arena/Foes.cpp), chỉ số ở `breeds`, `bosses`, `chiefs` trong [data/arena.json](data/arena.json). Hình do [import_foes.py](tools/import_foes.py) tạo. |
+| Loại quái, chiêu boss, trùm phụ | [Foes.cpp](src/arena/Foes.cpp), chỉ số ở `breeds`, `bosses`, `chiefs` trong [data/arena.json](data/arena.json). Hình do [draw_foes.py](tools/draw_foes.py) tạo. |
 | Chỉnh chỉ số, kích thước đấu trường, mô tả thẻ | [data/arena.json](data/arena.json). Đối chiếu hiệu ứng thực tế trong `Run.cpp` khi sửa mô tả. |
 | Nhiệm vụ và thành tựu | [Goals.cpp](src/arena/Goals.cpp), [GoalBoard.cpp](src/arena/GoalBoard.cpp). `recordGoals` chốt khi thắng phòng. `heroPrice` và `unlockHero` dùng chung danh sách `heroes`. Các trường v4 tùy chọn `goals`, `claimed` và `style` mặc định bằng 0. Giữ thứ tự mảng `goals` khi cập nhật. |
 | Giao ước Nhật thực | `Run::pactReward` và `openChest` trong Run.cpp. [Pacts.cpp](src/arena/Pacts.cpp) hiện lựa chọn trước khi mở rương. `Progress::curses` là trường tùy chọn v4, mỗi bit ứng với một ải. `refresh` tính lại mức phạt từ chỉ số gốc. |
@@ -31,7 +31,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Nhật thực, quái tinh anh, rương, phòng bí mật | [Omens.cpp](src/arena/Omens.cpp), chỉ số ở mục `omens` của `data/arena.json`, hình vẽ bằng mã ở [OmenArt.cpp](src/arena/OmenArt.cpp), màn hình ở [OmenViews.cpp](src/arena/OmenViews.cpp) |
 | Kinh nghiệm, ngọc và lên cấp | [Levels.cpp](src/arena/Levels.cpp), chỉ số ở mục `levels` của `data/arena.json`, hình vẽ ở [LevelArt.cpp](src/arena/LevelArt.cpp). Cấp nằm trong `Journal` và lưu ở `saves/arena-records.json`. Tối đa 120 viên ngọc, quá số đó thì gộp giá trị. |
 | Tiến hóa anh hùng, vật phẩm đổi hình dạng | [Evolution.cpp](src/arena/Evolution.cpp), hình ở [FormArt.cpp](src/arena/FormArt.cpp). Mốc cấp và chỉ số ở `evolution`, tên dạng và vật phẩm ở `forms`, `shape` của từng dòng `heroes`. Vật phẩm là thẻ nối sau `catalog`, lấy bằng `Run::shapeCard`, lưu bằng bit trong `shapes` và `worn`. |
-| Hình các dạng tiến hóa | [draw_heroes.py](tools/draw_heroes.py) cho anh hùng 0–2, [draw_late_heroes.py](tools/draw_late_heroes.py) cho 3–6, tạo ra `assets_custom/heroes/hero<số><dạng>.png`. Thêm anh hùng mới thì thêm bốn mục `FORMS`. Thiếu ảnh thì game dùng hình gốc. |
+| Hình các dạng tiến hóa | [draw_heroes.py](tools/draw_heroes.py), mỗi dạng là một dòng trong `FORMS`, tạo ra `assets_custom/heroes/hero<số><dạng>.png` và các vật phẩm `item<số>.png`. Thiếu ảnh thì game dùng hình gốc. |
 | Bảng tổng kết và kỷ lục | `Views::recap`, [Records.cpp](src/arena/Records.cpp). Đòn đánh mới cần ghi chỉ mục thẻ vào `Shot::card` hoặc tham số `card` của `explode`. |
 | Phím, menu, HUD, chọn thẻ và kỹ năng | [Views.cpp](src/arena/Views.cpp) |
 | Ba xúc xắc: hình khối, lắc, nảy, dừng | [Dice.cpp](src/arena/Dice.cpp), gọi từ `Views::toss` và `Views::choices`. Kết quả có sẵn trong `Run::dice`, hoạt ảnh chỉ tính từ thời gian nên luôn dừng đúng mặt. |
@@ -39,7 +39,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Nhạc | [data/music.json](data/music.json) khai báo bản nhạc và bản dùng cho từng phòng, boss. Ải mới: thêm một mục vào `stages`, nếu chưa có thì mượn nhạc từ ải 1 trở đi. `gain` cân độ to giữa các bản. [Score.cpp](src/arena/Score.cpp) chọn bản nhạc và không cần thiết bị âm thanh, [Jukebox.cpp](src/arena/Jukebox.cpp) phát và chuyển nhạc, `Views::loudness` tính âm lượng. Tệp nhạc và giấy phép ở [assets_cc0/music](assets_cc0/music/README.md). Thiếu loa hoặc tệp nhạc thì game vẫn chạy, không có tiếng. |
 | Cây nâng cấp | Chỉ số ở mục `tree` của `data/arena.json`, thứ tự theo `enum Upgrade`. Hiệu ứng trong `Run::refresh`, màn hình ở [Tree.cpp](src/arena/Tree.cpp) |
 | Chọn anh hùng, cột đội hình, cộng hưởng, giữ và loại thẻ | [Squad.cpp](src/arena/Squad.cpp) |
-| Hình tướng, lính, quái, boss | [draw_cast.py](tools/draw_cast.py) ghi vào `assets_custom/cast`, xem [ghi chú tài nguyên](docs/ARENA_ASSETS.md). Vẽ ở `Art::hero`, `Art::heroIn` (cắt theo khung cho ô nhỏ) và `Art::actors` |
+| Hình tướng, lính, quái, boss | [draw_heroes.py](tools/draw_heroes.py), [draw_foes.py](tools/draw_foes.py), [draw_bosses.py](tools/draw_bosses.py) dùng bộ cọ [chibi.py](tools/chibi.py), ghi vào `assets_custom/cast`, xem [ghi chú tài nguyên](docs/ARENA_ASSETS.md). Vẽ ở `Art::hero`, `Art::heroIn` (cắt theo khung cho ô nhỏ) và `Art::actors` |
 | Hình dự phòng bằng chữ, biểu tượng kỹ năng, vũ khí rời | [Sprites.cpp](src/arena/Sprites.cpp), mỗi chữ là một điểm ảnh. Bốn anh hùng sau (3–6), vũ khí, ụ súng, mìn và biểu tượng kỹ năng của họ ở [HeroSprites.hpp](src/arena/HeroSprites.hpp) |
 | Nét riêng của anh hùng 3–6: chí mạng, choáng, mất máu, ụ súng | `heroes` và `traits` trong `data/arena.json`, `Run::stun`, `Run::dashSkill`, `Run::tickGadgets`. Test ở `traits()` của [arena_test.cpp](tests/arena_test.cpp) |
 | Nền, sprite, hoạt ảnh, vùng báo đòn boss | [Art.cpp](src/arena/Art.cpp) và [ghi chú tài nguyên](docs/ARENA_ASSETS.md) |
@@ -68,7 +68,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 
 ## Bản đồ và tài nguyên
 
-Đấu trường 6.400 × 3.840 có nền sinh bằng mã theo ải và phòng. Camera bám nhân vật, dùng WASD hoặc phím mũi tên để đi. Cây, đá, ao, khoảng trời và dung nham chỉ là hình vẽ, cho phép đi xuyên qua và không gây hiệu ứng. Phòng 1–2 dùng đồng cỏ, nghĩa địa, đất tro theo ải. Phòng 3 và boss dùng đầm lầy, thiên đàng, địa ngục. Giữ nền riêng của Kingdom. Ưu tiên dáng nhân vật thon, dễ nhận ra qua trang phục và vũ khí ở tỷ lệ nhỏ.
+Đấu trường 6.400 × 3.840 có nền sinh bằng mã theo ải và phòng. Camera bám nhân vật, dùng WASD hoặc phím mũi tên để đi. Cây, đá, ao, khoảng trời và dung nham chỉ là hình vẽ, cho phép đi xuyên qua và không gây hiệu ứng. Phòng 1–2 dùng đồng cỏ, nghĩa địa, đất tro theo ải. Phòng 3 và boss dùng đầm lầy, thiên đàng, địa ngục. Giữ nền riêng của Kingdom. Nhân vật vẽ kiểu đầu to, thân ngắn, viền đậm, dễ nhận ra qua mũ, trang phục và vũ khí ở tỷ lệ nhỏ.
 
 Hai thư mục `The-King-Is-Watching-AnkerGames/` và `Booster-Pack-Heroes-AnkerGames/` chỉ để đọc trên máy phát triển. Không chạy, sửa, xóa hay đưa nội dung của chúng lên Git. Giữ `asset/`, `assets_local/`, tệp lưu, video và sản phẩm build ở máy cục bộ. Không đóng gói ảnh trích xuất. Trước khi phát hành bản có hình đầy đủ, thay chúng bằng hình tự tạo hoặc có quyền phân phối.
 

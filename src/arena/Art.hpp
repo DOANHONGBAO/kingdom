@@ -3,6 +3,7 @@
 #include "Run.hpp"
 #include <raylib.h>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace arena {
 inline Color rgb(unsigned v) { return GetColor((v << 8) | 255); }
@@ -15,6 +16,7 @@ class Art {
         int frames = 1;
     };
     std::unordered_map<std::string, Sprite> images;
+    std::unordered_set<std::string> cast; // Keys of assets_custom/cast.
     std::unordered_map<std::string, int> crowns; // First row of the head in a hero sheet.
     Texture2D ground{}, veil{};
     std::vector<bool> pools; // One flag per ground pixel.
@@ -48,8 +50,12 @@ class Art {
               Color tint = WHITE) const;
     // The standing hero cut to a box, so that wide wings and weapons never spill over a frame.
     void heroIn(int id, bool evolved, Rectangle box, float size, int frame) const;
-    // Sheets of tools/draw_cast.py: 8 columns, 3 rows, body at midX and feet at foot.
+    // Sheets of tools/draw_heroes.py: 8 columns, 3 rows, body at midX and feet at foot.
     static constexpr float cellW = 72, cellH = 60, midX = 34.5f, foot = 53;
+    // Everything in assets_custom/cast shares one pixel size, with the feet on the lower edge.
+    bool drawn(const std::string &key) const { return cast.contains(key); }
+    void fallen(const Run &r) const;  // Beaten foes on the ground.
+    void numbers() const;             // Damage over their heads.
     bool sheeted(int id) const { return size("hero" + std::to_string(id)).x == cellW; }
     // FormArt.cpp. A look is 0 for the base sprite, a form from 1 on, or the special shape.
     static constexpr int shapeLook = 99;

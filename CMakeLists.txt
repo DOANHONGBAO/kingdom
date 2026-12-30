@@ -84,9 +84,9 @@ install(TARGETS Kingdom RUNTIME DESTINATION . COMPONENT Game)
 install(FILES data/arena.json data/music.json DESTINATION data COMPONENT Game)
 # Drawn for this project by tools/draw_maps.py, so these may ship.
 install(DIRECTORY assets_custom/maps DESTINATION assets_custom COMPONENT Game)
-# Drawn for this project by tools/draw_cast.py, so these may ship.
+# Drawn for this project by tools/draw_foes.py, so these may ship.
 install(DIRECTORY assets_custom/cast DESTINATION assets_custom COMPONENT Game)
-# CC0 art and drawings of this project, see tools/import_foes.py.
+# CC0 art and drawings of this project, see tools/import_foes.py. Fallback for keys missing in cast.
 install(DIRECTORY assets_custom/foes DESTINATION assets_custom COMPONENT Game)
 # VT323 is under the SIL Open Font License, which travels with it.
 install(DIRECTORY assets_custom/fonts DESTINATION assets_custom COMPONENT Game)

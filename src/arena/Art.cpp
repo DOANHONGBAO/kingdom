@@ -3,6 +3,7 @@
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 namespace arena {
@@ -43,6 +44,8 @@ void Art::loadSet(const fs::path &dir) {
 Art::Art(const fs::path &dir, const fs::path &maps) {
     // The first sprite of a name wins, so the game's own cast comes before a local set.
     loadSet(maps.parent_path() / "cast");
+    for (const auto &[key, sprite] : images)
+        cast.insert(key);
     loadSet(dir);
     loadSet(maps);
     loadSet(maps.parent_path() / "foes");
@@ -322,12 +325,12 @@ float Art::foeHeight(const Run &r, const Enemy &e) const {
     static constexpr float zoom[]{2.5f, 3, 3, 3, 3, 4, 2, 2, 3};
     const std::string key = foeKey(r, e);
     if (e.ward) return 1.5f * size(key).y;
+    // The cast is drawn in whole pixels, like the heroes. Elites stand half again as tall.
+    if (drawn(key)) return size(key).y * (e.kind != Kind::Boss && e.affix != Affix::None ? 3.f : e.small ? 1.5f : 2.f);
     if (e.kind == Kind::Boss) {
-        if (has(key + "c")) return 2 * size(key).y; // The cast is drawn in whole pixels, like the heroes.
         const float scale = r.bossOf(e).zoom;
         return scale > 0 ? size(key).y * scale : e.radius * 3.7f;
     }
-    if (sheeted(0) && key.starts_with("enemy")) return size(key).y * (e.affix == Affix::None ? 2.f : 3.f);
     const float scale = key.starts_with("enemy") ? zoom[key.back() - '0'] : r.breeds[e.breed].zoom;
     return size(key).y * scale * (e.affix != Affix::None ? 1.7f : e.small ? .67f : 1.f);
 }
@@ -336,6 +339,35 @@ std::string Art::foeKey(const Run &r, const Enemy &e) const {
     if (e.ward) return "voidobelisk";
     if (e.breed >= 0) return r.breeds[e.breed].sprite;
     return "enemy" + std::to_string(3 * ((r.progress.stage - 1) % 3) + int(e.kind));
+}
+// A beaten foe tips over backwards, slides and fades.
+void Art::fallen(const Run &r) const {
+    for (auto &f : fx.fallen()) {
+        const std::string key = f.breed < 0 ? "enemy" + std::to_string(3 * ((r.progress.stage - 1) % 3) - 2 - f.breed)
+                                : f.breed < int(r.breeds.size()) ? r.breeds[std::size_t(f.breed)].sprite : "";
+        const auto it = images.find(key);
+        if (!drawn(key) || it == images.end()) continue;
+        const float k = 1 - f.life / f.span, w = size(key).x, h = size(key).y, zoom = f.size > 25 ? 3.f : 2.f;
+        const float hop = 14 * std::sin(PI * std::min(1.f, k * 2));
+        DrawTexturePro(it->second.tex, {0, 0, f.flip ? -w : w, h}, {f.x, f.y + h * zoom * .3f - hop, w * zoom, h * zoom},
+                       {w * zoom / 2, h * zoom * .72f}, f.push * 90 * std::min(1.f, k * 2.6f),
+                       Fade(k < .15f ? WHITE : rgb(0x9a8ca8), std::min(1.f, 2.4f * (1 - k))));
+    }
+}
+void Art::numbers() const {
+    const Font &face = pixel.texture.id ? pixel : font;
+    for (auto &n : fx.numbers()) {
+        const float fade = std::min(1.f, 2.5f * n.life / n.span), pop = std::max(0.f, n.life / n.span - .8f) * 5;
+        const bool heavy = n.amount >= 1000;
+        char text[24];
+        if (n.amount >= 1e6f) std::snprintf(text, sizeof text, "%.1fM", double(n.amount / 1e6f));
+        else if (n.amount >= 1e4f) std::snprintf(text, sizeof text, "%.0fK", double(n.amount / 1e3f));
+        else std::snprintf(text, sizeof text, "%.0f", double(n.amount));
+        const float px = (heavy ? 26.f : 20.f) + 8 * pop, x = std::round(n.x - MeasureTextEx(face, text, px, 0).x / 2), y = std::round(n.y - px);
+        for (auto [dx, dy] : {std::pair{-2, 0}, {2, 0}, {0, -2}, {0, 2}})
+            DrawTextEx(face, text, {x + float(dx), y + float(dy)}, px, 0, Fade(rgb(0x1a1426), fade));
+        DrawTextEx(face, text, {x, y}, px, 0, Fade(heavy ? rgb(0xffd23c) : WHITE, fade));
+    }
 }
 void Art::actors(const Run &r, float t) const {
     fx.ground(r);
@@ -389,6 +421,15 @@ void Art::actors(const Run &r, float t) const {
         ray(Beam::width * 2 * flick, rgb(0xff6a3a));
         ray(Beam::width * .9f, rgb(0xfff3d8));
     }
+    fallen(r);
+    struct Lit { // Struck foes are lit once more in one additive batch.
+        std::string key;
+        Vector2 at;
+        float tall;
+        int frame;
+        bool flip;
+    };
+    std::vector<Lit> struck;
     for (auto &e : r.enemies) {
         bool big = e.kind == Kind::Boss;
         if (e.ward) {
@@ -398,17 +439,28 @@ void Art::actors(const Run &r, float t) const {
         }
         auto key = foeKey(r, e);
         float h = foeHeight(r, e);
-        if (big && !r.warnings.empty() && has(key + "c")) { // The pose while he calls an attack.
+        const bool cast = drawn(key); // Cut to the drawing, feet at the edge.
+        float y = std::round(e.y - (big ? h * .14f : 0)); // A boss towers over its unchanged hit circle.
+        if (big && has(key + "c") && (!r.warnings.empty() || e.cast > 0)) { // The pose while he calls an attack.
+            const float feet = y + h / 2;
             key += "c";
             h = 2 * size(key).y;
+            y = std::round(feet - h / 2);
         }
-        const float y = std::round(e.y - (big ? h * .14f : 0)); // A boss towers over its unchanged hit circle.
-        const bool cast = sheeted(0) && (key.starts_with("enemy") || key.starts_with("boss")); // Cut to the drawing, feet at the edge.
+        if (cast && e.age < .4f) { // It rises out of a glowing seal.
+            const float k = std::max(0.f, e.age / .4f), low = y + h * .5f - 3, wide = e.radius * (1.9f - .7f * k);
+            DrawEllipse(int(e.x), int(low), wide, wide * .36f, Fade(rgb(0xff4a62), .5f * (1 - k)));
+            DrawEllipse(int(e.x), int(low), wide * .6f, wide * .22f, Fade(rgb(0xffd9a0), .8f * (1 - k)));
+            DrawRectangleGradientV(int(e.x - wide * .5f), int(low - h * 1.1f), int(wide), int(h * 1.1f), Fade(rgb(0xff4a62), 0), Fade(rgb(0xff8a6a), .5f * (1 - k)));
+            h = std::round(h * (.35f + .65f * k));
+            y = low + 3 - h / 2;
+        }
         const float girth = cast ? std::min(big ? 88.f : 60.f, size(key).x / size(key).y * h * .36f)
                                  : std::min(h * .43f, e.radius * 1.25f);
         DrawEllipse(int(e.x), int(y + (cast ? h * .5f - 3 : h * .39f)), girth, cast ? girth * .3f : h * .14f, Fade(BLACK, .35f));
         draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft,
-             e.flash > 0 ? rgb(0xff957c) : e.chill > 0 ? rgb(0x8ccfff) : WHITE);
+             e.flash > 0 && !cast ? rgb(0xff957c) : e.chill > 0 ? rgb(0x8ccfff) : WHITE);
+        if (e.flash > 0 && cast) struck.push_back({key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft});
         if (e.chill > 0) // Ice clings to the feet.
             for (int k = -1; k <= 1; ++k) {
                 const float x = std::round(e.x + k * h * .2f), foot = std::round(y + h * .42f);
@@ -438,6 +490,12 @@ void Art::actors(const Run &r, float t) const {
             DrawRectangle(int(e.x) - 11, int(e.y - h * .6f) + 1, int(22 * e.hp / e.maxHp), 2,
                           rgb(0xff9075));
         }
+    }
+    if (!struck.empty()) {
+        BeginBlendMode(BLEND_ADDITIVE);
+        for (auto &s : struck)
+            draw(s.key, s.at, s.tall, s.frame, s.flip, rgb(0xffe0d0));
+        EndBlendMode();
     }
     // Soldiers lower on the screen stand in front.
     std::vector<const Ally *> line;
@@ -506,5 +564,6 @@ void Art::actors(const Run &r, float t) const {
             draw("impact", {e.x, e.y}, e.radius * 2, int((1 - a) * 6), false, Fade(WHITE, a));
     }
     fx.air(r);
+    numbers();
 }
 } // namespace arena
