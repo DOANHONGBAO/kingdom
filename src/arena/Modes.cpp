@@ -266,8 +266,7 @@ bool Board::write() const try {
     out << state.dump(2);
     out.close();
     if (!out) return false;
-    std::filesystem::rename(temp, file);
-    return true;
+    return replaceFile(temp, file);
 } catch (const std::exception &) {
     return false;
 }

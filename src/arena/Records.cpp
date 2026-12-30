@@ -1,10 +1,12 @@
 #include "arena/Records.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <fstream>
 #include <numeric>
 #include <stdexcept>
+#include <thread>
 #include <nlohmann/json.hpp>
 
 namespace arena {
@@ -25,6 +27,16 @@ void keepCopy(const std::filesystem::path &file) {
     copy += ".bak";
     std::error_code failed;
     std::filesystem::copy_file(file, copy, std::filesystem::copy_options::overwrite_existing, failed);
+}
+
+bool replaceFile(const std::filesystem::path &temp, const std::filesystem::path &file) {
+    std::error_code failed;
+    for (int i = 0; i < 12; ++i) { // A quarter of a second at most, and only when it fails.
+        if (i) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        std::filesystem::rename(temp, file, failed);
+        if (!failed) return true;
+    }
+    return false;
 }
 
 bool Records::read(Run &run, std::size_t deck, Phase waiting) {
@@ -105,8 +117,7 @@ bool Records::write(const Run &run, std::size_t deck, Phase waiting) const try {
     out << state.dump(2);
     out.close();
     if (!out) return false;
-    std::filesystem::rename(temp, file);
-    return true;
+    return replaceFile(temp, file);
 } catch (const std::exception &) {
     return false;
 }

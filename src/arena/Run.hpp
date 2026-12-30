@@ -396,8 +396,11 @@ class Run {
     bool trade();             // Chest: spend tradeCost() shards on a random boon.
     [[nodiscard]] int xpNeeded() const; // For the next level.
     [[nodiscard]] float levelBonus(int stat) const; // Health, then damage and energy as fractions.
-    // Level whose dice are on the table, while a roll is being chosen.
-    [[nodiscard]] int rollLevel() const { return (journal.level / rollEvery - journal.rolls) * rollEvery; }
+    // Level whose dice are on the table, while a roll is being chosen. 0 for a roll that no level brought:
+    // the gifts of a trial, and those left from when every level had one.
+    [[nodiscard]] int rollLevel() const {
+        return trial() ? 0 : std::max(0, (journal.level / rollEvery - journal.rolls) * rollEvery);
+    }
     [[nodiscard]] int form() const;                 // 0 at first, then one more per evolution.
     [[nodiscard]] const std::string &title() const; // Name of the hero's present form.
     [[nodiscard]] int shapeCard(int id) const { return firstShape_ + id; } // Special item of a hero.
@@ -522,6 +525,8 @@ class Run {
     bool ended(); // Turns a death into Lost.
     // Leaves a gap after every dash, so that no haste makes the hero immune for good.
     [[nodiscard]] float shortestDash() const { return 2.5f * dashTime_; }
+    // The pact lengthens every pause, the shortest one too.
+    [[nodiscard]] float dashCurse() const { return progress.curses & 4 ? 1.30f : 1.f; }
     float strike(Enemy &enemy, float power, int card); // All damage to enemies passes here.
     void wound(Enemy &enemy, float power, int card); // A direct hit: strike, then the element.
     void ignite(Enemy &enemy, int card);

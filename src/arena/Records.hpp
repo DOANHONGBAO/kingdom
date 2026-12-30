@@ -4,6 +4,8 @@
 namespace arena {
 // Copies a file that could not be read to .bak, so the next write does not destroy it.
 void keepCopy(const std::filesystem::path &file);
+// Puts a finished temporary file in place. Waits out a virus scanner or a sync tool that holds the old one.
+bool replaceFile(const std::filesystem::path &temp, const std::filesystem::path &file);
 // Personal bests plus the running totals, kept beside the main save in records.json.
 struct Records {
     enum Best { Kills = 1, Damage = 2, Elites = 4, Boss = 8 };

@@ -53,7 +53,7 @@ void Run::gainXp(int amount) {
         ++journal.level;
         // Scale in place, so blessings and soldiers already on the field stay as they are.
         player.damage *= (1 + levelBonus(1)) / damage;
-        dashPeriod = std::max(shortestDash(), dashPeriod * energy / (1 + levelBonus(2)));
+        dashPeriod = std::max(shortestDash() * dashCurse(), dashPeriod * energy / (1 + levelBonus(2)));
         player.maxHp += levelBonus(0) - health;
         player.hp += levelBonus(0) - health;
         levelTime = 2;

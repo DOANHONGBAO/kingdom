@@ -11,6 +11,16 @@
 #include <numeric>
 #include <random>
 #include <stdexcept>
+#include <thread>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#undef near
+#undef far
+#endif
 
 namespace {
 using namespace arena;
@@ -408,17 +418,68 @@ void immunity() {
     }
 }
 
+// Another program may hold a save for a moment. Curses hold through a level-up.
+void meetings() {
+#ifdef _WIN32
+    Run run = playing();
+    Save save;
+    save.file = folder / "held.json";
+    rule(save.write(run), "S6 a first save");
+    const HANDLE hold = CreateFileW(save.file.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+    std::thread scanner([&] {
+        Sleep(60);
+        CloseHandle(hold);
+    });
+    const bool written = save.write(run);
+    scanner.join();
+    rule(written, "S6 a save outlasts a program that holds the file for a moment");
+    fs::remove(save.file);
+#endif
+    for (const Mode mode : {Mode::Rush, Mode::Endless, Mode::Daily}) {
+        Run trial(data, 1);
+        trial.enter(mode, 0, 20261230);
+        while (trial.phase == Phase::Playing && trial.elapsed < 1) trial.tick();
+        rule(trial.phase == Phase::Cards && trial.rollLevel() == 0, "X1 a gift of dice in a trial names no level");
+    }
+    Run fast(data, 1);
+    fast.progress.stage = 3;
+    fast.progress.bestRoom = 2;
+    fast.progress.curses = 4;
+    fast.progress.artifacts = {12};
+    for (int i = 3; i < upgradeCount; ++i)
+        fast.progress.perks[i - 3] = fast.tree[i].levels;
+    fast.journal.level = 100;
+    fast.resume({}, 3);
+    fast.gems = {{fast.player.x, fast.player.y, 5000}};
+    fast.tick();
+    const float leveled = fast.dashPeriod;
+    fast.addCard({6, 1});
+    rule(fast.journal.level > 105 && std::abs(leveled - fast.dashPeriod) < .001f, "C3 a level-up does not wear down a curse");
+}
+
 // Plays short campaigns with random input, and loads the save at random moments.
 void randomPlay() {
     std::ifstream in(data / "arena.json");
     auto cfg = nlohmann::json::parse(in);
     cfg["room_seconds"] = 12;
     cfg["spawn"]["surge_seconds"] = 4;
-    cfg["levels"]["first"] = cfg["levels"]["step"] = 4;
+    cfg["levels"]["first"] = 4;
+    cfg["levels"]["step"] = .1; // Fast enough to pass every evolution.
     const fs::path quick = folder / "quick";
     fs::create_directories(quick);
     std::ofstream(quick / "arena.json") << cfg.dump();
-    int loads = 0, wins = 0, losses = 0, broken = 0;
+    int loads = 0, wins = 0, losses = 0, broken = 0, trials = 0, repeats = 0, top = 0;
+    struct Entrance { // What the hero brings into a room, and the upgrades and gear behind it.
+        std::array<float, 5> stats{};
+        std::array<int, 3> skills{};
+        std::array<int, upgradeCount - 3> perks{};
+        int stage{}, room{}, worn{};
+        std::size_t soldiers{};
+    };
+    auto entrance = [](const Run &r) {
+        return Entrance{{r.player.maxHp, r.player.damage, r.player.speed, r.player.firePeriod, r.dashPeriod},
+                        r.progress.skills, r.progress.perks, r.progress.stage, r.room, r.progress.worn, r.allies.size()};
+    };
     auto expect = [&](bool ok, const char *what) {
         if (!ok && ++broken < 6) std::cout << "      random play: " << what << '\n';
     };
@@ -436,8 +497,18 @@ void randomPlay() {
             expect(save.write(run), "save refused");
             expect(records.write(run, save.picks.size(), save.waiting), "records refused");
         };
+        run.progress.eclipseOpen = run.progress.eclipse = game % 3;
         run.start();
         keep();
+        Entrance door = entrance(run);
+        auto same = [&](const Run &r) {
+            const Entrance now = entrance(r);
+            if (now.stage != door.stage || now.room != door.room || now.skills != door.skills || now.perks != door.perks || now.worn != door.worn) return;
+            ++repeats;
+            bool equal = now.soldiers == door.soldiers;
+            for (int i = 0; i < 5; ++i) equal &= std::abs(now.stats[i] - door.stats[i]) <= .001f * door.stats[i];
+            expect(equal, "a retry or reload changed the hero");
+        };
         Phase last = run.phase;
         float dx = 1, dy = 0;
         for (int step = 0; step < 150000 && run.phase != Phase::Victory; ++step) {
@@ -471,9 +542,32 @@ void randomPlay() {
                 break;
             case Phase::Artifacts: run.choose(pick(3)); keep(); break;
             case Phase::Event: if (!run.decide(pick(3))) run.decide(2); break;
-            case Phase::Lost: ++losses; run.start(); keep(); break;
+            case Phase::Lost: ++losses; run.start(); same(run); keep(); break;
             case Phase::Menu:
                 if (pick(2)) run.claim(pick(int(goals.size())));
+                run.wear(run.hero, pick(2) == 0);
+                run.weapon = Weapon(pick(5));
+                if (pick(2)) { // A trial on the way changes nothing.
+                    const Progress before = run.progress;
+                    const int level = run.journal.level, gold = run.journal.shards;
+                    const Weapon weapon = run.weapon;
+                    if (run.enter(Mode(1 + pick(3)), run.hero, 20261230 + pick(9))) {
+                        for (int i = 0; i < 3000; ++i) {
+                            if (run.phase == Phase::Playing) run.tick(float(pick(3) - 1), float(pick(3) - 1), pick(30) == 0);
+                            else if (run.phase == Phase::Cards) run.choose(pick(3));
+                            else if (run.phase == Phase::Event) run.decide(2);
+                            else if (run.phase == Phase::Lost) run.start();
+                        }
+                        keep();
+                        run.menu();
+                        keep();
+                        ++trials;
+                        expect(run.progress.stage == before.stage && run.progress.points == before.points && run.progress.curses == before.curses &&
+                                   run.progress.milestones == before.milestones && run.progress.eclipse == before.eclipse && run.progress.artifacts == before.artifacts &&
+                                   run.journal.level == level && run.journal.shards == gold && run.weapon == weapon,
+                               "a trial changed the campaign");
+                    }
+                }
                 save.enter(run);
                 keep();
                 break;
@@ -485,6 +579,8 @@ void randomPlay() {
             expect(run.journal.shards >= 0 && run.progress.points >= 0 && run.journal.rolls >= 0, "negative purse");
             expect(int(run.allies.size()) <= run.maxSoldiers && run.turrets.size() <= 3 && run.mines.size() <= 15 && run.shots.size() < 1500,
                    "too much on the field");
+            top = std::max(top, run.journal.level);
+            if (run.phase == Phase::Playing && run.elapsed == 0) door = entrance(run);
             const bool changed = run.phase != last && run.phase != Phase::Cards && run.phase != Phase::Event && run.phase != Phase::Playing;
             last = run.phase;
             if (changed) keep();
@@ -510,6 +606,10 @@ void randomPlay() {
                            run.progress.perks == copy.progress.perks && run.progress.curses == copy.progress.curses &&
                            run.progress.milestones == copy.progress.milestones && run.progress.claimed == copy.progress.claimed && run.progress.heroes == copy.progress.heroes && run.progress.artifacts == copy.progress.artifacts,
                        "progress changed by a reload");
+                expect(run.progress.shapes == copy.progress.shapes && run.progress.worn == copy.progress.worn && run.weapon == copy.weapon &&
+                           run.progress.eclipse == copy.progress.eclipse && run.progress.eclipseOpen == copy.progress.eclipseOpen,
+                       "gear or eclipse level changed by a reload");
+                if (run.midRoom()) same(copy);
                 if (!run.midRoom()) expect(run.phase == copy.phase, "a waiting reward was lost by a reload");
                 ++loads;
                 if (pick(3) == 0) run = std::move(copy), save = std::move(again), last = run.phase;
@@ -517,8 +617,8 @@ void randomPlay() {
         }
         wins += run.phase == Phase::Victory;
     }
-    std::cout << "      random play: " << wins << " campaigns finished, " << losses << " losses, " << loads << " loads\n";
-    rule(broken == 0 && wins == Run::heroCount && losses > 0 && loads > 50, "S2 random play and reloads keep every rule");
+    std::cout << "      random play: " << wins << " campaigns finished, " << losses << " losses, " << loads << " loads, " << trials << " trials, " << repeats << " equal entrances, level " << top << " at most\n";
+    rule(broken == 0 && wins == Run::heroCount && losses > 0 && loads > 50 && trials > 0 && repeats > 50 && top == 120, "S2 random play and reloads keep every rule");
     fs::remove(quick / "arena.json");
     fs::remove(quick);
 }
@@ -918,6 +1018,7 @@ int main(int argc, char **argv) try {
     deaths();
     swords();
     immunity();
+    meetings();
     randomPlay();
     milestones();
     pacts();

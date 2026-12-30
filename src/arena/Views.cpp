@@ -451,7 +451,7 @@ void Views::choices() {
     int focus = -1;
     hint.clear();
     DrawRectangleGradientV(0, 0, 1280, 720, Fade(shadow, .95f), Fade(rgb(0x1a1730), .86f));
-    const std::string heading = relic ? "RƯƠNG CỔ VẬT CỦA BOSS" : r.rolled ? "LÊN CẤP " + num(r.rollLevel()) : "THƯỞNG VƯỢT PHÒNG";
+    const std::string heading = relic ? "RƯƠNG CỔ VẬT CỦA BOSS" : r.rolled ? (r.rollLevel() ? "LÊN CẤP " + num(r.rollLevel()) : std::string("TUNG XÚC XẮC")) : "THƯỞNG VƯỢT PHÒNG";
     text(heading, 640, 43, 38, gold);
     const float half = measure(heading, 38) / 2 + 26;
     for (float side : {-1.f, 1.f}) {

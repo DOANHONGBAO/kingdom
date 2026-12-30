@@ -634,7 +634,7 @@ void Run::refresh() {
 
     if (progress.curses & 1) armor_ *= 1.20f;
     if (progress.curses & 2) player.speed *= .88f;
-    if (progress.curses & 4) dashPeriod *= 1.30f;
+    dashPeriod *= dashCurse();
 
     // The best soldiers march first and types take turns. The rest wait to be merged.
     // Those already in the field keep their place, so a new card does not call everyone back.
