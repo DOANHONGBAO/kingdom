@@ -57,8 +57,16 @@ void Views::laws(unsigned on, float x, float y, float width) {
     }
 }
 
-void Views::lawBanner() { // On the pause screen.
-    if (r.laws) laws(r.laws, 240, 24, 800);
+void Views::lawBanner() { // Right of the pause panel, where all eight fit.
+    if (!r.laws) return;
+    text("LUẬT ĐANG BẬT", 1112, 84, 19, gold);
+    float y = 116;
+    for (int i = 0; i < lawCount; ++i) {
+        if (!(r.laws >> i & 1)) continue;
+        text(lawInfo[i].name, 1112, y, 17, paper);
+        describe(lawInfo[i].text, 1112, y + 20, 290, 15);
+        y += 68;
+    }
 }
 
 std::string Views::roomTitle() const {
@@ -139,15 +147,15 @@ void Views::trials() {
         art.hero(who, false, {502, 296}, 5, 0, int(time * 6) % 6, false);
         text(r.catalog[Run::heroCard(who)].name, 502, 396, 18, paper);
         const int arm = fixed ? day.weapon : trialWeapon;
-        Art::weaponIcon(Weapon(arm), {412, 544}, 40);
-        text(std::array{"Nguyệt Luân", "Thương Sấm", "Đèn Hồn", "Ấn Băng"}[arm - 1], 440, 544, 18, paper, 0);
+        Art::weaponIcon(Weapon(arm), {412, fixed ? 456.f : 544.f}, 40);
+        text(std::array{"Nguyệt Luân", "Thương Sấm", "Đèn Hồn", "Ấn Băng"}[arm - 1], 440, fixed ? 456.f : 544.f, 18, paper, 0);
         if (!fixed && (button({558, 524, 62, 40}, "V") || IsKeyPressed(KEY_V))) trialWeapon = trialWeapon % 4 + 1;
         if (!fixed) {
             if (button({384, 434, 112, 44}, "Trước")) change(-1);
             if (button({508, 434, 112, 44}, "Sau")) change(1);
             text("Phím trái, phải để đổi anh hùng", 502, 500, 15, soft);
         } else if (!r.heroOpen(who))
-            text("Cho mượn trong thử thách", 502, 446, 16, tint);
+            text("Cho mượn trong thử thách", 502, 498, 16, tint);
         const float left = 652;
         float y = 188;
         auto line = [&](const std::string &s, Color c = soft) {
@@ -217,10 +225,10 @@ void Views::trialRecap() {
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .84f));
     panel({290, 60, 700, 600}, tint, ink);
     text(won ? "HẠ HẾT BOSS" : r.mode == Mode::Rush ? "GỤC NGÃ" : "ĐÊM NUỐT CHỬNG", 640, 108, 38, tint);
-    text(std::string(tabs[int(r.mode)].name) + "  ·  " + r.catalog[Run::heroCard(r.hero)].name, 640, 148, 19, soft);
+    text(std::string(tabs[int(r.mode)].name) + "  ·  " + r.catalog[Run::heroCard(r.hero)].name, 640, 144, 19, soft);
     const bool points = r.mode == Mode::Daily;
     const std::string main = points ? num(r.score()) + " điểm" : r.mode == Mode::Rush ? tenths(r.survived()) : clock(r.survived());
-    text(main, 640, 204, 60, paper, 1, true);
+    text(main, 640, 216, 60, paper, 1, true);
     const Result *day = board.day(r.plan.date);
     text(board.rank == 0  ? "Kỷ lục mới!"
          : board.rank > 0 ? "Hạng " + num(board.rank + 1) + " trên máy này"
@@ -228,7 +236,7 @@ void Views::trialRecap() {
          : r.mode == Mode::Rush && !won ? "Phải hạ đủ " + num(r.stages()) + " boss mới tính kỷ lục"
          : !board.endless.empty() && r.mode == Mode::Endless ? "Kỷ lục:  " + clock(board.endless[0].time)
                                                               : "",
-         640, 256, 20, board.rank == 0 ? mint : soft);
+         640, 268, 20, board.rank == 0 ? mint : soft);
     const int bosses = r.mode == Mode::Rush ? r.wave : r.wave / 4;
     const std::array<std::pair<const char *, std::string>, 5> rows{{
         {"Boss đã hạ", num(bosses) + (r.mode == Mode::Rush ? "/" + num(r.stages()) : "")},
