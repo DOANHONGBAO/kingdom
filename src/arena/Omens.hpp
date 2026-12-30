@@ -34,6 +34,7 @@ inline constexpr std::array<const char *, 4> affixNames{"", "Cuồng Nộ", "H�
 struct Journal {
     int shards{}, kills{}, elites{}, secrets{};
     int level{1}, xp{}; // Experience counts toward the next level only.
+    int rolls{};          // Level-ups whose dice are still waiting.
     std::array<int, boonCount> boons{};
     std::array<float, 3> bossTime{}; // Seconds to beat each boss, 0 if not beaten.
     std::vector<double> damage;      // [0] the player's own attack, [c + 1] catalog card c.

@@ -15,6 +15,17 @@ using Path = std::filesystem::path;
 void check(bool ok, const char *message) {
     if (!ok) throw std::runtime_error(message);
 }
+// Ticks once and takes the card of any level-up, so that a room plays through.
+// Boosted health survives the pick, which recomputes stats.
+void step(Run &run, float dx = 0, float dy = 0, bool dash = false) {
+    run.tick(dx, dy, dash);
+    while (run.phase == Phase::Cards && run.midRoom()) {
+        const float hp = run.player.hp;
+        check(run.rolled && run.choose(1), "Level-up card refused");
+        if (hp > 500) run.player.hp = run.player.maxHp = hp;
+    }
+}
+
 Run fresh(const Path &data, unsigned seed) {
     Run run(data, seed);
     check(run.start(), "Could not start a room");
@@ -33,7 +44,7 @@ void eclipse(const Path &data) {
     while (run.phase == Phase::Playing) {
         run.player.hp = run.player.maxHp = 100000;
         run.portal = {};
-        run.tick(std::cos(run.elapsed), std::sin(run.elapsed));
+        step(run, std::cos(run.elapsed), std::sin(run.elapsed));
         check(run.darkness() >= last, "Eclipse should only deepen");
         last = run.darkness();
         const int now = elitesIn(run);
@@ -57,7 +68,7 @@ void eclipse(const Path &data) {
     check(boss.resume({3, 6}, 4), "Could not enter boss room");
     for (int i = 0; i < 6000; ++i) {
         boss.player.hp = boss.player.maxHp = 100000;
-        boss.tick();
+        step(boss);
         check(boss.darkness() == 0 && elitesIn(boss) == 0 && !boss.portal.open, "Omens leaked into boss room");
         if (boss.phase != Phase::Playing) break;
     }
@@ -73,7 +84,7 @@ void elite(const Path &data) {
             r.player.hp = r.player.maxHp = 100000;
             r.player.damage = r.elapsed < 90 ? 35 : .01f;
             r.portal = {};
-            r.tick();
+            step(r);
             for (auto &e : r.enemies) {
                 if (e.affix == Affix::None) continue;
                 affixes |= 1 << int(e.affix);
@@ -96,13 +107,13 @@ void elite(const Path &data) {
                                  [](const Enemy &e) { return e.affix != Affix::None; });
     check(at != run.enemies.end(), "Missing elite");
     at->hp = 0;
-    run.tick();
+    step(run);
     const auto box = std::find_if(run.drops.begin(), run.drops.end(), [](const Drop &d) { return d.chest; });
     check(run.journal.elites == 1 && box != run.drops.end(), "Elite did not drop a chest");
     const int shards = run.journal.shards;
     box->x = run.player.x;
     box->y = run.player.y;
-    run.tick();
+    step(run);
     check(std::accumulate(run.journal.boons.begin(), run.journal.boons.end(), 0) == 1 &&
               run.journal.shards >= shards + 12,
           "Chest gave no boon or shards");
@@ -114,17 +125,17 @@ void secrets(const Path &data) {
         Run run = fresh(data, seed);
         while (run.phase == Phase::Playing && !run.portal.open && run.elapsed < 200) {
             run.player.hp = run.player.maxHp = 1000;
-            run.tick();
+            step(run);
         }
         if (!run.portal.open) continue;
         ++portals;
         check(std::hypot(run.portal.x - run.player.x, run.portal.y - run.player.y) > 700, "Portal in plain view");
         run.player.x = run.portal.x;
         run.player.y = run.portal.y;
-        run.tick();
+        step(run);
         check(run.phase == Phase::Event && !run.portal.open, "Portal did not open the secret room");
         const float time = run.elapsed;
-        run.tick(1, 1);
+        step(run, 1, 1);
         check(run.elapsed == time, "Room kept running behind the secret room");
         check(!run.decide(-1) && !run.decide(3), "Accepted an invalid option");
         const int bit = 1 << int(run.secret);
@@ -139,7 +150,7 @@ void secrets(const Path &data) {
             check(branch.decide(slot) && branch.phase == Phase::Playing && branch.player.hp > 0 &&
                       branch.journal.shards >= 0 && branch.player.invulnerable > 0,
                   "Option did not return safely to the fight");
-            branch.tick();
+            step(branch);
             check(branch.elapsed > time, "Fight did not continue");
             if (run.secret == Secret::Vault && slot == 0)
                 check(elitesIn(branch) >= elitesIn(run) + 2, "Vault woke no elites");
@@ -166,7 +177,7 @@ void levels(const Path &data) {
         e.y = run.player.y + 60 * (i / 8);
         run.enemies.push_back(e); // No health left, so the next tick removes it.
     }
-    run.tick();
+    step(run);
     check(run.kills == 40 && held() == 40 && run.journal.level == 1, "Kills did not leave experience");
     for (int i = 0; i < 400; ++i) {
         Enemy e;
@@ -174,7 +185,7 @@ void levels(const Path &data) {
         e.y = run.player.y + 300 + 40 * (i / 40);
         run.enemies.push_back(e);
     }
-    run.tick();
+    step(run);
     check(run.gems.size() <= 120 && held() == 440, "Gem limit lost experience");
 
     // One gem in reach flies in and lifts the hero, soldiers and blessings untouched.
@@ -183,7 +194,7 @@ void levels(const Path &data) {
     const auto soldiers = run.allies.size();
     for (int i = 0; i < 60 && !run.gems.empty(); ++i) {
         run.enemies.clear();
-        run.tick();
+        step(run);
     }
     check(run.journal.level == 2 && run.levelTime > 0 && run.allies.size() == soldiers, "Gem gave no level");
     check(run.player.maxHp > hp && run.player.damage > damage && run.dashPeriod < dash,
@@ -194,10 +205,10 @@ void levels(const Path &data) {
               std::abs(run.dashPeriod - grownDash) < .001f,
           "Card pick changed level bonuses");
     run.gems = {{run.player.x, run.player.y, 1000000}};
-    run.tick();
+    step(run);
     check(run.journal.level == run.maxLevel && run.journal.xp == 0, "Level cap failed");
     run.player.hp = 0;
-    run.tick();
+    step(run);
     check(run.phase == Phase::Lost && run.start() && run.journal.level == 1 &&
               std::abs(run.player.damage - damage) < .01f,
           "Retry kept levels of the lost attempt");
@@ -213,7 +224,7 @@ void totals(const Path &data) {
     double before = run.boss()->hp;
     for (int i = 0; i < 300 && run.boss(); ++i) {
         run.player.hp = run.player.maxHp = 100000;
-        run.tick();
+        step(run);
     }
     const auto &d = run.journal.damage;
     check(d[0] == 0 && d[2] > 0 && d[5] > 0 && d[8] > 0 && d[4] == 0, "Damage credited to the wrong card");
@@ -222,7 +233,7 @@ void totals(const Path &data) {
         check(std::accumulate(d.begin(), d.end(), 0.) >= before - 1, "Boss damage missing from totals");
     }
     run.player.hp = 0;
-    run.tick();
+    step(run);
     check(run.phase == Phase::Lost && run.journal.damage[2] > 0, "Summary lost its totals");
     const Path file = std::filesystem::temp_directory_path() /
                       ("kingdom-records-" + std::to_string(std::random_device{}()) + ".json");

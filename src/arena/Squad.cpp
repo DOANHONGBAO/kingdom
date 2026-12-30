@@ -1,4 +1,4 @@
-// Hero choice, squad column, evolution progress, synergies, and the lock and banish tools.
+// Hero choice, squad column, stars and merging, synergies, and the lock and banish tools.
 #include "Views.hpp"
 #include "Skin.hpp"
 #include <algorithm>
@@ -7,18 +7,15 @@ namespace arena {
 namespace {
 const Color gold = rgb(0xffcc67), paper = rgb(0xfff3d8), ink = rgb(0x181827), soft = rgb(0xc4c2d8),
             dim = rgb(0x4a465f), shadow = rgb(0x100f1f), blood = rgb(0xf0475a), sky = rgb(0x6fd9ff);
-const std::array<Color, 3> colors{rgb(0x74ebce), rgb(0x97c8ff), rgb(0xf29eff)};
+const Color mint = rgb(0x74ebce);
 std::string num(int n) { return std::to_string(n); }
 void tile(Rectangle b, Color line, Color fill) { skin::frame(b, line, fill, fill, false); }
-// Three gems, one per copy. The third one lights up when this card would evolve.
-void gems(float x, float y, int have, bool next, float time) {
-    for (int i = 0; i < 3; ++i) {
-        const bool on = i < have, soon = next && i == have;
-        skin::stud(x + (i - 1) * 14, y, 2,
-                   on ? gold : soon ? ColorLerp(dim, gold, .4f + .3f * std::sin(time * 5)) : dim);
-    }
-}
 } // namespace
+
+void Views::medals(int star, float x, float y, int size) const {
+    for (int i = 0; i < star; ++i)
+        skin::stud(x + (i - (star - 1) * .5f) * (5 * size + 3), y, size, starColors[star - 1]);
+}
 
 void Views::ribbon(const std::string &s, float x, float y, Color c) {
     const float w = MeasureTextEx(art.font, s.c_str(), 16, .35f).x + 26;
@@ -33,19 +30,32 @@ float Views::squadTop() const {
 
 void Views::squad(float x, float y, float size, int focus) {
     std::vector<int> owned{r.hero};
-    for (int c = 3; c < 9; ++c)
-        if (r.count(c)) owned.push_back(c);
+    for (int c = 3; c < int(r.catalog.size()); ++c)
+        if (r.catalog[c].category != Category::Artifact && r.count(c)) owned.push_back(c);
+    // A long list shrinks so that it never leaves the screen.
+    const float gap = std::min(size + 10, (660 - y) / std::max(1, int(owned.size())));
+    size = std::min(size, gap - 5);
     for (int c : owned) {
-        const bool evo = r.evolved(c);
+        const int star = r.star(c);
+        const auto held = r.stock(c);
         Rectangle b{x, y, size, size};
-        const Color accent = evo ? gold : colors[c / 3];
+        const Color accent = star ? starColors[star - 1] : mint;
         if (c == focus)
             DrawRectangleRec({b.x - 4, b.y - 4, size + 8, size + 8},
                              Fade(gold, .35f + .25f * std::sin(time * 6)));
-        tile(b, accent, Fade(evo ? rgb(0x57421f) : rgb(0x2c2941), .94f));
-        portrait(c, {x + size / 2, y + size / 2 - 5}, size - 14, false, evo);
-        gems(x + size / 2, y + size - 5, std::min(3, r.count(c)), c == focus, time);
-        y += size + 10;
+        tile(b, accent, Fade(star >= 3 ? rgb(0x57421f) : rgb(0x2c2941), .94f));
+        portrait(c, {x + size / 2, y + size / 2 - 3}, size - 12, false, r.evolved(c) ? 3 : star);
+        medals(star, x + size / 2, y + size - 5);
+        // Copies waiting to be merged, best star first.
+        int row = 0;
+        for (int i = 3; i >= 0; --i)
+            if (held[i]) {
+                const float at = y + 7 + 13 * row++;
+                DrawRectangleRec({x + size + 3, at - 7, 25, 13}, Fade(shadow, .75f));
+                skin::stud(x + size + 9, at, 1, starColors[i]);
+                text(num(held[i]), x + size + 16, at, 14, starColors[i], 0);
+            }
+        y += gap;
     }
 }
 
@@ -66,10 +76,11 @@ unsigned Views::activePairs() const {
     return bits;
 }
 
-void Views::announce(int card, int copies, unsigned before) {
+void Views::announce(int card, int forged, unsigned before) {
     toasts.clear();
-    if (card < 9 && copies < 3 && r.evolved(card))
-        toasts.push_back("Tiến hóa   ·   " + r.catalog[card].evolvedName);
+    if (forged)
+        toasts.push_back("Ghép sao " + std::string(starNames[forged - 1]) + "   ·   " +
+                         (forged >= 3 ? r.catalog[card].evolvedName : r.catalog[card].name));
     // One card can open two pairs at once.
     for (int i = 0; i < int(r.pairs.size()); ++i)
         if ((activePairs() & ~before) >> i & 1) toasts.push_back("Cộng hưởng   ·   " + r.pairs[i].name);
@@ -79,7 +90,7 @@ void Views::announce(int card, int copies, unsigned before) {
 void Views::cardTools(int slot, Rectangle b) {
     const int c = r.choices[slot];
     if (!r.canTake(c)) return;
-    const bool held = r.locked == c, spare = int(r.banned.size()) < r.maxBanned && c >= 3;
+    const bool held = r.locked == c, spare = int(r.banned.size()) < r.maxBanned && c >= 3 && c < 9;
     Rectangle keep{b.x + 11, b.y + 12, 30, 30}, drop{b.x + b.width - 41, b.y + 12, 30, 30};
     const bool overKeep = CheckCollisionPointRec(mouse, keep), overDrop = CheckCollisionPointRec(mouse, drop);
     tile(keep, held ? gold : overKeep ? paper : dim, held ? rgb(0x7a5620) : ink);
@@ -88,7 +99,7 @@ void Views::cardTools(int slot, Rectangle b) {
     DrawRing({float(kx + (held ? 0 : 4)), float(ky - 3)}, 4, 6.5f, 180, 360, 16, metal);
     DrawRectangle(kx - 7, ky - 2, 14, 11, metal);
     DrawRectangle(kx - 1, ky + 1, 2, 5, ink);
-    if (c >= 3) {
+    if (c >= 3 && c < 9) {
         tile(drop, overDrop && spare ? blood : dim, ink);
         const Color cross = !spare ? dim : overDrop ? paper : blood;
         DrawLineEx({drop.x + 9, drop.y + 9}, {drop.x + 21, drop.y + 21}, 4, cross);
@@ -97,7 +108,7 @@ void Views::cardTools(int slot, Rectangle b) {
     const std::string name = r.catalog[c].name;
     if (overKeep)
         hint = held ? "Bỏ giữ thẻ " + name : "Giữ " + name + ": thẻ này sẽ có mặt trong lượt sau.";
-    else if (overDrop && c >= 3)
+    else if (overDrop && c >= 3 && c < 9)
         hint = spare ? "Loại " + name + " khỏi rương đến hết chiến dịch. Còn " +
                            num(r.maxBanned - int(r.banned.size())) + " lượt."
                      : "Đã dùng hết lượt loại thẻ.";
@@ -117,19 +128,23 @@ bool Views::useTools(int slot, Rectangle b) {
     return true;
 }
 
-void Views::cardExtras(int c, Rectangle scene) {
-    const int have = r.count(c), pair = r.completes(c);
+void Views::cardExtras(Pick pick, Rectangle scene) {
+    const int forged = r.merges(pick), pair = r.completes(pick.card);
     const float x = scene.x + scene.width / 2;
-    if (r.evolved(c)) {
-        ribbon("Đã tiến hóa", x, scene.y + 16, soft);
-        return;
-    }
-    DrawRectangleRec({x - 28, scene.y + scene.height - 19, 56, 17}, Fade(shadow, .85f));
-    gems(x, scene.y + scene.height - 11, have, true, time);
-    if (have == 2)
-        ribbon("Tiến hóa!", x, scene.y + 16, gold);
+    if (forged)
+        ribbon("Ghép lên sao " + std::string(starNames[forged - 1]) + "!", x, scene.y + 16, starColors[forged - 1]);
     else if (pair >= 0)
         ribbon("Cộng hưởng: " + r.pairs[pair].name, x, scene.y + 16, sky);
+    // Progress towards the next star, for copies equal to this one.
+    if (pick.star < 4 && !forged) {
+        const int have = r.stock(pick.card)[pick.star - 1], gain = r.catalog[pick.card].category == Category::Troop ? 2 : 1;
+        DrawRectangleRec({x - 28, scene.y + scene.height - 19, 56, 17}, Fade(shadow, .85f));
+        for (int i = 0; i < 3; ++i)
+            skin::stud(x + (i - 1) * 14, scene.y + scene.height - 11, 2,
+                       i < have          ? starColors[pick.star - 1]
+                       : i < have + gain ? ColorLerp(dim, starColors[pick.star - 1], .45f + .3f * std::sin(time * 5))
+                                         : dim);
+    }
 }
 
 void Views::heroes() {
@@ -164,7 +179,7 @@ void Views::heroes() {
         }
         DrawRectangle(int(x) - 130, 474, 260, 2, dim);
         art.hero(i, true, {x - 104, 506}, 1.5f, 0, 0, false);
-        text("Ghép ba thẻ", x - 62, 495, 15, soft, 0);
+        text("Khi có kỹ năng sao Vàng", x - 62, 495, 15, soft, 0);
         text(card.evolvedName, x - 62, 516, 17, gold, 0);
         int row = 0;
         for (auto &pair : r.pairs)

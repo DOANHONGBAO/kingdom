@@ -53,6 +53,7 @@ void Run::gainXp(int amount) {
         player.maxHp += growth_.hp;
         player.hp += growth_.hp;
         levelTime = 2;
+        ++journal.rolls;
     }
     if (journal.level >= maxLevel) journal.xp = 0;
 }

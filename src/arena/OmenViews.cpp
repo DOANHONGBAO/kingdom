@@ -217,7 +217,7 @@ void Views::recap() {
         if (id == 0)
             art.champion({608, y + 24}, 2, 0, 0, false);
         else
-            portrait(id - 1, {608, y + 22}, 38, false, r.evolved(id - 1));
+            portrait(id - 1, {608, y + 22}, 38, false, r.evolved(id - 1) ? 3 : 0);
         text(id == 0 ? "Đòn đánh của bạn" : (r.evolved(id - 1) ? r.catalog[id - 1].evolvedName : r.catalog[id - 1].name), 644, y + 12, 18, paper, 0);
         text(grouped(value) + "   " + num(int(std::round(100 * value / total))) + "%", 1134, y + 12, 18, soft, 2);
         DrawRectangleRec({644, y + 28, 490, 12}, rgb(0x2f2c45));
@@ -236,7 +236,7 @@ void Views::recap() {
             text(r.news, 860, 588, 19, mint);
         }
     }
-    const std::string label = chest  ? "Mở rương   ·   Enter"
+    const std::string label = chest  ? "Nhận thưởng   ·   Enter"
                               : lost ? "Thử lại   ·   Enter"
                               : boss ? "Nhận cổ vật   ·   Enter"
                                      : "Về đại sảnh   ·   Enter";
@@ -244,7 +244,8 @@ void Views::recap() {
     if (button({tree ? 586.f : 440.f, 616, tree ? 548.f : 400.f, 48}, label, true) || IsKeyPressed(KEY_ENTER)) {
         if (chest) {
             r.openChest();
-            rolling = .58f;
+            rolling = r.rolled ? .58f : 0;
+            dealt = 0;
         } else if (lost) {
             r.start();
             intro = 2;

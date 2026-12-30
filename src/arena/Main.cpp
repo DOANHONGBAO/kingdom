@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <source_location>
 namespace fs = std::filesystem;
 using namespace arena;
 namespace {
@@ -16,8 +17,13 @@ void draw(Views &view, bool live) {
     view.frame(live ? GetFrameTime() : 1.f / 60, scale, offset, live);
     EndDrawing();
 }
-void check(bool ok) {
-    if (!ok) throw std::runtime_error("Arena integration test failed");
+void check(bool ok, std::source_location at = std::source_location::current()) {
+    if (!ok) throw std::runtime_error("Arena integration test failed at Main.cpp:" + std::to_string(at.line()));
+}
+// Takes every waiting level-up card.
+void settle(Run &r) {
+    while (r.phase == Phase::Cards && r.midRoom())
+        check(r.choose(0));
 }
 void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     auto screenshot = [&](const char *filename) {
@@ -34,7 +40,14 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     screenshot("heroes.png");
     view.showHeroes(false);
     check(r.start());
+    bool leveled = false;
     for (int i = 0; i < 18000; ++i) {
+        if (!leveled && r.phase == Phase::Cards) {
+            leveled = true;
+            check(r.rolled && r.midRoom() && save.write(r) && save.waiting == Phase::Menu && save.picks.empty());
+            screenshot("levelup.png");
+        }
+        settle(r);
         r.tick(640 + 400 * std::cos(i * .008f) - r.player.x,
                400 + 208 * std::sin(i * .008f) - r.player.y);
         if (i == 16716) screenshot("arena.png");
@@ -42,7 +55,9 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     }
     check(r.phase == Phase::Chest);
     screenshot("chest.png");
-    check(r.openChest());
+    check(leveled && r.openChest());
+    while (r.rolled) // Levels won while sweeping the field.
+        check(r.choose(0));
     screenshot("cards.png");
     check(save.write(r));
     check(r.lock(1));
@@ -54,30 +69,33 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     loaded.file = save.file;
     check(loaded.read(replay));
     loaded.enter(replay);
-    check(replay.phase == Phase::Cards && replay.choices == r.choices && replay.die == r.die);
-    check(replay.locked == kept && replay.choices[2] == kept && replay.hero == r.hero);
+    check(replay.phase == Phase::Cards && replay.choices == r.choices && replay.dice == r.dice && replay.stars == r.stars);
+    check(replay.locked == kept && std::count(replay.choices.begin(), replay.choices.end(), kept) && replay.hero == r.hero);
     check(!replay.canReroll && replay.choose(0) && loaded.write(replay));
     replay.menu();
     check(loaded.read(replay));
     loaded.enter(replay);
-    check(replay.room == 2 && replay.cards.size() == 1 && replay.cards.front() == r.choices[0]);
+    check(replay.room == 2 && replay.cards.size() == r.cards.size() + 1 && replay.cards.back() == Pick(r.choices[0], r.stars[0]));
     // Version 1 saves had one pick per room and several heroes at once.
     std::ofstream(save.file) << R"({"version":1,"picks":[2,4,0],"phase":0,"offers":[0,0,0],"die":0,
         "reroll":false,"stage":2,"bestRoom":3,"points":1,"skills":[2,1,0],"artifacts":[9]})";
     replay.menu();
     check(loaded.read(replay));
     loaded.enter(replay);
-    check(replay.bossRoom() && replay.hero == 2 && replay.count(2) == 2 && replay.count(4) == 1);
+    check(replay.bossRoom() && replay.hero == 2 && replay.count(2) == 2 && replay.star(4) == 2);
     check(replay.progress.stage == 2 && replay.progress.artifacts.size() == 1);
-    // A late deck: evolved hero, soldiers and spells at the squad limit.
+    // A late deck with every star, and more soldiers than may follow.
     for (int hero = 0; hero < 3; ++hero) {
         r.menu();
         r.setHero(hero);
         r.progress.bestRoom = 2;
-        check(r.resume({hero, hero, 3, 3, 4, 4, 5, 5, 5, 6, 7, 7, 7}, 3));
+        check(r.resume({{hero, 3}, {15 + 2 * hero, 2}, {3, 4}, 3, {4, 2}, {4, 3}, {5, 2}, {5, 3}, {5, 1}, {6, 2}, {6, 2}, {7, 3}}, 3));
         check(int(r.allies.size()) == r.maxSoldiers);
-        for (int j = 0; j < 3300; ++j)
+        for (int j = 0; j < 3300; ++j) {
+            settle(r);
             r.tick(std::cos(j * .01f), std::sin(j * .01f));
+        }
+        settle(r);
         r.player.hp = r.player.maxHp;
         check(r.phase == Phase::Playing);
         screenshot(TextFormat("squad%d.png", hero));
@@ -85,9 +103,15 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         screenshot(TextFormat("pause%d.png", hero));
         view.showPause(false);
         r.phase = Phase::Chest;
-        check(r.openChest());
-        r.choices = {3, 6, 8};
+        r.journal.level = 8;
+        r.journal.rolls = 1;
+        check(r.openChest() && r.rolled);
+        r.choices = {4, 6, 16 + 2 * hero};
+        const int face = std::array{6, 5, 4}[hero];
+        r.dice = {face, hero == 2 ? 5 : face};
+        r.stars.fill(Run::quality(r.dice[0], r.dice[1]));
         r.locked = 6;
+        r.lockedStar = r.stars[1] = 2;
         screenshot(TextFormat("evolve%d.png", hero));
     }
     r.menu();
@@ -99,6 +123,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         check(r.resume({3, 7}, 4));
         int seen = 0;
         for (int j = 0; j < 145; ++j) {
+            settle(r);
             r.tick(.74f, .47f);
             if (j > 60) draw(view, false);
             seen = std::max(seen, art.fx.count());
@@ -108,6 +133,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         if (i == 1) {
             for (auto &enemy : r.enemies)
                 if (enemy.kind == Kind::Boss) enemy.hp = 0;
+            settle(r);
             r.tick();
             check(r.phase == Phase::Artifacts && save.write(r));
             screenshot("boss-recap.png");
@@ -128,8 +154,12 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     r.menu();
     check(r.start());
     r.player.hp = r.player.maxHp = 100000;
-    for (int i = 0; i < 8000; ++i)
+    for (int i = 0; i < 8000; ++i) {
+        settle(r);
+        r.player.hp = r.player.maxHp = 100000; // A card recomputes health.
         r.tick();
+    }
+    settle(r);
     r.drops.push_back({r.player.x + 130, r.player.y + 90, 0, true});
     r.portal = {r.player.x - 170, r.player.y - 60, 30, true};
     r.news = "Một cánh cổng lạ vừa hé mở ở đâu đó…";
@@ -137,8 +167,11 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     screenshot("portal.png");
     const int level = r.journal.level;
     r.gems.push_back({r.player.x, r.player.y, r.xpNeeded()});
-    for (int i = 0; i < 14; ++i)
+    for (int i = 0; i < 14; ++i) {
+        settle(r);
         r.tick();
+    }
+    settle(r);
     check(r.journal.level > level && r.levelTime > 0);
     screenshot("level.png");
     fs::remove(view.recordsFile());
@@ -148,11 +181,31 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.menu();
             r.progress.stage = stage;
             r.progress.bestRoom = room - 1;
-            check(r.resume(room == 1 ? std::vector<int>{} : std::vector<int>{0, 3}, room));
+            check(r.resume(room == 1 ? std::vector<Pick>{} : std::vector<Pick>{0, 3}, room));
             check(r.room == room);
-            for (int i = 0; i < 420; ++i)
+            for (int i = 0; i < 420; ++i) {
+                settle(r);
                 r.tick(1, .35f);
+            }
+            settle(r);
             screenshot(TextFormat("map%d-%d.png", stage, room));
+            if (room > 1) continue;
+            // Each body on both sides of the player, plain and elite, to check size and facing.
+            r.enemies.clear();
+            r.shots.clear();
+            for (int i = 0; i < 12; ++i) {
+                Enemy e;
+                e.kind = Kind(i % 3);
+                e.id = 1000 + i;
+                e.affix = i < 6 ? Affix::None : Affix(1 + i % 3);
+                e.radius = i < 6 ? 17.f : 32.f;
+                e.hp = e.maxHp = 1e6f;
+                e.x = r.player.x + (i / 3 % 2 ? 1 : -1) * (150.f + i % 3 * 130);
+                e.y = r.player.y + (i < 6 ? -60.f : 130.f);
+                r.enemies.push_back(e);
+            }
+            r.tick();
+            screenshot(TextFormat("foes%d.png", stage));
         }
     fs::remove(save.file);
 }
@@ -164,7 +217,7 @@ void effects(Run &r, Views &view, Art &art, int scene) {
     r.setHero(scene < 3 ? scene : 1);
     r.progress.stage = stage;
     r.progress.bestRoom = 3;
-    check(r.resume(scene < 3 ? std::vector<int>{6} : std::vector<int>{3, 5},
+    check(r.resume(scene < 3 ? std::vector<Pick>{6} : std::vector<Pick>{3, 5},
                    scene < 3 ? 3 : 4));
     int crowd = 0, peak = 0;
     double total = 0, worst = 0;
@@ -173,7 +226,9 @@ void effects(Run &r, Views &view, Art &art, int scene) {
         r.player.hp = r.player.maxHp;
         for (auto &e : r.enemies)
             if (e.kind == Kind::Boss) e.hp = e.maxHp * (i < warm + frames / 2 ? .8f : .4f);
+        settle(r);
         r.tick(std::cos(i * .012f) * (i % 240 < 90), std::sin(i * .012f) * (i % 240 < 90));
+        settle(r);
         check(r.phase == Phase::Playing);
         if (i < warm) continue;
         const double start = GetTime();

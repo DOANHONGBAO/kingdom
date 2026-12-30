@@ -4,12 +4,13 @@ namespace arena {
 // Resume at a room boundary. The simulation inside a room never writes to disk.
 struct Save {
     int hero = 1, room = 1; // Kept beside picks because a chest and a room both use them.
-    std::vector<int> picks, banned;
-    int locked = -1;
+    std::vector<Pick> picks;
+    std::vector<int> banned;
+    int locked = -1, lockedStar = 1;
     Phase waiting = Phase::Menu;
-    std::array<int, 3> offers{};
-    int die{};
-    bool reroll = false;
+    std::array<int, 3> offers{}, stars{1, 1, 1};
+    std::array<int, 2> dice{};
+    bool reroll = false, rolled = false;
     std::filesystem::path file;
     bool read(Run &run);
     bool write(const Run &run);

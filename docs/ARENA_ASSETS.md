@@ -5,7 +5,7 @@ Hai thư mục tham khảo do người dùng cung cấp được mở chỉ đ�
 - **The King Is Watching** cung cấp chuyển động của quái, boss, một số đồng đội và từng vật trang trí rời. Công cụ chọn sprite theo chỉ mục trong bản `data.win` cục bộ. Bộ đọc `2zoq` sử dụng BZip2 và biến thể QOI của GameMaker, đối chiếu [mô tả bộ chuyển đổi QOI](https://github.com/UnderminersTeam/UndertaleModTool/blob/master/UndertaleModLib/Util/QoiConverter.cs). Không nhập bản đồ hoặc toàn cảnh.
 - **Booster Pack Heroes** cung cấp các biểu tượng rương, xúc xắc, phép và cổ vật từ ảnh Unity. Vị trí khung và nội dung thẻ được xây dựng trong `Views.cpp`.
 - **[Tiny RPG Character Asset Pack 01 của Zerie](https://zerie.itch.io/tiny-rpg-character-asset-pack)** cung cấp chuyển động Soldier từ gói miễn phí trong `asset/`. Mã `Art::champion` thêm chùm lông mũ và áo choàng đỏ hoặc xanh theo khung chuyển động. Bản thử sử dụng khung 100×100.
-- **Hình tự vẽ** trong `src/arena/Sprites.cpp` gồm Nữ xạ thủ, Pháp sư lửa, dạng tiến hóa của cả ba loại lính, cánh vàng và ngọn lửa. Chúng được viết bằng mã nên có mặt cả khi thiếu bộ hình cục bộ, và phân phối được cùng game.
+- **Hình tự vẽ** trong `src/arena/Sprites.cpp` gồm Nữ xạ thủ, Pháp sư lửa, dạng tiến hóa của cả ba loại lính, sáu biểu tượng kỹ năng anh hùng, cánh vàng và ngọn lửa. Chúng được viết bằng mã nên có mặt cả khi thiếu bộ hình cục bộ, và phân phối được cùng game.
 - **Hiệu ứng chiến đấu** nằm trong `assets_custom/fx/fx.png`, do `tools/draw_effects.py` tự vẽ từ nhiễu và hình cơ bản nên phân phối được cùng game. Vị trí khung khai báo lại ở `src/arena/Fx.cpp`.
 - **Đấu trường** dùng lưới nhiễu và đường mòn thay đổi theo ải và phòng trong `src/arena/Art.cpp`. Kích thước vùng đi lại và giới hạn camera đọc từ `data/arena.json`.
 - **Đầm lầy, thiên đàng, địa ngục** dùng 21 hình trong `assets_custom/maps`, do `tools/draw_maps.py` tự vẽ từ đầu. Các hình này được đưa lên Git và đóng gói cùng game. Màu nền và mật độ vật trang trí nằm trong `src/arena/Terrain.cpp`. Giữ dung nham tối hơn đạn địch và vòng báo đòn.
@@ -25,3 +25,9 @@ build/art-tools/Scripts/python.exe tools/import_arena_ui.py
 ```
 
 Các lệnh tạo ảnh cục bộ dưới `assets_local/arena` và `assets_local/tiny`. Để thay bộ hình, giữ tên khóa và khai báo số khung nằm ngang ở `frames.json`. Kiểm tra lại màu, tư thế nhân vật, tỷ lệ va chạm và vùng cảnh báo boss trong bản chạy trước khi dùng.
+
+## Hoạt ảnh hay biến thể
+
+Số khung trong `frames.json` không cho biết các khung có phải một chuyển động hay không. `oak`, `pine`, `shrub`, `basalt` chứa các màu khác nhau của cùng một vật. `house` và `ruin` chứa nhà nguyên, nhà cháy, nhà sập. `propFrame` trong `src/arena/Terrain.cpp` chỉ phát khung cho `mill`, `thorns`, `eye`, `idol`, `hellbrazier`. Vật khác giữ một khung cố định theo vị trí. Khi thêm vật có chuyển động thật, thêm khóa vào hàm đó.
+
+Sprite quái, boss và lính đều vẽ mặt sang phải. `Enemy::faceLeft` quyết định khi nào lật hình. Cỡ quái đặt theo số điểm màn hình trên mỗi điểm ảnh trong `Art::foeHeight`.
