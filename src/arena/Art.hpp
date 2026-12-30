@@ -6,6 +6,9 @@
 
 namespace arena {
 inline Color rgb(unsigned v) { return GetColor((v << 8) | 255); }
+inline Color elementColor(Element e) {
+    return rgb(std::array{0xc4c2d8u, 0xff8a3cu, 0x8fe4ffu, 0xffe45cu}[std::size_t(e)]);
+}
 class Art {
     struct Sprite {
         Texture2D tex{};
@@ -55,6 +58,8 @@ class Art {
     void shard(Vector2 at, float size) const; // Gold, spent during a campaign.
     void coin(Vector2 at, float size) const;  // Xu, spent on lasting upgrades.
     void boon(int id, Vector2 at, float size) const;
+    static const std::vector<const char *> &emblemRows(Element element); // Empty for Element::None.
+    static void emblem(Element element, Vector2 at, float size); // Nothing for Element::None.
     void omens(const Run &r, float t) const;
     void gems(const Run &r, float t) const; // LevelArt.cpp, as is levelUp.
     void levelUp(const Run &r) const;

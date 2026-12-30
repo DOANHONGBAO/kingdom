@@ -32,6 +32,12 @@ float positive(const Json &obj, const char *field) {
     return value;
 }
 
+Element elementNamed(const std::string &name) {
+    for (const auto &[key, element] : {std::pair{"fire", Element::Fire}, {"ice", Element::Ice}, {"storm", Element::Storm}})
+        if (name == key) return element;
+    throw std::runtime_error("Unknown element: " + name);
+}
+
 int integer(const Json &obj, const char *field, int max) {
     const auto &value = obj.at(field);
     if (!value.is_number_integer() || value < 1 || value > max)
@@ -172,6 +178,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
             look.shape = shape.at("name");
             look.item = shape.at("item");
             look.text = shape.at("text");
+            if (shape.contains("element")) look.element = elementNamed(shape.at("element"));
             if (look.shape.empty() || look.item.empty() || look.text.empty())
                 throw std::runtime_error("Missing shape text");
         }
@@ -184,6 +191,12 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
             throw std::runtime_error("Invalid synergy");
         pairs.push_back(std::move(s));
     }
+    const auto &el = cfg.at("elements");
+    elements_ = {positive(el, "burn"),      positive(el, "burn_seconds"), positive(el, "slow"),
+                 positive(el, "slow_seconds"), positive(el, "boss_slow"), positive(el, "arc"),
+                 positive(el, "arc_range"), positive(el, "kindred")};
+    if (elements_.slow * elements_.kindred > .8f || elements_.bossSlow > 1)
+        throw std::runtime_error("Slow too strong");
     if (cfg.at("enemies").size() != 3 || cfg.at("bosses").size() != 3 || cfg.at("cards").size() != catalogSize)
         throw std::runtime_error("Arena requires 3 enemies, 3 bosses and 21 cards");
     for (int i = 0; i < 3; ++i) {
@@ -198,6 +211,11 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     for (int i = 0; i < catalogSize; ++i) {
         const auto &row = cfg.at("cards").at(i);
         Card c{i > 14 ? Category::Hero : static_cast<Category>(std::min(3, i / 3)), row.at(0), row.at(1), {}, {}};
+        // Skills follow their hero, so a new hero needs only its own element.
+        if (heroic(i))
+            c.element = elementNamed(cfg.at("heroes").at(i > 14 ? (i - 15) / 2 : i).at("element"));
+        else if (c.category == Category::Troop)
+            c.element = elementNamed(cfg.at("squad").at("elements").at(i - 3));
         if (draftable(i)) {
             c.evolvedName = row.at(2);
             c.evolvedDescription = row.at(3);
@@ -333,6 +351,20 @@ int Run::merges(Pick pick) const {
     for (int i = 4; i > pick.star; --i)
         if (after[i - 1] > before[i - 1]) return i;
     return 0;
+}
+
+Element Run::element(int card) const {
+    if (card < 0) return Element::None;
+    if (card == 14) card = hero;
+    // A special shape may turn the hero and the hero's skills to another element.
+    if (heroic(card))
+        for (int id = 0; id < int(looks.size()); ++id)
+            if (wears(id) && looks[id].element != Element::None && skillOf(card, id) == card) return looks[id].element;
+    return catalog.at(card).element;
+}
+
+bool Run::kindred(int card) const {
+    return element(card) != Element::None && element(card) == element(hero);
 }
 
 bool Run::evolved(int card) const {
@@ -760,9 +792,44 @@ void Run::cue(const Cue &c) {
 }
 
 void Run::ignite(Enemy &e, int card) {
-    e.burn = 3;
-    e.burnPower = std::max(e.burnPower, player.damage * .4f);
+    scorch(e, player.damage * .4f, 3, card);
+}
+
+// The stronger of two fires wins. A weaker one neither cools a blaze nor keeps it alive.
+void Run::scorch(Enemy &e, float power, float seconds, int card) {
+    if (power < e.burnPower) return;
+    e.burn = std::max(e.burn, seconds);
+    e.burnPower = power;
     e.burnCard = card;
+}
+
+void Run::wound(Enemy &e, float power, int card) {
+    strike(e, power, card);
+    const float lift = kindred(card) ? elements_.kindred : 1;
+    switch (element(card)) {
+    case Element::None: break;
+    case Element::Fire: scorch(e, power * elements_.burn * lift, elements_.burnTime, card); break;
+    case Element::Ice:
+        e.chill = elements_.slowTime;
+        e.slow = std::max(e.slow, elements_.slow * lift * (e.kind == Kind::Boss ? elements_.bossSlow : 1));
+        break;
+    case Element::Storm: {
+        // One jump per hit, and the jump itself never jumps again.
+        Enemy *next = nullptr;
+        float best = elements_.arcRange * elements_.arcRange;
+        for (auto &other : enemies) {
+            const float d = squared(other.x - e.x, other.y - e.y);
+            if (other.hp > 0 && other.id != e.id && d <= best) {
+                best = d;
+                next = &other;
+            }
+        }
+        if (!next) break;
+        cue({Cue::Arc, e.x, e.y, next->x - e.x, next->y - e.y, next->radius, card});
+        strike(*next, power * elements_.arc * lift, card);
+        break;
+    }
+    }
 }
 
 void Run::explode(float x, float y, float radius, float power, bool hostile, int card,
@@ -774,7 +841,7 @@ void Run::explode(float x, float y, float radius, float power, bool hostile, int
     } else {
         for (auto &e : enemies)
             if (touches(x - e.x, y - e.y, radius + e.radius)) {
-                strike(e, power, card);
+                wound(e, power, card);
                 if (burning) ignite(e, card);
             }
     }
@@ -832,6 +899,8 @@ void Run::updateEnemies() {
             e.flash = flash;
             if ((e.burn -= dt) <= 0) e.burnPower = 0;
         }
+        if (e.chill > 0 && (e.chill -= dt) <= 0) e.slow = 0;
+        const float stride = dt * (1 - e.slow);
         if (e.kind != Kind::Boss && !touches(camera.x - e.x, camera.y - e.y, recycleRange_))
             placeOutsideView(e);
         const float dx = player.x - e.x, dy = player.y - e.y;
@@ -868,8 +937,8 @@ void Run::updateEnemies() {
             }
         }
         if (std::abs(look) > 4) e.faceLeft = look < 0; // Keeps its side while straight above or below.
-        e.x = std::clamp(e.x + (forward * d.x - strafe * d.y) * dt, left + e.radius, right - e.radius);
-        e.y = std::clamp(e.y + (forward * d.y + strafe * d.x) * dt, top + e.radius, bottom - e.radius);
+        e.x = std::clamp(e.x + (forward * d.x - strafe * d.y) * stride, left + e.radius, right - e.radius);
+        e.y = std::clamp(e.y + (forward * d.y + strafe * d.x) * stride, top + e.radius, bottom - e.radius);
         if (touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
     }
 }
@@ -1058,7 +1127,7 @@ bool Run::slash(float x, float y, float reach, float power, int card, bool gold)
     cue({Cue::Slash, x, y, dir.x, dir.y, reach, card, false, gold});
     for (auto &e : enemies)
         if (e.hp > 0 && touches(e.x - x, e.y - y, reach + e.radius)) {
-            strike(e, power, card);
+            wound(e, power, card);
             const Vec away = unit(e.x - x, e.y - y);
             cue({Cue::Hit, e.x, e.y, away.x, away.y, e.radius, card});
         }
@@ -1127,7 +1196,7 @@ void Run::updateShots() {
                 if (shot.card == 2 && shifted()) openWell(shot.x, shot.y, shot.blast * 2);
                 return true;
             }
-            strike(e, shot.damage, shot.card);
+            wound(e, shot.damage, shot.card);
             const Vec dir = unit(shot.vx, shot.vy);
             cue({Cue::Hit, shot.x, shot.y, dir.x, dir.y, e.radius, shot.card, false, shot.burning});
             if (shot.burning) ignite(e, shot.card);

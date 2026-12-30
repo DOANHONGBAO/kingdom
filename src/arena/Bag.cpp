@@ -32,7 +32,13 @@ void jewel(const ElementTag &tag, Vector2 at, float size) {
 } // namespace
 
 // The element rules plug in here.
-std::optional<ElementTag> elementOf(const Run &, int) { return std::nullopt; }
+std::optional<ElementTag> elementOf(const Run &r, int card) {
+    const Element e = r.element(card);
+    if (e == Element::None || r.catalog[card].category == Category::Artifact) return std::nullopt;
+    const ElementInfo &info = elementInfo[int(e)];
+    return ElementTag{info.name, std::string(info.effect) + (r.kindred(card) ? ". Cùng hệ với anh hùng: mạnh hơn." : "."),
+                      elementColor(e), Art::emblemRows(e)};
+}
 
 bool Views::bagAllowed() const {
     return !options && !skills && !choosing && !(r.phase == Phase::Menu && front) &&

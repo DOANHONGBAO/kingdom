@@ -41,6 +41,18 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | L7 | Giữ được một thẻ, kèm số sao của nó. Mỗi chiến dịch loại được ba thẻ, và mỗi nhóm luôn còn ít nhất một thẻ. | Đang có |
 | L8 | Thẻ thay cho thẻ vừa bị loại có số sao của lượt tung, không lấy số sao của thẻ đang giữ. | Đề xuất |
 
+## 3b. Hệ
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| H1 | Mỗi anh hùng và mỗi loại lính thuộc một hệ, hệ thêm hiệu ứng khi đánh trúng. | Trang |
+| H2 | Có ba hệ. Hỏa đốt cháy, Băng làm chậm, Lôi lan sét. Phép và cổ vật không có hệ. | Đề xuất |
+| H3 | Kỹ năng riêng theo hệ của anh hùng. Gương song sinh cũng vậy. | Đề xuất |
+| H4 | Đòn cùng hệ với anh hùng đang chọn có hiệu ứng mạnh hơn 50%. | Đề xuất |
+| H5 | Lửa không cộng dồn, lửa mạnh hơn thắng. Lửa yếu không kéo dài lửa mạnh. Sát thương cháy không kích hoạt hệ. | Đề xuất |
+| H6 | Mỗi đòn trúng chỉ lan sét một lần, và tia sét không lan tiếp hay kích hoạt hệ. | Đề xuất |
+| H7 | Boss chỉ chịu 40% mức làm chậm. Không làm chậm chồng nhau. | Đề xuất |
+
 ## 4. Phần thưởng
 
 | Mã | Quy định | Nguồn |

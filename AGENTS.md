@@ -34,6 +34,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Nền, sprite, hoạt ảnh, vùng báo đòn boss | [Art.cpp](src/arena/Art.cpp) và [ghi chú tài nguyên](docs/ARENA_ASSETS.md) |
 | Bản đồ: màu nền, vật trang trí, phòng nào dùng bản đồ nào | [Terrain.hpp](src/arena/Terrain.hpp), [Terrain.cpp](src/arena/Terrain.cpp) và [draw_maps.py](tools/draw_maps.py) |
 | Hiệu ứng đòn đánh, nổ, rung màn hình | [Fx.cpp](src/arena/Fx.cpp) đọc `Run::cues`, không đổi mô phỏng. Chạy `Kingdom.exe --effects 0..5` ở bản Dev để lưu ảnh từng cảnh và đo thời gian vẽ. |
+| Hệ của anh hùng và lính | `Run::element(card)`, `Run::kindred(card)`, `elementInfo` và hiệu ứng trong `Run::wound`. Hệ gán ở `heroes[].element` (`fire`, `ice`, `storm`) và `squad.elements` của `data/arena.json`, chỉ số ở `elements`. Đòn trực tiếp gọi `wound`, sát thương phụ gọi `strike`. Biểu tượng: `Art::emblem`, màu: `elementColor`. |
 | Túi đồ | [Bag.cpp](src/arena/Bag.cpp). Hệ của tướng và lính nối vào qua `elementOf` trong [Bag.hpp](src/arena/Bag.hpp). |
 | Lưu và khôi phục | [Save.cpp](src/arena/Save.cpp) và các hàm `Run::restore`, `Run::resume` |
 
@@ -61,6 +62,7 @@ Chương trình ưu tiên `data/arena.json` và `assets_local/arena/` cạnh t�
 - [Quy định nghiệp vụ](docs/GAME_RULES.md) ghi luật cho xúc xắc, sao, phần thưởng, thua và lưu. Khi đổi luật, sửa tệp này cùng [rules](tests/rules_test.cpp).
 - [campaign](tests/arena_test.cpp) kiểm tra mô phỏng và tiến trình. Một số ca tăng máu để đi hết chiến dịch, nên kết quả không đo độ khó với người chơi thật.
 - [omens](tests/omens_test.cpp) kiểm tra nhật thực, quái tinh anh, phòng bí mật và kỷ lục.
+- [elements](tests/elements_test.cpp) kiểm tra hệ, gồm sức mạnh khi cùng hệ và giới hạn của sét.
 - [arena_ui](src/arena/Main.cpp) chạy `Kingdom.exe --smoke` với OpenGL và tệp lưu tạm. Test mô phỏng một phòng 300 giây, kiểm tra tung lại, nạp thưởng và chuyển ải. Khi sửa hình, chạy `--capture` trong thư mục riêng dưới `out/` rồi xem ảnh khi né đòn và chọn thưởng.
 - [repository](tests/repository.ps1) chạy trên Windows trong bản clone có `.git`. Test kiểm tra quy tắc bỏ qua tệp, Git index và số liệu chiến dịch.
 - Trước khi commit, xem `git diff --cached --stat` và chạy `git diff --cached --check`. Khi bàn giao, ghi rõ test đã chạy và đang dùng hình cục bộ hay hình thế chỗ.

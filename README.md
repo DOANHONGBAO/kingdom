@@ -77,6 +77,13 @@ Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, 
 - **Anh hùng và lính:** người chơi điều khiển một trong ba anh hùng, chọn ở đại sảnh. Mỗi anh hùng có ba kỹ năng, gồm một tăng chỉ số, một tự kích hoạt và một kích hoạt khi lướt. Đổi anh hùng ở đại sảnh sẽ chuyển kỹ năng sang loại tương ứng. Tối đa 10 lính đi theo, ưu tiên lính nhiều sao. Lính còn lại chờ ghép.
 - **Tiến hóa:** thẻ từ sao Vàng trở lên đổi tên, đổi hình và có thêm hiệu ứng. Anh hùng tiến hóa khi có một kỹ năng sao Vàng.
 - **Cộng hưởng:** chín cặp thẻ mở hiệu ứng riêng, liệt kê trong màn tạm dừng và `synergies` của cấu hình.
+- **Hệ:** mỗi anh hùng và loại lính thuộc một hệ, kỹ năng riêng theo hệ của anh hùng. Lính cùng hệ với anh hùng, chính đòn của anh hùng và kỹ năng riêng có hiệu ứng mạnh hơn 50%. Chỉ số ở mục `elements` của cấu hình.
+
+  | Hệ | Thuộc hệ | Hiệu ứng khi đánh trúng |
+  |---|---|---|
+  | Hỏa | Pháp sư lửa, Lính pháo | Đốt cháy 3 giây, mỗi giây 12% sát thương của đòn |
+  | Băng | Kỵ sĩ bình minh, Vệ binh | Làm chậm 25% trong 1,5 giây, boss chỉ chịu 40% mức đó |
+  | Lôi | Nữ xạ thủ, Đội xạ thủ | Sét lan sang một quái gần nhất trong 140 điểm ảnh, gây 30% sát thương của đòn |
 - **Giữ và loại:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thẻ lính đang giữ chờ tới lần lên cấp kế tiếp. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
 
 Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật để giữ mãi, kể cả khi bắt đầu chiến dịch mới. Chọn cổ vật đã có sẽ đổi thành 2 xu.

@@ -28,8 +28,6 @@ int Run::shapeOf(int card) const {
 
 bool Run::ownsShape(int id) const { return id >= 0 && id < int(looks.size()) && (progress.shapes >> id & 1); }
 
-bool Run::shifted() const { return ownsShape(hero) && (progress.worn >> hero & 1); }
-
 bool Run::wear(int id, bool on) {
     if (phase != Phase::Menu || !ownsShape(id)) return false;
     progress.worn = on ? progress.worn | 1 << id : progress.worn & ~(1 << id);
@@ -47,7 +45,6 @@ void Run::evolve() {
     player.invulnerable = std::max(player.invulnerable, evolveSpan);
     player.hp = player.maxHp;
     explode(player.x, player.y, evolution_.burst, player.damage * evolution_.blow, false, hero);
-    announce("Tiến hóa: " + title() + "!");
 }
 
 // Shape of the archer: two more foxfires seek the next nearest enemies.
