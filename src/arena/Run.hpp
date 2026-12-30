@@ -200,7 +200,7 @@ class Run {
     void announce(std::string message);
     float chance(float min, float max);
     int pick(int n);
-    bool slash();
+    bool slash(float x, float y, float reach, float power, int card, bool gold);
     void cue(const Cue &c);
     [[nodiscard]] float random(float min, float max);
 };

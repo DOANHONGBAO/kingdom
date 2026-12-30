@@ -265,7 +265,30 @@ void blades(const Path &data) {
             run.player.hp = run.player.maxHp;
             run.tick();
         }
+        check(std::none_of(run.shots.begin(), run.shots.end(),
+                           [](auto &s) { return s.card == 1 || s.card == 5; }),
+              "A melee fighter fired a shot");
         check(run.cues.size() <= Run::maxCues, "Undrained cues grew without limit");
+    }
+}
+
+// Guards cut what stands beside them and ignore what stays far away.
+void guards(const Path &data) {
+    for (float gap : {60.f, 260.f}) {
+        Run run = chest(data, 1, {5});
+        run.phase = Phase::Playing;
+        run.enemies.clear();
+        Enemy e;
+        e.id = 1000;
+        e.x = run.player.x + 54 + gap;
+        e.y = run.player.y;
+        e.radius = 15;
+        e.hp = e.maxHp = 500;
+        run.enemies.push_back(e);
+        run.tick();
+        const bool cut = std::any_of(run.cues.begin(), run.cues.end(),
+                                     [](auto &c) { return c.type == Cue::Slash && c.card == 5; });
+        check(cut == (gap < 100) && run.shots.empty(), "Guards did not keep to melee");
     }
 }
 
@@ -474,6 +497,7 @@ int main(int argc, char **argv) try {
     dice(data);
     squads(data);
     blades(data);
+    guards(data);
     synergies(data);
     drafting(data);
     campaign(data);
