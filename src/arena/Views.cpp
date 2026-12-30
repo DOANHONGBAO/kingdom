@@ -196,6 +196,8 @@ void Views::menu() {
     } else if (button({793, 551, 276, 59}, "Nâng cấp   ·   " + num(p.points) + " xu") ||
                IsKeyPressed(KEY_K))
         skills = true;
+    if (button({1040, 85, 210, 46}, "Vũ khí   ·   V") || IsKeyPressed(KEY_V)) showArmory(true);
+    if (r.weapon != Weapon::None) Art::weaponIcon(r.weapon, {1068, 108}, 34);
     bagButton({1040, 26, 210, 46});
     if (button({30, 26, 210, 46}, "Màn hình chính") || IsKeyPressed(KEY_ESCAPE)) showTitle(true);
     text("3 phòng sinh tồn   ·   5 phút mỗi phòng   ·   1 trận boss", 640, 649, 21, paper);
@@ -282,6 +284,14 @@ void Views::hud() {
         DrawRectangle(x, 22, 7, 20, paper);
 
     bagButton({1204, 190, 66, 44});
+    if (r.weapon != Weapon::None) {
+        frameBox({1150, 190, 46, 44}, r.weaponCooldown > 0 ? rim : gold, ink, shadow, 2);
+        Art::weaponIcon(r.weapon, {1173, 211}, 34);
+        if (r.weaponCooldown > 0) {
+            DrawRectangle(1153, 218, 40, 13, Fade(ink, .91f));
+            text(TextFormat("%.1f", r.weaponCooldown), 1173, 224, 13, paper);
+        }
+    }
     if (auto boss = r.boss()) {
         const float life = boss->hp / boss->maxHp;
         bossTrail = r.elapsed < .1f ? life : std::max(life, bossTrail - delta * .25f);
@@ -647,6 +657,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         art.landmarks(r);
         art.gems(r, r.elapsed);
         art.omens(r, r.elapsed);
+        art.weaponEffects(r);
         art.actors(r, r.elapsed);
         art.eclipse(r, r.elapsed);
         art.levelUp(r);
@@ -659,6 +670,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         bag();
     else if (skills)
         abilities();
+    else if (armoryOpen && r.phase == Phase::Menu)
+        armory();
     else if (choosing && r.phase == Phase::Menu)
         heroes();
     else if (r.phase == Phase::Menu && front)

@@ -19,6 +19,8 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 | Shift + 1 / 2 / 3 | Giữ thẻ đó cho lượt sau (hoặc bấm ổ khóa trên thẻ) |
 | Ctrl + 1 / 2 / 3 | Loại thẻ đó đến hết chiến dịch (hoặc bấm dấu X trên thẻ) |
 | H | Đổi anh hùng ở đại sảnh |
+| V | Mở kho vũ khí phụ ở đại sảnh, dùng 1–4 hoặc ← → rồi Enter để trang bị |
+| M | Bật hoặc tắt bản đồ nhỏ trong trận |
 | R | Tung lại một lần khi mở thẻ |
 | B | Mở hoặc đóng túi đồ trong trận, ở đại sảnh và lúc nhận thưởng |
 | K | Mở cây nâng cấp ở màn hình khởi đầu, đại sảnh hoặc lúc chọn thẻ |
@@ -28,7 +30,7 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 
 ### Màn hình khởi đầu
 
-- **Tiếp tục** vào thẳng phòng hoặc rương đang chờ. **Bắt đầu mới** chọn anh hùng rồi chơi lại từ ải 1. Bộ thẻ cũ mất khi trận mới bắt đầu, còn xu, cây nâng cấp và cổ vật được giữ.
+- **Tiếp tục** trở về phòng hoặc rương đang chờ. Với bản lưu cũ chưa trang bị vũ khí, game cho chọn trước khi vào phòng. **Bắt đầu mới** chọn anh hùng và vũ khí rồi chơi lại từ ải 1. Bộ thẻ cũ mất khi trận mới bắt đầu, còn xu, cây nâng cấp và cổ vật được giữ.
 - **Cài đặt** gồm toàn màn hình, kích thước cửa sổ, giới hạn khung hình, rung màn hình, tự dừng khi rời cửa sổ và hiện FPS. Có thể mở lúc tạm dừng. Lựa chọn lưu ở `saves/arena-settings.json`.
 
 ### Luật chơi
@@ -79,6 +81,17 @@ Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước là
 
 Quái choáng đứng yên và không gây sát thương. Mỗi con có một khoảng nghỉ trước khi bị choáng tiếp, boss choáng ngắn hơn. Bá tước tự mất máu tới khoảng một phần ba máu thì dừng, nên không chết vì mất máu. Chỉ số nằm ở mục `heroes` và `traits` của [cấu hình](data/arena.json).
 
+### Vũ khí phụ
+
+Sau khi chọn anh hùng, chọn một vũ khí phụ. Mỗi loại tự tấn công khi có mục tiêu và có thêm một chiêu khi nhấn Space để lướt. Chiêu lướt được kích hoạt cả khi đòn tự động đang hồi. Biểu tượng cạnh nút túi đồ hiển thị thời gian hồi. Đổi vũ khí tại đại sảnh bằng **V**.
+
+| Vũ khí | Tự động | Khi lướt |
+|---|---|---|
+| Nguyệt Luân | Quét quanh người mỗi 1,5 giây | Hất lùi quái, trừ boss |
+| Thương Sấm | Đâm xuyên hàng địch mỗi 2 giây | Phóng xa theo hướng lướt |
+| Đèn Hồn | Đốt cụm địch mỗi 2,5 giây | Bùng lửa quanh người |
+| Ấn Băng | Làm chậm cụm địch mỗi 2 giây | Đóng băng địch ở gần |
+
 ### Túi đồ
 
 Nhấn B hoặc nút hình túi để xem anh hùng, kỹ năng, lính, phép, cổ vật và phước lành đang có. Trận đấu dừng lại khi túi mở. Rê chuột hoặc dùng phím mũi tên để xem hiệu ứng, số bản theo từng sao và các cộng hưởng của từng món. Phép và kỹ năng hiện sức mạnh gộp của mọi bản, còn lính hiện sức mạnh của người nhiều sao nhất.
@@ -122,7 +135,7 @@ Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật đ�
 
 Xem chi tiết trong [cấu hình chiến dịch](data/arena.json).
 
-Tệp `saves/arena.json` nằm cạnh file thực thi. Trò chơi lưu đầu phòng, thẻ, kỹ năng, cổ vật và phần thưởng đang chờ chọn. Thoát giữa trận hoặc về sảnh sẽ bắt đầu lại phòng đang chơi khi trở lại. Thua có thể thử lại phòng đó.
+Tệp `saves/arena.json` v4 nằm cạnh file thực thi và lưu cả vũ khí. Bản cũ v1–v3 vẫn đọc được. Mỗi thẻ lính đã lưu nay gọi một lính nên số quân và sao có thể thay đổi. Trò chơi lưu đầu phòng, thẻ, kỹ năng, cổ vật và phần thưởng đang chờ chọn. Thoát giữa trận hoặc về sảnh sẽ bắt đầu lại phòng đang chơi khi trở lại. Thua có thể thử lại phòng đó.
 
 ## Build và kiểm tra
 

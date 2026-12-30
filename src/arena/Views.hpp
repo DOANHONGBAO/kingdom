@@ -71,6 +71,9 @@ class Views {
     void reward();
     void choices();
     bool showMap{true};
+    bool armoryOpen{}, fromHeroes{};
+    int weaponChoice{1};
+    void armory();
     void toss(); // Throws the dice of a new draft, if it has any.
     unsigned throws{};
     void hud();
@@ -105,6 +108,12 @@ class Views {
         bagBoon = false;
     }
     [[nodiscard]] int bagEntry() const { return bagOpen ? bagCard : -1; }
+    void showArmory(bool on, bool forLaunch = false, bool heroStep = false) {
+        armoryOpen = on;
+        launching = forLaunch;
+        fromHeroes = heroStep;
+        weaponChoice = r.weapon == Weapon::None ? 1 : int(r.weapon);
+    }
     void showTree(bool on) { skills = on; }
     void showSettings(bool on) { options = on; }
     void showConfirm(bool on) { confirming = on; }

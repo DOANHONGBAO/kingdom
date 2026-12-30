@@ -258,6 +258,8 @@ void Run::menu() {
     warnings.clear();
     effects.clear();
     cues.clear();
+    weaponCooldown = 0;
+    weaponFx.clear();
     allies.clear();
     turrets.clear();
     mines.clear();
@@ -499,6 +501,8 @@ void Run::beginRoom() {
     warnings.clear();
     effects.clear();
     cues.clear();
+    weaponCooldown = 0;
+    weaponFx.clear();
     allies.clear();
     turrets.clear();
     mines.clear();
@@ -1386,6 +1390,7 @@ void Run::tick(float dx, float dy, bool dash) {
     if (phase != Phase::Playing) return;
     updateEnemies();
     shoot();
+    tickWeapon(player.dash == dashTime_);
     updateShots();
     std::erase_if(enemies, [this](const Enemy &e) {
         if (e.hp > 0) return false;

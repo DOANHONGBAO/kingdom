@@ -28,6 +28,13 @@ inline constexpr std::array<ElementInfo, 4> elementInfo{{{"", ""},
 struct Vec {
     float x{}, y{};
 };
+enum class Weapon { None, Chakram, Spear, Lantern, Frost };
+struct WeaponFx {
+    Weapon type{};
+    Vec from{}, to{};
+    float radius{}, remaining{}, duration{};
+    bool dash{};
+};
 struct Player {
     float x{640}, y{400}, radius{}, hp{}, maxHp{}, invulnerable{}, dash{}, dashCooldown{};
     bool moving{};
@@ -153,6 +160,9 @@ class Run {
     float left{}, top{}, right{}, bottom{};
     bool canReroll{};
     Player player;
+    Weapon weapon{};
+    float weaponCooldown{};
+    std::vector<WeaponFx> weaponFx;
     std::vector<Enemy> enemies;
     std::vector<Shot> shots;
     std::vector<Warning> warnings;
@@ -334,6 +344,7 @@ class Run {
     void move(float dx, float dy, bool dash);
     void updateEnemies();
     void shoot();
+    void tickWeapon(bool dashed);
     void updateShots();
     void bossSkill(Enemy &enemy);
     void hurt(float amount);

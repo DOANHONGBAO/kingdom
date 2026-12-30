@@ -254,11 +254,11 @@ void Views::heroes() {
         text(k == 0 ? "Tự kích hoạt" : k == 1 ? "Khi lướt" : "Khi có kỹ năng sao Vàng", 1214, y + 15, 15, soft, 2);
         describe(r.blurb({c, k == 2 ? 3 : 1}), 996, y + 43, 420, 17);
     }
-    if (button({494, 640, 292, 54}, launching ? "Vào trận   ·   Enter" : "Xong   ·   Enter", true) ||
+    if (button({494, 640, 292, 54}, launching ? "Chọn vũ khí   ·   Enter" : "Xong   ·   Enter", true) ||
         IsKeyPressed(KEY_ENTER)) {
         choosing = false;
         if (launching)
-            enterRun();
+            showArmory(true, true, true);
         else
             saveNow();
     } else if (IsKeyPressed(KEY_ESCAPE)) {

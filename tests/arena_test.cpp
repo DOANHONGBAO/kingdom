@@ -764,12 +764,13 @@ void campaign(const Path &data) {
 
 // Play with the public controls only, prioritizing damage skills, healing spells
 // and the hourglass. Different standard libraries need not shuffle alike.
-void balance(const Path &data) {
+void balance(const Path &data, bool armed = false) {
     constexpr int preference[] = {4, 0, 3, 3, 5, 1, 8, 7, 6, 5, 2, 6, 1, 4, 3, 4, 0, 4, 0, 4, 0,
                                   4, 4, 4, 4, 5, 4, 5, 4, 5, 4, 5, 4};
     int victories = 0;
     for (unsigned seed = 1; seed <= 16; ++seed) {
         Run run(data, seed);
+        if (armed) run.weapon = Weapon(1 + (seed - 1) % 4);
         run.setHero(seed <= 12 ? seed % 3 : seed - 10); // Then each later hero once.
         for (int room = 0; room < 12; ++room) {
             if (run.phase == Phase::Menu) {
@@ -797,7 +798,11 @@ void balance(const Path &data) {
 } // namespace
 
 int main(int argc, char **argv) try {
-    check(argc == 2, "Usage: arena_tests <dataDir>");
+    if (argc == 3 && std::string(argv[2]) == "--armed") {
+        balance(argv[1], true);
+        return 0;
+    }
+    check(argc == 2, "Usage: arena_tests <dataDir> [--armed]");
     const Path data(argv[1]);
     checkMenu(data);
     upgrades(data);

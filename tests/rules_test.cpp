@@ -238,7 +238,6 @@ void files() {
          "P6 oversized experience and gold are cut to their limits");
 }
 
-// The richest deck in the last survival room, with enemies that hardly die.
 void exploration() {
     for (int id : {3, 4, 5}) {
         Run r = playing();
@@ -328,6 +327,7 @@ void exploration() {
     rule(r.fort.state == FortState::Absent && r.supplies.empty(), "K3 no exploration in boss rooms");
 }
 
+// The richest deck in the last survival room, with enemies that hardly die.
 void crowd() {
     for (int hero = 0; hero < Run::heroCount; ++hero) {
         Run run(data, 9);

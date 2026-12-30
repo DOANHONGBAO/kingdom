@@ -62,6 +62,14 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | A3 | Bá tước tự mất máu nhưng dừng ở khoảng một phần ba máu tối đa. | Đề xuất |
 | A4 | Ụ súng và mìn chỉ tồn tại trong phòng hiện tại. | Đề xuất |
 
+## 3d. Vũ khí phụ
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| V1 | Trang bị một vũ khí phụ khi bắt đầu mới, đổi trong đại sảnh. Lưu v4 giữ lựa chọn. Dữ liệu cũ khởi đầu chưa trang bị. | Đề xuất |
+| V2 | Chỉ bắt đầu hồi khi tìm được mục tiêu. Mỗi lần lướt thành công kích hoạt chiêu riêng, độc lập với hồi đòn tự động. Sát thương tính cho anh hùng. | Đề xuất |
+| V3 | Đổi phòng hoặc thử lại xóa hiệu ứng và thời gian hồi, giữ vũ khí. | Đề xuất |
+
 ## 4. Phần thưởng
 
 | Mã | Quy định | Nguồn |
