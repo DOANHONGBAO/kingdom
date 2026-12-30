@@ -220,7 +220,7 @@ void Fx::update(Run &r) {
         dt = 0;
     }
     // Below about 50 FPS the effects thin out, and they recover slowly.
-    detail = std::clamp(detail + (GetFrameTime() > .020f ? -.04f : .01f), .25f, 1.f);
+    if (!steady) detail = std::clamp(detail + (GetFrameTime() > .020f ? -.04f : .01f), .25f, 1.f);
     for (auto &c : r.cues)
         react(c, r);
     r.cues.clear();

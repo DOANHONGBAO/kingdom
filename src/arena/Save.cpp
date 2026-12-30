@@ -32,6 +32,8 @@ bool Save::parse(Run &r) try {
         if (perks.size() > p.perks.size()) return false;
         std::copy(perks.begin(), perks.end(), p.perks.begin());
     }
+    const bool priced = j.contains("heroes"); // Added with the locked heroes.
+    if (priced) j.at("heroes").get_to(p.heroes);
     Save tmp;
     tmp.file = file;
     const auto ids = j.at("picks").get<std::vector<int>>();
@@ -102,8 +104,14 @@ bool Save::parse(Run &r) try {
                           : !real(c, tmp.stars[i]) || Run::skillOf(c, tmp.hero) != c)
                 return false;
         }
+    // Every hero was free before, so an old campaign keeps the one it is played with.
+    if (!priced && r.heroCost[tmp.hero]) p.heroes.push_back(tmp.hero);
+    const Progress before = r.progress;
     if (!r.restore(p)) return false;
-    r.setHero(tmp.hero);
+    if (!r.setHero(tmp.hero)) {
+        r.progress = before;
+        return false;
+    }
     *this = std::move(tmp);
     return true;
 } catch (const std::exception &) {
@@ -186,7 +194,7 @@ bool Save::write(const Run &r) try {
         {"dice", dice}, {"rolled", rolled}, {"stars", levels}, {"offerStars", stars}, {"lockedStar", lockedStar},
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},
         {"points", p.points}, {"skills", p.skills}, {"artifacts", p.artifacts},
-        {"perks", p.perks}};
+        {"perks", p.perks},   {"heroes", p.heroes}};
     auto temp = file;
     temp += ".tmp";
     std::ofstream out(temp);

@@ -119,6 +119,7 @@ struct Result {
 // Lag is the reaction time in ticks: 0 for a perfect reader, 15 for somebody more like a person.
 Result play(const std::filesystem::path &data, unsigned seed, int lag) {
     Run run(data, seed);
+    run.progress.heroes = {3, 4, 5, 6};
     run.setHero(int(seed) % Run::heroCount);
     Result result;
     std::ostringstream log;

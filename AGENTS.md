@@ -22,6 +22,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 |---|---|
 | Khởi động, đường dẫn dữ liệu, chế độ kiểm thử | [Main.cpp](src/arena/Main.cpp) |
 | Vòng chơi, sát thương, đợt quái, boss, phần thưởng, camera | [Run.hpp](src/arena/Run.hpp) và [Run.cpp](src/arena/Run.cpp) thuộc thư viện `arena_sim`. Giữ mô phỏng độc lập với raylib và bước thời gian 1/60 giây. |
+| Loại quái, chiêu boss, trùm phụ | [Foes.cpp](src/arena/Foes.cpp), chỉ số ở `breeds`, `bosses`, `chiefs` trong [data/arena.json](data/arena.json). Hình do [import_foes.py](tools/import_foes.py) tạo. |
 | Chỉnh chỉ số, kích thước đấu trường, mô tả thẻ | [data/arena.json](data/arena.json). Đối chiếu hiệu ứng thực tế trong `Run.cpp` khi sửa mô tả. |
 | Nhật thực, quái tinh anh, rương, phòng bí mật | [Omens.cpp](src/arena/Omens.cpp), chỉ số ở mục `omens` của `data/arena.json`, hình vẽ bằng mã ở [OmenArt.cpp](src/arena/OmenArt.cpp), màn hình ở [OmenViews.cpp](src/arena/OmenViews.cpp) |
 | Kinh nghiệm, ngọc và lên cấp | [Levels.cpp](src/arena/Levels.cpp), chỉ số ở mục `levels` của `data/arena.json`, hình vẽ ở [LevelArt.cpp](src/arena/LevelArt.cpp). Cấp nằm trong `Journal` và lưu ở `saves/arena-records.json`. Tối đa 120 viên ngọc, quá số đó thì gộp giá trị. |
@@ -37,6 +38,9 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Bản đồ: màu nền, vật trang trí, phòng nào dùng bản đồ nào | [Terrain.hpp](src/arena/Terrain.hpp), [Terrain.cpp](src/arena/Terrain.cpp) và [draw_maps.py](tools/draw_maps.py) |
 | Hiệu ứng đòn đánh, nổ, rung màn hình | [Fx.cpp](src/arena/Fx.cpp) đọc `Run::cues`, không đổi mô phỏng. Chạy `Kingdom.exe --effects 0..9` ở bản Dev để lưu ảnh từng cảnh và đo thời gian vẽ. |
 | Hệ của anh hùng và lính | `Run::element(card)`, `Run::kindred(card)`, `elementInfo` và hiệu ứng trong `Run::wound`. Hệ gán ở `heroes[].element` (`fire`, `ice`, `storm`) và `squad.elements` của `data/arena.json`, chỉ số ở `elements`. Đòn trực tiếp gọi `wound`, sát thương phụ gọi `strike`. Biểu tượng: `Art::emblem`, màu: `elementColor`. |
+| Lính đi theo, đứng bắn, chỗ đứng | `Run::station`, `march`, `guard`, `updateSquad` và `placeSquad` trong `Run.cpp` |
+| Mở khóa anh hùng | `cost` trong `heroes` của JSON, `Run::heroOpen`, `Run::unlockHero`, lưu ở `heroes` trong `saves/arena.json`. Test muốn dùng anh hùng 3–6 phải đặt `progress.heroes` trước `setHero`. |
+| Tốc độ x1, x2, x3 | `Views::setSpeed`, lưu trong `Settings`. Chỉ đổi số bước mô phỏng mỗi khung hình. |
 | Túi đồ | [Bag.cpp](src/arena/Bag.cpp). Hệ của tướng và lính nối vào qua `elementOf` trong [Bag.hpp](src/arena/Bag.hpp). |
 | Lưu và khôi phục | [Save.cpp](src/arena/Save.cpp) và các hàm `Run::restore`, `Run::resume` |
 
@@ -44,7 +48,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 
 ## Vòng chơi và tương thích dữ liệu
 
-- Có ba ải. Trong mỗi ải, sống 300 giây ở từng phòng 1–3 để đi từ `Playing` qua `Chest` và `Cards` rồi sang phòng tiếp theo. Lên cấp tăng `Journal::rolls`, cuối nhịp mô phỏng `Run::nextDraft` mở `Cards` ngay giữa phòng với hai xúc xắc (`rolled`). Vượt phòng cho một phép hoặc kỹ năng sao Bạc. Mỗi lượt được tung lại một lần.
+- Có sáu ải (`stageCount`). Trong mỗi ải, sống 300 giây ở từng phòng 1–3 để đi từ `Playing` qua `Chest` và `Cards` rồi sang phòng tiếp theo. Lên cấp tăng `Journal::rolls`, cuối nhịp mô phỏng `Run::nextDraft` mở `Cards` ngay giữa phòng với hai xúc xắc (`rolled`). Vượt phòng cho một phép hoặc kỹ năng sao Bạc. Mỗi lượt được tung lại một lần.
 - Phòng 4 yêu cầu hạ boss trước khi hết 300 giây. `Lost` cho thử lại phòng hiện tại. Sau khi thắng, chọn một cổ vật ở `Artifacts` rồi về `Menu` cho ải kế hoặc tới `Victory`. Thẻ, kỹ năng và cổ vật đi qua các ải.
 - `Run::cards` là danh sách `Pick` gồm thẻ và sao 1–4. `Run::stock` ghép ba bản cùng sao thành một, không phụ thuộc thứ tự nhận. `Run::might` tính sức mạnh của mọi bản theo `amount` và `growth` ở cuối mỗi dòng trong `cards` của JSON. Từ sao 3 thì `evolved` đúng. `Run::kept` trả về bộ thẻ lúc vào phòng khi phòng chưa xong. `Run::refresh` tính lại chỉ số và đội lính, giới hạn bởi `squad.max_soldiers`. Hiệu ứng cộng hưởng gắn với thứ tự trong `synergies` của JSON. Mọi sát thương lên quái đi qua `Run::strike`.
 - `saves/arena.json` nằm cạnh tệp thực thi. Bản lưu v3 khôi phục đầu phòng hoặc màn thưởng đang chờ, gồm lựa chọn và quyền tung lại. Bản v2 thêm `hero`, `room`, `banned`, `locked`. Bản v3 thêm `stars`, `offerStars`, `lockedStar`, `dice`, `rolled`. Thẻ từ bản cũ được tính sao Bạc. Bản v1 vẫn đọc được: anh hùng đầu tiên trong bộ thẻ trở thành anh hùng chính, lượt chọn thẻ đang mở quay lại lúc mở rương. Không lưu từng vị trí quái. Khi thử trên bản build khác, mỗi thư mục chạy có tệp lưu riêng.
@@ -65,6 +69,7 @@ Chương trình ưu tiên `data/arena.json` và `assets_local/arena/` cạnh t�
 - [campaign](tests/arena_test.cpp) kiểm tra mô phỏng và tiến trình. Một số ca tăng máu để đi hết chiến dịch, nên kết quả không đo độ khó với người chơi thật.
 - [omens](tests/omens_test.cpp) kiểm tra nhật thực, quái tinh anh, phòng bí mật và kỷ lục.
 - [elements](tests/elements_test.cpp) kiểm tra hệ, gồm sức mạnh khi cùng hệ và giới hạn của sét.
+- [balance](tests/balance_test.cpp) chơi trọn chiến dịch bằng máy, né đòn boss theo dấu báo. Người chơi máy phản xạ tức thì phải thắng được mọi boss, người chơi chậm 0,25 giây không được thắng dễ. Thêm số trận bằng tham số thứ hai.
 - [arena_ui](src/arena/Main.cpp) chạy `Kingdom.exe --smoke` với OpenGL và tệp lưu tạm. Test mô phỏng một phòng 300 giây, kiểm tra tung lại, nạp thưởng và chuyển ải. Khi sửa hình, chạy `--capture` trong thư mục riêng dưới `out/` rồi xem ảnh khi né đòn và chọn thưởng.
 - [repository](tests/repository.ps1) chạy trên Windows trong bản clone có `.git`. Test kiểm tra quy tắc bỏ qua tệp, Git index và số liệu chiến dịch.
 - Trước khi commit, xem `git diff --cached --stat` và chạy `git diff --cached --check`. Khi bàn giao, ghi rõ test đã chạy và đang dùng hình cục bộ hay hình thế chỗ.

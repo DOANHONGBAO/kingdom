@@ -22,6 +22,8 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 | R | Tung lại một lần khi mở thẻ |
 | B | Mở hoặc đóng túi đồ trong trận, ở đại sảnh và lúc nhận thưởng |
 | K | Mở cây nâng cấp ở màn hình khởi đầu, đại sảnh hoặc lúc chọn thẻ |
+| Tab hoặc nút x1 / x2 / x3 | Đổi tốc độ trận đấu, được nhớ cho lần sau |
+| Chuột phải | Chọn chỗ đứng cho lính, bấm lên anh hùng để đặt lại |
 | P hoặc Esc | Tạm dừng hoặc tiếp tục trận |
 | F11 | Bật hoặc tắt toàn màn hình |
 | F1 | Xem thông số chẩn đoán ở bản Dev |
@@ -37,11 +39,24 @@ Mỗi ải gồm ba phòng sinh tồn, sau đó là một phòng boss. Đấu tr
 
 | Ải | Boss | Cách né |
 |---|---|---|
-| Đồng Cỏ Gió | Lãnh chúa tro tàn | Di chuyển ngang khỏi dãy điểm nổ |
-| Nghĩa Địa Sương | Nữ vương vực sâu | Tìm khe giữa các vòng bẫy |
-| Khe Nứt Hư Không | Tử thần nhật thực | Tránh hai trục giao nhau, canh thời điểm lướt |
+| 1. Đồng Cỏ Gió | Lãnh chúa tro tàn | Di chuyển ngang khỏi dãy điểm nổ và đường lao |
+| 2. Nghĩa Địa Sương | Nữ vương vực sâu | Tìm khe giữa các vòng bẫy, phá cột hộ mệnh |
+| 3. Khe Nứt Hư Không | Tử thần nhật thực | Tránh hai trục giao nhau, đi vòng theo tia quét |
+| 4. Sa Mạc Hoàng Kim | Bọ cạp hoàng kim | Né cú lao lặp lại, đi giữa hai bức tường nổ |
+| 5. Băng Nguyên Vĩnh Cửu | Rồng băng vĩnh cửu | Luồn qua đạn xoáy, chạy vào vòng sáng |
+| 6. Cung Nhật Thực | Mặt trời đen | Mọi chiêu ở trên, dùng cùng lúc |
 
-Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 12 con xuất hiện cùng lúc. Tránh đứng lâu ở góc. Khi boss còn dưới 45% máu, nhịp ra chiêu nhanh hơn.
+Boss rất khó và có ba giai đoạn, càng về sau ra chiêu càng nhanh. Mọi đòn đều có dấu hiệu báo trước:
+
+- **Tia quét:** vạch đỏ hiện trước, sau đó tia sáng quay quanh boss. Đi vòng cùng chiều hoặc lướt xuyên qua.
+- **Vùng an toàn:** màn hình đỏ dần. Chạy vào vòng sáng xanh trước khi vòng khép lại, mũi tên chỉ hướng.
+- **Cột hộ mệnh:** ba cột đá nối với boss, làm boss chỉ nhận 10% sát thương. Đứng gần để phá cột trước.
+- **Đạn đuổi:** chậm hơn bạn và chỉ đuổi trong 4 giây.
+- **Lao:** vạch đỏ cho biết đường lao. Ở giai đoạn sau, boss lao thêm một hoặc hai lần.
+
+Giữa giờ của phòng 2 và phòng 3 có một trùm phụ. Hạ được thì nhận rương như khi hạ quái tinh anh.
+
+Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 12 con xuất hiện cùng lúc. Tránh đứng lâu ở góc. Mỗi ải có 7 đến 8 loại quái, có loại tách đôi, nổ khi chết, húc hoặc bắn ba tia.
 
 ### Nhật thực, quái tinh anh và phòng bí mật
 
@@ -58,6 +73,8 @@ Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh
 Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước lành. Thử lại phòng thì cấp và thẻ trở về lúc vào phòng. Điểm kỹ năng vẫn nhận riêng khi vượt phòng. Chỉ số nằm ở mục `levels` của [cấu hình](data/arena.json).
 
 ### Anh hùng
+
+Ba anh hùng đầu có sẵn. Mở khóa bốn anh hùng còn lại bằng xu ở màn chọn anh hùng: Thợ máy 4 xu, Bá tước máu 5, Chiến tướng búa sấm 6, Sát thủ bóng đêm 8. Giá nằm ở `cost` trong mục `heroes` của [cấu hình](data/arena.json).
 
 | Anh hùng | Cách đánh | Kỹ năng tự kích hoạt | Kỹ năng khi lướt |
 |---|---|---|---|
@@ -90,6 +107,7 @@ Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, 
 
 - **Ghép sao:** ba bản giống nhau, cùng số sao tự ghép thành một bản cao hơn một sao, tối đa Bạch kim. Quy tắc này dùng cho lính, phép và kỹ năng. Mỗi thẻ lính gọi hai lính, từng lính tính riêng khi ghép.
 - **Anh hùng và lính:** người chơi điều khiển một trong bảy anh hùng, chọn ở đại sảnh. Mỗi anh hùng có ba kỹ năng, gồm một tăng chỉ số, một tự kích hoạt và một kích hoạt khi lướt. Đổi anh hùng ở đại sảnh sẽ chuyển kỹ năng sang loại tương ứng. Tối đa 10 lính đi theo, ưu tiên lính nhiều sao. Lính còn lại chờ ghép.
+- **Lính di chuyển:** lính tự chạy theo anh hùng rồi đứng vào chỗ. Xạ thủ và pháo chỉ bắn khi đứng, vệ binh chạy ra chém quái tới gần rồi quay về.
 - **Tiến hóa:** thẻ từ sao Vàng trở lên đổi tên, đổi hình và có thêm hiệu ứng. Anh hùng tiến hóa khi có một kỹ năng sao Vàng.
 - **Cộng hưởng:** 17 cặp thẻ mở hiệu ứng riêng, liệt kê trong màn tạm dừng và `synergies` của cấu hình.
 - **Hệ:** mỗi anh hùng và loại lính thuộc một hệ, kỹ năng riêng theo hệ của anh hùng. Lính cùng hệ với anh hùng, chính đòn của anh hùng và kỹ năng riêng có hiệu ứng mạnh hơn 50%. Chỉ số ở mục `elements` của cấu hình.
@@ -103,7 +121,7 @@ Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, 
 
 Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật để giữ mãi, kể cả khi bắt đầu chiến dịch mới. Chọn cổ vật đã có sẽ đổi thành 2 xu.
 
-**Cây nâng cấp** có hiệu lực mãi và mua bằng xu. Boss ải 1, 2, 3 trả 3, 4, 5 xu, mỗi phòng vượt lần đầu trong chiến dịch trả 1 xu. Vàng thì khác: chỉ tiêu trong chiến dịch, ở phòng bí mật và lúc đổi phước lành. Ô bên dưới mở khi ô bên trên đạt bậc 2.
+**Cây nâng cấp** có hiệu lực mãi và mua bằng xu. Xu cũng dùng để mở khóa anh hùng. Boss ải 1, 2, 3 trả 3, 4, 5 xu, mỗi phòng vượt lần đầu trong chiến dịch trả 1 xu. Vàng thì khác: chỉ tiêu trong chiến dịch, ở phòng bí mật và lúc đổi phước lành. Ô bên dưới mở khi ô bên trên đạt bậc 2.
 
 | Nhánh | Ô 1 | Ô 2 | Ô 3 |
 |---|---|---|---|
