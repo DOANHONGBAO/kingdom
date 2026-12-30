@@ -80,7 +80,7 @@ Nhấn **Q** ở màn hình chính hoặc đại sảnh. Bấm một mục hoặ
 | Hạ 10 quái tinh anh | Bá tước máu |
 | Chiếm 3 pháo đài | Chiến tướng búa sấm |
 | Ghé 3 phòng bí mật | Trái tim đá |
-| Hạ một boss trong 90 giây | Sát thủ bóng đêm |
+| Hạ một boss trong 2 phút | Sát thủ bóng đêm |
 | Hạ boss khi đang chịu lời nguyền | Đồng hồ cát |
 | Hạ boss ải 1 | Vương miện mặt trời |
 | Hạ boss ải 3 | Trăng tím |
@@ -130,7 +130,7 @@ Ba anh hùng đầu có sẵn. Mở khóa bốn anh hùng còn lại bằng xu �
 | Nữ xạ thủ | Bắn tên rất nhanh, chạy nhanh | Mưa tiễn | Bước gió |
 | Kỵ sĩ bình minh | Chém xoay cận chiến, máu dày | Xoáy kiếm | Địa kích |
 | Pháp sư lửa | Cầu lửa chậm, nổ lan | Thiên thạch | Hỏa bộ |
-| Sát thủ bóng đêm | Chỉ có 30% máu, nhát chém rất mạnh, nhát thứ tư chí mạng | Màn khói: bất tử trong chốc lát | Lướt chém: lướt xuyên quái |
+| Sát thủ bóng đêm | Chỉ có nửa lượng máu, nhát chém rất mạnh, nhát thứ tư chí mạng | Màn khói: bất tử trong chốc lát | Lướt chém: lướt xuyên quái |
 | Chiến tướng búa sấm | Búa chậm và nặng, làm choáng mọi quái trúng đòn | Sấm rền: choáng cả vùng | Nam châm sấm: hút quái lại rồi choáng |
 | Bá tước máu | Tự mất máu, chém trúng thì hút lại, càng ít máu càng mạnh | Tế máu | Hóa dơi |
 | Thợ máy | Súng yếu nhưng dựng ụ súng tự bắn | Tên lửa: phóng từ ụ súng | Gài mìn |

@@ -449,9 +449,9 @@ void traits(const Path &data) {
         return run;
     };
 
-    // Assassin: a third of the health, and every fourth cut lands far harder.
+    // Assassin: half of the health, and every fourth cut lands far harder.
     Run knight = arena(1), thin = arena(3);
-    check(thin.player.maxHp < knight.player.maxHp * .35f, "The assassin is not fragile");
+    check(thin.player.maxHp < knight.player.maxHp * .55f, "The assassin is not fragile");
     thin.enemies = {dummy(thin, 900, 60)};
     std::vector<float> cuts;
     for (int n = 0; n < 200 && cuts.size() < 8; ++n) {

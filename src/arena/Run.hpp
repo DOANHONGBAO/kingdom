@@ -206,7 +206,7 @@ inline constexpr std::array<Goal, 8> goals{{
     {"Thợ săn", "Hạ 10 quái tinh anh", 10, Prize::Hero, 5},
     {"Công thành", "Chiếm 3 pháo đài", 3, Prize::Hero, 4},
     {"Kẻ du hành", "Ghé 3 phòng bí mật", 3, Prize::Artifact, 10},
-    {"Chớp thời cơ", "Hạ một boss trong 90 giây", 1, Prize::Hero, 3},
+    {"Chớp thời cơ", "Hạ một boss trong 2 phút", 1, Prize::Hero, 3},
     {"Gánh nặng", "Hạ boss khi đang chịu lời nguyền", 1, Prize::Artifact, 11},
     {"Ánh bình minh", "Hạ boss ải 1", 1, Prize::Style, 1},
     {"Đêm vĩnh hằng", "Hạ boss ải 3", 1, Prize::Style, 2},

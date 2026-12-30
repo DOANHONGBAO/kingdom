@@ -54,7 +54,7 @@ void eclipse(const Path &data) {
         for (auto &e : run.enemies)
             if (e.affix != Affix::None)
                 affixes |= 1 << int(e.affix);
-            else if (e.kind == Kind::Walker)
+            else if (e.kind == Kind::Walker && !e.small)
                 (run.elapsed < 60 ? earlyHp : lateHp) = e.maxHp;
     }
     check(last > .99f && lateHp > earlyHp * 1.04f, "Late enemies should be tougher");

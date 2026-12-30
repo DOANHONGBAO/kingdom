@@ -78,7 +78,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| A1 | Sát thủ bóng đêm siêu mỏng nhưng sát thương lớn. Máu tính bằng 30% mức chung, kể cả phần máu tăng theo cấp. | Trang, con số là đề xuất |
+| A1 | Sát thủ bóng đêm siêu mỏng nhưng sát thương lớn. Máu tính bằng 50% mức chung, kể cả phần máu tăng theo cấp. | Trang, con số là đề xuất |
 | A2 | Chiến tướng búa sấm làm choáng. Quái choáng đứng yên, không gây sát thương, và có khoảng nghỉ trước lần choáng sau. | Trang, khoảng nghỉ là đề xuất |
 | A3 | Bá tước tự mất máu nhưng dừng ở khoảng một phần ba máu tối đa. | Đề xuất |
 | A4 | Ụ súng và mìn chỉ tồn tại trong phòng hiện tại. | Đề xuất |

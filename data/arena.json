@@ -27,7 +27,7 @@
   "spawn": {
     "surge_seconds": 55, "surge_count": 12,
     "period": 0.85, "min_period": 0.18, "max_alive": 110,
-    "room_scaling": 0.4, "time_scaling": 1.85, "stage_health": 6.0, "stage_damage": 1.15,
+    "room_scaling": 0.4, "time_scaling": 1.85, "stage_health": 3.4, "stage_damage": 0.62,
     "hostile_shot_speed": 194, "warning_seconds": 1.05
   },
   "exploration": {
@@ -41,7 +41,7 @@
     "portal_chance": 0.75, "portal_seconds": 55
   },
   "levels": {
-    "max_level": 120, "roll_every": 5, "first": 25, "step": 1.05, "curve": 0.002, "magnet": 165,
+    "max_level": 120, "roll_every": 5, "first": 19, "step": 3.5, "curve": 0.0001, "magnet": 165,
     "hp": 1, "damage": 0.003, "energy": 0.002, "worth": [1, 1, 2, 25, 80]
   },
   "evolution": {
@@ -102,9 +102,9 @@
     { "name": "Lãnh chúa tro tàn", "sprite": "boss0", "hp": 110000, "speed": 80, "radius": 47, "damage": 75, "period": 3.0, "phases": [[["fissure"], ["fissure", "nova"], ["rush"]], [["rush", "nova"], ["fissure", "rain"], ["beam"]], [["rush"], ["fissure", "nova"], ["beam", "rain"], ["vortex"]]] },
     { "name": "Nữ vương vực sâu", "sprite": "boss1", "hp": 230000, "speed": 92, "radius": 50, "damage": 125, "period": 2.9, "phases": [[["ring"], ["homing"], ["ring", "nova"]], [["ward", "ring"], ["homing", "nova"], ["doom"]], [["homing", "ring"], ["doom"], ["spiral", "ring"], ["ward", "nova"]]] },
     { "name": "Tử thần nhật thực", "sprite": "boss2", "hp": 850000, "speed": 100, "radius": 55, "damage": 165, "period": 2.7, "phases": [[["cross"], ["rush"], ["cross", "nova"]], [["beam"], ["cross", "homing"], ["ward", "rush"]], [["doom"], ["beam", "cross"], ["rush", "nova"], ["vortex", "homing"]]] },
-    { "name": "Bọ cạp hoàng kim", "sprite": "scorpion", "hp": 1400000, "speed": 104, "radius": 52, "damage": 195, "period": 2.7, "zoom": 2, "phases": [[["rush"], ["fan", "pincer"], ["homing"]], [["ward", "fan"], ["rush", "nova"], ["pincer", "rain"]], [["rush", "homing"], ["vortex"], ["beam", "fan"], ["doom"]]] },
-    { "name": "Rồng băng vĩnh cửu", "sprite": "icedragon", "hp": 2300000, "speed": 104, "radius": 50, "damage": 230, "period": 2.6, "zoom": 2, "phases": [[["spiral"], ["rain", "fan"], ["rush", "ring"]], [["beam", "rain"], ["doom"], ["homing", "pincer"]], [["spiral", "rain"], ["ward", "ring"], ["doom", "nova"], ["beam", "homing"], ["rush"]]] },
-    { "name": "Mặt trời đen", "sprite": "blacksun", "hp": 2900000, "speed": 100, "radius": 56, "damage": 260, "period": 2.5, "zoom": 2, "phases": [[["vortex"], ["spiral", "rain"], ["beam"]], [["ward", "cross"], ["doom", "nova"], ["homing", "pincer"], ["rush"]], [["beam", "rain"], ["vortex", "homing"], ["doom", "spiral"], ["rush", "cross"], ["ward", "nova"]]] }
+    { "name": "Bọ cạp hoàng kim", "sprite": "scorpion", "hp": 1000000, "speed": 104, "radius": 52, "damage": 155, "period": 2.7, "zoom": 2, "phases": [[["rush"], ["fan", "pincer"], ["homing"]], [["ward", "fan"], ["rush", "nova"], ["pincer", "rain"]], [["rush", "homing"], ["vortex"], ["beam", "fan"], ["doom"]]] },
+    { "name": "Rồng băng vĩnh cửu", "sprite": "icedragon", "hp": 1700000, "speed": 104, "radius": 50, "damage": 200, "period": 2.6, "zoom": 2, "phases": [[["spiral"], ["rain", "fan"], ["rush", "ring"]], [["beam", "rain"], ["doom"], ["homing", "pincer"]], [["spiral", "rain"], ["ward", "ring"], ["doom", "nova"], ["beam", "homing"], ["rush"]]] },
+    { "name": "Mặt trời đen", "sprite": "blacksun", "hp": 2200000, "speed": 100, "radius": 56, "damage": 230, "period": 2.5, "zoom": 2, "phases": [[["vortex"], ["spiral", "rain"], ["beam"]], [["ward", "cross"], ["doom", "nova"], ["homing", "pincer"], ["rush"]], [["beam", "rain"], ["vortex", "homing"], ["doom", "spiral"], ["rush", "cross"], ["ward", "nova"]]] }
   ],
   "chiefs": [
     { "name": "Ếch chúa đầm lầy", "sprite": "frog", "hp": 5000, "speed": 80, "radius": 36, "damage": 28, "period": 4.2, "zoom": 4, "phases": [[["nova"], ["rush"]]] },
@@ -129,17 +129,17 @@
       "forms": ["Kỵ sĩ thép", "Hiệp sĩ sư tử", "Thánh kỵ hoàng kim", "Chiến thần Nhật Thực"],
       "shape": { "name": "Long kỵ sĩ", "item": "Ngọc Rồng Cổ", "element": "fire",
         "text": "Hóa Long kỵ sĩ: chém rộng 25%, thiêu cháy, chậm hơn 12%." } },
-    { "hp": 1.0, "speed": 1.0, "damage": 1.0, "period": 1.3, "blast": 62, "element": "fire",
+    { "hp": 1.0, "speed": 1.0, "damage": 1.15, "period": 1.3, "blast": 62, "element": "fire",
       "forms": ["Hỏa thuật sư", "Phượng hoàng pháp sư", "Đại hiền giả", "Hỏa thần Nhật Thực"],
       "shape": { "name": "Ma vương hắc ám", "item": "Cổ thư Bóng Đêm",
         "text": "Hóa Ma vương: cầu bóng tối nổ rồi hút quái lại một chỗ." } },
-    { "cost": 8, "hp": 0.3, "speed": 1.15, "damage": 1.0, "period": 0.95, "slash": 95, "blade": 3.6, "element": "ice",
+    { "cost": 8, "hp": 0.5, "speed": 1.15, "damage": 1.3, "period": 0.95, "slash": 95, "blade": 3.6, "element": "ice",
       "forms": ["Nhẫn giả bóng đêm", "Thích khách nguyệt ảnh", "Tử vũ song đao", "Tử thần Nhật Thực"] },
     { "cost": 6, "hp": 1.15, "speed": 0.95, "damage": 1.0, "period": 2.1, "slash": 118, "blade": 2.4, "element": "storm",
       "forms": ["Lôi chùy vệ binh", "Cuồng chiến sấm sét", "Lôi vương bão tố", "Lôi thần Nhật Thực"] },
     { "cost": 5, "hp": 0.9, "speed": 1.03, "damage": 1.0, "period": 1.35, "slash": 138, "blade": 1.5, "element": "fire",
       "forms": ["Huyết hiệp sĩ", "Huyết công tước", "Ma cà rồng chúa", "Huyết đế Nhật Thực"] },
-    { "cost": 4, "hp": 0.9, "speed": 1.0, "damage": 1.0, "period": 1.2, "blade": 0.7, "element": "storm",
+    { "cost": 4, "hp": 1.15, "speed": 1.0, "damage": 1.3, "period": 1.2, "blade": 0.7, "element": "storm",
       "forms": ["Kỹ sư thiết giáp", "Pháo thủ phản lực", "Chiến giáp hoàng kim", "Cơ thần Nhật Thực"] }
   ],
   "traits": {
