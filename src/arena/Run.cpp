@@ -72,6 +72,28 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     duration = limit_ / 60.f;
     maxSkill = integer(k, "max_level", 100);
     skills_ = {positive(k, "damage_bonus"), positive(k, "hp_bonus"), positive(k, "speed_bonus")};
+    tree = {{"Sức mạnh", "+{}% sát thương", skills_[0], maxSkill, 1, -1},
+            {"Sinh lực", "+{} máu tối đa", skills_[1], maxSkill, 1, -1},
+            {"Nhanh nhẹn", "+{}% tốc chạy", skills_[2], maxSkill, 1, -1}};
+    unlockLevel = integer(cfg.at("tree"), "unlock_level", maxSkill);
+    for (const auto &row : cfg.at("tree").at("nodes")) {
+        Node node{row.at("name"), row.at("text"), positive(row, "value"), integer(row, "levels", 10),
+                  integer(row, "cost", 10), row.at("parent")};
+        // A parent always comes first, so the tree cannot contain a loop.
+        if (node.name.empty() || node.text.find("{}") == std::string::npos || node.parent < -1 ||
+            node.parent >= int(tree.size()) || (node.parent >= 0 && tree[node.parent].levels < unlockLevel))
+            throw std::runtime_error("Invalid upgrade");
+        tree.push_back(std::move(node));
+    }
+    roomCoins = integer(cfg.at("tree"), "room_coins", 20);
+    for (int i = 0; i < 3; ++i) {
+        bossCoins[i] = cfg.at("tree").at("boss_coins").at(i);
+        if (bossCoins[i] < 1 || bossCoins[i] > 20) throw std::runtime_error("Invalid boss coins");
+    }
+    if (tree.size() != upgradeCount) throw std::runtime_error("Arena requires 12 upgrades");
+    if (tree[Plating].value * tree[Plating].levels >= .9f || tree[Gale].value * tree[Gale].levels >= .5f ||
+        tree[Refining].value * tree[Refining].levels >= .8f)
+        throw std::runtime_error("Upgrade too strong");
     spawnPeriod_ = positive(s, "period");
     minSpawnPeriod_ = positive(s, "min_period");
     maxEnemies_ = integer(s, "max_alive", 1000);
@@ -168,10 +190,12 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
 
 bool Run::restore(const Progress &saved) {
     if (phase != Phase::Menu || saved.stage < 1 || saved.stage > 3 || saved.bestRoom < 0 ||
-        saved.bestRoom > 3 || saved.points < 0 || saved.points > 3 * maxSkill)
+        saved.bestRoom > 3 || saved.points < 0 || saved.points > maxPoints)
         return false;
     for (int n : saved.skills)
         if (n < 0 || n > maxSkill) return false;
+    for (int i = 3; i < upgradeCount; ++i)
+        if (saved.perks[i - 3] < 0 || saved.perks[i - 3] > tree[i].levels) return false;
     for (int id : saved.artifacts)
         if (id < 9 || id > 14 || std::count(saved.artifacts.begin(), saved.artifacts.end(), id) != 1)
             return false;
@@ -202,6 +226,15 @@ void Run::menu() {
     effects.clear();
     cues.clear();
     allies.clear();
+}
+
+bool Run::newCampaign() {
+    if (phase != Phase::Menu) return false;
+    progress.stage = 1;
+    progress.bestRoom = 0;
+    journal = entry = {};
+    menu();
+    return true;
 }
 
 bool Run::start() {
@@ -286,7 +319,9 @@ float Run::might(int card) const {
     float total = 0;
     for (int i = 0; i < 4; ++i)
         total += worth[i] * held[i];
-    return total > 0 ? catalog[card].amount * std::pow(total, catalog[card].growth) : 0;
+    // Sorcery covers the damaging spells and the two skills of each hero.
+    const float lift = card == 6 || card == 7 || card > 14 ? 1 + bonus(Sorcery) : 1;
+    return total > 0 ? lift * catalog[card].amount * std::pow(total, catalog[card].growth) : 0;
 }
 
 std::string Run::blurb(Pick pick) const {
@@ -387,10 +422,12 @@ void Run::beginRoom() {
         locked = entryDeck_.locked;
         lockedStar = entryDeck_.lockedStar;
         kills = entryDeck_.kills;
-    } else {
-        entry = journal;
+    } else
         entryDeck_ = deck();
-    }
+    // Raising to the purse, not adding it, keeps a reloaded first room from paying twice.
+    if (progress.stage == 1 && room == 1 && progress.bestRoom == 0)
+        journal.shards = std::max(journal.shards, int(bonus(Purse)));
+    entry = journal;
     cleared_ = false;
     phase = Phase::Playing;
     dice = {};
@@ -421,21 +458,21 @@ void Run::beginRoom() {
 
 void Run::refresh() {
     const auto &h = heroes_[hero];
-    const float before = player.maxHp;
+    const float before = player.maxHp, relic = 1 + bonus(Refining);
     // The hero itself already grants one bronze copy of its own card.
     auto own = [&](int c) { return might(c) + (c == hero ? catalog[c].amount : 0); };
-    player.maxHp = base_.hp * h.hp + progress.skills[1] * skills_[1] + own(1) + 90 * count(10) +
+    player.maxHp = base_.hp * h.hp + progress.skills[1] * skills_[1] + own(1) + 90 * relic * count(10) +
                    levelBonus(0);
     player.speed = base_.speed * h.speed *
-                   (1 + skills_[2] * progress.skills[2] + (count(5) ? .1f : 0) + .2f * count(12));
+                   (1 + skills_[2] * progress.skills[2] + (count(5) ? .1f : 0) + .2f * relic * count(12));
     player.damage =
-        base_.damage * h.damage * (1 + skills_[0] * progress.skills[0] + own(2) + .55f * count(9)) *
+        base_.damage * h.damage * (1 + skills_[0] * progress.skills[0] + own(2) + .55f * relic * count(9)) *
         (1 + levelBonus(1));
     player.hp += std::max(0.f, player.maxHp - before);
-    player.firePeriod = base_.period * h.period / (1 + own(0) + .55f * count(11));
-    dashPeriod = dashBase_ * (1 - .45f * count(12)) / (1 + levelBonus(2));
-    regen_ = might(8) + 2 * count(13);
-    armor_ = (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f);
+    player.firePeriod = base_.period * h.period / (1 + own(0) + .55f * relic * count(11)) / (1 + bonus(Tempo));
+    dashPeriod = dashBase_ * (1 - .45f * relic * count(12)) * (1 - bonus(Gale)) / (1 + levelBonus(2));
+    regen_ = might(8) + 2 * relic * count(13) + bonus(Mending);
+    armor_ = (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f) * (1 - bonus(Plating));
 
     // The best soldiers march first and types take turns. The rest wait to be merged.
     allies.clear();
@@ -454,12 +491,21 @@ void Run::refresh() {
         regen_ += .3f * std::count_if(allies.begin(), allies.end(), [](auto &a) { return a.card == 5; });
 }
 
-bool Run::upgrade(int branch) {
-    if (branch < 0 || branch > 2 || phase == Phase::Playing || phase == Phase::Victory ||
-        progress.points <= 0 || progress.skills[branch] >= maxSkill)
+int Run::level(int node) const {
+    return node < 3 ? progress.skills.at(node) : progress.perks.at(node - 3);
+}
+
+bool Run::unlocked(int node) const {
+    const int parent = tree.at(node).parent;
+    return parent < 0 || level(parent) >= unlockLevel;
+}
+
+bool Run::upgrade(int node) {
+    if (node < 0 || node >= upgradeCount || phase == Phase::Playing || phase == Phase::Victory ||
+        !unlocked(node) || level(node) >= tree[node].levels || progress.points < tree[node].cost)
         return false;
-    ++progress.skills[branch];
-    --progress.points;
+    ++(node < 3 ? progress.skills[node] : progress.perks[node - 3]);
+    progress.points -= tree[node].cost;
     return true;
 }
 
@@ -557,8 +603,10 @@ bool Run::choose(int slot) {
         ++room;
         beginRoom();
     } else if (phase == Phase::Artifacts) {
-        if (progress.artifacts.size() < 3 && progress.points < 3 * maxSkill) ++progress.points;
-        if (!count(c)) progress.artifacts.push_back(c);
+        if (count(c))
+            earn(spareCoins);
+        else
+            progress.artifacts.push_back(c);
         if (progress.stage < 3) {
             ++progress.stage;
             progress.bestRoom = 0;
@@ -818,6 +866,7 @@ bool Run::fire(float x, float y, Shot shot, bool main) {
     }
     if (count(14)) {
         shot.card = 14;
+        shot.damage *= 1 + bonus(Refining);
         launch(x - dir.y * 10, y + dir.x * 10, 0);
     }
     return true;
@@ -838,7 +887,7 @@ void Run::updateSquad() {
         if ((ally.cooldown -= dt) > 0) continue;
         const bool evo = ally.evolved();
         const Card &card = catalog[ally.card];
-        const float unit = player.damage * card.amount * std::pow(worth[ally.star - 1], card.growth);
+        const float unit = player.damage * (1 + bonus(Drill)) * card.amount * std::pow(worth[ally.star - 1], card.growth);
         const float haste = 1.08f - .08f * ally.star;
         float power, period;
         Shot shot;
@@ -976,7 +1025,7 @@ void Run::shoot() {
         // The knight only fights up close and holds the blow while nobody is near.
         // The twin shot relic makes him cut twice as hard.
         if (slash(player.x, player.y, heroes_[1].radius * (evolved(1) ? 1.3f : 1.f),
-                  player.damage * (count(14) ? 2 : 1), 1, evolved(1)))
+                  player.damage * (count(14) ? 2 + bonus(Refining) : 1), 1, evolved(1)))
             shotClock_ = player.firePeriod;
     } else if (shotClock_ == 0) {
         Shot shot;
@@ -1085,6 +1134,7 @@ void Run::tick(float dx, float dy, bool dash) {
     } else if (bossRoom() && !boss()) {
         sweep();
         phase = Phase::Artifacts;
+        earn(bossCoins[progress.stage - 1]);
         deal(true);
     } else if (ticks_ >= limit_) {
         if (bossRoom()) {
@@ -1092,7 +1142,7 @@ void Run::tick(float dx, float dy, bool dash) {
             return;
         }
         if (room > progress.bestRoom) {
-            if (progress.points < 3 * maxSkill) ++progress.points;
+            earn(roomCoins);
             progress.bestRoom = room;
         }
         sweep();

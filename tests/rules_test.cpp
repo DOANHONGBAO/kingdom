@@ -146,9 +146,41 @@ void rewards() {
     settle(run);
     run.tick();
     const bool open = run.phase == Phase::Artifacts;
+    const int coins = run.progress.points;
     run.choose(0);
-    rule(open && run.progress.artifacts.size() == 6,
-         "P5 no artifact is owned twice");
+    rule(open && run.progress.artifacts.size() == 6 && run.progress.points == coins + run.spareCoins,
+         "P5 an artifact already owned turns into coins");
+
+    // Leave at the artifacts, load, choose and load again: the boss pays once.
+    Run boss = atBoss();
+    const int pay = boss.bossCoins[0];
+    felled(boss);
+    boss.tick();
+    settle(boss);
+    boss.tick();
+    Save save, back;
+    save.file = back.file = folder / "save.json";
+    const bool wrote = save.write(boss) && boss.progress.points == pay;
+    Run later(data, 5);
+    const bool same = back.read(later);
+    back.enter(later);
+    later.tick();
+    rule(wrote && same && later.phase == Phase::Artifacts && later.choices == boss.choices &&
+             later.progress.points == pay,
+         "P4 a reloaded boss chest does not pay again");
+    later.choose(0);
+    back.write(later);
+    Run next(data, 6);
+    rule(save.read(next) && next.progress.stage == 2 && next.progress.points == pay && next.progress.artifacts.size() == 1,
+         "P4 the next stage opens with the same coins");
+    save.restart(next);
+    rule(next.progress.stage == 1 && next.progress.points == pay && next.progress.artifacts.size() == 1 &&
+             save.picks.empty() && save.untouched(next.progress),
+         "P3 a new campaign keeps coins and artifacts");
+
+    next.progress.points = 0;
+    const auto skills = next.progress.skills;
+    rule(!next.upgrade(0) && next.progress.points == 0 && next.progress.skills == skills, "P6 nothing is sold on credit");
 
     Run held = playing(3);
     held.phase = Phase::Chest;

@@ -146,7 +146,7 @@ void Run::defeated(const Enemy &e) {
         announce(std::string("Đã hạ ") + affixNames[int(e.affix)] + ". Nhặt rương!");
         return;
     }
-    if (chance(0, 1) >= omen_.shard + omen_.shardDark * darkness()) return;
+    if (chance(0, 1) >= (omen_.shard + omen_.shardDark * darkness()) * (1 + bonus(Greed))) return;
     if (drops.size() >= maxDrops) {
         auto oldest = std::find_if(drops.begin(), drops.end(), [](const Drop &d) { return !d.chest; });
         if (oldest != drops.end()) drops.erase(oldest);
@@ -159,12 +159,12 @@ void Run::collect(const Drop &drop) {
         ++journal.shards;
         return;
     }
-    const int boon = pick(boonCount), shards = 12 + int(std::round(14 * darkness()));
+    const int boon = pick(boonCount), shards = int(std::round((12 + 14 * darkness()) * (1 + bonus(Greed))));
     journal.shards += shards;
     grant(boon);
     player.hp = std::min(player.maxHp, player.hp + player.maxHp * .2f);
     announce(std::string(boonInfo[boon].name) + "  " + boonInfo[boon].effect + "  ·  +" +
-             std::to_string(shards) + " mảnh");
+             std::to_string(shards) + " vàng");
 }
 
 void Run::sweep() {
@@ -220,7 +220,7 @@ void Run::tickOmens() {
             announce(std::string("Quái tinh anh xuất hiện: ") + affixNames[int(affix)]);
         }
     if (ticks_ == int((omen_.dusk + .08f) * duration * 60))
-        announce("Nhật thực bắt đầu. Quái mạnh hơn, rơi nhiều mảnh hơn");
+        announce("Nhật thực bắt đầu. Quái mạnh hơn, rơi nhiều vàng hơn");
     if (ticks_ == int(.9f * duration * 60)) announce("Nhật thực toàn phần!");
 
     if (ticks_ == portalTick_) {
@@ -283,7 +283,7 @@ bool Run::decide(int slot) {
             announce("Hai quái tinh anh đã bị đánh thức!");
         } else if (chance(0, 1) < .5f) {
             journal.shards += 25;
-            announce("Trộm thành công  ·  +25 mảnh");
+            announce("Trộm thành công  ·  +25 vàng");
         } else {
             for (int i = 0; i < 14; ++i)
                 spawn(Kind::Runner);
@@ -297,7 +297,7 @@ bool Run::decide(int slot) {
         announce(std::string(boonInfo[2].name) + "  " + boonInfo[2].effect);
     } else {
         journal.shards += 15;
-        announce("+15 mảnh nhật thực");
+        announce("+15 vàng");
     }
     p.invulnerable = std::max(p.invulnerable, 2.f);
     return true;

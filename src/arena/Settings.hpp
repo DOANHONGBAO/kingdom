@@ -1,0 +1,43 @@
+#pragma once
+#include <array>
+#include <filesystem>
+#include <fstream>
+#include <nlohmann/json.hpp>
+namespace arena {
+// Preferences of this computer, kept apart from the campaign save.
+struct Settings {
+    static constexpr std::array<std::array<int, 2>, 4> sizes{{{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}}};
+    static constexpr std::array<int, 4> rates{30, 60, 120, 144};
+    bool fullscreen = false, shake = true, autoPause = true, showFps = false;
+    int size = 0, rate = 1; // Indices into the lists above.
+    std::filesystem::path file;
+    // A damaged file only costs the preferences, so it falls back to the defaults.
+    void read() {
+        std::ifstream in(file);
+        const auto j = nlohmann::json::parse(in, nullptr, false);
+        if (!j.is_object()) return;
+        auto flag = [&](const char *key, bool &value) {
+            if (j.contains(key) && j[key].is_boolean()) value = j[key];
+        };
+        auto index = [&](const char *key, int &value) {
+            if (j.contains(key) && j[key].is_number_integer() && j[key] >= 0 && j[key] < 4) value = j[key];
+        };
+        flag("fullscreen", fullscreen);
+        flag("shake", shake);
+        flag("autoPause", autoPause);
+        flag("showFps", showFps);
+        index("size", size);
+        index("rate", rate);
+    }
+    bool write() const {
+        std::error_code failed;
+        std::filesystem::create_directories(file.parent_path(), failed);
+        std::ofstream out(file);
+        out << nlohmann::json{{"fullscreen", fullscreen}, {"shake", shake}, {"autoPause", autoPause},
+                              {"showFps", showFps},       {"size", size},   {"rate", rate}}
+                   .dump(2);
+        out.close();
+        return bool(out);
+    }
+};
+} // namespace arena

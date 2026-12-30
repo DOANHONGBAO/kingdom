@@ -27,6 +27,11 @@ bool Save::parse(Run &r) try {
     j.at("points").get_to(p.points);
     j.at("skills").get_to(p.skills);
     j.at("artifacts").get_to(p.artifacts);
+    if (j.contains("perks")) { // Added later. A shorter list leaves new upgrades at zero.
+        const auto perks = j.at("perks").get<std::vector<int>>();
+        if (perks.size() > p.perks.size()) return false;
+        std::copy(perks.begin(), perks.end(), p.perks.begin());
+    }
     Save tmp;
     tmp.file = file;
     const auto ids = j.at("picks").get<std::vector<int>>();
@@ -116,6 +121,20 @@ void Save::enter(Run &r) const {
         r.canReroll = reroll;
     }
 }
+bool Save::untouched(const Progress &p) const {
+    return p.stage == 1 && p.bestRoom == 0 && room == 1 && picks.empty() && waiting == Phase::Menu;
+}
+bool Save::finished(const Progress &p) const {
+    return p.stage == 3 && p.bestRoom == 3 && room == 1 && picks.empty() && waiting == Phase::Menu;
+}
+void Save::restart(Run &r) {
+    if (!r.newCampaign()) return;
+    // Everything but the hero and the file belongs to the old campaign, later fields included.
+    Save next;
+    next.hero = hero;
+    next.file = file;
+    *this = std::move(next);
+}
 void Save::setHero(Run &r, int id) {
     if (!r.setHero(id)) return;
     hero = id;
@@ -161,7 +180,8 @@ bool Save::write(const Run &r) try {
         {"locked", locked},   {"picks", ids},     {"phase", int(waiting)},   {"offers", offers},
         {"dice", dice}, {"rolled", rolled}, {"stars", levels}, {"offerStars", stars}, {"lockedStar", lockedStar},
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},
-        {"points", p.points}, {"skills", p.skills}, {"artifacts", p.artifacts}};
+        {"points", p.points}, {"skills", p.skills}, {"artifacts", p.artifacts},
+        {"perks", p.perks}};
     auto temp = file;
     temp += ".tmp";
     std::ofstream out(temp);

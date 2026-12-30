@@ -35,8 +35,10 @@ const std::vector<const char *> chestRows{
     "....########....", "..##nBBBBBBn##..", ".#nBBgBBBBgBBn#.", "#nBBBgBBBBgBBBn#", "#BBBBgBBBBgBBBB#",
     "#gggggg##gggggg#", "#GGGGG#ww#GGGGG#", "#BBBBG#gg#GBBBB#", "#BBBBgG##GgBBBB#", "#BbBBgBBBBgBBbB#",
     "#bbBBgBBBBgBBbb#", "#bbbbGbbbbGbbbb#", "################"};
-const std::vector<const char *> shardRows{"...#...", "..#P#..", ".#PPp#.", "#PPpp#.", "#Pppp##",
-                                          "#pppV#.", ".#pV#..", ".##V#..", "...#..."};
+const std::vector<const char *> shardRows{"...###...", "..#wgg#..", ".#wggGG#.", ".#gggGG#.", "##ggGG###",
+                                          "#w##G#wg#", "#gg##wgG#", "#gGG#gGG#", ".#######."};
+const std::vector<const char *> coinRows{"..#####..", ".#wwggg#.", "#wgg##gG#", "#wg##ggG#", "#gg#gggG#",
+                                         "#gg##ggG#", "#ggg##GG#", ".#gGGGG#.", "..#####.."};
 const std::vector<const char *> crownRows{"#...#...#", "g#.#g#.#g", "gg#ggg#gg", "ggggggggg", "GgrGgGrgG",
                                           "#########"};
 const std::vector<const char *> merchantRows{
@@ -83,6 +85,7 @@ void Art::stamp(const std::vector<const char *> &rows, Vector2 at, float size, C
 }
 void Art::chest(Vector2 at, float size) const { stamp(chestRows, at, size); }
 void Art::shard(Vector2 at, float size) const { stamp(shardRows, at, size); }
+void Art::coin(Vector2 at, float size) const { stamp(coinRows, at, size); }
 void Art::boon(int id, Vector2 at, float size) const { stamp(boonRows.at(id), at, size); }
 
 namespace {

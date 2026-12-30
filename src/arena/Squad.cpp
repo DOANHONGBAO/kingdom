@@ -200,6 +200,8 @@ void Views::heroes() {
             saveNow();
     } else if (IsKeyPressed(KEY_ESCAPE)) {
         choosing = false;
+        if (renewing) save.setHero(r, priorHero);
+        renewing = false;
         saveNow();
     }
 }

@@ -16,6 +16,9 @@ struct Save {
     bool parse(Run &run);
     bool write(const Run &run);
     void enter(Run &run) const;
+    [[nodiscard]] bool untouched(const Progress &p) const; // No campaign under way yet.
+    [[nodiscard]] bool finished(const Progress &p) const;  // The last boss fell and was rewarded.
+    void restart(Run &run); // In the lobby. Drops the deck and the position, keeps upgrades.
     void setHero(Run &run, int id); // In the lobby. Carries collected hero copies over.
 };
 } // namespace arena

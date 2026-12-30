@@ -31,15 +31,15 @@ const std::array<Room, secretCount> rooms{{
      {{{"Bình máu", "Hồi đầy máu"}, {"Bùa phép", ""}, {"Rời đi", "Trở lại trận đấu"}}}},
     {"Bàn thờ máu",
      "Ngọn lửa đỏ thì thầm, đòi một lễ vật xứng đáng.",
-     {{{"Hiến máu", ""}, {"Dâng mảnh nhật thực", "Hồi 50% máu"}, {"Rời đi", "Trở lại trận đấu"}}}},
+     {{{"Hiến máu", ""}, {"Dâng vàng", "Hồi 50% máu"}, {"Rời đi", "Trở lại trận đấu"}}}},
     {"Hầm kho báu",
      "Sau cánh cửa là vàng, và tiếng thở của thứ gì đó đang ngủ.",
      {{{"Phá cửa", "Đấu 2 quái tinh anh, mỗi con rơi 1 rương"},
-       {"Lẻn vào trộm", "50% được 25 mảnh, 50% gọi bầy quái"},
+       {"Lẻn vào trộm", "50% được 25 vàng, 50% gọi bầy quái"},
        {"Rời đi", "Trở lại trận đấu"}}}},
     {"Suối ánh trăng",
      "Mặt nước sáng dịu giữa bóng tối. Bạn chỉ được chọn một điều.",
-     {{{"Uống nước", "Hồi đầy máu"}, {"Ngâm mình", "+25 máu tối đa"}, {"Vớt đáy suối", "+15 mảnh nhật thực"}}}},
+     {{{"Uống nước", "Hồi đầy máu"}, {"Ngâm mình", "+25 máu tối đa"}, {"Vớt đáy suối", "+15 vàng"}}}},
 }};
 } // namespace
 
@@ -121,7 +121,7 @@ void Views::secretRoom() {
     text(room.story, 604, 220, 18, soft, 0);
     text("Máu " + num(int(std::ceil(r.player.hp))) + " / " + num(int(std::ceil(r.player.maxHp))), 604, 285, 19, soft, 0);
     art.shard({1096, 284}, 3);
-    text(num(r.journal.shards) + " mảnh", 1078, 285, 19, paper, 2);
+    text(num(r.journal.shards) + " vàng", 1078, 285, 19, paper, 2);
     const std::string boon =
         std::string(boonInfo[r.boonOffer].name) + "  " + boonInfo[r.boonOffer].effect;
     for (int i = 0; i < 3; ++i) {
@@ -187,7 +187,7 @@ void Views::recap() {
     }
     y += 22;
     art.shard({166, y}, 3);
-    text(num(log.shards) + " mảnh nhật thực", 186, y, 19, paper, 0);
+    text(num(log.shards) + " vàng", 186, y, 19, paper, 0);
     text("Cấp " + num(log.level), 530, y, 22, mint, 2);
     y += 38;
     float x = 162;
@@ -227,7 +227,7 @@ void Views::recap() {
 
     if (chest) {
         const bool can = log.shards >= r.tradeCost();
-        if (button({146, 568, 400, 40}, "Đổi " + num(r.tradeCost()) + " mảnh lấy phước lành   ·   T", false, can) ||
+        if (button({146, 568, 400, 40}, "Đổi " + num(r.tradeCost()) + " vàng lấy phước lành   ·   T", false, can) ||
             (can && IsKeyPressed(KEY_T))) {
             if (r.trade()) saveNow();
         }
@@ -236,10 +236,18 @@ void Views::recap() {
             text(r.news, 860, 588, 19, mint);
         }
     }
+    if (boss) {
+        panel({146, 556, 400, 48}, gold, rgb(0x2c2440));
+        text("Boss rơi", 166, 580, 18, soft, 0);
+        art.coin({258, 580}, 3);
+        text("+" + num(r.bossCoins[r.progress.stage - 1]) + " xu", 278, 580, 20, gold, 0);
+        art.chest({362, 579}, 2);
+        text("Rương cổ vật", 386, 580, 20, gold, 0);
+    }
     const std::string label = chest  ? "Nhận thưởng   ·   Enter"
                               : lost ? "Thử lại   ·   Enter"
-                              : boss ? "Nhận cổ vật   ·   Enter"
-                                     : "Về đại sảnh   ·   Enter";
+                              : boss ? "Mở rương cổ vật   ·   Enter"
+                                     : "Màn hình chính   ·   Enter";
     const bool tree = r.phase != Phase::Victory;
     if (button({tree ? 586.f : 440.f, 616, tree ? 548.f : 400.f, 48}, label, true) || IsKeyPressed(KEY_ENTER)) {
         if (chest) {
@@ -250,14 +258,16 @@ void Views::recap() {
             r.start();
             intro = 2;
         } else if (boss)
-            recapped = true;
-        else
+            recapped = true, dealt = 0; // The cards turn over as the chest opens.
+        else {
             r.menu();
+            showTitle(true);
+        }
         saveNow();
         return;
     }
     if (tree &&
-        (button({146, 616, 400, 48}, "Kỹ năng   ·   " + num(r.progress.points) + " điểm") || IsKeyPressed(KEY_K)))
+        (button({146, 616, 400, 48}, "Nâng cấp   ·   " + num(r.progress.points) + " xu") || IsKeyPressed(KEY_K)))
         skills = true;
 }
 } // namespace arena
