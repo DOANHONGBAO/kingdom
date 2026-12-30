@@ -34,6 +34,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Nền, sprite, hoạt ảnh, vùng báo đòn boss | [Art.cpp](src/arena/Art.cpp) và [ghi chú tài nguyên](docs/ARENA_ASSETS.md) |
 | Bản đồ: màu nền, vật trang trí, phòng nào dùng bản đồ nào | [Terrain.hpp](src/arena/Terrain.hpp), [Terrain.cpp](src/arena/Terrain.cpp) và [draw_maps.py](tools/draw_maps.py) |
 | Hiệu ứng đòn đánh, nổ, rung màn hình | [Fx.cpp](src/arena/Fx.cpp) đọc `Run::cues`, không đổi mô phỏng. Chạy `Kingdom.exe --effects 0..5` ở bản Dev để lưu ảnh từng cảnh và đo thời gian vẽ. |
+| Túi đồ | [Bag.cpp](src/arena/Bag.cpp). Hệ của tướng và lính nối vào qua `elementOf` trong [Bag.hpp](src/arena/Bag.hpp). |
 | Lưu và khôi phục | [Save.cpp](src/arena/Save.cpp) và các hàm `Run::restore`, `Run::resume` |
 
 **Bản thủ thành M1** ở commit `b266582`. `src/main.cpp`, các thư mục mã ngoài `src/arena/`, `data/maps/`, `docs/GDD.md`, `ASSET_SPEC.md`, `BALANCE_MATH.md` và `REFERENCE_NOTES.md` thuộc bản cũ. Xem [CMakeLists.txt](CMakeLists.txt) để biết tệp nào thực sự được biên dịch.

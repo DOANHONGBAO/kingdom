@@ -57,6 +57,12 @@ class Views {
     void title();
     void beginAnew(); // Hero choice first. The old campaign is dropped only when the fight starts.
     void settingsScreen();
+    // Bag.cpp
+    bool bagOpen{}, bagBoon{};
+    int bagCard{}; // The entry in view, a blessing when bagBoon is set.
+    void bag();
+    void bagButton(Rectangle);
+    [[nodiscard]] bool bagAllowed() const;
     // Tree.cpp
     int node{};
     void abilities();
@@ -88,6 +94,12 @@ class Views {
         front = on;
         cursor = 0;
     }
+    void showBag(bool on, int card = 0) {
+        bagOpen = on;
+        bagCard = card;
+        bagBoon = false;
+    }
+    [[nodiscard]] int bagEntry() const { return bagOpen ? bagCard : -1; }
     void showTree(bool on) { skills = on; }
     void showSettings(bool on) { options = on; }
     void showConfirm(bool on) { confirming = on; }

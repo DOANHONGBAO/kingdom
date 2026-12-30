@@ -195,6 +195,7 @@ void Views::menu() {
     } else if (button({793, 551, 276, 59}, "Nâng cấp   ·   " + num(p.points) + " xu") ||
                IsKeyPressed(KEY_K))
         skills = true;
+    bagButton({1040, 26, 210, 46});
     if (button({30, 26, 210, 46}, "Màn hình chính") || IsKeyPressed(KEY_ESCAPE)) showTitle(true);
     text("3 phòng sinh tồn   ·   5 phút mỗi phòng   ·   1 trận boss", 640, 649, 21, paper);
     text("WASD hoặc phím mũi tên để di chuyển     /     Space để lướt     /     Tự động tấn công", 640,
@@ -279,6 +280,7 @@ void Views::hud() {
     for (int x : {1227, 1239})
         DrawRectangle(x, 22, 7, 20, paper);
 
+    bagButton({1204, 190, 66, 44});
     if (auto boss = r.boss()) {
         const float life = boss->hp / boss->maxHp;
         bossTrail = r.elapsed < .1f ? life : std::max(life, bossTrail - delta * .25f);
@@ -430,6 +432,7 @@ void Views::choices() {
         skin::stud(float(start), 43, 5, gold);
     }
 
+    if (ready) bagButton({1090, 22, 156, 44});
     if (relic)
         text("Chọn một cổ vật để giữ mãi, kể cả ở chiến dịch mới.", 640, 118, 23, paper);
     else if (!r.rolled)
@@ -557,7 +560,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
 #ifdef KINGDOM_DEV
     if (IsKeyPressed(KEY_F1)) debug = !debug;
 #endif
-    if (r.phase == Phase::Playing && interactive && !options) {
+    if (interactive && IsKeyPressed(KEY_B) && (bagOpen || bagAllowed())) bagOpen = !bagOpen;
+    if (r.phase == Phase::Playing && interactive && !options && !bagOpen) {
         if (IsKeyPressed(KEY_P) || IsKeyPressed(KEY_ESCAPE)) paused = !paused;
         if (settings.autoPause && !IsWindowFocused()) paused = true;
         if (!paused) {
@@ -609,6 +613,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     BeginMode2D({offset, {}, 0, scale});
     if (options)
         settingsScreen();
+    else if (bagOpen)
+        bag();
     else if (skills)
         abilities();
     else if (choosing && r.phase == Phase::Menu)
@@ -624,7 +630,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         omenHud();
     } else {
         DrawRectangle(0, 0, 1280, 720, Fade(shadow, .82f));
-        panel({331, 127, 618, 400}, gold, ink);
+        panel({331, 127, 618, 412}, gold, ink);
         squad(12, squadTop(), 46);
         text("Cấp " + num(r.journal.level) + ":   +" + num(int(std::lround(r.levelBonus(0)))) + " máu   ·   +" +
                  num(int(std::lround(r.levelBonus(1) * 100))) + "% sát thương   ·   +" +
@@ -635,9 +641,10 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         text("TẠM DỪNG", 640, 196, 34, gold);
         text("WASD / mũi tên   ·   Space lướt   ·   F11 toàn màn hình", 640, 257, 20, paper);
         text("Về sảnh sẽ lưu đội hình và bắt đầu lại phòng này.", 640, 300, 19, soft);
-        if (button({466, 349, 348, 60}, "Tiếp tục   ·   P", true)) paused = false;
-        if (button({649, 435, 165, 60}, "Cài đặt")) options = true;
-        if (button({466, 435, 173, 60}, "Về đại sảnh")) {
+        if (button({466, 349, 348, 48}, "Tiếp tục   ·   P", true)) paused = false;
+        bagButton({466, 408, 348, 48});
+        if (button({649, 467, 165, 48}, "Cài đặt")) options = true;
+        if (button({466, 467, 173, 48}, "Về đại sảnh")) {
             saveNow();
             r.menu();
             paused = false;
