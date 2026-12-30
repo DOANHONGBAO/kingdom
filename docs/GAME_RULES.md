@@ -2,7 +2,7 @@
 
 Tệp này ghi cách game phải hoạt động, kể cả ở các tình huống dễ lỗi. Khi mã và tệp này khác nhau, một trong hai đang sai: sửa mã, hoặc sửa quy định rồi mới sửa mã. Mỗi quy định có mã số để nhắc tới trong test và commit.
 
-Các ca rủi ro nằm trong [rules_test.cpp](../tests/rules_test.cpp). Test này cần bản có hai xúc xắc, sao và cấp, nên sẽ được thêm vào CMake khi nhánh gộp xong.
+Các ca rủi ro nằm trong [rules_test.cpp](../tests/rules_test.cpp), chạy cùng bộ kiểm tra chung bằng `ctest`.
 
 Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách game đang chạy. *Đề xuất* là lựa chọn của Claude để lấp chỗ chưa ai quy định, Trang có thể đổi.
 
@@ -21,11 +21,12 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| X1 | Mỗi lần hero lên cấp được tung hai xúc xắc một lần, rồi chọn một trong ba thẻ: lính, phép, kỹ năng hero. | Trang |
+| X1 | Cứ vài cấp hero được tung hai xúc xắc một lần, rồi chọn một trong ba thẻ: lính, phép, kỹ năng hero. Số cấp giữa hai lượt tung do phần tiến hóa hero chốt. | Trang |
 | X2 | Tổ hợp càng đẹp thì thẻ càng xịn. Đôi 6 ra bạch kim, đôi khác ra vàng, tổng từ 8 trở lên ra bạc, còn lại ra đồng. Tỉ lệ lần lượt là 1/36, 5/36, 12/36 và 18/36. | Trang, mức chia do Claude chọn |
-| X3 | Lên nhiều cấp cùng lúc thì được đủ từng ấy lượt tung, lần lượt từng lượt. Không lượt nào bị mất, kể cả khi lên cấp đúng lúc hết phòng hoặc hạ boss. | Đề xuất |
+| X3 | Lên nhiều cấp cùng lúc thì được đủ mọi lượt tung đã kiếm, lần lượt từng lượt. Không lượt nào bị mất, kể cả khi lên cấp đúng lúc hết phòng hoặc hạ boss. | Đề xuất |
 | X4 | Mỗi lượt chọn được tung lại một lần. | Đang có |
-| X5 | Tối đa cấp 30. Sau đó không nhận thêm kinh nghiệm hay lượt tung. | Đang có |
+| X5 | Tối đa cấp 120 trong một chiến dịch. Chiến dịch mới bắt đầu lại từ cấp 1. Ở cấp tối đa không nhận thêm kinh nghiệm hay lượt tung. | Trang |
+| X6 | Hero tiến hóa ở các cấp 30, 60, 90 và 120. Một số hero đổi dạng khi có vật phẩm đặc biệt. | Trang |
 
 ## 3. Lính, sao và thẻ
 
@@ -48,8 +49,8 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | P2 | Hạ boss được xu và một rương cổ vật. | Trang |
 | P3 | Xu chỉ dùng để nâng cây kỹ năng vĩnh viễn. Xu và các bậc đã nâng không mất khi thua hay bắt đầu chiến dịch mới. | Trang, phần không mất là đề xuất |
 | P4 | Xu của boss trả đúng một lần cho mỗi lần hạ, ngay khi boss chết. Thoát ở màn cổ vật rồi vào lại không được trả lần nữa. | Đề xuất |
-| P5 | Không cổ vật nào được nhận hai lần. Khi rương chỉ còn cổ vật đã có, chọn cổ vật đó đổi thành 2 xu. | Đề xuất |
-| P6 | Không được âm xu, âm vàng, hay mua khi chưa đủ. Xu tối đa 99, vàng tối đa 99.999. | Đề xuất |
+| P5 | Không cổ vật nào được nhận hai lần. Chọn cổ vật đã có thì đổi thành 2 xu. | Đề xuất |
+| P6 | Không được âm xu, âm vàng, hay mua khi chưa đủ. Xu tối đa 99. Vàng trong tệp lưu được cắt về tối đa 99.999. | Đề xuất |
 
 ## 5. Thua, thoát và chơi tiếp
 
@@ -59,7 +60,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | S2 | Thua rồi thử lại, về sảnh rồi vào lại, và tắt game rồi mở lại phải cho cùng một kết quả. | Đề xuất |
 | S3 | Đã vượt phòng thì phần thưởng đang chờ được giữ nguyên khi thoát, gồm mặt xúc xắc, ba thẻ và quyền tung lại. | Đang có |
 | S4 | Bản lưu đời cũ phải mở được. Đổi ý nghĩa dữ liệu thì tăng số phiên bản và viết bước chuyển đổi. | Đang có |
-| S5 | Bản lưu hỏng, bị sửa sai hoặc của bản game mới hơn thì không được nạp. Trước khi ghi đè, game giữ lại một bản sao có đuôi `.bak`. | Đề xuất |
+| S5 | Tệp lưu hỏng, bị sửa sai hoặc của bản game mới hơn thì không được nạp. Game chép ngay tệp đó sang một bản có đuôi `.bak` trước khi có thể ghi đè. | Đề xuất |
 | S6 | Ghi tệp lưu theo hai bước, ghi tệp tạm rồi mới thay tệp chính, để mất điện không làm hỏng bản lưu. | Đang có |
 
 ## 6. Giới hạn để máy không quá tải
@@ -74,18 +75,8 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 ## Chỗ mã chưa đạt
 
-Kiểm tra ngày 30/12/2026 trên bản đang gộp của nhánh `claude/kingdom-integration` (chưa commit). Xóa dòng khi đã sửa và có test.
+- **X1, X5, X6:** mã hiện cho tung xúc xắc ở mỗi cấp, tối đa cấp 30 và chưa có tiến hóa theo cấp. Phần này đang làm ở nhánh tiến hóa hero.
 
-| Quy định | Hiện tượng | Nơi sửa |
-|---|---|---|
-| S1 | Thẻ giữ từ trước, nếu chọn trong phòng rồi thua, sẽ mất hẳn: thẻ bị thu lại mà ô giữ cũng trống. | `Run::beginRoom` |
-| S1 | Thẻ giữ hoặc loại trong lần thua vẫn còn khi thử lại. Có thể giữ thẻ bạch kim rồi chơi lại phòng. | `Run::beginRoom`, `Save::write` |
-| S1 | Số hạ gục trên thanh trạng thái không về lại sau khi thua. | `Run::beginRoom` |
-| S2 | `Run::menu` gọi từ màn thưởng bỏ mất vàng và cấp của phòng vừa vượt. Giao diện hiện chưa có nút nào đi đường này. | `Run::menu` |
-| S5 | Bản lưu không đọc được bị ghi đè ngay lần lưu kế tiếp, nên mất toàn bộ tiến trình. | `Save::write` |
-| S5 | Bản lưu có phần thưởng của phòng chưa từng vượt vẫn được nạp. | `Save::read` |
-| S5, P6 | Tệp kỷ lục chấp nhận số âm và số quá lớn cho quái tinh anh, kinh nghiệm và vàng. | `Records::read` |
-| P5 | Đã đủ sáu cổ vật thì rương boss không cho gì. | `Run::choose` |
-| L8 | Loại thẻ đang giữ thì thẻ thay thế hưởng luôn số sao của thẻ đó. | `Run::banish` |
+## Đo tải ngày 30/12/2026
 
-Đo tải trong cùng lần kiểm tra: bộ bài toàn bạch kim kèm 30 phước lành tốc đánh ở phòng 3 ải 3, cả ba hero, đến giây 299. Cao nhất 111 quái, 489 viên đạn và 120 ngọc. Một bước mô phỏng trung bình dưới 0,05 ms, chậm nhất 2,8 ms, trong khi mỗi khung hình có 16,7 ms. Số này chưa gồm phần vẽ hình.
+Bộ bài toàn bạch kim kèm 30 phước lành tốc đánh ở phòng 3 ải 3, cả ba hero, đến giây 299: cao nhất 111 quái, 489 viên đạn và 120 ngọc. Một bước mô phỏng trung bình dưới 0,05 ms, chậm nhất 2,8 ms, trong khi mỗi khung hình có 16,7 ms. Số này chưa gồm phần vẽ hình.
