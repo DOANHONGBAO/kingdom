@@ -50,13 +50,22 @@ Art::Art(const fs::path &dir, const fs::path &maps) {
     };
     font = make("seguisb.ttf", 40);
     title = make("georgiab.ttf", 76);
+    const fs::path face = "assets_custom/fonts/VT323-Regular.ttf";
+    for (const fs::path &root : {fs::path(GetApplicationDirectory()), fs::path(KINGDOM_ROOT)}) {
+        if (!fs::is_regular_file(root / face)) continue;
+        // Four texels per font pixel stay even at any window scale.
+        pixel = LoadFontEx((root / face).string().c_str(), 64, codes.data(), int(codes.size()));
+        if (pixel.texture.id == GetFontDefault().texture.id) pixel = {};
+        if (pixel.texture.id) SetTextureFilter(pixel.texture, TEXTURE_FILTER_BILINEAR);
+        break;
+    }
 }
 Art::~Art() {
     if (ground.id) UnloadTexture(ground);
     if (veil.id) UnloadTexture(veil);
     for (auto &[key, img] : images)
         UnloadTexture(img.tex);
-    for (Font f : {font, title})
+    for (Font f : {font, title, pixel})
         if (f.texture.id && f.texture.id != GetFontDefault().texture.id) UnloadFont(f);
 }
 Vector2 Art::size(const std::string &key) const {

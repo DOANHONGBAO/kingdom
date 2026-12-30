@@ -19,7 +19,7 @@ class Art {
     void loadSet(const std::filesystem::path &dir); // Sprites listed in its frames.json.
 
   public:
-    Font font{}, title{};
+    Font font{}, title{}, pixel{}; // pixel is empty when its file is missing.
     Art(const std::filesystem::path &dir, const std::filesystem::path &maps);
     Art(const Art &) = delete;
     Art &operator=(const Art &) = delete;
