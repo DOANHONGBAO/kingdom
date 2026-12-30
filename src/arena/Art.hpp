@@ -41,7 +41,8 @@ class Art {
     // OmenArt.cpp
     static void stamp(const std::vector<const char *> &rows, Vector2 at, float size, Color tint = WHITE);
     void chest(Vector2 at, float size) const;
-    void shard(Vector2 at, float size) const;
+    void shard(Vector2 at, float size) const; // Gold, spent during a campaign.
+    void coin(Vector2 at, float size) const;  // Xu, spent on lasting upgrades.
     void boon(int id, Vector2 at, float size) const;
     void omens(const Run &r, float t) const;
     void eclipse(const Run &r, float t);

@@ -2,6 +2,7 @@
 #include "Art.hpp"
 #include "Records.hpp"
 #include "Save.hpp"
+#include "Settings.hpp"
 namespace arena {
 class Views {
     Run &r;
@@ -44,6 +45,16 @@ class Views {
     void cardExtras(int card, Rectangle scene);
     void enterRun();
     void menu();
+    // Title.cpp
+    bool front{true}, options{}, renewing{}, confirming{}, leaving{}; // front: title before the hall.
+    int cursor{}, priorHero{};
+    Settings settings;
+    void backdrop();
+    void title();
+    void beginAnew(); // Hero choice first. The old campaign is dropped only when the fight starts.
+    void settingsScreen();
+    // Tree.cpp
+    int node{};
     void abilities();
     void reward();
     void choices();
@@ -60,10 +71,22 @@ class Views {
     Views(Run &run, Art &a, Save &s, bool badSave) : r(run), art(a), save(s), saveError(badSave) {
         records.file = s.file;
         records.file.replace_filename(s.file.stem().string() + "-records.json");
+        settings.file = s.file;
+        settings.file.replace_filename(s.file.stem().string() + "-settings.json");
+        settings.read();
         saveError |= !records.read(r, s.picks.size(), s.waiting);
     }
     [[nodiscard]] const std::filesystem::path &recordsFile() const { return records.file; }
     void skipRecap() { recapped = true; }
+    [[nodiscard]] bool closing() const { return leaving; }
+    void applySettings(); // Window, frame limit, and the file.
+    void showTitle(bool on) {
+        front = on;
+        cursor = 0;
+    }
+    void showTree(bool on) { skills = on; }
+    void showSettings(bool on) { options = on; }
+    void showConfirm(bool on) { confirming = on; }
     void showHeroes(bool on) { choosing = on; } // For the capture test, as is showPause.
     void showPause(bool on) { paused = on; }
     void frame(float dt, float scale, Vector2 offset, bool interactive);

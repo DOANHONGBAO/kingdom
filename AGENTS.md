@@ -26,6 +26,8 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Nhật thực, quái tinh anh, rương, phòng bí mật | [Omens.cpp](src/arena/Omens.cpp), chỉ số ở mục `omens` của `data/arena.json`, hình vẽ bằng mã ở [OmenArt.cpp](src/arena/OmenArt.cpp), màn hình ở [OmenViews.cpp](src/arena/OmenViews.cpp) |
 | Bảng tổng kết và kỷ lục | `Views::recap`, [Records.cpp](src/arena/Records.cpp). Đòn đánh mới cần ghi chỉ mục thẻ vào `Shot::card` hoặc tham số `card` của `explode`. |
 | Phím, menu, HUD, chọn thẻ và kỹ năng | [Views.cpp](src/arena/Views.cpp) |
+| Màn hình khởi đầu, cài đặt | [Title.cpp](src/arena/Title.cpp), [Settings.hpp](src/arena/Settings.hpp) |
+| Cây nâng cấp | Chỉ số ở mục `tree` của `data/arena.json`, thứ tự theo `enum Upgrade`. Hiệu ứng trong `Run::refresh`, màn hình ở [Tree.cpp](src/arena/Tree.cpp) |
 | Chọn anh hùng, cột đội hình, cộng hưởng, giữ và loại thẻ | [Squad.cpp](src/arena/Squad.cpp) |
 | Hình tự vẽ của anh hùng, lính tiến hóa, cánh và lửa | [Sprites.cpp](src/arena/Sprites.cpp), mỗi chữ là một điểm ảnh |
 | Nền, sprite, hoạt ảnh, vùng báo đòn boss | [Art.cpp](src/arena/Art.cpp) và [ghi chú tài nguyên](docs/ARENA_ASSETS.md) |
@@ -41,6 +43,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 - Phòng 4 yêu cầu hạ boss trước khi hết 300 giây. `Lost` cho thử lại phòng hiện tại. Sau khi thắng, chọn một cổ vật ở `Artifacts` rồi về `Menu` cho ải kế hoặc tới `Victory`. Thẻ, kỹ năng và cổ vật đi qua các ải.
 - `Run::hero` là anh hùng người chơi điều khiển và tính là bản đầu tiên của thẻ đó. `Run::count` cộng cả hai. Đủ ba bản thì `evolved` đúng. `Run::refresh` tính lại chỉ số và đội lính, giới hạn bởi `squad.max_soldiers`. Hiệu ứng cộng hưởng gắn với thứ tự trong `synergies` của JSON. Mọi sát thương lên quái đi qua `Run::strike`.
 - `saves/arena.json` nằm cạnh tệp thực thi. Bản lưu v2 khôi phục đầu phòng hoặc màn thưởng đang chờ, gồm lựa chọn và quyền tung lại. Bản v2 thêm `hero`, `room`, `banned`, `locked`. Bản v1 vẫn đọc được: anh hùng đầu tiên trong bộ thẻ trở thành anh hùng chính, lượt chọn thẻ đang mở quay lại lúc mở rương. Không lưu từng vị trí quái. Khi thử trên bản build khác, mỗi thư mục chạy có tệp lưu riêng.
+- `points` là xu, `skills` là ba ô gốc, `perks` là chín ô còn lại và không bắt buộc có trong bản lưu. `journal.shards` là vàng trong chiến dịch. `Run::newCampaign` và `Save::restart` giữ xu, nâng cấp và cổ vật.
 - Bản lưu ghi số thứ tự của `Phase` và chỉ mục thẻ. Các nhóm hiện tại là anh hùng 0–2, lính 3–5, phép 6–8, cổ vật 9–14. Khi đổi thứ tự hoặc mở rộng, kiểm tra cả logic trong `Run.cpp`, giới hạn trong `Save.cpp`, hiển thị và test. Nếu đổi ý nghĩa dữ liệu cũ, thêm chuyển đổi phiên bản và kiểm tra bằng bản lưu v1.
 
 ## Bản đồ và tài nguyên

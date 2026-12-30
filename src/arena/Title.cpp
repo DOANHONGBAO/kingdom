@@ -1,0 +1,228 @@
+// Title screen and settings. The scene is drawn from code, so it needs no image files.
+#include "Views.hpp"
+#include "Skin.hpp"
+#include <algorithm>
+#include <cmath>
+#include <tuple>
+namespace arena {
+namespace {
+const Color gold = rgb(0xffcc67), paper = rgb(0xfff3d8), ink = rgb(0x181827), soft = rgb(0xc4c2d8),
+            dim = rgb(0x4a465f), shadow = rgb(0x100f1f);
+std::string num(int n) { return std::to_string(n); }
+void block(float x, float y, float w, float h, Color c) { DrawRectangleRec({x, y, w, h}, c); }
+void ridge(float base, float tall, float pitch, float phase, Color c) {
+    for (int x = 0; x < 1280; x += 8) {
+        const float wave = .6f * std::sin(x * pitch + phase) + .3f * std::sin(x * pitch * 2.7f + phase * 3) +
+                           .1f * std::sin(x * pitch * 9 + phase);
+        const float y = std::round((base - tall * wave) / 8) * 8;
+        block(float(x), y, 8, 720 - y, c);
+    }
+}
+void tower(float x, float foot, float w, float h, Color c, bool lit) {
+    block(x, foot - h, w, h, c);
+    for (float i = -8; i < w + 8; i += 16)
+        block(x + i, foot - h - 16, 8, 16, c);
+    block(x - 8, foot - h - 8, w + 16, 12, c);
+    if (lit)
+        for (float y = foot - h + 24; y < foot - 30; y += 44)
+            block(x + w / 2 - 4, y, 8, 14, rgb(0xffb25a));
+}
+} // namespace
+
+void Views::backdrop() {
+    static const std::array<Color, 7> sky{rgb(0x120d26), rgb(0x1f1539), rgb(0x34204f), rgb(0x552c5f),
+                                          rgb(0x833d62), rgb(0xb4555a), rgb(0xe08355)};
+    // Flat bands joined by checkered rows, as in old palettes.
+    for (int i = 0; i < 7; ++i) {
+        block(0, 76.f * i, 1280, 76, sky[i]);
+        if (i)
+            for (int row = 0; row < 2; ++row)
+                for (int x = row * 4; x < 1280; x += 16 - 8 * row)
+                    block(float(x), 76.f * i - 8 + 4 * row, 4, 4, sky[i]);
+    }
+    for (int i = 0; i < 90; ++i) {
+        const float y = float(i * i * 37 % 330);
+        block(float(i * 211 % 1280), y, i % 7 ? 2.f : 4.f, i % 7 ? 2.f : 4.f,
+              Fade(paper, (.35f + .3f * std::sin(time * 1.7f + i)) * (1 - y / 360)));
+    }
+    const Vector2 sun{905, 224};
+    skin::glow(sun.x, sun.y, 236 + 8 * std::sin(time * .9f), Fade(rgb(0xff9a5a), .42f));
+    for (int i = 0; i < 24; ++i) {
+        const float a = i * PI / 12 + time * .04f, far = 140 + (i % 2 ? 14 : 30) + 6 * std::sin(time * 2 + i);
+        skin::diamond(sun.x + far * std::cos(a), sun.y + far * std::sin(a), i % 2 ? 1 : 2, gold, 4);
+    }
+    skin::disc(sun.x, sun.y, 126, 126, rgb(0xc65a3a));
+    skin::disc(sun.x, sun.y, 118, 118, gold);
+    skin::disc(sun.x, sun.y, 110, 110, paper);
+    skin::disc(sun.x + 5, sun.y - 3, 104, 104, rgb(0x150f25));
+
+    ridge(452, 54, .0061f, 1.4f, rgb(0x5b2f56));
+    const Color wall = rgb(0x331c40);
+    block(1010, 420, 190, 130, wall);
+    for (float x = 1010; x < 1200; x += 16)
+        block(x, 408, 8, 12, wall);
+    tower(1000, 550, 40, 200, wall, true);
+    tower(1080, 550, 52, 254, wall, true);
+    tower(1172, 550, 40, 180, wall, true);
+    ridge(506, 26, .0083f, 4.1f, rgb(0x2c1938));
+    ridge(590, 14, .0052f, 2.2f, rgb(0x1a1128));
+    for (int i = 0; i < 46; ++i) {
+        const float x = std::fmod(i * 173.3f + 26 * std::sin(time * .6f + i), 1280.f),
+                    y = 720 - std::fmod(i * 97.1f + time * (16 + i % 9 * 3), 560.f);
+        const float s = i % 5 ? 4 : 6;
+        block(std::round(x / 2) * 2, std::round(y / 2) * 2, s, s, Fade(i % 3 ? rgb(0xff9a5a) : gold, .55f));
+    }
+    // The chosen hero stands in front.
+    const int left = (r.hero + 1) % 3, right = (r.hero + 2) % 3, step = int(time * 6);
+    for (auto [id, x, y, size] : {std::tuple{left, 770.f, 556.f, 5.f}, std::tuple{right, 1040.f, 556.f, 5.f},
+                                  std::tuple{r.hero, 905.f, 574.f, 7.f}}) {
+        skin::disc(x, y + 10 * size, 15 * size, 3 * size, Fade(shadow, .75f));
+        art.hero(id, false, {x, y}, size, 0, (step + id) % 6, x > 1000);
+    }
+    DrawRectangleGradientH(0, 0, 700, 720, Fade(shadow, .82f), Fade(shadow, 0));
+}
+
+void Views::beginAnew() {
+    confirming = false;
+    priorHero = r.hero;
+    renewing = choosing = launching = true;
+}
+
+void Views::title() {
+    backdrop();
+    for (int i : {6, 0})
+        text("KINGDOM", 330.f, 116.f + i, 65, i ? rgb(0x4a1f2e) : gold, 1, true);
+    text("CỔNG NHẬT THỰC", 330, 178, 24, paper);
+    skin::rail(180, 206, 300);
+    skin::stud(330, 208, 5, gold);
+
+    const auto &p = r.progress;
+    const bool going = !save.untouched(p) && !save.finished(p);
+    struct Item {
+        std::string label, note;
+        bool enabled;
+    };
+    const std::array<Item, 5> items{{
+        {"Tiếp tục",
+         going ? "Ải " + num(p.stage) +
+                     (save.waiting == Phase::Artifacts ? "  ·  Rương cổ vật"
+                      : save.waiting != Phase::Menu    ? "  ·  Rương phòng " + num(save.room)
+                      : save.room == 4                 ? "  ·  Boss"
+                                                       : "  ·  Phòng " + num(save.room))
+         : save.finished(p) ? "Đã khải hoàn"
+                            : "Chưa có lượt chơi",
+         going},
+        {"Bắt đầu mới", "", true},
+        {"Cây nâng cấp", num(p.points) + " xu", true},
+        {"Cài đặt", "", true},
+        {"Thoát", "", true},
+    }};
+    int pressed = -1;
+    if (!confirming) {
+        const int step = IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S) ? 1
+                         : IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W) ? 4
+                                                                       : 0;
+        cursor = (cursor + step) % 5;
+        if (!items[cursor].enabled) cursor = (cursor + (step ? step : 1)) % 5;
+        if (IsKeyPressed(KEY_ENTER)) pressed = cursor;
+        if (IsKeyPressed(KEY_K)) pressed = 2;
+    }
+    const Vector2 pointer = mouse;
+    if (confirming) mouse = {-1, -1};
+    for (int i = 0; i < 5; ++i) {
+        const Rectangle b{130, 248.f + 76 * i, 400, 58};
+        if (items[i].enabled && CheckCollisionPointRec(mouse, b)) cursor = i;
+        const bool on = cursor == i;
+        if (on) {
+            DrawRectangleRec({b.x - 5, b.y - 5, b.width + 10, b.height + 16}, Fade(gold, .3f));
+            skin::stud(b.x - 24, b.y + 29, 4, gold);
+        }
+        if (button(b, "", on, items[i].enabled)) pressed = i;
+        const bool lone = items[i].note.empty();
+        text(items[i].label, lone ? 330.f : 156.f, b.y + 29, 24, !items[i].enabled ? soft : on ? ink : paper,
+             lone ? 1 : 0);
+        text(items[i].note, 506, b.y + 29, 17, !items[i].enabled ? rgb(0x8d88a3) : on ? ink : gold, 2);
+    }
+    mouse = pointer;
+    text("↑ ↓ chọn    ·    Enter xác nhận    ·    F11 toàn màn hình", 330, 664, 16, soft);
+
+    if (pressed == 0) enterRun();
+    if (pressed == 1) {
+        if (going)
+            confirming = true;
+        else
+            beginAnew();
+    }
+    if (pressed == 2) skills = true;
+    if (pressed == 3) options = true;
+    if (pressed == 4) leaving = true;
+    if (!confirming || pressed == 1) return; // The same key press must not answer the dialog.
+
+    DrawRectangle(0, 0, 1280, 720, Fade(shadow, .72f));
+    panel({350, 226, 580, 268}, gold, ink);
+    text("BẮT ĐẦU CHIẾN DỊCH MỚI?", 640, 276, 30, gold);
+    text("Lượt đang chơi ở ải " + num(p.stage) + " cùng bộ thẻ sẽ mất.", 640, 326, 19, paper);
+    text("Xu, cây nâng cấp và cổ vật vẫn được giữ.", 640, 356, 19, soft);
+    if (button({390, 406, 240, 56}, "Bắt đầu mới", true) || IsKeyPressed(KEY_ENTER))
+        beginAnew();
+    else if (button({650, 406, 240, 56}, "Quay lại") || IsKeyPressed(KEY_ESCAPE))
+        confirming = false;
+}
+
+void Views::applySettings() {
+    if (IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) != settings.fullscreen) ToggleBorderlessWindowed();
+    const int screen = GetCurrentMonitor(), wide = GetMonitorWidth(screen), high = GetMonitorHeight(screen);
+    while (settings.size > 0 && (settings.sizes[settings.size][0] > wide || settings.sizes[settings.size][1] > high))
+        --settings.size;
+    const auto [w, h] = settings.sizes[settings.size];
+    if (!settings.fullscreen && (GetScreenWidth() != w || GetScreenHeight() != h)) {
+        ClearWindowState(FLAG_WINDOW_MAXIMIZED);
+        SetWindowSize(w, h);
+        const Vector2 corner = GetMonitorPosition(screen);
+        SetWindowPosition(int(corner.x) + (wide - w) / 2, int(corner.y) + std::max(32, (high - h) / 2));
+    }
+    SetTargetFPS(settings.rates[settings.rate]);
+    saveError |= !settings.write();
+}
+
+void Views::settingsScreen() {
+    if (r.phase == Phase::Menu) backdrop();
+    DrawRectangle(0, 0, 1280, 720, Fade(shadow, .8f));
+    panel({310, 60, 660, 600}, gold, ink);
+    text("CÀI ĐẶT", 640, 108, 38, gold);
+    const auto [w, h] = settings.sizes[settings.size];
+    auto state = [](bool on) { return std::string(on ? "Bật" : "Tắt"); };
+    struct Row {
+        const char *label;
+        std::string value;
+        bool enabled;
+    };
+    const std::array<Row, 6> rows{{{"Toàn màn hình", state(settings.fullscreen), true},
+                                   {"Kích thước cửa sổ", num(w) + " × " + num(h), !settings.fullscreen},
+                                   {"Giới hạn khung hình", num(settings.rates[settings.rate]) + " FPS", true},
+                                   {"Rung màn hình", state(settings.shake), true},
+                                   {"Tự dừng khi rời cửa sổ", state(settings.autoPause), true},
+                                   {"Hiện số khung hình", state(settings.showFps), true}}};
+    for (int i = 0; i < 6; ++i) {
+        const float y = 150.f + 56 * i;
+        text(rows[i].label, 360, y + 22, 20, rows[i].enabled ? paper : soft, 0);
+        if (!button({700, y, 220, 44}, rows[i].value, false, rows[i].enabled)) continue;
+        if (i == 0) settings.fullscreen = !settings.fullscreen;
+        if (i == 1) {
+            const int screen = GetCurrentMonitor(), next = (settings.size + 1) % 4;
+            const bool fits = settings.sizes[next][0] <= GetMonitorWidth(screen) &&
+                              settings.sizes[next][1] <= GetMonitorHeight(screen);
+            settings.size = fits ? next : 0;
+        }
+        if (i == 2) settings.rate = (settings.rate + 1) % 4;
+        if (i == 3) settings.shake = !settings.shake;
+        if (i == 4) settings.autoPause = !settings.autoPause;
+        if (i == 5) settings.showFps = !settings.showFps;
+        applySettings();
+    }
+    DrawRectangle(360, 494, 560, 2, dim);
+    text("Di chuyển: WASD hoặc phím mũi tên    ·    Lướt: Space", 640, 520, 17, soft);
+    text("Tạm dừng: P hoặc Esc    ·    Nâng cấp: K    ·    Đổi anh hùng: H", 640, 546, 17, soft);
+    if (button({522, 584, 236, 50}, "Xong", true) || IsKeyPressed(KEY_ESCAPE)) options = false;
+}
+} // namespace arena

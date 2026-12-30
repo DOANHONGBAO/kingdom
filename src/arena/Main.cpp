@@ -29,6 +29,30 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         if (capture) check(ExportImage(img, filename));
         UnloadImage(img);
     };
+    screenshot("title.png");
+    view.showConfirm(true);
+    screenshot("title-confirm.png");
+    view.showConfirm(false);
+    view.showSettings(true);
+    screenshot("settings.png");
+    view.showSettings(false);
+    view.showTree(true);
+    screenshot("tree-new.png");
+    const Progress blank = r.progress;
+    r.progress.points = 7;
+    r.progress.skills = {4, 2, 1};
+    r.progress.perks = {3, 1, 2, 0, 0, 0, 2, 1, 0};
+    r.progress.artifacts = {9, 13};
+    screenshot("tree.png");
+    check(save.write(r));
+    Run reloaded = r;
+    Save copy;
+    copy.file = save.file;
+    reloaded.progress = blank;
+    check(copy.read(reloaded) && reloaded.progress.perks == r.progress.perks && reloaded.progress.points == 7);
+    r.progress = blank;
+    view.showTree(false);
+    view.showTitle(false);
     screenshot("lobby.png");
     view.showHeroes(true);
     screenshot("heroes.png");
@@ -114,8 +138,16 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             view.skipRecap();
             screenshot("artifacts.png");
             check(r.choose(0) && r.phase == Phase::Menu && save.write(r));
-            check(save.picks.size() == 2 && save.room == 1 && save.waiting == Phase::Menu);
+            check(!save.untouched(r.progress) && save.picks.size() == 2 && save.room == 1 && save.waiting == Phase::Menu);
             check(loaded.read(r) && r.progress.stage == 2 && r.progress.artifacts.size() == 1);
+            view.showTitle(true);
+            screenshot("title-continue.png");
+            view.showTitle(false);
+            // A new campaign keeps the coins and artifacts but not the deck.
+            const int coins = r.progress.points;
+            loaded.restart(r);
+            check(loaded.untouched(r.progress) && r.progress.points == coins && loaded.write(r));
+            check(loaded.read(r) && loaded.untouched(r.progress) && r.progress.artifacts.size() == 1);
         }
     }
     for (int i = 0; i < secretCount; ++i) {
@@ -203,7 +235,6 @@ int main(int argc, char **argv) try {
     } window;
     SetExitKey(KEY_NULL);
     if (!test) {
-        SetTargetFPS(60);
         SetWindowMinSize(960, 540);
     }
     fs::path base = GetApplicationDirectory(), source = KINGDOM_ROOT;
@@ -233,7 +264,7 @@ int main(int argc, char **argv) try {
     if (test)
         smoke(r, view, art, save, capture);
     else
-        while (!WindowShouldClose())
+        for (view.applySettings(); !WindowShouldClose() && !view.closing();)
             draw(view, true);
     return 0;
 } catch (const std::exception &e) {

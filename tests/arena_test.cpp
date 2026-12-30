@@ -55,6 +55,70 @@ void checkMenu(const Path &data) {
           "Restored artifacts did not affect combat");
 }
 
+void upgrades(const Path &data) {
+    Run plain(data, 3), run(data, 3);
+    Progress save;
+    save.points = 60;
+    check(run.restore(save) && !run.upgrade(upgradeCount) && !run.upgrade(Drill), "Opened a locked upgrade");
+    check(run.upgrade(Power) && !run.unlocked(Drill) && run.upgrade(Power) && run.unlocked(Drill),
+          "Parent level did not open its child");
+    int spent = 2;
+    for (int id = 0; id < upgradeCount; ++id)
+        while (run.upgrade(id))
+            spent += run.tree[id].cost;
+    for (int id = 0; id < upgradeCount; ++id)
+        check(run.level(id) == run.tree[id].levels, "Could not finish the tree");
+    check(run.progress.points == 60 - spent, "Upgrade prices do not add up");
+    Run copy(data, 3);
+    check(copy.restore(run.progress) && copy.progress.perks == run.progress.perks, "Upgrades not restored");
+    save.perks[0] = run.tree[Drill].levels + 1;
+    check(!copy.restore(save), "Upgrade cap bypassed");
+
+    // Gold is granted once, however often the first room is entered.
+    const int gold = int(run.bonus(Purse));
+    check(run.start() && plain.start() && gold > 0 && run.journal.shards == gold && plain.journal.shards == 0,
+          "Starting gold missing");
+    run.menu();
+    check(run.start() && run.journal.shards == gold, "Starting gold paid twice");
+    check(run.dashPeriod < plain.dashPeriod && run.player.firePeriod < plain.player.firePeriod,
+          "Speed upgrades had no effect");
+
+    // Refined artifacts give their share more, and a mid-room refresh must not heal.
+    Progress relic;
+    relic.artifacts = {10};
+    Run stone(data, 3), refined(data, 3);
+    check(stone.restore(relic), "Could not hold an artifact");
+    relic.perks[Refining - 3] = 3;
+    check(refined.restore(relic) && stone.start() && refined.start(), "Could not refine an artifact");
+    check(std::abs(refined.player.maxHp - stone.player.maxHp - 90 * refined.bonus(Refining)) < .01f,
+          "Refining did not strengthen the artifact");
+
+    // Armor softens a blow by its exact share.
+    Progress plated;
+    plated.perks[Plating - 3] = 3;
+    Run armored(data, 3), bare(data, 3);
+    check(armored.restore(plated) && armored.start() && bare.start(), "Could not wear armor");
+    std::array<float, 2> lost{};
+    for (int i = 0; i < 2; ++i) {
+        Run &r = i ? armored : bare;
+        r.shots.push_back({r.player.x, r.player.y, 0, 0, 5, 50, 1, true});
+        r.tick();
+        lost[i] = r.player.maxHp - r.player.hp;
+    }
+    check(lost[0] > 0 && std::abs(lost[1] / lost[0] - (1 - armored.bonus(Plating))) < .01f,
+          "Armor share is wrong");
+
+    run.menu();
+    run.progress.stage = 3;
+    run.progress.bestRoom = 2;
+    run.progress.artifacts = {9, 12};
+    const auto perks = run.progress.perks;
+    check(run.newCampaign() && run.progress.stage == 1 && run.progress.bestRoom == 0 &&
+              run.progress.perks == perks && run.progress.artifacts.size() == 2 && run.journal.shards == 0,
+          "New campaign lost permanent progress");
+    check(run.start() && !run.newCampaign(), "Restarted during a fight");
+}
+
 void stationary(const Path &data) {
     Run run(data, 42);
     check(run.start(), "Could not start survival");
@@ -404,6 +468,7 @@ void campaign(const Path &data) {
         run.player.hp = run.player.maxHp = 100000;
         bool telegraph = false;
         int ticks = 0;
+        const int purse = run.progress.points;
         while (ticks < roomTicks && run.phase == Phase::Playing) {
             orbit(run, ticks++);
             telegraph |= !run.warnings.empty();
@@ -416,8 +481,7 @@ void campaign(const Path &data) {
         check(std::find(run.progress.artifacts.begin(), run.progress.artifacts.end(), pick) ==
                   run.progress.artifacts.end(),
               "Artifact already owned");
-        const int before = run.progress.points;
-        check(run.choose(0) && run.progress.points == before + 1 &&
+        check(run.choose(0) && run.progress.points == purse + run.bossCoins[stage - 1] &&
                   static_cast<int>(run.progress.artifacts.size()) == stage &&
                   run.progress.artifacts.back() == pick,
               "Missing persistent artifact");
@@ -469,6 +533,7 @@ int main(int argc, char **argv) try {
     check(argc == 2, "Usage: arena_tests <dataDir>");
     const Path data(argv[1]);
     checkMenu(data);
+    upgrades(data);
     stationary(data);
     roaming(data);
     dice(data);

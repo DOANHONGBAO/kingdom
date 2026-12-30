@@ -137,6 +137,8 @@ bool Views::button(Rectangle b, const std::string &label, bool primary, bool ena
     return hover && click;
 }
 void Views::enterRun() {
+    if (renewing) save.restart(r);
+    front = renewing = false;
     save.enter(r);
     intro = 3;
     toast = 0;
@@ -154,7 +156,7 @@ void Views::menu() {
     text("CỔNG NHẬT THỰC", 640, 158, 22, paper);
     for (int i = 0; i < 3; ++i) {
         float x = 282 + 358 * i;
-        bool current = p.stage == i + 1, done = int(p.artifacts.size()) > i;
+        bool done = p.stage > i + 1 || save.finished(p), current = p.stage == i + 1 && !done;
         auto accent = current ? gold : done ? mint : rim;
         float y = current ? 194 : 206;
         panel({x - 164, y, 328, 308}, accent, current ? rgb(0x2c2a40) : ink);
@@ -171,9 +173,7 @@ void Views::menu() {
                  current || done ? WHITE : rgb(0xaba5b8));
         text(areas[i], x, y + 223, 28, paper);
         text(r.bossNames[i], x, y + 252, 19, soft);
-        text(current ? (done ? "CHƠI LẠI" : "ĐANG MỞ")
-             : done  ? "ĐÃ QUA"
-                     : "CHƯA MỞ",
+        text(current ? "ĐANG MỞ" : done ? "ĐÃ QUA" : "CHƯA MỞ",
              x, y + 281, 16, accent);
     }
     std::string label = save.waiting != Phase::Menu ? "Nhận thưởng"
@@ -190,53 +190,13 @@ void Views::menu() {
     } else if (swap) {
         choosing = true;
         launching = false;
-    } else if (button({793, 551, 276, 59}, "Kỹ năng   ·   " + num(p.points) + " điểm") ||
+    } else if (button({793, 551, 276, 59}, "Nâng cấp   ·   " + num(p.points) + " xu") ||
                IsKeyPressed(KEY_K))
         skills = true;
+    if (button({30, 26, 210, 46}, "Màn hình chính") || IsKeyPressed(KEY_ESCAPE)) showTitle(true);
     text("3 phòng sinh tồn   ·   5 phút mỗi phòng   ·   1 trận boss", 640, 649, 21, paper);
     text("WASD hoặc phím mũi tên để di chuyển     /     Space để lướt     /     Tự động tấn công", 640,
          683, 18, soft);
-}
-void Views::abilities() {
-    DrawRectangle(0, 0, 1280, 720, Fade(shadow, .87f));
-    panel({132, 52, 1016, 615}, gold, ink);
-    text("CÂY KỸ NĂNG", 640, 109, 36, paper);
-    text(num(r.progress.points) + " điểm còn lại   ·   Mỗi bậc tốn 1 điểm", 640, 153, 22, gold);
-    DrawLineEx({640, 185}, {640, 204}, 3, rim);
-    DrawLineEx({335, 204}, {945, 204}, 3, rim);
-    for (int i = 0; i < 3; ++i) {
-        float x = 335 + 305 * i;
-        int n = r.progress.skills[i];
-        DrawLineEx({x, 204}, {x, 243}, 3, colors[i]);
-        DrawCircle(int(x), 257, 40, shadow);
-        DrawRing({x, 257}, 37, 40, 0, 360, 40, colors[i]);
-        art.draw(std::array{"relic40", "relic19", "relic35"}[i], {x, 256}, 52);
-        text(std::array{"Sức mạnh", "Sinh lực", "Nhanh nhẹn"}[i], x, 332, 27, paper);
-        text(std::array{"+15% sát thương", "+20 máu tối đa", "+8% tốc chạy"}[i], x, 365, 20, soft);
-        for (int j = 0; j < r.maxSkill; ++j) {
-            float step = 196.f / r.maxSkill;
-            DrawRectangleRec({x - 98 + j * step, 402, step - 5, 12}, j < n ? colors[i] : rim);
-        }
-        const bool can = n < r.maxSkill && r.progress.points > 0;
-        if (button({x - 108, 440, 216, 48},
-                   n == r.maxSkill ? "Tối đa" : "Nâng bậc   " + num(n) + " / " + num(r.maxSkill), can,
-                   can) &&
-            r.upgrade(i))
-            saveNow();
-    }
-    text("Cổ vật", 228, 539, 21, gold, 0);
-    if (r.progress.artifacts.empty()) text("Hạ boss để nhận cổ vật vĩnh viễn.", 325, 539, 20, soft, 0);
-    int shown = -1;
-    for (size_t i = 0; i < r.progress.artifacts.size(); i++) {
-        int c = r.progress.artifacts[i];
-        float x = 336 + 60 * i;
-        art.draw("card" + num(c), {x, 538}, 44);
-        if (CheckCollisionPointCircle(mouse, {x, 538}, 25)) shown = c;
-    }
-    if (shown >= 0)
-        text(r.catalog[shown].name + "   ·   " + r.catalog[shown].description, 640, 574, 18, paper);
-    if (button({522, 596, 236, 48}, "Trở lại") || IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_K))
-        skills = false;
 }
 void Views::hud() {
     auto &p = r.player;
@@ -444,7 +404,7 @@ void Views::choices() {
     int focus = -1;
     hint.clear();
     DrawRectangleGradientV(0, 0, 1280, 720, Fade(shadow, .95f), Fade(rgb(0x1a1730), .86f));
-    const std::string heading = relic ? "CỔ VẬT CỦA BOSS" : "RƯƠNG CHIẾN LỢI PHẨM";
+    const std::string heading = relic ? "RƯƠNG CỔ VẬT CỦA BOSS" : "RƯƠNG CHIẾN LỢI PHẨM";
     text(heading, 640, 43, 38, gold);
     const float half = measure(heading, 38) / 2 + 26;
     for (float side : {-1.f, 1.f}) {
@@ -483,7 +443,7 @@ void Views::choices() {
     for (int i = 0; i < 3; ++i) {
         Rectangle b{140.f + 350 * i, 182, 300, 376};
         // Cards turn over one after another once the die has settled.
-        const float turn = relic ? 1 : ready ? std::clamp((dealt - i * .11f) / .26f, 0.f, 1.f) : 0;
+        const float turn = ready ? std::clamp((dealt - i * .11f) / .26f, 0.f, 1.f) : 0;
         const bool open = turn >= 1, over = open && CheckCollisionPointRec(mouse, b);
         if (over) {
             b.y -= 8;
@@ -538,7 +498,7 @@ void Views::choices() {
             rolling = .47f;
             saveNow();
         }
-        const bool tree = button({840, 584, 300, 54}, "Kỹ năng   ·   " + num(r.progress.points) + " điểm");
+        const bool tree = button({840, 584, 300, 54}, "Nâng cấp   ·   " + num(r.progress.points) + " xu");
         keycap("K", 1108, 611);
         if (ready && (tree || IsKeyPressed(KEY_K))) skills = true;
     }
@@ -565,13 +525,16 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     dealt = rolling > 0 ? 0 : dealt + dt;
     rolling = std::max(0.f, rolling - dt);
     if (!paused) toast = std::max(0.f, toast - dt);
-    if (interactive && IsKeyPressed(KEY_F11)) ToggleBorderlessWindowed();
+    if (interactive && IsKeyPressed(KEY_F11)) {
+        settings.fullscreen = !settings.fullscreen;
+        applySettings();
+    }
 #ifdef KINGDOM_DEV
     if (IsKeyPressed(KEY_F1)) debug = !debug;
 #endif
-    if (r.phase == Phase::Playing && interactive) {
+    if (r.phase == Phase::Playing && interactive && !options) {
         if (IsKeyPressed(KEY_P) || IsKeyPressed(KEY_ESCAPE)) paused = !paused;
-        if (!IsWindowFocused()) paused = true;
+        if (settings.autoPause && !IsWindowFocused()) paused = true;
         if (!paused) {
             intro = std::max(0.f, intro - dt);
             float dx =
@@ -596,8 +559,10 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     art.fx.update(r);
     auto c = r.cameraCenter();
     const Vector2 jolt = art.fx.shake();
-    c.x += jolt.x;
-    c.y += jolt.y;
+    if (settings.shake) {
+        c.x += jolt.x;
+        c.y += jolt.y;
+    }
     BeginScissorMode(int(offset.x), int(offset.y), int(1280 * scale), int(720 * scale));
     BeginMode2D({{offset.x + 640 * scale, offset.y + 395 * scale},
                  {std::round(c.x), std::round(c.y)},
@@ -611,10 +576,14 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     }
     EndMode2D();
     BeginMode2D({offset, {}, 0, scale});
-    if (skills)
+    if (options)
+        settingsScreen();
+    else if (skills)
         abilities();
     else if (choosing && r.phase == Phase::Menu)
         heroes();
+    else if (r.phase == Phase::Menu && front)
+        title();
     else if (r.phase == Phase::Menu)
         menu();
     else if (r.phase != Phase::Playing)
@@ -632,7 +601,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         text("WASD / mũi tên   ·   Space lướt   ·   F11 toàn màn hình", 640, 257, 20, paper);
         text("Về sảnh sẽ lưu đội hình và bắt đầu lại phòng này.", 640, 300, 19, soft);
         if (button({466, 349, 348, 60}, "Tiếp tục   ·   P", true)) paused = false;
-        if (button({466, 435, 348, 60}, "Về đại sảnh")) {
+        if (button({649, 435, 165, 60}, "Cài đặt")) options = true;
+        if (button({466, 435, 173, 60}, "Về đại sảnh")) {
             saveNow();
             r.menu();
             paused = false;
@@ -643,6 +613,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         text(TextFormat("%d FPS    %d enemies   %d shots   %d effects   %.0f, %.0f", GetFPS(),
                         int(r.enemies.size()), int(r.shots.size()), art.fx.count(), r.player.x, r.player.y),
              15, 690, 20, WHITE, 0);
+    if (settings.showFps && !debug) text(TextFormat("%d FPS", GetFPS()), 1268, 706, 16, soft, 2);
     if (saveError)
         text("Không thể đọc hoặc ghi tiến trình", 640, 22, 17, ORANGE);
     else if (!art.has("soldier") || !art.has("relic31"))

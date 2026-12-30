@@ -2,6 +2,7 @@
 
 #include "arena/Omens.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <filesystem>
@@ -73,11 +74,20 @@ struct Synergy {
     std::array<int, 2> cards{};
     std::string name, description;
 };
+// Lasting upgrades. The first three are the original skills, the rest come from data/arena.json.
+enum Upgrade { Power, Vitality, Agility, Drill, Sorcery, Mending, Plating, Tempo, Gale, Purse, Greed, Refining };
+constexpr int upgradeCount = 12;
+struct Node {
+    std::string name, text; // "{}" in the text stands for the total at a level.
+    float value{};          // Per level. Shares are fractions, shown as percentages.
+    int levels{}, cost{}, parent{-1};
+};
 struct Progress {
-    int stage{1}, points{};      // Stage 1..3. The run begins at room 1 of this stage.
+    int stage{1}, points{};      // Stage 1..3. Points are the coins (xu) that buy upgrades.
     std::array<int, 3> skills{}; // Power, Vitality, Agility. Each level costs one point.
     std::vector<int> artifacts;  // Persistent indices into catalog.
     int bestRoom{};              // Normal rooms credited for skill points in this stage.
+    std::array<int, upgradeCount - 3> perks{}; // Levels of the upgrades after the three skills.
 };
 
 class Run {
@@ -105,6 +115,11 @@ class Run {
     int locked{-1};               // Card held for the next offer, or -1.
     int maxSoldiers{}, maxBanned{};
     std::vector<Synergy> pairs;
+    std::vector<Node> tree;       // Indexed by Upgrade.
+    int unlockLevel{};            // Levels a parent needs before its child opens.
+    int roomCoins{};
+    std::array<int, 3> bossCoins{}; // Paid when the boss falls, beside the artifact chest.
+    static constexpr int maxPoints = 99;
     std::array<int, 3> choices{}; // Catalog indices. Artifacts at 9..14.
     std::array<std::string, 3> bossNames;
     std::vector<Drop> drops;
@@ -134,7 +149,11 @@ class Run {
     bool openChest();                                         // Chest -> Cards, die 1..6.
     bool reroll();                                            // Once in Cards.
     bool choose(int slot);    // 0..2. Cards -> next room. Artifacts -> Menu/Victory.
-    bool upgrade(int branch); // 0..2. Menu, Chest, Cards, Artifacts or Lost.
+    bool upgrade(int node);   // An Upgrade. Not during a fight or after the victory.
+    [[nodiscard]] int level(int node) const;
+    [[nodiscard]] bool unlocked(int node) const;
+    [[nodiscard]] float bonus(int node) const { return tree.at(node).value * float(level(node)); }
+    bool newCampaign();       // Menu only. Back to stage 1 with upgrades, points and artifacts kept.
     [[nodiscard]] float darkness() const;     // 0 in daylight, 1 at full eclipse.
     [[nodiscard]] int price(int slot) const;  // Shards for a secret room option.
     bool decide(int slot);    // 0..2. Event -> Playing.
@@ -165,7 +184,7 @@ class Run {
     float threat_{}, waveGrowth_{}, shotRadius_{}, shotLife_{}, minSpawnPeriod_{};
     float warningTime_{}, spellPeriod_{}, dashBase_{};
     float recycleRange_{}, spawnMargin_{}, pursuitRange_{};
-    float aftershock_{}, squadPower_{1}, armor_{1}, stageHealth_{}, stageDamage_{};
+    float aftershock_{}, squadPower_{1}, spellPower_{1}, armor_{1}, stageHealth_{}, stageDamage_{};
     bool revived_{};
     Vec direction_{1, 0};
     void beginRoom();
@@ -173,6 +192,7 @@ class Run {
     void updateSquad();
     void castSpells();
     void deal(bool artifacts);
+    void earn(int coins) { progress.points = std::min(maxPoints, progress.points + coins); }
     void spawn(Kind kind);
     void placeOutsideView(Enemy &enemy);
     void move(float dx, float dy, bool dash);
