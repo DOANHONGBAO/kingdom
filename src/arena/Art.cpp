@@ -242,14 +242,14 @@ void Art::shot(const Shot &s, float t) const {
     const Color fire = rgb(0xff8a3c), ink = rgb(0x17162b);
     if (s.card == 0 || s.card == 3) {
         const Color shaft = s.burning ? fire : s.card == 0 ? rgb(0xfff3d8) : rgb(0xb8f08a);
-        const float n = s.card == 0 ? 15.f : 11.f;
+        const float n = s.card == 0 ? 23.f : 11.f;
         if (s.burning) DrawCircleGradient(int(s.x), int(s.y), 15, Fade(fire, .7f), Fade(fire, 0));
         DrawLineEx(at(-n - 1, 0), at(n * .4f, 0), 5, ink);
         DrawLineEx(at(-n, 0), at(n * .4f, 0), 2.5f, shaft);
         DrawTriangle(at(n, 0), at(n * .3f, -5), at(n * .3f, 5), s.burning ? YELLOW : WHITE);
         if (s.burning) draw("flame", at(-2, 0), 14, int(t * 14 + s.x), false);
     } else if (s.card == 1 || s.card == 5) {
-        const float k = s.card == 1 ? s.radius * 1.9f : 8.f;
+        const float k = s.card == 1 ? s.radius * 3.1f : 8.f;
         const Color c = s.pierce ? rgb(0xffd257) : s.card == 1 ? rgb(0x9fe8ff) : rgb(0x8fb4ff);
         const float turn = std::atan2(dy, dx) * RAD2DEG;
         DrawCircleGradient(int(s.x), int(s.y), k * 1.5f, Fade(c, .4f), Fade(c, 0));
@@ -259,8 +259,8 @@ void Art::shot(const Shot &s, float t) const {
         const Color c = s.burning ? rgb(0xc27bff) : fire;
         DrawLineEx(at(-20, 0), at(0, 0), 7, Fade(c, .45f));
         DrawCircleGradient(int(s.x), int(s.y), 17, c, Fade(c, 0));
-        DrawCircleV({s.x, s.y}, 6.5f, rgb(0xffc546));
-        DrawCircleV(at(1.5f, 0), 3.5f, WHITE);
+        DrawCircleV({s.x, s.y}, 10, rgb(0xffc546));
+        DrawCircleV(at(2.5f, 0), 6, WHITE);
     } else if (s.card == 4) {
         const bool big = s.blast > 60;
         DrawLineEx(at(-14, 0), at(0, 0), 5, Fade(big ? fire : LIGHTGRAY, .5f));
@@ -280,6 +280,7 @@ float Art::foeHeight(int stage, const Enemy &e) const {
     return size("enemy" + std::to_string(id)).y * zoom[id] * (e.affix == Affix::None ? 1 : 1.7f);
 }
 void Art::actors(const Run &r, float t) const {
+    fx.ground(r);
     for (auto &w : r.warnings) {
         const float amount = 1 - w.remaining / w.duration;
         DrawCircleV({w.x, w.y}, w.radius, Fade(rgb(0xff3b37), .18f + amount * .23f));
@@ -291,9 +292,10 @@ void Art::actors(const Run &r, float t) const {
         bool big = e.kind == Kind::Boss;
         int i = r.progress.stage - 1;
         auto key = big ? "boss" + std::to_string(i) : "enemy" + std::to_string(3 * i + int(e.kind));
-        float h = big ? e.radius * 2.4f : foeHeight(r.progress.stage, e);
-        DrawEllipse(int(e.x), int(e.y + h * .39f), h * .43f, h * .14f, Fade(BLACK, .35f));
-        draw(key, {e.x, e.y}, h, int(e.age * 9) + e.id, e.faceLeft, e.flash > 0 ? rgb(0xff957c) : WHITE);
+        float h = big ? e.radius * 3.7f : foeHeight(r.progress.stage, e);
+        const float y = e.y - (big ? h * .14f : 0); // A boss towers over its unchanged hit circle.
+        DrawEllipse(int(e.x), int(y + h * .39f), h * .43f, h * .14f, Fade(BLACK, .35f));
+        draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft, e.flash > 0 ? rgb(0xff957c) : WHITE);
         if (e.burn > 0)
             for (int k = 0; k < (big ? 5 : 2); ++k)
                 draw("flame", {e.x + (k - (big ? 2.f : .5f)) * h * .24f, e.y + h * (k % 2 ? .02f : .2f)},
@@ -322,11 +324,16 @@ void Art::actors(const Run &r, float t) const {
                                  : int(t * 6) % 6;
     hero(r.hero, r.evolved(r.hero), {p.x, p.y}, 2, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
     if (p.dash > 0) DrawRing({p.x, p.y}, 26, 29, 0, 360, 40, SKYBLUE);
+    fx.beams(r);
     for (auto &s : r.shots) {
         if (!s.hostile && s.card >= 0) {
             Shot look = s;
             if (look.card == 14) look.card = r.hero; // The mirror copies the hero's weapon.
             shot(look, t);
+            continue;
+        }
+        if (s.hostile && fx.ready()) {
+            fx.missile(s, r.progress.stage - 1, t);
             continue;
         }
         Color c = s.hostile ? rgb(0xff532e) : rgb(0x6cf9ff);
@@ -340,8 +347,9 @@ void Art::actors(const Run &r, float t) const {
         if (e.radius > 32)
             DrawRing({e.x, e.y}, e.radius * (1 - a), e.radius * (1 - a) + 4, 0, 360, 56,
                      Fade(e.hostile ? ORANGE : SKYBLUE, a));
-        else
+        else if (!fx.ready())
             draw("impact", {e.x, e.y}, e.radius * 2, int((1 - a) * 6), false, Fade(WHITE, a));
     }
+    fx.air(r);
 }
 } // namespace arena

@@ -113,7 +113,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         throw std::runtime_error("Arena requires 3 heroes and 9 synergies");
     for (int i = 0; i < 3; ++i) {
         const auto &row = cfg.at("heroes").at(i);
-        heroes_[i] = {positive(row, "hp"), positive(row, "speed"), i == 2 ? positive(row, "blast") : 0.f,
+        heroes_[i] = {positive(row, "hp"), positive(row, "speed"), i ? positive(row, i == 1 ? "slash" : "blast") : 0.f,
                       positive(row, "damage"), positive(row, "period")};
     }
     for (const auto &row : cfg.at("synergies")) {
@@ -178,6 +178,7 @@ void Run::menu() {
     shots.clear();
     warnings.clear();
     effects.clear();
+    cues.clear();
     allies.clear();
 }
 
@@ -299,6 +300,7 @@ void Run::beginRoom() {
     shots.clear();
     warnings.clear();
     effects.clear();
+    cues.clear();
     allies.clear();
     player = {};
     player.radius = base_.radius;
@@ -522,6 +524,10 @@ void Run::hurt(float amount) {
     }
 }
 
+void Run::cue(const Cue &c) {
+    if (cues.size() < maxCues) cues.push_back(c);
+}
+
 void Run::ignite(Enemy &e, int card) {
     e.burn = 3;
     e.burnPower = std::max(e.burnPower, player.damage * .4f);
@@ -531,6 +537,7 @@ void Run::ignite(Enemy &e, int card) {
 void Run::explode(float x, float y, float radius, float power, bool hostile, int card,
                   bool burning) {
     effects.push_back({x, y, radius, .32f, .32f, hostile});
+    cue({Cue::Blast, x, y, 1, 0, radius, card, hostile, burning});
     if (hostile) {
         if (touches(x - player.x, y - player.y, radius + player.radius)) hurt(power);
     } else {
@@ -545,6 +552,7 @@ void Run::explode(float x, float y, float radius, float power, bool hostile, int
 void Run::bossSkill(Enemy &e) {
     const auto &s = stats_[progress.stage + 2];
     const int phaseIndex = bossPattern_++;
+    cue({Cue::Cast, e.x, e.y, 1, 0, e.radius, -1, true});
     bossClock_ = s.period * (e.hp < e.maxHp * .45f ? .78f : 1.f);
     auto warn = [&](float x, float y, float r, float delay = 0) {
         const float time = warningTime_ + delay;
@@ -609,7 +617,7 @@ void Run::updateEnemies() {
             forward = driveElite(e, d);
             if (e.charge > 0) {
                 d = e.heading;
-                look = d.x * forward;
+                look = d.x * 100;
             }
         } else if (e.kind == Kind::Runner) {
             if (e.cooldown <= 0) e.cooldown += s.period;
@@ -621,7 +629,7 @@ void Run::updateEnemies() {
             // Hold between the two ranges, so it does not step back and forth on one line.
             if (touches(dx, dy, 290)) forward = touches(dx, dy, 260) ? -e.speed * .35f : 0;
             // A retreating shooter turns to walk away and turns back around its shot.
-            if (e.cooldown > .5f && e.cooldown < s.period - .35f) look = forward * d.x;
+            if (e.cooldown > .5f && e.cooldown < s.period - .35f) look = forward < 0 ? -dx : forward > 0 ? dx : 0;
             if (e.cooldown <= 0) {
                 shots.push_back(
                     {e.x, e.y, d.x * hostileSpeed_, d.y * hostileSpeed_, 6, power, 7, true});
@@ -662,6 +670,7 @@ bool Run::fire(float x, float y, Shot shot, bool main) {
         shots.push_back(shot);
     };
     launch(x, y, 0);
+    cue({Cue::Shot, x, y, dir.x, dir.y, shot.radius, shot.card, false, shot.burning});
     if (!main) return true;
     if (player.swing == 0) player.swing = .24f;
     player.aimX = dir.x;
@@ -737,8 +746,42 @@ void Run::castSpells() {
     }
 }
 
+// The knight only fights up close. He turns on the spot and cuts everyone within reach,
+// and holds the blow while nobody is near.
+bool Run::slash() {
+    const float reach = heroes_[1].radius * (evolved(1) ? 1.3f : 1.f);
+    const Enemy *target = nullptr;
+    float best = reach * reach;
+    for (const auto &e : enemies) {
+        const float d = squared(e.x - player.x, e.y - player.y);
+        if (e.hp > 0 && d <= best) {
+            best = d;
+            target = &e;
+        }
+    }
+    if (!target) return false;
+    const Vec dir = unit(target->x - player.x, target->y - player.y);
+    if (player.swing == 0) player.swing = .24f;
+    if (dir.x != 0 || dir.y != 0) {
+        player.aimX = dir.x;
+        player.aimY = dir.y;
+    }
+    cue({Cue::Slash, player.x, player.y, player.aimX, player.aimY, reach, 1, false, evolved(1)});
+    const float power = player.damage * (count(14) ? 2 : 1); // The twin shot relic cuts twice.
+    for (auto &e : enemies)
+        if (e.hp > 0 && touches(e.x - player.x, e.y - player.y, reach + e.radius)) {
+            strike(e, power, 1);
+            const Vec away = unit(e.x - player.x, e.y - player.y);
+            cue({Cue::Hit, e.x, e.y, away.x, away.y, e.radius, 1});
+        }
+    return true;
+}
+
 void Run::shoot() {
-    if ((shotClock_ -= dt) <= 0) {
+    shotClock_ = std::max(0.f, shotClock_ - dt);
+    if (shotClock_ == 0 && hero == 1) {
+        if (slash()) shotClock_ = player.firePeriod;
+    } else if (shotClock_ == 0) {
         Shot shot;
         shot.radius = shotRadius_;
         shot.damage = player.damage;
@@ -746,9 +789,6 @@ void Run::shoot() {
         if (hero == 0) {
             shot.pierce = int(evolved(0)) + int(active(1));
             shot.burning = active(0);
-        } else if (hero == 1) {
-            shot.pierce = evolved(1) ? 2 : 0;
-            if (evolved(1)) shot.radius *= 1.8f;
         } else {
             shot.blast = heroes_[2].radius * (evolved(2) ? 1.5f : 1.f) * (active(5) ? 1.5f : 1.f);
             shot.burning = evolved(2);
@@ -788,6 +828,8 @@ void Run::updateShots() {
                 return true;
             }
             strike(e, shot.damage, shot.card);
+            const Vec dir = unit(shot.vx, shot.vy);
+            cue({Cue::Hit, shot.x, shot.y, dir.x, dir.y, e.radius, shot.card, false, shot.burning});
             if (shot.burning) ignite(e, shot.card);
             shot.hit = e.id;
             return shot.pierce-- <= 0;
@@ -834,6 +876,7 @@ void Run::tick(float dx, float dy, bool dash) {
         ++kills;
         defeated(e);
         effects.push_back({e.x, e.y, e.radius * 1.35f, .18f, .18f, false});
+        cue({Cue::Kill, e.x, e.y, 1, 0, e.radius});
         return true;
     });
     if (player.hp <= 0) {
