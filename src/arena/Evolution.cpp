@@ -18,7 +18,7 @@ const std::string &Run::title() const {
     const Look &look = looks.at(hero);
     const int now = form();
     if (shifted()) return look.shape;
-    return now && now <= int(look.forms.size()) ? look.forms[now - 1] : catalog[hero].name;
+    return now && now <= int(look.forms.size()) ? look.forms[now - 1] : catalog[heroCard(hero)].name;
 }
 
 int Run::shapeOf(int card) const {
@@ -44,7 +44,7 @@ void Run::evolve() {
     evolveTime = evolveSpan;
     player.invulnerable = std::max(player.invulnerable, evolveSpan);
     player.hp = player.maxHp;
-    explode(player.x, player.y, evolution_.burst, player.damage * evolution_.blow, false, hero);
+    explode(player.x, player.y, evolution_.burst, player.damage * evolution_.blow, false, heroCard(hero));
 }
 
 // Shape of the archer: two more foxfires seek the next nearest enemies.

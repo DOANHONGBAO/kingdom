@@ -29,9 +29,9 @@ float Views::squadTop() const {
 }
 
 void Views::squad(float x, float y, float size, int focus) {
-    std::vector<int> owned{r.hero};
+    std::vector<int> owned{Run::heroCard(r.hero)};
     for (int c = 3; c < int(r.catalog.size()); ++c)
-        if (r.catalog[c].category != Category::Artifact && r.count(c)) owned.push_back(c);
+        if (c != owned[0] && r.catalog[c].category != Category::Artifact && r.count(c)) owned.push_back(c);
     // A long list shrinks so that it never leaves the screen.
     const float gap = std::min(size + 10, (660 - y) / std::max(1, int(owned.size())));
     size = std::min(size, gap - 5);
@@ -133,7 +133,7 @@ void Views::elementTag(int card, float x, float y) {
     const Element e = r.element(card);
     if (e == Element::None) return;
     // Beside a skill picture there is only room for the name.
-    const std::string label = std::string(card < 6 ? "Hệ " : "") + elementInfo[int(e)].name;
+    const std::string label = std::string(Run::kindOf(card) < 1 ? "Hệ " : "") + elementInfo[int(e)].name;
     const float w = MeasureTextEx(art.font, label.c_str(), 16, .35f).x + 34;
     DrawRectangleRec({x, y - 12, std::round(w), 24}, Fade(shadow, .82f));
     Art::emblem(e, {x + 14, y}, 2);
@@ -169,70 +169,154 @@ void Views::cardExtras(Pick pick, Rectangle scene) {
 void Views::heroes() {
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .9f));
     text("CHỌN ANH HÙNG", 640, 52, 38, gold);
-    text("Bạn điều khiển một anh hùng. Lính nhận khi lên cấp sẽ đi theo, tối đa " + num(r.maxSoldiers) + ". Phím T: dùng hoặc cất vật phẩm đặc biệt.",
-         640, 94, 20, soft);
-    static constexpr std::array<const char *, 3> style{"Bắn tên rất nhanh, chạy nhanh, máu mỏng.",
-                                                       "Chém xoay cận chiến, máu dày.",
-                                                       "Cầu lửa chậm nhưng nổ lan cả bầy."};
+    text("Bạn điều khiển một anh hùng. Lính nhận khi lên cấp sẽ đi theo, tối đa " + num(r.maxSoldiers) + ".",
+         640, 90, 19, soft);
+    struct Profile {
+        const char *style, *trait;
+        std::array<int, 3> rating;
+        unsigned glow;
+    };
+    static constexpr std::array<Profile, Run::heroCount> profiles{{
+        {"Bắn tên rất nhanh, chạy nhanh.", "Giữ khoảng cách và bắn liên tục.", {4, 2, 5}, 0x8fdc74},
+        {"Chém xoay cận chiến, máu dày.", "Mỗi nhát trúng mọi quái xung quanh.", {5, 3, 4}, 0xff7a5c},
+        {"Cầu lửa chậm nhưng nổ lan cả bầy.", "Đánh từ xa, mạnh khi quái đứng đông.", {4, 4, 3}, 0xff9a45},
+        {"Máu siêu mỏng, sát thương cực lớn.", "Đi sát để chém, lướt ra trước khi trúng đòn.", {1, 5, 4}, 0xa78bff},
+        {"Búa nặng làm choáng mọi quái trúng đòn.", "Quái choáng đứng yên và không gây sát thương. Boss choáng ngắn hơn.", {5, 4, 1}, 0xffe07a},
+        {"Tự mất máu, chém trúng thì hút lại.", "Càng ít máu, lưỡi hái càng mạnh, tối đa gấp đôi.", {4, 4, 2}, 0xff5a6e},
+        {"Bắn yếu nhưng dựng ụ súng tự bắn.", "5 giây dựng một ụ, đứng cùng lúc 2 ụ.", {4, 2, 3}, 0x6fd9ff},
+    }};
     static constexpr std::array<const char *, 3> traits{"Máu", "Sát thương", "Tốc đánh"};
-    static constexpr int rating[3][3]{{2, 2, 5}, {5, 3, 4}, {3, 5, 2}};
-    for (int i = 0; i < 3; ++i) {
-        const float x = 290 + 350 * i;
-        Rectangle b{x - 155, 128, 310, 486};
-        const bool on = r.hero == i, over = CheckCollisionPointRec(mouse, b);
-        const Card &card = r.catalog[i];
-        panel(b, on ? gold : over ? paper : dim, on ? rgb(0x34304a) : ink);
-        const Color glow = std::array{rgb(0x8fdc74), rgb(0xff7a5c), rgb(0xff9a45)}[i];
-        skin::frame({b.x + 14, 142, 282, 148}, ColorLerp(ink, glow, .5f), ink, ColorLerp(ink, glow, .28f), false);
-        skin::glow(x, 214, 72, Fade(glow, .5f));
-        skin::disc(x, 270, 72, 10, Fade(shadow, .8f), 2);
-        const bool shaped = r.wears(i);
-        if (shaped)
-            art.figure(i, Art::shapeLook, false, {x, 226}, 3, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
-        else
-            art.hero(i, false, {x, 226}, 4, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
-        if (on) ribbon("Đang chọn", x, 144, gold);
-        elementTag(i, b.x + 20, 276);
-        text(card.name, x, 316, 27, paper);
-        describe(style[i], x, 347, 280, 18);
-        text(elementInfo[int(r.element(i))].effect, x, 393, 16, elementColor(r.element(i)));
-        for (int k = 0; k < 3; ++k) {
-            const float y = 416.f + 21 * k;
-            text(traits[k], x - 130, y, 17, soft, 0);
-            for (int j = 0; j < 5; ++j)
-                DrawRectangleRec({x - 18 + j * 30, y - 5, 26, 10}, j < rating[i][k] ? glow : dim);
+    constexpr int n = Run::heroCount;
+    // A locked hero can be looked at, while the one chosen before stays chosen.
+    int viewed = eyed >= 0 ? eyed : r.hero;
+    auto look = [&](int i) {
+        eyed = r.heroOpen(i) ? -1 : i;
+        if (eyed < 0) save.setHero(r, i);
+        viewed = i;
+    };
+    text("Phím T: dùng hoặc cất vật phẩm đổi hình dạng.", 84, 52, 15, soft, 0);
+    text(num(r.progress.points) + " xu", 1196, 52, 22, paper, 2);
+    art.coin({1216, 52}, 3);
+    for (int i = 0; i < n; ++i) {
+        const float x = 124 + 172.f * i;
+        const Rectangle b{x - 80, 118, 160, 166};
+        const bool on = viewed == i, over = CheckCollisionPointRec(mouse, b), open = r.heroOpen(i);
+        const Color glow = rgb(profiles[i].glow);
+        skin::frame(b, on ? gold : over ? paper : dim, on ? ColorLerp(ink, glow, .42f) : rgb(0x26243a),
+                    ColorLerp(ink, glow, on ? .2f : .08f), false);
+        skin::glow(x, 196, on ? 62.f : 44.f, Fade(glow, on ? .5f : .28f));
+        skin::disc(x, 240, 44, 7, Fade(shadow, .8f), 2);
+        art.hero(i, false, {x, 208}, 3, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
+        if (!open) {
+            DrawRectangleRec({b.x + 4, b.y + 4, b.width - 8, 130}, Fade(ink, .62f));
+            DrawRing({x, 180}, 9, 14, 180, 360, 20, soft);
+            DrawRectangleRec({x - 17, 181, 34, 27}, soft);
+            DrawRectangleRec({x - 3, 190, 6, 10}, ink);
+            text(num(r.heroCost[i]) + " xu", x - 10, 226, 19, r.progress.points >= r.heroCost[i] ? gold : soft);
+            art.coin({x + 28, 226}, 2);
         }
-        DrawRectangle(int(x) - 130, 474, 260, 2, dim);
-        // The forms to come, with the level of each. An owned item can be put on or away here.
-        const int forms = int(r.evolveAt.size());
-        for (int k = 0; k < forms; ++k) {
-            const float at = x + (float(k) - float(forms - 1) / 2) * 66;
-            art.figureIn(i, k + 1, false, {at - 36, 478, 72, 52}, 1, int(time * 6) % 6);
-            text("Cấp " + num(r.evolveAt[k]), at, 537, 15, soft);
-        }
-        const int item = r.shapeCard(i);
-        const bool can = r.shapeOf(item) >= 0, owns = can && r.ownsShape(i);
-        const Rectangle tag{x - 130, 581, 260, 26};
-        const bool overTag = owns && CheckCollisionPointRec(mouse, tag);
-        if (can) {
-            tile(tag, !owns ? dim : overTag ? paper : shaped ? sky : soft, shaped ? rgb(0x24405c) : ink);
-            text(!owns ? r.catalog[item].name + ": tìm ở rương boss" : r.catalog[item].name + (shaped ? ": đang dùng" : ": đang cất"), x, 594, 15,
-                 !owns ? soft : shaped ? sky : paper);
-        }
-        if ((overTag && click) || (on && owns && IsKeyPressed(KEY_T))) {
-            r.wear(i, !shaped);
-            if (overTag) continue; // The click was for the item, not for the hero.
-        }
-        int row = 0;
-        for (auto &pair : r.pairs)
-            if (pair.cards[0] == i) {
-                text(r.catalog[pair.cards[1]].name, x - 130, 555 + 17 * row, 14, soft, 0);
-                text(pair.name, x + 130, 555 + 17 * row++, 14, sky, 2);
-            }
-        if ((over && click) || IsKeyPressed(KEY_ONE + i)) save.setHero(r, i);
+        text(r.catalog[Run::heroCard(i)].name, x, 266, 15, on ? gold : open ? paper : soft);
+        text(num(i + 1), b.x + 14, b.y + 17, 15, on ? gold : soft);
+        Art::emblem(r.element(Run::heroCard(i)), {b.x + b.width - 18, b.y + 18}, 2);
+        if ((over && click) || IsKeyPressed(KEY_ONE + i)) look(i);
     }
-    if (IsKeyPressed(KEY_LEFT)) save.setHero(r, (r.hero + 2) % 3);
-    if (IsKeyPressed(KEY_RIGHT)) save.setHero(r, (r.hero + 1) % 3);
+    if (IsKeyPressed(KEY_LEFT)) look((viewed + n - 1) % n);
+    if (IsKeyPressed(KEY_RIGHT)) look((viewed + 1) % n);
+
+    // The chosen hero in full: stats, skills, evolution and pairs.
+    const Profile &who = profiles[viewed];
+    const int base = Run::heroCard(viewed);
+    const Card &card = r.catalog[base];
+    const Color glow = rgb(who.glow);
+    panel({44, 298, 1192, 324}, glow, rgb(0x25233a));
+    skin::frame({62, 316, 228, 288}, ColorLerp(ink, glow, .5f), ink, ColorLerp(ink, glow, .28f), false);
+    skin::glow(176, 420, 90, Fade(glow, .5f));
+    skin::disc(176, 486, 76, 11, Fade(shadow, .8f), 2);
+    // He shows his attack every other second.
+    const float beat = std::fmod(time, 2.4f);
+    const bool strike = beat < .36f;
+    // Pointing at a form or at the special item shows it in full.
+    const int forms = int(r.evolveAt.size()), item = r.shapeCard(viewed);
+    const bool special = r.shapeOf(item) >= 0, owned = special && r.ownsShape(viewed), worn = r.wears(viewed);
+    const Rectangle pocket{236, 324, 46, 46};
+    const bool overItem = special && CheckCollisionPointRec(mouse, pocket);
+    int shown = overItem || worn ? Art::shapeLook : 0;
+    std::string name = shown ? r.looks[viewed].shape : card.name;
+    for (int k = 0; k < forms; ++k) {
+        const Rectangle tab{68.f + 54 * k, 538, 52, 62};
+        const bool over = CheckCollisionPointRec(mouse, tab);
+        if (over) {
+            shown = k + 1;
+            if (k < int(r.looks[viewed].forms.size())) name = r.looks[viewed].forms[k];
+        }
+        tile(tab, over ? paper : dim, ink);
+        art.figureIn(viewed, k + 1, false, {tab.x + 3, tab.y + 3, 46, 42}, 1, int(time * 6) % 6);
+        text(num(r.evolveAt[k]), tab.x + 26, 590, 14, over ? paper : soft);
+    }
+    const int row0 = strike ? 2 : 0, frame0 = strike ? int(beat / .06f) : int(time * 6) % 6;
+    if (art.sheet(viewed, shown).empty())
+        art.hero(viewed, false, {176, 434}, 5, row0, frame0, false);
+    else
+        art.figure(viewed, shown, false, {176, 452}, 3, row0, frame0, false);
+    text(name, 176, 520, 18, paper);
+    elementTag(base, 70, 336);
+    if (special) {
+        tile(pocket, overItem ? paper : worn ? sky : dim, worn ? rgb(0x24405c) : ink);
+        portrait(item, {pocket.x + 23, pocket.y + 23}, 24, false);
+        if (!owned) DrawRectangleRec({pocket.x + 3, pocket.y + 3, 40, 40}, Fade(ink, .55f));
+        if (overItem)
+            text(r.catalog[item].name + (!owned ? ": ở rương boss" : worn ? ": đang dùng" : ": đang cất"), 176, 498, 14, worn ? sky : soft);
+        if (owned && ((overItem && click) || IsKeyPressed(KEY_T))) {
+            r.wear(viewed, !worn);
+            saveNow();
+        }
+    }
+
+    describe(who.style, 480, 334, 340, 20);
+    describe(who.trait, 480, 360, 340, 17);
+    text(elementInfo[int(r.element(base))].effect, 480, 410, 16, elementColor(r.element(base)));
+    for (int k = 0; k < 3; ++k) {
+        const float y = 434.f + 26 * k;
+        text(traits[k], 316, y, 17, soft, 0);
+        for (int j = 0; j < 5; ++j)
+            DrawRectangleRec({430.f + j * 42, y - 6, 38, 12}, j < who.rating[k] ? glow : dim);
+    }
+    DrawRectangle(316, 514, 326, 2, dim);
+    text("Cộng hưởng", 316, 534, 15, soft, 0);
+    int row = 0;
+    for (auto &pair : r.pairs)
+        if (pair.cards[0] == base || pair.cards[1] == base) {
+            const float y = 560.f + 26 * row++;
+            text("+ " + r.catalog[pair.cards[pair.cards[0] == base]].name, 316, y, 17, paper, 0);
+            text(pair.name, 642, y, 17, sky, 2);
+        }
+
+    DrawRectangle(662, 318, 2, 284, dim);
+    for (int k = 0; k < 3; ++k) {
+        const int c = Run::heroCard(viewed, k == 2 ? 0 : k + 1);
+        const float y = 318.f + 96 * k;
+        const Rectangle slot{682, y, 78, 84};
+        skin::frame(slot, k == 2 ? gold : glow, ColorLerp(ink, k == 2 ? gold : glow, .28f), ink, false);
+        if (k == 2)
+            art.hero(viewed, true, {721, y + 44}, 2, 0, 0, false);
+        else
+            portrait(c, {721, y + 42}, 64, false);
+        text(k == 2 ? card.evolvedName : r.catalog[c].name, 778, y + 15, 19, k == 2 ? gold : paper, 0);
+        text(k == 0 ? "Tự kích hoạt" : k == 1 ? "Khi lướt" : "Khi có kỹ năng sao Vàng", 1214, y + 15, 15, soft, 2);
+        describe(r.blurb({c, k == 2 ? 3 : 1}), 996, y + 43, 420, 17);
+    }
+    if (eyed >= 0) {
+        const int cost = r.heroCost[eyed], missing = cost - r.progress.points;
+        const bool pressed = button({434, 640, 412, 54}, missing > 0 ? "Còn thiếu " + num(missing) + " xu" : "Mở khóa   ·   " + num(cost) + " xu   ·   Enter", true, missing <= 0);
+        text("Hạ boss và vượt phòng để nhận xu.", 862, 667, 17, soft, 0);
+        if ((pressed || IsKeyPressed(KEY_ENTER)) && r.unlockHero(eyed)) {
+            save.setHero(r, eyed);
+            eyed = -1;
+            saveNow();
+        } else if (IsKeyPressed(KEY_ESCAPE))
+            eyed = -1; // Back to the chosen hero.
+        return;
+    }
     if (button({494, 640, 292, 54}, launching ? "Vào trận   ·   Enter" : "Xong   ·   Enter", true) ||
         IsKeyPressed(KEY_ENTER)) {
         choosing = false;

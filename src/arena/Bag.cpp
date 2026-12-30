@@ -268,7 +268,7 @@ void Views::bag() {
                 line("Vật phẩm đặc biệt", !r.ownsShape(r.hero) ? "Chưa có, tìm ở rương boss" : r.catalog[r.shapeCard(r.hero)].name + (r.shifted() ? "" : " (đang cất)"),
                      r.shifted() ? mint : soft);
         }
-        if (tag && !tag->effect.empty()) line("Hệ " + tag->name, tag->effect, tag->color);
+        if (tag && !tag->effect.empty()) line("", tag->effect, tag->color); // The scene above names it.
         bool first = true;
         for (int i = 0; i < int(r.pairs.size()); ++i) {
             const auto &pair = r.pairs[i];

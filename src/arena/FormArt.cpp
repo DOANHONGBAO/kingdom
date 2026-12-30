@@ -33,11 +33,6 @@ void Art::figure(int id, int look, bool evolved, Vector2 at, float size, int row
         hero(id, evolved, at, size, row, frame, flip, tint);
         return;
     }
-    if (evolved && look < 3) { // Gold skills lend wings to the forms that have none.
-        const float y = at.y - (5 + (row == 1 ? float(frame / 2 % 2) : 0)) * size;
-        draw("wing", {at.x - 13 * size, y}, 13 * size, 0, false, tint);
-        draw("wing", {at.x + 13 * size, y}, 13 * size, 0, true, tint);
-    }
     const float left = flip ? cellW - midX : midX;
     DrawTexturePro(images.at(key).tex, {cellW * float(frame), cellH * float(row), flip ? -cellW : cellW, cellH},
                    {std::round(at.x - left * size), std::round(at.y + (10 - foot) * size), cellW * size, cellH * size},
@@ -124,7 +119,7 @@ void Art::evolution(const Run &r, float t) const {
 
 // Attacks of the special shapes keep their own colors.
 bool Art::shapeShot(const Run &r, const Shot &s, float t) const {
-    if (!r.shifted() || s.card != r.hero || s.hostile || (r.hero != 0 && r.hero != 2)) return false;
+    if (!r.shifted() || s.card != Run::heroCard(r.hero) || s.hostile || (r.hero != 0 && r.hero != 2)) return false;
     const float len = std::max(1.f, std::hypot(s.vx, s.vy)), dx = s.vx / len, dy = s.vy / len;
     const Color glow = glowOf(r), deep = rgb(r.hero ? 0x2a0f4c : 0x2456c8);
     const float big = r.hero ? 11.f : 7.f;

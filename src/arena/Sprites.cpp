@@ -2,6 +2,8 @@
 // needs no local asset set. Each letter is one pixel, '.' is transparent.
 #include "Art.hpp"
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <string_view>
 namespace arena {
 namespace {
@@ -32,6 +34,9 @@ unsigned ink(char c) {
     case 'N': return 0x5b382f;
     case 'p': return 0x9a5be0;
     case 'P': return 0x553291;
+    case 'v': return 0x3a3160;
+    case 'x': return 0x6a5aa6;
+    case 'd': return 0x5e1530;
     default: return 0xff00ff;
     }
 }
@@ -279,6 +284,8 @@ const Rows embers{
     "....##########..", //
 };
 
+#include "HeroSprites.hpp"
+
 Image paint(const std::vector<Rows> &frames, const Swap &swap = {}) {
     std::size_t w = 0, h = 0;
     for (auto &rows : frames) {
@@ -328,11 +335,29 @@ void Art::paintOriginals() {
     add("hero0e", walk(archer, legs), moon);
     add("hero2", walk(mage, robe));
     add("hero2e", walk(mage, robe), inferno);
+    add("hero3", walk(assassin, assassinLegs));
+    add("hero3e", walk(assassin, assassinLegs), {{'v', 'P'}, {'x', 'p'}, {'r', 'c'}, {'R', 'b'}, {'c', 'y'}});
+    add("hero4", walk(warlord, warlordLegs));
+    add("hero4e", walk(warlord, warlordLegs), {{'W', 'w'}, {'k', 'y'}, {'K', 'Y'}, {'b', 'p'}, {'B', 'P'}, {'o', 'W'}, {'y', 'w'}});
+    add("hero5", walk(count, countLegs));
+    add("hero5e", walk(count, countLegs), {{'K', 'W'}, {'k', 'w'}, {'r', 'y'}, {'R', 'Y'}, {'d', 'R'}});
+    add("hero6", walk(engineer, engineerLegs));
+    add("hero6e", walk(engineer, engineerLegs), {{'y', 'W'}, {'Y', 'k'}, {'n', 'b'}, {'N', 'B'}, {'o', 'y'}, {'c', 'o'}});
+    add("dagger", {dagger});
+    add("hammer", {hammer});
+    add("scythe", {scythe});
+    add("nailer", {nailer});
+    add("turret", {turret});
+    add("mine", {mineBlink[0], mineBlink[1]});
+    add("rocket", {rocket});
     add("evo3", walk(marksman, marksmanLegs));
     add("evo4", walk(dragon, dragonWheel));
     add("evo5", walk(guard, guardLegs));
     int card = 15;
     for (const Rows *rows : {&volley, &gale, &spin, &quake, &meteor, &embers})
+        add(("card" + std::to_string(card++)).c_str(), {*rows});
+    card = 25;
+    for (const Rows *rows : {&smokeIcon, &graze, &thunder, &magnet, &tribute, &bats, &missile, &minefield})
         add(("card" + std::to_string(card++)).c_str(), {*rows});
     add("wing", {wing});
     add("flame", {flame[0], flame[1], flame[2], flame[3]});
@@ -355,7 +380,33 @@ void Art::hero(int id, bool evolved, Vector2 at, float size, int row, int frame,
     const int step = row == 1 ? frame / 2 : 0;
     const float bob = row == 0 && frame % 6 > 2 ? size : 0, kick = row == 2 && frame < 3 ? size : 0;
     const float height = this->size(key).y * size;
-    draw(key, {at.x + (flip ? kick : -kick), at.y + 10 * size - height / 2 + bob}, height, step, flip,
-         tint);
+    // Weapons are separate sprites that turn around the hand. Angles lean forward from upright.
+    struct Hold {
+        const char *key;
+        float x, y, gripX, gripY, rest;
+        std::array<float, 6> swing;
+    };
+    static constexpr std::array<Hold, 5> holds{{
+        {"dagger", -5, 3, 2.5f, 8, -28, {30, 70, 100, 40, -60, -40}}, // Behind the assassin's back.
+        {"dagger", 4, 3, 2.5f, 8, 32, {-40, -75, 40, 115, 100, 60}},
+        {"hammer", 6, 4, 6.5f, 13, 14, {-30, -65, -15, 95, 105, 55}},
+        {"scythe", 8, 4, 7.5f, 14, 4, {-50, -85, 0, 85, 120, 50}},
+        {"nailer", 4, 3, 5, 5, 0, {-14, -20, -12, -6, 0, 0}},
+    }};
+    const Vector2 body{at.x + (flip ? kick : -kick), at.y + bob};
+    auto wield = [&](const Hold &h) {
+        const auto it = images.find(h.key);
+        if (it == images.end()) return;
+        const Texture2D &tex = it->second.tex;
+        const float w = float(tex.width), tall = float(tex.height);
+        const float sway = row == 1 ? 7 * std::sin(float(frame) * PI / 4) : 0;
+        const float turn = row == 2 ? h.swing[std::size_t(std::clamp(frame, 0, 5))] : h.rest + sway;
+        DrawTexturePro(tex, {0, 0, flip ? -w : w, tall},
+                       {std::round(body.x + (flip ? -h.x : h.x) * size), std::round(body.y + h.y * size), w * size, tall * size},
+                       {(flip ? w - h.gripX : h.gripX) * size, h.gripY * size}, flip ? -turn : turn, tint);
+    };
+    if (id == 3) wield(holds[0]);
+    draw(key, {body.x, body.y + 10 * size - height / 2}, height, step, flip, tint);
+    if (id >= 3) wield(holds[std::size_t(id - 2)]);
 }
 } // namespace arena

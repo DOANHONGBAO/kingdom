@@ -220,6 +220,24 @@ void files() {
     rule(loads(reward("1")), "S3 a waiting reward loads");
     rule(!loads(reward("0")), "S5 the reward of a room never cleared is refused");
     rule(!loads("{broken") && !loads("[]") && !loads(""), "S5 broken files are refused");
+    // Bought heroes are saved. A save from before the locks keeps the hero it was played with.
+    Run bought(data, 1), again(data, 1);
+    Save purse;
+    purse.file = folder / "save.json";
+    bought.progress.points = 10;
+    bought.unlockHero(6);
+    purse.write(bought);
+    rule(purse.read(again) && again.heroOpen(6) && !again.heroOpen(3) && again.progress.points == 10 - again.heroCost[6],
+         "M2 an unlocked hero stays unlocked");
+    auto old = [&](const char *extra) {
+        std::ofstream(purse.file) << R"({"version":3,"hero":4,"room":1,"banned":[],"locked":-1,"picks":[],"phase":0,
+            "offers":[0,0,0],"dice":[0,0],"rolled":false,"stars":[],"offerStars":[1,1,1],"lockedStar":1,)"
+                                  << extra << R"("reroll":false,"stage":2,"bestRoom":0,"points":1,"skills":[0,0,0],"artifacts":[]})";
+        Run r(data, 1);
+        return purse.read(r) && r.hero == 4 && r.heroOpen(4) && !r.heroOpen(5);
+    };
+    rule(old(""), "M4 an old campaign keeps its hero");
+    rule(!old(R"("heroes":[],)"), "S5 a save with a locked hero is refused");
     Run run(data, 1);
     Save save;
     save.file = folder / "save.json";
@@ -239,13 +257,14 @@ void files() {
 
 // The richest deck in the last survival room, with enemies that hardly die.
 void crowd() {
-    for (int hero = 0; hero < 3; ++hero) {
+    for (int hero = 0; hero < Run::heroCount; ++hero) {
         Run run(data, 9);
+        run.progress.heroes = {3, 4, 5, 6};
         run.setHero(hero);
         run.progress.stage = 3;
         run.progress.bestRoom = 3;
         run.journal.level = std::min(29, run.maxLevel - 1);
-        std::vector<Pick> deck{{hero, 4}, {15 + 2 * hero, 4}, {16 + 2 * hero, 4}, {6, 4}, {7, 4}, {8, 4}};
+        std::vector<Pick> deck{{Run::heroCard(hero), 4}, {Run::heroCard(hero, 1), 4}, {Run::heroCard(hero, 2), 4}, {6, 4}, {7, 4}, {8, 4}};
         for (int i = 0; i < 12; ++i)
             deck.push_back({3 + i % 3, 4});
         if (!run.resume(deck, 3)) throw std::runtime_error("Could not enter the crowded room");
@@ -271,6 +290,87 @@ void crowd() {
 }
 } // namespace
 
+void evolution() {
+    Run run = playing();
+    bool rolls = true;
+    for (int level = 2; level <= 10; ++level) {
+        levelUp(run);
+        rolls = rolls && (run.phase == Phase::Cards) == (level % 5 == 0);
+        settle(run);
+    }
+    rule(rolls, "X1 the dice come out every five levels");
+
+    bool grows = true, steady = true;
+    for (int hero = 0; hero < Run::heroCount; ++hero) {
+        Run r(data, 4);
+        for (int i = 3; i < Run::heroCount; ++i)
+            if (r.heroCost[i]) r.progress.heroes.push_back(i);
+        grows = grows && r.setHero(hero) && r.looks[hero].forms.size() == 4;
+        r.journal.level = 29;
+        r.start();
+        for (int i = 0; i < 4; ++i) {
+            const float hp = r.player.maxHp, damage = r.player.damage;
+            const std::string before = r.title();
+            r.player.hp = 1;
+            levelUp(r);
+            grows = grows && r.form() == i + 1 && r.evolveTime > 0 && r.player.maxHp > hp + (hero == 3 ? 5 : 20) &&
+                    r.player.damage > damage * 1.05f && r.title() != before && r.player.hp > r.player.maxHp * .9f;
+            settle(r);
+            if (i < 3) levelUp(r, 29);
+            settle(r);
+        }
+        levelUp(r);
+        steady = steady && r.journal.level == 120 && r.journal.xp == 0 && r.phase == Phase::Playing;
+        // The same numbers must come back from a fresh start at this level.
+        Run again(data, 4);
+        again.progress = r.progress;
+        again.setHero(hero);
+        again.journal.level = 120;
+        again.start();
+        const Player &a = r.player, &b = again.player;
+        steady = steady && again.resume({}, 1) == false && std::abs(a.damage / b.damage - 1) < .35f && b.maxHp <= a.maxHp + 1;
+    }
+    rule(grows, "X6 every hero grows and is healed at 30, 60, 90 and 120");
+    rule(steady, "X5 level 120 is the last one");
+
+    Run back = playing(6);
+    back.journal.level = back.entry.level = 29;
+    levelUp(back);
+    const bool evolved = back.form() == 1;
+    lose(back);
+    rule(evolved && back.form() == 0 && back.phase == Phase::Playing, "S1 an evolution is lost with its room");
+
+    // The special item: offered by a boss, saved while offered, worn, put away, kept in a new campaign.
+    Run boss = atBoss();
+    boss.phase = Phase::Menu;
+    boss.setHero(0);
+    boss.resume({}, 4);
+    felled(boss);
+    boss.tick();
+    settle(boss);
+    boss.tick();
+    const int item = boss.shapeCard(0);
+    Save save;
+    save.file = folder / "save.json";
+    save.write(boss);
+    Run later(data, 5);
+    const bool read = save.read(later);
+    save.enter(later);
+    rule(boss.choices[2] == item && read && later.phase == Phase::Artifacts && later.choices == boss.choices,
+         "V1 a boss offers the special item, also after a reload");
+    later.choose(2);
+    save.write(later);
+    Run owner(data, 7);
+    const bool kept = save.read(owner) && owner.ownsShape(0) && owner.wears(0) && owner.progress.artifacts.empty();
+    save.restart(owner);
+    rule(kept && owner.ownsShape(0), "V2 the special item is kept in the save and in a new campaign");
+    const bool fire = owner.element(0) == Element::Fire && owner.shifted();
+    rule(fire && owner.wear(0, false) && owner.element(0) == Element::Storm && !owner.shifted() && owner.wear(0, true) &&
+             !owner.wear(1, true) && !owner.wear(5, true),
+         "V3 the item is used or put away in the hall, and only when owned");
+    owner.start();
+    rule(!owner.wear(0, false) && owner.shifted(), "V3 the shape does not change during a fight");
+}
 int main(int argc, char **argv) try {
     if (argc != 2) throw std::runtime_error("Usage: rules_tests <dataDir>");
     data = argv[1];
@@ -281,6 +381,7 @@ int main(int argc, char **argv) try {
     rewards();
     files();
     crowd();
+    evolution();
     for (const char *name : {"save.json", "save.json.bak", "records.json", "records.json.bak"})
         fs::remove(folder / name);
     fs::remove(folder);

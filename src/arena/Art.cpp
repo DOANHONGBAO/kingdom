@@ -252,7 +252,22 @@ void Art::shot(const Shot &s, float t) const {
         return Vector2{s.x + dx * along - dy * side, s.y + dy * along + dx * side};
     };
     const Color fire = rgb(0xff8a3c), ink = rgb(0x17162b);
-    if (s.card == 0 || s.card == 3) {
+    if (Run::ownerOf(s.card) == 6 && s.blast > 60) {
+        const auto it = images.find("rocket");
+        for (int i = 0; i < 3; ++i)
+            DrawCircleV(at(-13.f - 6 * i, 2 * std::sin(t * 40 + i)), 5.f - i, Fade(i ? fire : YELLOW, .8f - .2f * i));
+        if (it != images.end()) {
+            const Texture2D &tex = it->second.tex;
+            const float w = tex.width * 2.f, h = tex.height * 2.f;
+            DrawTexturePro(tex, {0, 0, float(tex.width), float(tex.height)}, {s.x, s.y, w, h}, {w / 2, h / 2},
+                           std::atan2(dy, dx) * RAD2DEG, WHITE);
+        }
+    } else if (Run::ownerOf(s.card) == 6) {
+        const float n = s.minor ? 9.f : 13.f;
+        DrawLineEx(at(-n, 0), at(n, 0), 6, ink);
+        DrawLineEx(at(-n, 0), at(n * .5f, 0), 3, s.blast > 0 ? fire : rgb(0xffc546));
+        DrawLineEx(at(n * .5f, 0), at(n, 0), 3, WHITE);
+    } else if (s.card == 0 || s.card == 3) {
         const Color shaft = s.burning ? fire : s.card == 0 ? rgb(0xfff3d8) : rgb(0xffe45c);
         const float n = s.card == 0 ? 23.f : 11.f;
         if (s.burning) DrawCircleGradient(int(s.x), int(s.y), 15, Fade(fire, .7f), Fade(fire, 0));
@@ -300,6 +315,13 @@ void Art::actors(const Run &r, float t) const {
         DrawRing({w.x, w.y}, w.radius * amount, w.radius * amount + 2, 0, 360, 48, rgb(0xffde7a));
     }
     auto &p = r.player;
+    for (auto &m : r.mines)
+        draw("mine", {m.x, m.y}, 14, m.age > .35f && int(m.age * 4) % 2, false, Fade(WHITE, std::min(1.f, m.life)));
+    for (auto &b : r.turrets) {
+        const float fade = std::min(1.f, b.life);
+        DrawEllipse(int(b.x), int(b.y + 12), 17, 6, Fade(BLACK, .35f * fade));
+        draw("turret", {b.x + (b.kick > 0 ? (b.faceLeft ? 2.f : -2.f) : 0.f), b.y}, 26, 0, b.faceLeft, Fade(WHITE, fade));
+    }
     for (auto &e : r.enemies) {
         bool big = e.kind == Kind::Boss;
         int i = r.progress.stage - 1;
@@ -320,6 +342,15 @@ void Art::actors(const Run &r, float t) const {
             for (int k = 0; k < (big ? 5 : 2); ++k)
                 draw("flame", {e.x + (k - (big ? 2.f : .5f)) * h * .24f, e.y + h * (k % 2 ? .02f : .2f)},
                      big ? 32.f : 20.f, int(t * 10) + k + e.id, k % 2, Fade(WHITE, .9f));
+        if (e.daze > 0) // Stars circle over a stunned head.
+            for (int k = 0; k < 3; ++k) {
+                const float turn = t * 6 + k * 2 * PI / 3;
+                const int x = int(e.x + h * .3f * std::cos(turn)), top = int(y - h * .56f + h * .08f * std::sin(turn));
+                const int s = big ? 3 : 2;
+                DrawRectangle(x - 2 * s, top - s, 4 * s, 2 * s, rgb(0x17162b));
+                DrawRectangle(x - s, top - 2 * s, 2 * s, 4 * s, rgb(0x17162b));
+                DrawRectangle(x - s, top - s, 2 * s, 2 * s, k ? rgb(0xffe07a) : WHITE);
+            }
         if (!big && e.hp < e.maxHp) {
             DrawRectangle(int(e.x) - 12, int(e.y - h * .6f), 24, 4, rgb(0x35181c));
             DrawRectangle(int(e.x) - 11, int(e.y - h * .6f) + 1, int(22 * e.hp / e.maxHp), 2,
@@ -336,12 +367,14 @@ void Art::actors(const Run &r, float t) const {
             DrawRectangle(px - 1, py - 1, 7, 7, rgb(0x100f1f));
             DrawRectangle(px, py, 5, 5, rank);
         }
-        draw((evo ? "evo" : "ally") + std::to_string(a.card), {a.x, a.y - (evo ? 3.f : 0.f)},
-             evo ? 34 : 30, int(t * 7), p.aimX < 0);
+        draw((evo ? "evo" : "ally") + std::to_string(a.card), {a.x, a.y - (evo ? 3.f : 0.f) + (a.moving ? 0.f : float(int(t * 2.5f + a.x) % 2))},
+             evo ? 34 : 30, a.moving ? int(t * 11) : 0, a.faceLeft);
         if (a.card == 5 && evo && a.guard > .75f)
             DrawRing({a.x, a.y}, 18, 21, 0, 360, 24, Fade(SKYBLUE, (a.guard - .75f) * 4));
     }
     DrawCircleGradient(int(p.x), int(p.y), 45, Fade(GOLD, .36f), BLANK);
+    if (r.hero == 5) // The count glows as his power grows.
+        DrawCircleGradient(int(p.x), int(p.y), 58, Fade(rgb(0xff2447), .6f * (1 - p.hp / p.maxHp)), BLANK);
     DrawEllipse(int(p.x), int(p.y + 18), 21, 7, rgb(0xf6c859));
     DrawEllipse(int(p.x), int(p.y + 18), 18, 5, rgb(0x624737));
     const bool blink = p.invulnerable > 0 && r.evolveTime <= 0 && int(t * 14) % 2;
@@ -350,14 +383,14 @@ void Art::actors(const Run &r, float t) const {
                       : row == 1 ? int(t * 12) % 8
                                  : int(t * 6) % 6;
     aura(r, t);
-    figure(r.hero, look(r), r.evolved(r.hero), {p.x, p.y}, 2, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
+    figure(r.hero, look(r), r.evolved(Run::heroCard(r.hero)), {p.x, p.y}, 2, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
     if (p.dash > 0) DrawRing({p.x, p.y}, 26, 29, 0, 360, 40, SKYBLUE);
     fx.beams(r);
     for (auto &s : r.shots) {
         if (shapeShot(r, s, t)) continue;
         if (!s.hostile && s.card >= 0) {
             Shot look = s;
-            if (look.card >= 14) look.card = r.hero; // The mirror and hero skills copy the hero's weapon.
+            if (look.card >= 14) look.card = Run::ownerOf(s.card) == 6 ? s.card : Run::heroCard(r.hero); // The mirror and hero skills copy the hero's weapon.
             shot(look, t);
             continue;
         }

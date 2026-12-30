@@ -40,6 +40,7 @@ struct Enemy {
     float x{}, y{}, radius{}, hp{}, maxHp{}, speed{}, cooldown{}, flash{}, age{};
     float burn{}, burnPower{}; // Seconds left and damage per second.
     int burnCard{-1};
+    float daze{}, steady{}; // Seconds of stun left, and seconds until it can be stunned again.
     float chill{}, slow{}; // Seconds left and share of speed lost.
     Affix affix{};
     float power{1}, cast{}, charge{}; // Damage multiplier, windup and rush time left.
@@ -54,6 +55,7 @@ struct Shot {
     float blast{}; // Explodes on impact when positive.
     bool burning{};
     int hit{}; // Last enemy id, so a piercing shot strikes each body once.
+    bool minor{}; // From a turret. Shown without the weight of the hero's own attack.
 };
 struct Warning {
     float x{}, y{}, radius{}, remaining{}, duration{}, damage{};
@@ -64,7 +66,17 @@ struct Ally {
     float cooldown{};
     int star{1};
     float guard{}; // Seconds until a gold guard can block again.
+    bool moving{}, faceLeft{};
+    int prey{-1}; // Id of the enemy a guard runs at.
     [[nodiscard]] bool evolved() const { return star >= 3; }
+};
+// Built by the engineer.
+struct Turret {
+    float x{}, y{}, life{}, cooldown{}, kick{};
+    bool faceLeft{};
+};
+struct Mine {
+    float x{}, y{}, life{}, power{}, age{};
 };
 struct Effect {
     float x{}, y{}, radius{}, remaining{}, duration{};
@@ -75,7 +87,8 @@ struct Cue {
     enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc } type{};
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
-    bool hostile{}, burning{}; // For a Slash, burning marks the evolved gold blade.
+    bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
+    bool minor{};
 };
 struct Card {
     Category category{};
@@ -126,6 +139,7 @@ struct Progress {
     int bestRoom{};              // Normal rooms credited for skill points in this stage.
     std::array<int, upgradeCount - 3> perks{}; // Levels of the upgrades after the three skills.
     int shapes{}, worn{}; // One bit per hero: the special item is owned, and is in use.
+    std::vector<int> heroes;     // Heroes bought with coins. Those without a price are always open.
 };
 
 class Run {
@@ -144,17 +158,24 @@ class Run {
     std::vector<Shot> shots;
     std::vector<Warning> warnings;
     std::vector<Ally> allies;
+    std::vector<Turret> turrets;
+    std::vector<Mine> mines;
     std::vector<Effect> effects;
     std::vector<Cue> cues; // At most maxCues wait for the view, and later ones are dropped.
     static constexpr std::size_t maxCues = 192;
     std::vector<Card> catalog;
-    int hero{1};                  // The one hero, 0..2. Counts as the first copy of its card.
-    // Campaign picks. 0..2 heroes, 3..5 troops, 6..8 spells, then two more skills per hero at
-    // 15..20. Three equal cards of one star count as a single one of the next star.
+    // Archer, knight, fire mage, assassin, hammer warlord, blood count, engineer.
+    static constexpr int heroCount = 7;
+    int hero{1};                  // The one hero. Its first copy of heroCard(hero) is free.
+    // Campaign picks. 0..2 heroes, 3..5 troops, 6..8 spells, 15..20 two more skills for each of
+    // those heroes. Heroes 3..6 have their own card at 21..24 and their skills at 25..32.
+    // Three equal cards of one star count as a single one of the next star.
     std::vector<Pick> cards;
     std::vector<int> banned;      // Cards removed from chests until the campaign ends.
     int locked{-1}, lockedStar{1}; // Card held for the next offer, or -1.
     int maxSoldiers{}, maxBanned{};
+    Vec post{}; // Where the soldiers stand, from the hero. {} is all around him.
+    std::array<int, heroCount> heroCost{}; // Coins to unlock a hero, 0 for the open ones.
     std::vector<Synergy> pairs;
     std::vector<Node> tree;       // Indexed by Upgrade.
     int unlockLevel{};            // Levels a parent needs before its child opens.
@@ -196,12 +217,32 @@ class Run {
     bool restore(const Progress &saved);        // Menu only.
     bool resume(const std::vector<Pick> &picks, int atRoom); // Start a room with the saved deck.
     bool start();           // Menu -> room 1 with the current deck, or Lost -> retry current room.
-    bool setHero(int id);   // Menu only. Copies already collected follow the new hero.
+    bool setHero(int id);   // Menu only, unlocked heroes only. Copies already collected follow the new hero.
+    [[nodiscard]] bool heroOpen(int id) const;
+    bool unlockHero(int id); // Menu only. Pays its price.
+    void placeSquad(float x, float y); // World position of the post. On the hero himself it resets.
+    [[nodiscard]] Vec station(int ally) const; // Where this soldier belongs now.
     bool lock(int slot);    // Cards only. Toggles the card kept for the next offer.
     bool banish(int slot);  // Cards only. Removes a troop or spell and deals another of its kind.
     bool addCard(Pick pick); // Grants a card at any time and refreshes stats and soldiers.
     [[nodiscard]] int count(int card) const;
     static int quality(int a, int b); // Star of a roll: double six, any double, 8 or more, the rest.
+    static constexpr int heroCard(int hero, int kind = 0) { // Kind 0 is the hero, 1 its timed skill, 2 its dash skill.
+        return kind == 0 ? (hero < 3 ? hero : 18 + hero) : (hero < 3 ? 14 : 18) + 2 * hero + kind;
+    }
+    static constexpr int ownerOf(int card) { // Hero index of a hero card, or -1.
+        return card < 0 || (card > 2 && card < 15) || card > 32 ? -1
+               : card < 3                                       ? card
+               : card < 21                                      ? (card - 15) / 2
+               : card < 25                                      ? card - 18
+                                                                : 3 + (card - 25) / 2;
+    }
+    static constexpr int kindOf(int card) { // As in heroCard, or -1.
+        return ownerOf(card) < 0                                ? -1
+               : card < 3 || (card > 20 && card < 25)           ? 0
+               : 1 + (card - (card < 21 ? 15 : 25)) % 2;
+    }
+    static constexpr bool melee(int hero) { return hero == 1 || (hero >= 3 && hero <= 5); }
     static int skillOf(int card, int hero); // The same kind of hero card for another hero.
     [[nodiscard]] Stock stock(int card, Pick extra = {-1}) const; // Copies after merging.
     [[nodiscard]] int star(int card) const;   // Best star held, 0 without any.
@@ -250,7 +291,17 @@ class Run {
     };
     std::array<Stats, 6> stats_{};
     Stats base_{};
-    std::array<Stats, 3> heroes_{}; // Multipliers over base_. Radius holds the blast size.
+    std::array<Stats, heroCount> heroes_{}; // Multipliers over base_. Radius holds the blast size or reach.
+    std::array<float, heroCount> blade_{};  // Multiplies the hero's own attack only, not soldiers or spells.
+    struct Traits {
+        float crit{}, stun{}, rest{}, bossStun{}, bossRest{}, drain{}, rage{}, steal{}, turret{},
+            turretPeriod{}, turretLife{}, build{};
+    } traits_;
+    float knack_{};     // Strength of the special trait of heroes 3..6, from copies of their card.
+    int beat_{};        // Cuts since the last critical one.
+    float decoy_{}, buildClock_{};
+    std::vector<int> grazed_; // Enemies already cut by this dash.
+    bool refunded_{};
     struct Omen {
         std::array<float, 2> elites{};
         float eliteHp{}, dusk{}, hp{}, hpRoom{}, speed{}, damage{}, shard{}, shardDark{}, portalChance{},
@@ -287,12 +338,20 @@ class Run {
     void beginRoom();
     void refresh();
     void updateSquad();
+    bool march(Ally &ally, Vec to, float near); // True once within near of the goal.
+    void guard(Ally &ally, Vec home);
     void castSpells();
     void earn(int coins) { progress.points = std::min(maxPoints, progress.points + coins); }
     void deal(bool artifacts, bool fresh = true);
     void nextDraft();
     [[nodiscard]] bool shown(int card) const;
     void heroSkill();
+    void cut();
+    void stun(Enemy &enemy, float scale = 1);
+    void dashCut();
+    void dashEnd();
+    void heal(float amount) { player.hp = std::min(player.maxHp, player.hp + amount); }
+    void tickGadgets();
     void dashSkill();
     void volley(int count, float arc, float power, int card);
     [[nodiscard]] std::string filled(int card, bool evolved, float value) const;
@@ -309,8 +368,8 @@ class Run {
     void wound(Enemy &enemy, float power, int card); // A direct hit: strike, then the element.
     void ignite(Enemy &enemy, int card);
     void scorch(Enemy &enemy, float power, float seconds, int card);
-    void explode(float x, float y, float radius, float power, bool hostile, int card = -1,
-                 bool burning = false);
+    int explode(float x, float y, float radius, float power, bool hostile, int card = -1,
+                bool burning = false); // Returns how many enemies it hit.
     bool fire(float x, float y, Shot shot, bool main);
     void beginOmens();
     void tickOmens();
@@ -335,7 +394,7 @@ class Run {
     void announce(std::string message);
     float chance(float min, float max);
     int pick(int n);
-    bool slash(float x, float y, float reach, float power, int card, bool gold);
+    int slash(float x, float y, float reach, float power, int card, bool gold);
     void cue(const Cue &c);
     [[nodiscard]] float random(float min, float max);
 };

@@ -21,12 +21,22 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| X1 | Cứ vài cấp hero được tung hai xúc xắc một lần, rồi chọn một trong ba thẻ: lính, phép, kỹ năng hero. Số cấp giữa hai lượt tung do phần tiến hóa hero chốt. | Trang |
+| X1 | Cứ 5 cấp hero được tung hai xúc xắc một lần, rồi chọn một trong ba thẻ: lính, phép, kỹ năng hero. Một chiến dịch có tối đa 24 lượt. | Trang, số 5 là đề xuất |
 | X2 | Tổ hợp càng đẹp thì thẻ càng xịn. Đôi 6 ra bạch kim, đôi khác ra vàng, tổng từ 8 trở lên ra bạc, còn lại ra đồng. Tỉ lệ lần lượt là 1/36, 5/36, 12/36 và 18/36. | Trang, mức chia do Claude chọn |
 | X3 | Lên nhiều cấp cùng lúc thì được đủ mọi lượt tung đã kiếm, lần lượt từng lượt. Không lượt nào bị mất, kể cả khi lên cấp đúng lúc hết phòng hoặc hạ boss. | Đề xuất |
 | X4 | Mỗi lượt chọn được tung lại một lần. | Đang có |
 | X5 | Tối đa cấp 120 trong một chiến dịch. Chiến dịch mới bắt đầu lại từ cấp 1. Ở cấp tối đa không nhận thêm kinh nghiệm hay lượt tung. | Trang |
-| X6 | Hero tiến hóa ở các cấp 30, 60, 90 và 120. Một số hero đổi dạng khi có vật phẩm đặc biệt. | Trang |
+| X6 | Hero tiến hóa ở các cấp 30, 60, 90 và 120. Mỗi lần đổi hình, đổi tên, tăng mạnh chỉ số, hồi đầy máu, bất tử 2,6 giây và tung một vụ nổ quanh mình. | Trang, phần hồi máu, bất tử và nổ là đề xuất |
+| X7 | Mỗi lần tiến hóa cộng 30 máu, 10% sát thương và 5% năng lượng. Hero cận chiến và pháp sư đánh rộng thêm 8%. Cứ hai lần tiến hóa thì tên của xạ thủ xuyên thêm một quái và thợ máy dựng thêm một ụ súng. | Đề xuất |
+
+## 2a. Vật phẩm đổi hình dạng
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| V1 | Nữ xạ thủ, Kỵ sĩ bình minh và Pháp sư lửa có một vật phẩm riêng. Hạ boss bằng hero đó thì ô thứ ba của rương cổ vật là vật phẩm này, cho tới khi đã có. | Trang, hero nào và cách nhận là đề xuất |
+| V2 | Vật phẩm giữ mãi, kể cả khi thua hay bắt đầu chiến dịch mới. | Đề xuất |
+| V3 | Có vật phẩm thì hero đổi hình ngay. Dùng hoặc cất ở màn chọn anh hùng, không đổi được giữa trận. | Đề xuất |
+| V4 | Đang đổi hình thì hero vẫn lên cấp và nhận chỉ số tiến hóa như thường, chỉ hình vẽ và lối đánh là của dạng đặc biệt. | Đề xuất |
 
 ## 3. Lính, sao và thẻ
 
@@ -41,6 +51,16 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | L7 | Giữ được một thẻ, kèm số sao của nó. Mỗi chiến dịch loại được ba thẻ, và mỗi nhóm luôn còn ít nhất một thẻ. | Đang có |
 | L8 | Thẻ thay cho thẻ vừa bị loại có số sao của lượt tung, không lấy số sao của thẻ đang giữ. | Đề xuất |
 
+## 3a. Lính di chuyển
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| D1 | Lính không xoay quanh hero. Hero đi thì lính tự chạy theo, hero đứng thì lính về chỗ và đứng yên. | Trang |
+| D2 | Xạ thủ và pháo chỉ bắn khi đang đứng. Hero nhích nhẹ, trong khoảng 80 đến 136 điểm ảnh tùy lính, thì họ vẫn đứng bắn. Hero chạy lâu thì họ chạy, dừng bắn, rồi chạy tiếp. | Trang, khoảng cách là đề xuất |
+| D3 | Vệ binh rời chỗ để chém quái tới gần chỗ đứng của mình (190 điểm ảnh), rồi quay về. Vệ binh chỉ đánh gần. | Trang, khoảng cách là đề xuất |
+| D4 | Bấm chuột phải để chọn chỗ đứng của đội, xa hero nhiều nhất 260 điểm ảnh. Chỗ này đi theo hero. Bấm lên hero để đội đứng quanh hero như cũ. | Trang, khoảng cách và phím là đề xuất |
+| D5 | Lính chạy luôn nhanh hơn hero. Nhận thẻ mới không kéo lính đang đứng về chỗ hero. | Đề xuất |
+
 ## 3b. Hệ
 
 | Mã | Quy định | Nguồn |
@@ -53,13 +73,31 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | H6 | Mỗi đòn trúng chỉ lan sét một lần, và tia sét không lan tiếp hay kích hoạt hệ. | Đề xuất |
 | H7 | Boss chỉ chịu 40% mức làm chậm. Không làm chậm chồng nhau. | Đề xuất |
 
+## 3c. Nét riêng của anh hùng
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| A1 | Sát thủ bóng đêm siêu mỏng nhưng sát thương lớn. Máu tính bằng 30% mức chung, kể cả phần máu tăng theo cấp. | Trang, con số là đề xuất |
+| A2 | Chiến tướng búa sấm làm choáng. Quái choáng đứng yên, không gây sát thương, và có khoảng nghỉ trước lần choáng sau. | Trang, khoảng nghỉ là đề xuất |
+| A3 | Bá tước tự mất máu nhưng dừng ở khoảng một phần ba máu tối đa. | Đề xuất |
+| A4 | Ụ súng và mìn chỉ tồn tại trong phòng hiện tại. | Đề xuất |
+
+## 3d. Mở khóa anh hùng
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| M1 | Lúc đầu chỉ có Nữ xạ thủ, Kỵ sĩ bình minh và Pháp sư lửa. Các anh hùng khác bị khóa. | Trang, ba người nào là đề xuất |
+| M2 | Mở khóa bằng xu ở màn chọn anh hùng: Thợ máy 4, Bá tước máu 5, Chiến tướng búa sấm 6, Sát thủ bóng đêm 8. Đã mở thì giữ mãi, kể cả khi bắt đầu chiến dịch mới. | Đề xuất |
+| M3 | Xem được chỉ số và kỹ năng của anh hùng đang khóa, nhưng không chọn được. | Đề xuất |
+| M4 | Bản lưu có từ trước khi có khóa giữ anh hùng đang chơi dở. Các anh hùng còn lại phải mở khóa. | Đề xuất |
+
 ## 4. Phần thưởng
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
 | P1 | Vượt một phòng thì được chọn một phép hoặc một kỹ năng. | Trang |
 | P2 | Hạ boss được xu và một rương cổ vật. | Trang |
-| P3 | Xu chỉ dùng để nâng cây kỹ năng vĩnh viễn. Xu và các bậc đã nâng không mất khi thua hay bắt đầu chiến dịch mới. | Trang, phần không mất là đề xuất |
+| P3 | Xu dùng để nâng cây kỹ năng vĩnh viễn và mở khóa anh hùng. Xu và các bậc đã nâng không mất khi thua hay bắt đầu chiến dịch mới. | Trang, phần không mất là đề xuất |
 | P4 | Xu của boss trả đúng một lần cho mỗi lần hạ, ngay khi boss chết. Thoát ở màn cổ vật rồi vào lại không được trả lần nữa. | Đề xuất |
 | P5 | Không cổ vật nào được nhận hai lần. Chọn cổ vật đã có thì đổi thành 2 xu. | Đề xuất |
 | P6 | Không được âm xu, âm vàng, hay mua khi chưa đủ. Xu tối đa 99. Vàng trong tệp lưu được cắt về tối đa 99.999. | Đề xuất |
@@ -84,10 +122,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | G3 | Hiệu ứng hình ảnh có trần riêng và không ảnh hưởng tới luật chơi. | Đang có |
 | G4 | Mọi vị trí nằm trong bản đồ và mọi chỉ số là số hữu hạn. | Đang có |
 | G5 | Mô phỏng luôn chạy bước 1/60 giây, không phụ thuộc tốc độ khung hình. | Đang có |
-
-## Chỗ mã chưa đạt
-
-- **X1, X5, X6:** mã hiện cho tung xúc xắc ở mỗi cấp, tối đa cấp 30 và chưa có tiến hóa theo cấp. Phần này đang làm ở nhánh tiến hóa hero.
+| G6 | Tốc độ x2 và x3 chạy nhiều bước hơn trong mỗi khung hình, không đổi độ dài một bước. Luật, sát thương và phần thưởng giữ nguyên. | Trang, cách làm là đề xuất |
 
 ## Đo tải ngày 30/12/2026
 

@@ -16,6 +16,7 @@ void check(bool ok, const char *message) {
 // A quiet room with bodies placed at offsets from the player.
 Run stage(const Path &data, int hero, std::vector<Vec> bodies, std::vector<Pick> cards = {}) {
     Run run(data, 5);
+    run.progress.heroes = {3, 4, 5, 6};
     check(run.setHero(hero), "Could not pick a hero");
     run.progress.bestRoom = 1;
     check(run.resume(cards, 2), "Could not start a room");
@@ -49,15 +50,18 @@ void hit(Run &run, int card, float damage) {
 
 void owners(const Path &data) {
     Run run(data, 1);
+    run.progress.heroes = {3, 4, 5, 6};
     const std::array all{Element::Storm, Element::Ice, Element::Fire, Element::Storm, Element::Fire, Element::Ice};
+    const std::array<Element, Run::heroCount> heroes{Element::Storm, Element::Ice, Element::Fire, Element::Ice,
+                                                     Element::Storm, Element::Fire, Element::Storm};
     for (int c = 0; c < int(run.catalog.size()); ++c) {
-        const Element expected = c < 6 ? all[c] : c < 15 ? Element::None : all[(c - 15) / 2];
+        const Element expected = c < 6 ? all[c] : c < 15 ? Element::None : heroes[Run::ownerOf(c)];
         if (c != 14) check(run.element(c) == expected, "Card has the wrong element");
     }
     check(run.element(-1) == Element::None, "Unknown source has an element");
-    for (int hero = 0; hero < 3; ++hero) {
+    for (int hero = 0; hero < Run::heroCount; ++hero) {
         run.setHero(hero);
-        check(run.element(14) == all[hero] && run.kindred(hero) && !run.kindred(6), "Mirror ignores the hero");
+        check(run.element(14) == heroes[hero] && run.kindred(Run::heroCard(hero)) && run.kindred(Run::heroCard(hero, 2)) && !run.kindred(6), "Mirror ignores the hero");
         int same = 0;
         for (int c = 3; c < 6; ++c)
             same += run.kindred(c);
@@ -132,12 +136,12 @@ void fire(const Path &data) {
 
 // Every element at once in a late room: enough bolts to matter, within the limits of the view.
 void crowd(const Path &data) {
-    for (int hero = 0; hero < 3; ++hero) {
+    for (int hero = 0; hero < Run::heroCount; ++hero) {
         Run run(data, 11);
         run.setHero(hero);
         run.progress.stage = 3;
         run.progress.bestRoom = 2;
-        check(run.resume({{3, 4}, {3, 4}, {4, 4}, {4, 4}, {5, 4}, {5, 4}, {15 + 2 * hero, 4}}, 3), "No late room");
+        check(run.resume({{3, 4}, {3, 4}, {4, 4}, {4, 4}, {5, 4}, {5, 4}, {Run::heroCard(hero, 1), 4}}, 3), "No late room");
         std::size_t shots = 0, arcs = 0;
         while (run.phase == Phase::Playing || (run.phase == Phase::Cards && run.rolled)) {
             if (run.phase == Phase::Cards) {

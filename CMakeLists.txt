@@ -43,7 +43,7 @@ else()
 endif()
 add_executable(Kingdom src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp src/arena/Terrain.cpp
     src/arena/Fx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
-    src/arena/OmenArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/OmenViews.cpp)
+    src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/OmenViews.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)
 target_compile_definitions(Kingdom PRIVATE KINGDOM_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 option(KINGDOM_DEV "Show diagnostics with F1" OFF)

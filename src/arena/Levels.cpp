@@ -18,8 +18,10 @@ int Run::xpNeeded() const {
 }
 
 float Run::levelBonus(int stat) const {
-    return float(journal.level - 1) * (stat == 0 ? growth_.hp : stat == 1 ? growth_.damage : growth_.energy) +
-           float(form()) * (stat == 0 ? evolution_.hp : stat == 1 ? evolution_.damage : evolution_.energy);
+    if (stat == 0) // Fragile heroes stay fragile.
+        return (float(journal.level - 1) * growth_.hp + float(form()) * evolution_.hp) * std::min(1.f, heroes_[hero].hp);
+    return float(journal.level - 1) * (stat == 1 ? growth_.damage : growth_.energy) +
+           float(form()) * (stat == 1 ? evolution_.damage : evolution_.energy);
 }
 
 void Run::dropGem(const Enemy &e) {

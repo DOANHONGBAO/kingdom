@@ -1,3 +1,4 @@
+#include "Dice.hpp"
 #include "Views.hpp"
 #include <algorithm>
 #include <cmath>
@@ -94,10 +95,44 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     press(KEY_B);
     check(view.bagEntry() == -1);
     view.showPause(false);
+    const int usual = view.speed();
+    for (int i = 0; i < 3; ++i)
+        press(KEY_TAB);
+    check(view.speed() == usual);
+    press(KEY_TAB);
+    check(view.speed() == usual % 3 + 1);
+    while (view.speed() != 3)
+        press(KEY_TAB);
+    float passed = 0;
+    const float from = r.elapsed;
+    for (int i = 0; i < 20; ++i) {
+        view.showPause(false);
+        passed += std::min(GetFrameTime(), .2f);
+        draw(view, true);
+    }
+    check(std::abs(r.elapsed - from - 3 * passed) < .06f);
+    view.showPause(false);
     r = before;
     save.picks.clear();
     view.showHeroes(true);
-    screenshot("heroes.png");
+    screenshot("heroes-new.png");
+    press(KEY_FIVE); // Locked, so it is only looked at.
+    check(r.hero == 1);
+    screenshot("heroes-locked.png");
+    press(KEY_ENTER);
+    check(r.hero == 1 && !r.heroOpen(4));
+    r.progress.points = r.heroCost[4] + 1;
+    screenshot("heroes-price.png");
+    press(KEY_ENTER);
+    check(r.hero == 4 && r.heroOpen(4) && r.progress.points == 1);
+    r.progress.points = 0;
+    r.progress.heroes = {3, 4, 5, 6};
+    view.showHeroes(true);
+    for (int hero = Run::heroCount - 1; hero >= 0; --hero) {
+        save.setHero(r, hero);
+        screenshot(TextFormat("heroes%d.png", hero));
+    }
+    save.setHero(r, 1);
     view.showHeroes(false);
     check(r.start());
     bool leveled = false;
@@ -151,15 +186,20 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     check(replay.bossRoom() && replay.hero == 2 && replay.count(2) == 2 && replay.star(4) == 2);
     check(replay.progress.stage == 2 && replay.progress.artifacts.size() == 1);
     // A late deck with every star, and more soldiers than may follow.
-    for (int hero = 0; hero < 3; ++hero) {
+    for (int hero = 0; hero < Run::heroCount; ++hero) {
         r.menu();
         r.setHero(hero);
         r.progress.bestRoom = 2;
-        check(r.resume({{hero, 3}, {15 + 2 * hero, 2}, {3, 4}, 3, {4, 2}, {4, 3}, {5, 2}, {5, 3}, {5, 1}, {6, 2}, {6, 2}, {7, 3}}, 3));
+        check(r.resume({{Run::heroCard(hero), 3}, {Run::heroCard(hero, 1), 2}, Run::heroCard(hero, 2), {3, 4}, 3, {4, 2}, {4, 3}, {5, 2}, {5, 3}, {5, 1}, {6, 2}, {6, 2}, {7, 3}}, 3));
         check(int(r.allies.size()) == r.maxSoldiers);
         for (int j = 0; j < 3300; ++j) {
             settle(r);
             r.tick(std::cos(j * .01f), std::sin(j * .01f));
+        }
+        if (hero == 1) r.placeSquad(r.player.x + 200, r.player.y); // The flag of the chosen post.
+        for (int j = 0; hero == 1 && j < 90; ++j) {
+            settle(r);
+            r.tick();
         }
         settle(r);
         r.player.hp = r.player.maxHp;
@@ -170,7 +210,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         view.showPause(false);
         if (hero == 0) r.progress.artifacts = {9, 11, 14};
         if (hero == 2) r.journal.boons = {2, 0, 1, 0, 3};
-        view.showBag(true, std::array{4, 7, 2}[hero]);
+        view.showBag(true, hero < 3 ? std::array{4, 7, 2}[hero] : Run::heroCard(hero, 1 + hero % 2));
         screenshot(TextFormat("bag%d.png", hero));
         view.showBag(false);
         r.progress.artifacts.clear();
@@ -179,17 +219,31 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         r.journal.level = 8;
         r.journal.rolls = 1;
         check(r.openChest() && r.rolled);
-        r.choices = {4, 6, 16 + 2 * hero};
-        const int face = std::array{6, 5, 4}[hero];
-        r.dice = {face, hero == 2 ? 5 : face};
+        r.choices = {4, 6, Run::heroCard(hero, 1 + hero % 2)};
+        const int face = std::array{6, 5, 4}[hero % 3];
+        r.dice = {face, hero % 3 == 2 ? 5 : face};
         r.stars.fill(Run::quality(r.dice[0], r.dice[1]));
         r.locked = 6;
         r.lockedStar = r.stars[1] = 2;
+        // The throw must end on the numbers that were rolled, and leave the draft alone.
+        for (int f = 1; f <= 6; ++f)
+            for (int die = 0; die < 2; ++die)
+                check(dice::top(dice::pose(die, f, dice::toss, unsigned(hero * 6 + f)).turn) == f);
+        if (hero < 3) {
+            const auto offered = r.choices;
+            for (int step = 0; step < 14; ++step) {
+                view.showToss(.02f + step * .1f);
+                screenshot(TextFormat("toss%d-%02d.png", hero, step));
+            }
+            check(r.phase == Phase::Cards && r.choices == offered);
+            view.showToss(dice::toss + 2);
+        }
         screenshot(TextFormat("evolve%d.png", hero));
     }
     // Every form and shape of every hero in a fight, then the evolution itself.
-    for (int hero = 0; hero < 3; ++hero)
+    for (int hero = 0; hero < Run::heroCount; ++hero)
         for (int look = 1; look <= 5; ++look) {
+            if (look == 5 && r.shapeOf(r.shapeCard(hero)) < 0) continue;
             r.menu();
             r.setHero(hero);
             r.progress.stage = 1 + look % 3;
@@ -214,9 +268,43 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             settle(r);
             screenshot(TextFormat("form%d-%d.png", hero, look));
         }
+    // The later heroes alone among sturdy foes, in the middle of a blow.
+    for (int hero = 3; hero < Run::heroCount; ++hero) {
+        r.menu();
+        r.setHero(hero);
+        r.progress.bestRoom = 0;
+        check(r.resume({Run::heroCard(hero, 2)}, 1));
+        r.tick(1, 0, true);
+        for (int j = 0; j < 330; ++j) {
+            r.enemies.clear();
+            r.gems.clear();
+            r.tick(.4f, 0);
+        }
+        for (int j = 0; j < 8; ++j) {
+            Enemy e;
+            e.kind = Kind(j % 3);
+            e.id = 1000 + j;
+            e.radius = 17;
+            e.hp = e.maxHp = 1e5f;
+            const float a = j * PI / 4 + .3f, far = hero == 6 ? 190.f : 78.f + 9 * (j % 3);
+            e.x = r.player.x + far * std::cos(a);
+            e.y = r.player.y + far * std::sin(a);
+            r.enemies.push_back(e);
+        }
+        if (hero == 5) r.player.hp = r.player.maxHp * .4f;
+        draw(view, false); // Starts the effects clock of this room.
+        for (int j = 0; j < 8; ++j) {
+            r.tick();
+            draw(view, false);
+        }
+        check(r.phase == Phase::Playing && (hero == 6 ? !r.turrets.empty() : r.player.swing > 0));
+        check((r.enemies[0].daze > 0) == (hero == 4));
+        screenshot(TextFormat("blow%d.png", hero));
+    }
     r.menu();
     r.progress.shapes = r.progress.worn = 3;
     r.progress.bestRoom = 0;
+    r.setHero(0);
     view.showHeroes(true);
     screenshot("heroes-items.png");
     view.showHeroes(false);
@@ -374,26 +462,30 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         screenshot(TextFormat("elements%d.png", hero));
     }
     fs::remove(save.file);
+    fs::remove(save.file.parent_path() / (save.file.stem().string() + "-settings.json"));
 }
 #ifdef KINGDOM_DEV
-// Kingdom.exe --effects N plays one scene frame by frame. Scenes 0..2 are the heroes with a
-// full squad and 3..5 are the bosses. Every fourth frame of the last three seconds is saved.
+// Kingdom.exe --effects N plays one scene frame by frame. Scenes 0..2 are the first heroes with
+// a full squad, 3..5 are the bosses and 6..9 the later heroes with their own skills. Every fourth frame of the last three seconds is saved.
 void effects(Run &r, Views &view, Art &art, int scene) {
-    const int stage = scene < 3 ? 1 : scene - 2;
-    r.setHero(scene < 3 ? scene : 1);
+    const bool duel = scene < 3 || scene > 5;
+    const int stage = duel ? 1 : scene - 2;
+    r.progress.heroes = {3, 4, 5, 6};
+    r.setHero(scene < 3 ? scene : scene > 5 ? scene - 3 : 1);
     r.progress.stage = stage;
     r.progress.bestRoom = 3;
-    check(r.resume(scene < 3 ? std::vector<Pick>{6} : std::vector<Pick>{3, 5},
-                   scene < 3 ? 3 : 4));
+    check(r.resume(scene > 5   ? std::vector<Pick>{Run::heroCard(r.hero, 1), Run::heroCard(r.hero, 2)}
+                   : scene < 3 ? std::vector<Pick>{6} : std::vector<Pick>{3, 5},
+                   duel ? 3 : 4));
     int crowd = 0, peak = 0;
     double total = 0, worst = 0;
-    const int warm = scene < 3 ? 7200 : 300, frames = 900;
+    const int warm = duel ? 7200 : 300, frames = 900;
     for (int i = 0; i < warm + frames; ++i) {
         r.player.hp = r.player.maxHp;
         for (auto &e : r.enemies)
             if (e.kind == Kind::Boss) e.hp = e.maxHp * (i < warm + frames / 2 ? .8f : .4f);
         settle(r);
-        r.tick(std::cos(i * .012f) * (i % 240 < 90), std::sin(i * .012f) * (i % 240 < 90));
+        r.tick(std::cos(i * .012f) * (i % 240 < 90), std::sin(i * .012f) * (i % 240 < 90), scene > 5 && i % 120 == 30);
         settle(r);
         check(r.phase == Phase::Playing);
         if (i < warm) continue;
@@ -413,6 +505,50 @@ void effects(Run &r, Views &view, Art &art, int scene) {
     std::cout << "scene " << scene << ": " << total / frames << " ms average, " << worst << " ms worst, "
               << crowd << " actors, " << peak << " effects\n";
 }
+// Kingdom.exe --march N sends the foes of stage N, then its boss, at a standing player from both
+// sides and saves every fifth frame. It fails when a body that comes closer looks away.
+void march(Run &r, Views &view, int stage) {
+    r.progress.stage = stage;
+    check(r.start());
+    int saved = 0, seen = 0;
+    for (int part = 0; part < 2; ++part) {
+        std::vector<Enemy> pack;
+        for (int i = 0; i < (part ? 2 : 6); ++i) {
+            Enemy e;
+            e.kind = part ? Kind::Boss : Kind(i / 2);
+            e.id = 1000 + i;
+            e.radius = part ? 47.f : 17.f;
+            e.hp = e.maxHp = 1e6f;
+            e.speed = part ? 70.f : 85.f;
+            e.cooldown = 2;
+            e.x = r.player.x + (i % 2 ? 1 : -1) * (part ? 480.f : 420.f);
+            e.y = r.player.y + (part ? 0.f : (i / 2 - 1) * 110.f);
+            pack.push_back(e);
+        }
+        r.enemies = pack;
+        for (int n = 0; n < 200; ++n) {
+            r.player.hp = r.player.maxHp;
+            std::erase_if(r.enemies, [](const Enemy &e) { return e.id < 1000; });
+            const auto before = r.enemies;
+            r.tick();
+            check(r.phase == Phase::Playing);
+            for (const auto &e : r.enemies)
+                for (const auto &b : before) {
+                    const float gap = r.player.x - e.x, step = e.x - b.x;
+                    if (b.id != e.id || std::abs(gap) < 30 || step * gap <= 0) continue;
+                    check(e.faceLeft == (step < 0));
+                    ++seen;
+                }
+            std::erase_if(r.enemies, [](const Enemy &e) { return e.id < 1000; });
+            draw(view, false);
+            if (n % 5) continue;
+            Image img = LoadImageFromScreen();
+            check(ExportImage(img, TextFormat("march%d-%02d.png", stage, saved++)));
+            UnloadImage(img);
+        }
+    }
+    std::cout << "stage " << stage << ": " << seen << " steps towards the player, all facing it\n";
+}
 #endif
 } // namespace
 int main(int argc, char **argv) try {
@@ -420,7 +556,8 @@ int main(int argc, char **argv) try {
     bool capture = mode == "--capture", test = capture || mode == "--smoke";
 #ifdef KINGDOM_DEV
     const bool showcase = mode == "--effects" && argc > 2;
-    test |= showcase;
+    const bool parade = mode == "--march" && argc > 2;
+    test |= showcase || parade;
 #endif
     SetConfigFlags(test ? FLAG_WINDOW_HIDDEN : FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Kingdom  |  Eclipse");
@@ -452,7 +589,11 @@ int main(int argc, char **argv) try {
     Views view(r, art, save, !test && !save.read(r));
 #ifdef KINGDOM_DEV
     if (showcase) {
-        effects(r, view, art, std::clamp(std::atoi(argv[2]), 0, 5));
+        effects(r, view, art, std::clamp(std::atoi(argv[2]), 0, 9));
+        return 0;
+    }
+    if (parade) {
+        march(r, view, std::clamp(std::atoi(argv[2]), 1, 3));
         return 0;
     }
 #endif
