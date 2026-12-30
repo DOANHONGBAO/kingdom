@@ -27,17 +27,19 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | X3 | Lên nhiều cấp cùng lúc thì được đủ mọi lượt tung đã kiếm, lần lượt từng lượt. Không lượt nào bị mất, kể cả khi lên cấp đúng lúc hết phòng hoặc hạ boss. | Đề xuất |
 | X4 | Mỗi lượt chọn được tung lại một lần. | Đang có |
 | X5 | Tối đa cấp 120 trong một chiến dịch. Chiến dịch mới bắt đầu lại từ cấp 1. Ở cấp tối đa không nhận thêm kinh nghiệm hay lượt tung. | Trang |
-| X6 | Hero tiến hóa ở các cấp 30, 60, 90 và 120. Mỗi lần đổi hình, đổi tên, tăng mạnh chỉ số, hồi đầy máu, bất tử 2,6 giây và tung một vụ nổ quanh mình. | Trang, phần hồi máu, bất tử và nổ là đề xuất |
-| X7 | Mỗi lần tiến hóa cộng 30 máu, 10% sát thương và 5% năng lượng. Hero cận chiến và pháp sư đánh rộng thêm 8%. Cứ hai lần tiến hóa thì tên của xạ thủ xuyên thêm một quái và thợ máy dựng thêm một ụ súng. | Đề xuất |
+| X6 | Hero tiến hóa ở các cấp 30, 60, 90 và 120. Trận đấu dừng lại cho màn biến hình (nhấp chuột hoặc Enter để bỏ qua): hình mới, tên mới và chiêu mới. Sau đó hero hồi đầy máu, bất tử 2,6 giây và tung một vụ nổ quanh mình. | Trang muốn thấy rõ hơn, cách làm là đề xuất |
+| X7 | Mỗi lần tiến hóa cộng 10% sát thương, 5% năng lượng và một ít máu. Hero cận chiến và pháp sư đánh rộng thêm 8%. Cứ hai lần tiến hóa thì tên của xạ thủ xuyên thêm một quái và thợ máy dựng thêm một ụ súng. | Đề xuất |
+| X8 | Mỗi lần tiến hóa mở một chiêu và giữ các chiêu trước. Lần 1: mọi đòn đánh kèm đòn phụ riêng của hero. Lần 2: vật hộ vệ bay quanh người. Lần 3: lướt gây nổ ở hai đầu, đòn phụ nhiều hơn. Lần 4: cứ 15 giây nhật thực đánh mọi quái trên màn hình. | Đề xuất |
+| X9 | Vật phẩm hóa hình có thanh riêng, đầy sau khoảng 60 lần hạ quái hoặc 75 giây. Đầy thì hero tự hóa hình 12 giây, đánh nhanh hơn và có đòn mạnh hơn, rồi trở lại dạng tiến hóa. Thua hoặc sang phòng mới thì thanh về 0. | Đề xuất |
 
 ## 2a. Vật phẩm đổi hình dạng
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| B1 | Nữ xạ thủ, Kỵ sĩ bình minh và Pháp sư lửa có một vật phẩm riêng. Hạ boss bằng hero đó thì ô thứ ba của rương cổ vật là vật phẩm này, cho tới khi đã có. | Trang, hero nào và cách nhận là đề xuất |
+| B1 | Mỗi hero có một vật phẩm hóa hình riêng. Hạ boss bằng hero đó thì ô thứ ba của rương cổ vật là vật phẩm này, cho tới khi đã có. | Trang, cách nhận là đề xuất |
 | B2 | Vật phẩm giữ mãi, kể cả khi thua hay bắt đầu chiến dịch mới. | Đề xuất |
-| B3 | Có vật phẩm thì hero đổi hình ngay. Dùng hoặc cất ở màn chọn anh hùng, không đổi được giữa trận. | Đề xuất |
-| B4 | Đang đổi hình thì hero vẫn lên cấp và nhận chỉ số tiến hóa như thường, chỉ hình vẽ và lối đánh là của dạng đặc biệt. | Đề xuất |
+| B3 | Dùng hoặc cất vật phẩm ở màn chọn anh hùng, không đổi được giữa trận. | Đề xuất |
+| B4 | Đang hóa hình thì hero vẫn lên cấp và giữ mọi chiêu tiến hóa. | Đề xuất |
 
 ## 3. Lính, sao và thẻ
 

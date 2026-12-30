@@ -98,6 +98,7 @@ struct Supply {
     float x{}, y{};
     bool magnet{};
 };
+enum class Rune { None, Wave, Knife, Bat, Rocket };
 struct Shot {
     float x{}, y{}, vx{}, vy{}, radius{}, damage{}, life{};
     bool hostile{};
@@ -109,6 +110,7 @@ struct Shot {
     bool minor{}; // From a turret. Shown without the weight of the hero's own attack.
     int volley{};  // Shots of one cast share a number, so a large body does not take them all.
     float chase{}; // Seconds a hostile shot still bends towards the player.
+    Rune rune{};   // A shot that a form adds, with its own look.
 };
 struct Warning {
     float x{}, y{}, radius{}, remaining{}, duration{}, damage{};
@@ -174,9 +176,15 @@ struct Synergy {
 };
 // How a hero looks as it grows. Every part is optional, and a hero without names keeps its own.
 struct Look {
-    std::vector<std::string> forms; // Names from the first evolution on.
+    std::vector<std::string> forms;  // Names from the first evolution on.
+    std::vector<std::string> powers; // What each form adds, as "Name: effect".
     std::string shape, item, text;  // Another shape, the special item that gives it, and its effect.
     Element element{};              // Of the shape. None keeps the hero's own.
+};
+struct Bolt { // Only for the eye. Kind 1 belongs to the eclipse.
+    float x{}, y{};
+    int kind{};
+    float remaining{};
 };
 struct Well { // Drags enemies to its center.
     float x{}, y{}, radius{}, remaining{};
@@ -298,6 +306,7 @@ class Run {
     float evolveTime{};        // Counts down after an evolution.
     static constexpr float evolveSpan = 2.6f, wellSpan = .45f;
     std::vector<Well> wells;
+    std::vector<Bolt> bolts;
     Portal portal;
     Fort fort;
     std::vector<Supply> supplies;
@@ -414,7 +423,12 @@ class Run {
     [[nodiscard]] int shapeOf(int card) const;      // Hero of a special item, or -1 for other cards.
     [[nodiscard]] bool ownsShape(int id) const;
     [[nodiscard]] bool wears(int id) const { return ownsShape(id) && (progress.worn >> id & 1); }
-    [[nodiscard]] bool shifted() const { return wears(hero); } // The hero wears its special item.
+    // The worn item fills with kills and time, then turns the hero for a while.
+    [[nodiscard]] bool shifted() const { return shapeTime > 0; }
+    float fury{}, shapeTime{}, shapeSpan{};
+    float eclipseTime{}; // Counts down during the great strike of the last form.
+    static constexpr float eclipseSpan = 1.5f;
+    [[nodiscard]] std::vector<Vec> guards() const; // Blades that circle the hero from the second form on.
     bool wear(int id, bool on);         // Menu only.
     void await(Phase reward); // After resume(): go back to the reward of a finished room.
     void menu();              // Abandon stage to Menu, preserve permanent progress.
@@ -453,9 +467,10 @@ class Run {
     std::array<float, heroCount> shields_{};
     float mend_{}, chip_{.5f}; // Parts of a point: of healing still to come, and of damage not yet dealt.
     struct Evolution {
-        float hp{}, damage{}, energy{}, reach{}, burst{}, blow{};
+        float hp{}, damage{}, energy{}, reach{}, burst{}, blow{}, furyKills{}, furySeconds{}, eclipse{};
     } evolution_;
     int firstShape_{}, cuts_{}, volleys_{};
+    float guardClock_{}, eclipseClock_{}, lastDash_{};
     struct Trial {
         float hp{}, damage{}, rushHeal{}, nightHeal{}, waveHp{}, waveDamage{};
         int level{}, levelStep{}, rolls{}, rollsNext{}, seconds{}, nightRolls{}, bossRolls{}, startRolls{};
@@ -579,7 +594,12 @@ class Run {
     void evolve();
     void tickEvolution();
     [[nodiscard]] float formReach() const;
-    void foxfire(Shot shot);
+    void foxfire(Shot shot, int most = 3);
+    [[nodiscard]] std::vector<const Enemy *> nearest(std::size_t most, float range) const;
+    void formStrike();
+    void circleGuards();
+    void eclipse();
+    void enrage(const Enemy &fallen);
     void dragonCut(float reach);
     void openWell(float x, float y, float radius);
     void enterSecret();

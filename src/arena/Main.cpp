@@ -288,7 +288,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.progress.bestRoom = 2;
             r.progress.shapes = r.progress.worn = look == 5 ? 1 << hero : 0;
             r.journal.level = look == 5 ? 60 : r.evolveAt[look - 1];
-            check(r.resume({3, 5}, 2) && r.form() == (look == 5 ? 2 : look) && r.shifted() == (look == 5));
+            check(r.resume({3, 5}, 2) && r.form() == (look == 5 ? 2 : look) && !r.shifted());
             check(!art.sheet(hero, art.look(r)).empty());
             for (int j = 0; j < 1500; ++j) {
                 settle(r);
@@ -297,6 +297,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             }
             settle(r);
             r.cues.clear(); // Nothing was drawn, so the backlog would flash all at once.
+            r.shapeTime = look == 5 ? 8.f : 0.f;
             for (int j = 0; j < 40; ++j) {
                 settle(r);
                 r.player.hp = r.player.maxHp;
@@ -304,11 +305,14 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
                 draw(view, false);
             }
             settle(r);
+            check(r.shifted() == (look == 5));
             screenshot(TextFormat("form%d-%d.png", hero, look));
         }
     // The later heroes alone among sturdy foes, in the middle of a blow.
     for (int hero = 3; hero < Run::heroCount; ++hero) {
         r.menu();
+        r.journal = {};
+        r.progress.shapes = r.progress.worn = 0;
         r.setHero(hero);
         r.progress.bestRoom = 0;
         check(r.resume({Run::heroCard(hero, 2)}, 1));
@@ -318,6 +322,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.gems.clear();
             r.tick(.4f, 0);
         }
+        r.enemies.clear();
         for (int j = 0; j < 8; ++j) {
             Enemy e;
             e.kind = Kind(j % 3);
@@ -367,6 +372,55 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         if (j == 12) screenshot("evolving.png");
     }
     screenshot("evolving-late.png");
+    view.showMorph(4, .9f);
+    screenshot("morph-before.png");
+    for (int hero = 0; hero < Run::heroCount; ++hero) { // Every power of every hero.
+        r.menu();
+        r.journal = {};
+        r.progress.shapes = r.progress.worn = 0;
+        r.setHero(hero);
+        view.showMorph(hero % 4 + 1, 2.4f);
+        screenshot(TextFormat("morph%d.png", hero));
+        view.showMorph(0, 0);
+        for (int scene = 0; scene < 3; ++scene) { // First form, last form with its eclipse, special shape.
+            r.menu();
+            r.journal = {};
+            r.journal.level = scene == 1 ? 120 : scene ? 70 : 30;
+            r.progress.shapes = r.progress.worn = scene == 2 ? 1u << hero : 0;
+            r.progress.bestRoom = 0;
+            check(r.start());
+            settle(r);
+            if (scene == 2) r.fury = 1;
+            const int least = scene == 1 ? 210 : scene ? 100 : 90;
+            for (int j = 0; j < 900; ++j) {
+                r.gems.clear();
+                if (j % 60 == 0) {
+                    r.enemies.clear();
+                    for (int k = 0; k < 14; ++k) {
+                        Enemy e;
+                        e.kind = Kind(k % 3);
+                        e.id = 5000 + j * 20 + k;
+                        e.radius = 17;
+                        e.hp = e.maxHp = 1e6f;
+                        const float far = 120.f + 45 * float(k % 5);
+                        e.x = r.player.x + far * std::cos(k * .9f);
+                        e.y = r.player.y + far * .8f * std::sin(k * .9f);
+                        r.enemies.push_back(e);
+                    }
+                }
+                r.player.hp = r.player.maxHp;
+                r.tick();
+                settle(r);
+                draw(view, false);
+                if (j > least && (scene == 1 ? r.eclipseTime > 0 && r.eclipseTime < .66f : !r.shots.empty() || r.player.swing > .1f)) break;
+            }
+            check(scene != 1 || r.eclipseTime > 0);
+            check(scene != 2 || r.shifted());
+            check(r.guards().size() == (scene == 1 ? 4u : scene ? 2u : 0u));
+            screenshot(TextFormat("power%d%d.png", hero, scene));
+        }
+    }
+    r.progress.shapes = r.progress.worn = 0;
     r.menu();
     r.journal = {};
     r.setHero(1);

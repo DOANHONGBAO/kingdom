@@ -67,6 +67,9 @@ class Art {
     void aura(const Run &r, float t) const;
     void evolution(const Run &r, float t) const;
     bool shapeShot(const Run &r, const Shot &s, float t) const;
+    void guardian(int id, Vector2 at, float turn, float t) const;
+    bool runeShot(const Run &r, const Shot &s, float t) const;
+    void formSky(const Run &r, float t) const;
     void shot(const Shot &s, float t) const;
     void actors(const Run &r, float t) const;
     std::string foeKey(const Run &r, const Enemy &e) const;

@@ -98,6 +98,11 @@ class Views {
     void toss(); // Throws the dice of a new draft, if it has any.
     unsigned throws{};
     void hud();
+    // Morph.cpp
+    float morph{}; // Seconds left of the evolution scene. The fight and the dice wait for it.
+    int morphForm{};
+    void morphScene();
+    void growth(); // The next form and the special item, in the HUD.
     void speedButtons();
     void setSpeed(int times); // 1..3, kept in the settings.
     Records records;
@@ -167,6 +172,7 @@ class Views {
     }
     [[nodiscard]] int speed() const { return settings.speed; }
     void showPause(bool on) { paused = on; }
+    void showMorph(int form, float age); // For the capture test.
     void showToss(float age); // Freezes nothing: the next frame goes on from there.
     void frame(float dt, float scale, Vector2 offset, bool interactive);
 };
