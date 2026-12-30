@@ -97,7 +97,7 @@ void Run::tickTerrain() {
     if (underfoot == Hazard::Lava) terrainBurn = 1.4f;
     else terrainBurn = std::max(0.f, terrainBurn - step);
     const float damage = terrainBurn > 0 ? 4.f : underfoot == Hazard::Brambles ? 3.f : 0.f;
-    player.hp = std::max(0.f, player.hp - damage * step);
-    if (player.hp <= 0) fallen_ = true;
+    // Damage over time bypasses hit immunity and never refreshes it.
+    if (damage > 0) loseHealth(damage * step);
 }
 } // namespace arena

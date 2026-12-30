@@ -911,16 +911,20 @@ void Run::hurt(float amount) {
         return;
     }
     const float exposure = hazardAt(player.x, player.y) == Hazard::Rift ? 1.15f : 1.f;
-    player.hp = std::max(0.f, player.hp - amount * menace_ * armor_ * exposure);
-    player.invulnerable = immunity_;
-    if (player.hp <= 0 && (!evolved(8) || revived_)) {
+    player.invulnerable = loseHealth(amount * menace_ * armor_ * exposure) ? 2.f : immunity_;
+}
+
+bool Run::loseHealth(float amount) {
+    player.hp = std::max(0.f, player.hp - amount);
+    if (player.hp > 0 || fallen_) return false;
+    if (revived_ || !evolved(8)) {
         fallen_ = true; // Final, whatever still heals during this tick.
-    } else if (player.hp <= 0) {
-        revived_ = true;
-        player.hp = player.maxHp * .5f;
-        player.invulnerable = 2;
-        effects.push_back({player.x, player.y, 160, .5f, .5f, false});
+        return false;
     }
+    revived_ = true;
+    player.hp = player.maxHp * .5f;
+    effects.push_back({player.x, player.y, 160, .5f, .5f, false});
+    return true;
 }
 
 void Run::cue(const Cue &c) {

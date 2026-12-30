@@ -750,7 +750,30 @@ void terrainHazards() {
                 break;
             }
             case Hazard::Lava: {
-                all &= r.player.hp < hp && r.terrainBurn > 1;
+                all &= r.player.hp < hp && r.terrainBurn > 1 && r.player.invulnerable == 0;
+                Run shielded = r;
+                shielded.player.invulnerable = 2;
+                const float shieldedHp = shielded.player.hp;
+                shielded.player.dashCooldown = 0;
+                shielded.tick(1, 0, true);
+                all &= shielded.player.dash > 0 && shielded.player.hp < shieldedHp &&
+                    shielded.player.invulnerable < 2;
+                Run exposed = r;
+                exposed.enemies.clear();
+                const auto &p = exposed.player;
+                exposed.shots.push_back({p.x, p.y, 0, 0, 5, 10, 1, true});
+                const float beforeHit = p.hp;
+                exposed.tick();
+                all &= beforeHit - p.hp >= 10 && p.invulnerable > 0;
+                Run revived = r;
+                revived.cards.emplace_back(8, 3);
+                revived.player.hp = .01f;
+                revived.tick();
+                all &= revived.phase == Phase::Playing && revived.player.hp >= revived.player.maxHp * .49f &&
+                    revived.player.invulnerable == 0;
+                revived.player.hp = .01f;
+                revived.tick();
+                all &= revived.phase == Phase::Lost;
                 r.player.x = 640;
                 r.player.y = 400;
                 const float burning = r.player.hp;

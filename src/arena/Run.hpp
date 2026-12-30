@@ -535,6 +535,7 @@ class Run {
     [[nodiscard]] float menace(const Enemy &enemy) const; // Damage of its touch and its shots.
     void lastBreath(const Enemy &enemy, std::vector<Enemy> &young);
     void hurt(float amount);
+    bool loseHealth(float amount); // Returns true when Suối bất tử revives the player.
     bool ended(); // Turns a death into Lost.
     // Leaves a gap after every dash, so that no haste makes the hero immune for good.
     [[nodiscard]] float shortestDash() const { return 2.5f * dashTime_; }

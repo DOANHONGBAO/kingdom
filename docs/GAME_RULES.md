@@ -165,7 +165,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 |---|---|
 | DH1 | Mỗi kiểu bản đồ xác định hiểm họa. Vùng tác dụng chính là các ô có vân màu trên nền. Đường mòn và vùng quanh điểm bắt đầu an toàn. |
 | DH2 | Đồng cỏ có gai gây mất 3 máu/giây. Nghĩa địa có âm khí làm hồi lướt chậm một nửa. Tro nóng giảm 65% lượng hồi máu thụ động. Bùn lầy giảm 35% tốc đi bộ. Thiên giới có gió đẩy sang phải. |
-| DH3 | Dung nham gây cháy 4 máu/giây thêm 1,4 giây sau khi rời vùng. Cát nóng rút ngắn lướt 28%. Băng khiến tướng trượt khi đổi hướng. Khe hư không tăng 15% sát thương nhận từ địch. Hiệu ứng địa hình đặt lại khi vào phòng. |
+| DH3 | Dung nham gây cháy 4 máu/giây thêm 1,4 giây sau khi rời vùng. Cát nóng rút ngắn lướt 28%. Băng khiến tướng trượt khi đổi hướng. Khe hư không tăng 15% sát thương nhận từ địch. Cháy vẫn gây sát thương trong lúc bất tử, không cấp bất tử và dùng đúng số lần hồi sinh của Suối bất tử. Hiệu ứng địa hình đặt lại khi vào phòng. |
 
 ## 5. Thua, thoát và chơi tiếp
 
