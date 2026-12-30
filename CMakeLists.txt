@@ -41,7 +41,7 @@ if(MSVC)
 else()
     target_compile_options(arena_sim PUBLIC -Wall -Wextra -Wpedantic)
 endif()
-add_executable(Kingdom src/arena/Main.cpp src/arena/Art.cpp src/arena/Views.cpp src/arena/Save.cpp)
+add_executable(Kingdom src/arena/Main.cpp src/arena/Art.cpp src/arena/Terrain.cpp src/arena/Views.cpp src/arena/Save.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)
 target_compile_definitions(Kingdom PRIVATE KINGDOM_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 option(KINGDOM_DEV "Show diagnostics with F1" OFF)
@@ -52,6 +52,8 @@ endif()
 # A local launch can use the sibling assets_local directory. Never bundle extracted images.
 install(TARGETS Kingdom RUNTIME DESTINATION . COMPONENT Game)
 install(FILES data/arena.json DESTINATION data COMPONENT Game)
+# Drawn for this project by tools/draw_maps.py, so these may ship.
+install(DIRECTORY assets_custom/maps DESTINATION assets_custom COMPONENT Game)
 install(FILES "${raylib_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME raylib.txt COMPONENT Game)
 install(FILES "${json_SOURCE_DIR}/LICENSE.MIT" DESTINATION licenses RENAME nlohmann-json.txt COMPONENT Game)
 

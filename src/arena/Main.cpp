@@ -70,6 +70,18 @@ void smoke(Run &r, Views &view, Save &save, bool capture) {
             check(loaded.read(r) && r.progress.stage == 2 && r.progress.artifacts.size() == 1);
         }
     }
+    // Every map once, away from the start so that its scenery fills the frame.
+    for (int stage = 1; stage <= 3; ++stage)
+        for (int room : {1, 3}) {
+            r.menu();
+            r.progress.stage = stage;
+            r.progress.bestRoom = room - 1;
+            check(r.resume(room == 1 ? std::vector<int>{} : std::vector<int>{0, 3}));
+            check(r.room == room);
+            for (int i = 0; i < 420; ++i)
+                r.tick(1, .35f);
+            screenshot(TextFormat("map%d-%d.png", stage, room));
+        }
     fs::remove(save.file);
 }
 } // namespace
@@ -91,7 +103,10 @@ int main(int argc, char **argv) try {
     auto data = fs::is_regular_file(base / "data/arena.json") ? base / "data" : source / "data";
     auto assets = base / "assets_local/arena";
     if (!fs::is_directory(assets)) assets = source / "assets_local/arena";
-    Art art(assets);
+    auto maps = base / "assets_custom/maps";
+    if (!fs::is_directory(maps)) maps = source / "assets_custom/maps";
+    Art art(assets, maps);
+    check(!test || (art.has("swamptree") && art.has("heaventree") && art.has("hellbrazier")));
     Run r(data, test ? 42 : std::random_device{}());
     Save save;
     save.file = test ? fs::temp_directory_path() /

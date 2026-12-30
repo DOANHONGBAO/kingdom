@@ -1,4 +1,5 @@
 #include "Art.hpp"
+#include "Terrain.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -18,7 +19,7 @@ void Art::load(const fs::path &path, int frames) {
     SetTextureFilter(tex, TEXTURE_FILTER_POINT);
     images.emplace(path.stem().string(), Sprite{tex, frames});
 }
-Art::Art(const fs::path &dir) {
+void Art::loadSet(const fs::path &dir) {
     using Json = nlohmann::json;
     std::ifstream f(dir / "frames.json");
     auto frames = Json::parse(f, nullptr, false);
@@ -27,6 +28,10 @@ Art::Art(const fs::path &dir) {
             if (n.is_number_integer() &&
                 key.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789") == std::string::npos)
                 load(dir / (key + ".png"), n.get<int>());
+}
+Art::Art(const fs::path &dir, const fs::path &maps) {
+    loadSet(dir);
+    loadSet(maps);
     if (fs::is_directory(dir / "ui"))
         for (auto &file : fs::directory_iterator(dir / "ui"))
             if (file.path().extension() == ".png") load(file.path(), 1);
@@ -70,26 +75,12 @@ void Art::draw(const std::string &key, Vector2 at, float height, int frame, bool
                    {std::round(at.x - width / 2), std::round(at.y - height / 2), width, height}, {}, 0,
                    tint);
 }
-namespace {
-unsigned hash(int x, int y) {
-    unsigned n = unsigned(x) * 14987551u + unsigned(y) * 2654435761u;
-    n = (n ^ (n >> 16)) * 0x7feb352du;
-    n = (n ^ (n >> 15)) * 0x846ca68bu;
-    return n ^ (n >> 16);
-}
-float noise(int x, int y, int period) {
-    auto sample = [](int i, int j) { return (hash(i, j) & 255) / 255.f; };
-    int i = x / period, j = y / period;
-    float a = float(x % period) / period, b = float(y % period) / period;
-    return std::lerp(std::lerp(sample(i, j), sample(i + 1, j), a),
-                     std::lerp(sample(i, j + 1), sample(i + 1, j + 1), a), b);
-}
-} // namespace
 void Art::prepare(const Run &r) {
     int stage = r.progress.stage - 1, id = 4 * stage + r.room - 1;
     if (id == terrainId) return;
     terrainId = id;
     if (ground.id) UnloadTexture(ground);
+    const Map map = mapFor(r.progress.stage, r.room);
     static constexpr unsigned tones[][6] = {
         {0x4c8e59, 0x5b9a57, 0x68a759, 0x72af5a, 0x7db65f, 0x88bf65},
         {0x477378, 0x50807b, 0x548783, 0x5e9488, 0x659d90, 0x73a89b},
@@ -97,6 +88,7 @@ void Art::prepare(const Run &r) {
     int w = int((r.right - r.left) / 4), h = int((r.bottom - r.top) / 4);
     Image image = GenImageColor(w, h, BLACK);
     auto pixels = static_cast<Color *>(image.data);
+    pools.assign(std::size_t(w) * h, false);
     for (int x = 0; x < w; ++x) {
         float main = (h / 2) + 34 * std::sin(x * .016f + id) + 63 * std::sin(x * .006f + id * .67f);
         for (int y = 0; y < h; ++y) {
@@ -109,7 +101,11 @@ void Art::prepare(const Run &r) {
             float edge = std::min(std::abs(y - main), std::abs(x - branch) * 1.35f) +
                          14 * (noise(i, j, 17) - .5f) + (q % 5);
             unsigned color = tones[stage][shade];
-            if (edge < 16)
+            if (map >= Map::Swamp) {
+                auto tile = paint(map, i, j, shade, edge);
+                color = tile.color;
+                pools[std::size_t(y) * w + x] = tile.pool;
+            } else if (edge < 16)
                 color = stage == 0   ? (edge > 13   ? 0xa89159
                                         : shade > 2 ? 0xd6b472
                                                     : 0xcda66b)
@@ -134,11 +130,30 @@ void Art::field(const Run &r, float t) {
     auto c = r.cameraCenter();
     DrawTextureEx(ground, {r.left, r.top}, 0, 4, WHITE);
     const int stage = r.progress.stage - 1;
+    const Map map = mapFor(r.progress.stage, r.room);
+    const int columns = int((r.right - r.left) / 4);
     for (int y = int((c.y - r.top - 425) / 82); y <= int((c.y - r.top + 450) / 82); ++y)
         for (int x = int((c.x - r.left - 760) / 93); x <= int((c.x - r.left + 760) / 93); ++x) {
             unsigned h = hash(x + 21 * terrainId, y);
             float px = r.left + x * 93 + int(h % 75), py = r.top + y * 82 + int((h >> 8) % 63);
             if (px < r.left || py < r.top || px > r.right || py > r.bottom) continue;
+            if (map >= Map::Swamp) {
+                // The base decides whether a prop stands on land or in a pool.
+                auto cell = std::size_t((py - r.top) / 4) * columns + std::size_t((px - r.left) / 4);
+                const Prop prop = decorate(map, h, cell < pools.size() && pools[cell]);
+                auto it = prop.key ? images.find(prop.key) : images.end();
+                if (it == images.end()) continue;
+                const float sz = it->second.tex.height * prop.scale,
+                            wide = sz * it->second.tex.width / it->second.frames / it->second.tex.height;
+                if (sz > 38 && std::abs(px - 640) < 118 && std::abs(py - 400) < 90) continue;
+                if (prop.shadow)
+                    DrawEllipse(int(px), int(py), wide * .46f, wide * .13f, Fade(BLACK, .21f));
+                const bool near = sz > 38 && std::abs(px - r.player.x) < wide * .5f + 15 &&
+                                  std::abs(py - sz * .45f - r.player.y) < sz * .5f + 15;
+                draw(prop.key, {px, py - sz * .47f}, sz, int(t * 7 + h % 7), false,
+                     Fade(WHITE, near ? .4f : 1));
+                continue;
+            }
             const char *key = stage == 0 ? (h % 3 ? "tuft" : "grass") : stage == 1 ? "broken" : "rubble";
             float sz = 6 + h % 9;
             if (h % 6 == 0) {

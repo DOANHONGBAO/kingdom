@@ -12,12 +12,14 @@ class Art {
     };
     std::unordered_map<std::string, Sprite> images;
     Texture2D ground{};
+    std::vector<bool> pools; // One flag per ground pixel.
     int terrainId = -1;
     void load(const std::filesystem::path &file, int frames);
+    void loadSet(const std::filesystem::path &dir); // Sprites listed in its frames.json.
 
   public:
     Font font{}, title{};
-    explicit Art(const std::filesystem::path &dir);
+    Art(const std::filesystem::path &dir, const std::filesystem::path &maps);
     Art(const Art &) = delete;
     Art &operator=(const Art &) = delete;
     ~Art();

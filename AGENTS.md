@@ -25,6 +25,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Chỉnh chỉ số, kích thước đấu trường, mô tả thẻ | [data/arena.json](data/arena.json). Đối chiếu hiệu ứng thực tế trong `Run.cpp` khi sửa mô tả. |
 | Phím, menu, HUD, chọn thẻ và kỹ năng | [Views.cpp](src/arena/Views.cpp) |
 | Nền, sprite, hoạt ảnh, vùng báo đòn boss | [Art.cpp](src/arena/Art.cpp) và [ghi chú tài nguyên](docs/ARENA_ASSETS.md) |
+| Bản đồ: màu nền, vật trang trí, phòng nào dùng bản đồ nào | [Terrain.hpp](src/arena/Terrain.hpp), [Terrain.cpp](src/arena/Terrain.cpp) và [draw_maps.py](tools/draw_maps.py) |
 | Lưu và khôi phục | [Save.cpp](src/arena/Save.cpp) và các hàm `Run::restore`, `Run::resume` |
 
 **Bản thủ thành M1** ở commit `b266582`. `src/main.cpp`, các thư mục mã ngoài `src/arena/`, `data/maps/`, `docs/GDD.md`, `ASSET_SPEC.md`, `BALANCE_MATH.md` và `REFERENCE_NOTES.md` thuộc bản cũ. Xem [CMakeLists.txt](CMakeLists.txt) để biết tệp nào thực sự được biên dịch.
@@ -38,7 +39,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 
 ## Bản đồ và tài nguyên
 
-Đấu trường 6.400 × 3.840 có nền sinh bằng mã theo ải và phòng. Camera bám nhân vật, dùng WASD hoặc phím mũi tên để đi. Cây và đá hiện cho phép đi xuyên qua. Giữ nền riêng của Kingdom. Ưu tiên dáng nhân vật thon, dễ nhận ra qua trang phục và vũ khí ở tỷ lệ nhỏ.
+Đấu trường 6.400 × 3.840 có nền sinh bằng mã theo ải và phòng. Camera bám nhân vật, dùng WASD hoặc phím mũi tên để đi. Cây, đá, ao, khoảng trời và dung nham chỉ là hình vẽ, cho phép đi xuyên qua và không gây hiệu ứng. Phòng 1–2 dùng đồng cỏ, nghĩa địa, đất tro theo ải. Phòng 3 và boss dùng đầm lầy, thiên đàng, địa ngục. Giữ nền riêng của Kingdom. Ưu tiên dáng nhân vật thon, dễ nhận ra qua trang phục và vũ khí ở tỷ lệ nhỏ.
 
 Hai thư mục `The-King-Is-Watching-AnkerGames/` và `Booster-Pack-Heroes-AnkerGames/` chỉ để đọc trên máy phát triển. Không chạy, sửa, xóa hay đưa nội dung của chúng lên Git. Giữ `asset/`, `assets_local/`, tệp lưu, video và sản phẩm build ở máy cục bộ. Không đóng gói ảnh trích xuất. Trước khi phát hành bản có hình đầy đủ, thay chúng bằng hình tự tạo hoặc có quyền phân phối.
 
