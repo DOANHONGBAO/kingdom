@@ -4,10 +4,6 @@
 namespace arena {
 namespace {
 const auto ink = rgb(0x191729), gold = rgb(0xffcd57), red = rgb(0xff5561), cyan = rgb(0x73faff);
-const std::vector<const char *> heart{
-    ".##..##.", "#rr##rr#", "#wrrrrr#", "#rrrrrR#", ".#rrrR#.", "..#rR#..", "...##..."};
-const std::vector<const char *> magnet{
-    "###.###", "#w#.#w#", "#C#.#C#", "#C#.#C#", "#c###c#", ".#ccc#.", "..###.."};
 const std::vector<const char *> castle{
     "#.#...#.#", "###.#.###", "#r#####r#", "#rrrRrrr#", "#rr###rr#", "#rr#.#rr#", "####.####"};
 const std::vector<const char *> lock{
@@ -39,9 +35,9 @@ void Art::minimap(const Run &r, Rectangle area) const {
     }
     for (auto &d : r.drops)
         if (d.chest) dot(point(d.x, d.y), 3, gold);
-    for (auto &s : r.supplies) stamp(s.magnet ? magnet : heart, point(s.x, s.y), 1);
+    for (auto &s : r.supplies) draw(s.magnet ? "dropmagnet" : "dropheart", point(s.x, s.y), 10);
     const auto &f = r.fort;
-    if (f.state == FortState::Unlocked) chest(point(f.x, f.y), .8f);
+    if (f.state == FortState::Unlocked) chest(point(f.x, f.y), .8f, ChestLook::Gold);
     else if (f.state == FortState::Sealed || f.state == FortState::Fighting)
         stamp(castle, point(f.x, f.y), 1.5f);
     for (auto &e : r.enemies)
@@ -123,7 +119,7 @@ void Art::landmarks(const Run &r) const {
         DrawEllipse(x, y, 71, 47, ink);
         if (f.state != FortState::Cleared) {
             if (clear) DrawCircleGradient(x, y, 88, Fade(gold, .9f), Fade(gold, 0));
-            chest({f.x, f.y}, 4);
+            chest({f.x, f.y}, 4, ChestLook::Gold);
             if (!clear) stamp(lock, {f.x, f.y}, 3);
         }
     }
@@ -132,8 +128,8 @@ void Art::landmarks(const Run &r) const {
         const int x = int(s.x), y = int(s.y);
         DrawEllipse(x, y + 15, 32, 9, Fade(ink, .5f));
         DrawCircleGradient(x, y - 10, 54, Fade(s.magnet ? cyan : red, .66f), Fade(ink, 0));
-        chest({s.x, s.y}, 3);
-        stamp(s.magnet ? magnet : heart, {s.x, s.y - 40 + 4 * std::sin(r.elapsed * 4)}, 3);
+        chest({s.x, s.y}, 3, ChestLook::Wood);
+        draw(s.magnet ? "dropmagnet" : "dropheart", {s.x, s.y - 41 + 4 * std::sin(r.elapsed * 4)}, 27);
     }
 }
 } // namespace arena

@@ -61,13 +61,14 @@ endif()
 
 # A local launch can use the sibling assets_local directory. Never bundle extracted images.
 if(EMSCRIPTEN)
+    file(GLOB item_assets CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets_custom/items/*")
     set_target_properties(Kingdom PROPERTIES OUTPUT_NAME index SUFFIX .html
-        LINK_DEPENDS "${CMAKE_SOURCE_DIR}/web/shell.html;${CMAKE_SOURCE_DIR}/data/arena.json;${CMAKE_SOURCE_DIR}/data/music.json")
+        LINK_DEPENDS "${CMAKE_SOURCE_DIR}/web/shell.html;${CMAKE_SOURCE_DIR}/data/arena.json;${CMAKE_SOURCE_DIR}/data/music.json;${item_assets}")
     target_link_options(Kingdom PRIVATE -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=64MB -sSTACK_SIZE=1MB
         -sFORCE_FILESYSTEM -sEXPORTED_RUNTIME_METHODS=HEAPF32 -sENVIRONMENT=web --shell-file "${CMAKE_SOURCE_DIR}/web/shell.html")
     # Named one by one, so that nothing from assets_local can ever get in.
     foreach(part data/arena.json data/music.json assets_custom/maps assets_custom/cast assets_custom/foes
-                 assets_custom/fonts assets_custom/heroes assets_custom/fx)
+                 assets_custom/fonts assets_custom/heroes assets_custom/fx assets_custom/items)
         target_link_options(Kingdom PRIVATE "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/${part}@/${part}\"")
     endforeach()
     # The music is not in index.data. The game fetches each track when it is first needed.
@@ -83,7 +84,7 @@ endif()
 install(TARGETS Kingdom RUNTIME DESTINATION . COMPONENT Game)
 install(FILES data/arena.json data/music.json DESTINATION data COMPONENT Game)
 # Drawn for this project by tools/draw_maps.py, so these may ship.
-install(DIRECTORY assets_custom/maps DESTINATION assets_custom COMPONENT Game)
+install(DIRECTORY assets_custom/maps assets_custom/items DESTINATION assets_custom COMPONENT Game)
 # Drawn for this project by tools/draw_foes.py, so these may ship.
 install(DIRECTORY assets_custom/cast DESTINATION assets_custom COMPONENT Game)
 # CC0 art and drawings of this project, see tools/import_foes.py. Fallback for keys missing in cast.

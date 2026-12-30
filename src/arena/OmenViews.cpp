@@ -161,6 +161,8 @@ void Views::recap() {
                 : "Bạn đã hạ cả ba boss và giữ được cổ vật.",
          640, 119, 19, soft);
 
+    if (chest) art.chest({864, 82}, 3, ChestLook::Room);
+
     // Left: totals against personal bests.
     const double total = std::accumulate(log.damage.begin(), log.damage.end(), 0.);
     struct Row {
@@ -243,7 +245,7 @@ void Views::recap() {
         text("Boss rơi", 166, 580, 18, soft, 0);
         art.coin({258, 580}, 3);
         text("+" + num(r.bossPay()) + " xu", 278, 580, 20, gold, 0);
-        art.chest({362, 579}, 2);
+        art.chest({362, 579}, 2, ChestLook::Gold);
         text("Rương cổ vật", 386, 580, 20, gold, 0);
     }
     const std::string label = r.pactReward().card >= 0 ? "Xem giao ước   ·   Enter"

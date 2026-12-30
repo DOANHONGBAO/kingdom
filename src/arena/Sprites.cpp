@@ -322,6 +322,7 @@ template <std::size_t N> std::vector<Rows> walk(const Rows &body, const Rows (&s
 
 void Art::paintOriginals() {
     auto add = [&](const char *key, const std::vector<Rows> &frames, const Swap &swap = {}) {
+        if (images.contains(key)) return;
         Image image = paint(frames, swap);
         Texture2D tex = LoadTextureFromImage(image);
         UnloadImage(image);

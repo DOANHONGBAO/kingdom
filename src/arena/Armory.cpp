@@ -40,7 +40,7 @@ void Views::armory() {
         if (on) text("Đã chọn", x + 114, 176, 16, gold, 2);
         skin::glow(x, 230, 79, Fade(hue, on ? .5f : .25f));
         skin::disc(x, 279, 49, 7, Fade(ink, .85f), 2);
-        Art::weaponIcon(Weapon(i + 1), {x, 229 + (on ? 4 * std::sin(time * 3) : 0)}, 85);
+        art.weaponIcon(Weapon(i + 1), {x, 229 + (on ? 4 * std::sin(time * 3) : 0)}, 85);
         text(item.name, x, 310, 28, hue);
         DrawRectangle(int(x) - 102, 334, 204, 2, Fade(hue, .45f));
         text(std::string("Tự động   ·   ") + item.timing, x, 360, 17, hue);

@@ -9,9 +9,6 @@ namespace {
 const Color gold = rgb(0xffcc67), paper = rgb(0xfff3d8), ink = rgb(0x181827), soft = rgb(0xc4c2d8),
             dim = rgb(0x4a465f), shadow = rgb(0x100f1f), mint = rgb(0x74ebce);
 const std::array<Color, 4> accents{mint, rgb(0x97c8ff), rgb(0xf29eff), gold}; // By category.
-const std::vector<const char *> bagRows{"....###....", "...#n.n#...", "..#######..", ".#nBBBBBn#.",
-                                        "#nBBBBBBBn#", "#BBBBBBBBB#", "#BBB###BBB#", "#BBB#g#BBB#",
-                                        "#bBB###BBb#", "#bbBBBBBbb#", ".#########."};
 std::string num(int n) { return std::to_string(n); }
 struct Entry {
     int id{};     // Catalog index, or a blessing when boon is set.
@@ -23,12 +20,6 @@ std::string nameOf(const Run &r, int id) {
     if (id == Run::skillOf(0, r.hero) && (r.form() || r.shifted())) return r.title();
     return r.evolved(id) && !card.evolvedName.empty() ? card.evolvedName : card.name;
 }
-void jewel(const ElementTag &tag, Vector2 at, float size) {
-    if (tag.icon.empty())
-        skin::stud(at.x, at.y, int(size), tag.color);
-    else
-        Art::stamp(tag.icon, at, size);
-}
 } // namespace
 
 // The element rules plug in here.
@@ -37,7 +28,7 @@ std::optional<ElementTag> elementOf(const Run &r, int card) {
     if (e == Element::None || r.catalog[card].category == Category::Artifact) return std::nullopt;
     const ElementInfo &info = elementInfo[int(e)];
     return ElementTag{info.name, std::string(info.effect) + (r.kindred(card) ? ". Cùng hệ với anh hùng: mạnh hơn." : "."),
-                      elementColor(e), Art::emblemRows(e)};
+                      elementColor(e), e};
 }
 
 bool Views::bagAllowed() const {
@@ -49,7 +40,7 @@ void Views::bagButton(Rectangle b) {
     if (button(b, "")) bagOpen = true;
     const bool wide = b.width > 120;
     const float x = b.x + (wide ? 28 : b.width / 2 - 11), y = b.y + b.height / 2;
-    Art::stamp(bagRows, {x, y}, 2);
+    art.draw("bagicon", {x, y}, 26);
     if (wide) text("Túi đồ", x + 20, y, 18, paper, 0);
     keycap("B", b.x + b.width - (wide ? 24 : 16), y);
 }
@@ -64,7 +55,7 @@ void Views::bag() {
     panel({40, 20, 1200, 680}, gold, ink);
     const float half = measure("TÚI ĐỒ", 38) / 2;
     text("TÚI ĐỒ", 640, 62, 38, gold);
-    Art::stamp(bagRows, {640 - half - 34, 60}, 3);
+    art.draw("bagicon", {640 - half - 34, 60}, 36);
     const std::string purse = num(r.journal.shards), coins = num(r.progress.points);
     text(coins + " xu", 1196, 64, 19, paper, 2);
     const float left = 1196 - measure(coins + " xu", 19) - 18;
@@ -185,7 +176,7 @@ void Views::bag() {
             art.figureIn(r.hero, art.look(r), r.evolved(e.id), {b.x + 6, b.y + 6, 86, 82}, 2, int(time * 6) % 6);
             text(nameOf(r, e.id), b.x + 98, b.y + 32, 19, paper, 0);
             if (tag) {
-                jewel(*tag, {b.x + 106, b.y + 60}, 2);
+                art.emblem(tag->element, {b.x + 106, b.y + 60}, 2);
                 text("Hệ " + tag->name + "   ·   Cấp " + num(r.journal.level), b.x + 122, b.y + 60, 16, tag->color, 0);
             } else
                 text("Cấp " + num(r.journal.level), b.x + 98, b.y + 60, 16, soft, 0);
@@ -195,7 +186,7 @@ void Views::bag() {
         medals(star, b.x + cell / 2, b.y + cell - 11);
         if (card.category == Category::Troop)
             text("×" + num(copies(e.id)), b.x + cell - 8, b.y + 15, 17, paper, 2);
-        if (tag) jewel(*tag, {b.x + 15, b.y + 15}, 2);
+        if (tag) art.emblem(tag->element, {b.x + 15, b.y + 15}, 2);
     }
 
     // Detail of the chosen entry.
@@ -222,7 +213,7 @@ void Views::bag() {
         const std::string label = "Hệ " + tag->name;
         const float w = measure(label, 17);
         text(label, scene.x + scene.width - 14, 138, 17, tag->color, 2);
-        jewel(*tag, {scene.x + scene.width - 28 - w, 138}, 2);
+        art.emblem(tag->element, {scene.x + scene.width - 28 - w, 138}, 2);
     }
     text(e.boon ? boonInfo[e.id].name : nameOf(r, e.id), x, 290, 28, paper);
 

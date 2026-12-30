@@ -840,6 +840,14 @@ int main(int argc, char **argv) try {
     auto sheet = base / "assets_custom/fx/fx.png";
     if (!fs::is_regular_file(sheet)) sheet = source / "assets_custom/fx/fx.png";
     art.fx.load(sheet);
+    if (test) {
+        for (int id : {6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 26, 27, 28, 29, 30, 31, 32})
+            check(art.has("card" + std::to_string(id)));
+        for (auto key : {"eclipseseal", "chestroom", "chestwood", "chestgold", "dropheart", "dropmagnet",
+                         "dropxp0", "dropxp1", "dropxp2", "coin", "shard", "bagicon", "treeheal",
+                         "weapon1", "weapon2", "weapon3", "weapon4"})
+            check(art.has(key));
+    }
     check(!test || art.fx.ready());
     Run r(data, test ? 42 : std::random_device{}());
     Save save;

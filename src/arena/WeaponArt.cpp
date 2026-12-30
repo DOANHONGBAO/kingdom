@@ -7,80 +7,6 @@ namespace arena {
 namespace {
 constexpr float tau = 2 * std::numbers::pi_v<float>;
 
-// A 17-pixel silhouette for both the armory and the small combat slot.
-const std::vector<const char *> chakram{
-    ".......###.......",
-    "......#wP#.......",
-    "....##wwP####....",
-    "...#wwPPppVV##...",
-    "..#wPPpV##vVpp#..",
-    "..#wPp#...##vpP#.",
-    ".#wPp#......#VP#.",
-    "#wPp#...g...#vP#.",
-    "#PPV#..gwg..#pPP#",
-    ".#Pv#...g...#pPw#",
-    ".#PV#......#pPw#.",
-    ".#Ppv##...#pPw#..",
-    "..#ppVv##VpPPw#..",
-    "...##VVppPPww#...",
-    "....####Pww##....",
-    ".......#Pw#......",
-    ".......###......."};
-const std::vector<const char *> spear{
-    "..............###",
-    "............##ww#",
-    "..........##wwgg#",
-    ".........#wwggG#.",
-    ".......#..#wgGG#.",
-    "......#g##wgGG#..",
-    "......#wg#wG##...",
-    ".......#wCg#..g..",
-    ".......#gcwg#....",
-    "......#n##gg#....",
-    "...###B#rr##.....",
-    "..#roB#R#r#......",
-    ".#rrB###.R#......",
-    ".#nB#....#.......",
-    "#wg#.............",
-    "#g#..............",
-    "##..............."};
-const std::vector<const char *> lantern{
-    "......#####......",
-    ".....#gwGgg#.....",
-    ".....#G#.#G#.....",
-    ".....##ggg##.....",
-    "....#gnnBBBG#....",
-    "..##wgGGGGGgg##..",
-    "..#GG#######GG#..",
-    "...#g#vvoRv#g#...",
-    "...#g#vrogR#g#...",
-    "...#g#orggo#G#...",
-    "...#g#ogwgo#G#...",
-    "...#G#rgwor#G#...",
-    "..#gg#######gg#..",
-    "..##GGgggggGG##..",
-    "....####g####....",
-    ".......#r#.......",
-    "........R........"};
-const std::vector<const char *> frost{
-    ".......#C#.......",
-    "......#CwC#......",
-    "..##..#cCc#..##..",
-    "..#C##.#C#.##C#..",
-    "..#wCc#cCc#cCw#..",
-    "...#CcwCCCwcC#...",
-    "....#cCwwwCc#....",
-    ".###cCwwCwwCc###.",
-    "#CwCCCwCcCwCCCwC#",
-    ".###cCwwCwwCc###.",
-    "....#cCwwwCc#....",
-    "...#CcwCCCwcC#...",
-    "..#wCc#cCc#cCw#..",
-    "..#C##.#C#.##C#..",
-    "..##..#cCc#..##..",
-    "......#CwC#......",
-    ".......#C#......."};
-
 Vector2 offset(Vector2 p, float angle, float distance) {
     return {p.x + distance * std::cos(angle), p.y + distance * std::sin(angle)};
 }
@@ -113,15 +39,9 @@ void thunder(const WeaponFx &fx, Vector2 at, float t, float alpha) {
 }
 } // namespace
 
-void Art::weaponIcon(Weapon type, Vector2 at, float size) {
-    const float pixel = size / 17;
-    switch (type) {
-    case Weapon::Chakram: stamp(chakram, at, pixel); break;
-    case Weapon::Spear: stamp(spear, at, pixel); break;
-    case Weapon::Lantern: stamp(lantern, at, pixel); break;
-    case Weapon::Frost: stamp(frost, at, pixel); break;
-    case Weapon::None: break;
-    }
+void Art::weaponIcon(Weapon type, Vector2 at, float size) const {
+    if (type != Weapon::None)
+        draw("weapon" + std::to_string(static_cast<int>(type)), at, size);
 }
 
 void Art::weaponEffects(const Run &r) const {

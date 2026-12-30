@@ -46,7 +46,7 @@ void Views::squad(float x, float y, float size, int focus) {
         tile(b, accent, Fade(star >= 3 ? rgb(0x57421f) : rgb(0x2c2941), .94f));
         portrait(c, {x + size / 2, y + size / 2 - 3}, size - 12, false, r.evolved(c) ? 3 : star);
         medals(star, x + size / 2, y + size - 5);
-        Art::emblem(r.element(c), {x + 7, y + 7}, 2);
+        art.emblem(r.element(c), {x + 7, y + 7}, 2);
         // Copies waiting to be merged, best star first.
         int row = 0;
         for (int i = 3; i >= 0; --i)
@@ -136,7 +136,7 @@ void Views::elementTag(int card, float x, float y) {
     const std::string label = std::string(Run::kindOf(card) < 1 ? "Hệ " : "") + elementInfo[int(e)].name;
     const float w = MeasureTextEx(art.font, label.c_str(), 16, .35f).x + 34;
     DrawRectangleRec({x, y - 12, std::round(w), 24}, Fade(shadow, .82f));
-    Art::emblem(e, {x + 14, y}, 2);
+    art.emblem(e, {x + 14, y}, 2);
     text(label, x + 27, y, 16, elementColor(e), 0);
 }
 
@@ -217,7 +217,7 @@ void Views::heroes() {
         }
         text(r.catalog[Run::heroCard(i)].name, x, 266, 15, on ? gold : open ? paper : soft);
         text(num(i + 1), b.x + 14, b.y + 17, 15, on ? gold : soft);
-        Art::emblem(r.element(Run::heroCard(i)), {b.x + b.width - 18, b.y + 18}, 2);
+        art.emblem(r.element(Run::heroCard(i)), {b.x + b.width - 18, b.y + 18}, 2);
         if ((over && click) || IsKeyPressed(KEY_ONE + i)) look(i);
     }
     if (IsKeyPressed(KEY_LEFT)) look((viewed + n - 1) % n);
