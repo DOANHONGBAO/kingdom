@@ -142,10 +142,20 @@ struct Node {
     float value{};          // Per level. Shares are fractions, shown as percentages.
     int levels{}, cost{}, parent{-1};
 };
+// One bit per accepted pact in stage order. Kept only for this campaign.
+struct CurseInfo {
+    const char *name, *effect;
+};
+inline constexpr std::array<CurseInfo, 3> curseInfo{{
+    {"Da nứt", "Nhận thêm 20% sát thương từ địch"},
+    {"Chân chì", "Giảm 12% tốc chạy"},
+    {"Dư ảnh", "Tăng 30% thời gian hồi lướt"}
+}};
 struct Progress {
     int stage{1}, points{};      // Stage 1..3. Points are the coins (xu) that buy upgrades.
     std::array<int, 3> skills{}; // Power, Vitality, Agility. Each level costs one point.
     std::vector<int> artifacts;  // Persistent indices into catalog.
+    int curses{};
     int bestRoom{};              // Normal rooms credited for skill points in this stage.
     std::array<int, upgradeCount - 3> perks{}; // Levels of the upgrades after the three skills.
     std::vector<int> heroes;     // Heroes bought with coins. Those without a price are always open.
@@ -265,7 +275,8 @@ class Run {
     [[nodiscard]] bool active(int synergy) const;
     [[nodiscard]] int completes(int card) const; // Synergy this card would open, or -1.
     void tick(float dx = 0, float dy = 0, bool dash = false); // Once per 1/60 s.
-    bool openChest();                                         // Chest -> Cards.
+    [[nodiscard]] Pick pactReward() const; // -1 when no pact can be offered.
+    bool openChest(bool acceptPact = false);                                         // Chest -> Cards.
     bool reroll();                                            // Once in Cards.
     bool choose(int slot);    // 0..2. Cards -> next room, or back to the fight. Artifacts -> Menu/Victory.
     bool upgrade(int node);   // An Upgrade. Not during a fight or after the victory.

@@ -55,6 +55,16 @@ Nhấn **M** để ẩn hoặc hiện bản đồ nhỏ. Chấm xanh trắng là
 - Mỗi phòng sinh tồn có 60% cơ hội sinh **một** rương gỗ vào thời điểm ngẫu nhiên từ giây 60 đến 255. Chạm rương hình tim để hồi 25% máu tối đa. Nếu đầy máu, rương vẫn còn. Rương nam châm hút toàn bộ ngọc và vàng rời, để nguyên rương tinh anh.
 - Phần thưởng khám phá phải nhặt trước khi hết giờ. Phòng boss không có pháo đài hay rương gỗ.
 
+### Giao ước Nhật thực
+
+Vượt phòng 2 rồi chọn **Xem giao ước**. Nhấn **Y** để nhận thêm món được giới thiệu cùng lời nguyền hoặc **Esc** để từ chối. Cả hai lựa chọn đều giữ quà vượt phòng. Các lời nguyền đang chịu hiện ở mép phải màn hình và được lưu đến khi bắt đầu chiến dịch mới.
+
+| Ải | Lời nguyền | Thưởng thêm |
+|---|---|---|
+| 1 | Da nứt, nhận thêm 20% sát thương từ địch | Kỹ năng tự động Vàng |
+| 2 | Chân chì, tốc chạy giảm 12% | Cổ vật vĩnh viễn chưa sở hữu, hoặc kỹ năng lướt Vàng nếu đã đủ bộ |
+| 3 | Dư ảnh, hồi lướt lâu hơn 30% | Kỹ năng lướt Bạch kim |
+
 ### Nhật thực, quái tinh anh và phòng bí mật
 
 - **Nhật thực** bắt đầu từ khoảng 30% thời gian của phòng sinh tồn rồi tối dần. Quái có thêm máu, tốc độ và sát thương, đồng thời dễ rơi vàng hơn. Phòng boss không có nhật thực.

@@ -349,6 +349,18 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     check(r.journal.level > level && r.levelTime > 0);
     screenshot("level.png");
     fs::remove(view.recordsFile());
+    for (int stage : {1, 2, 3}) {
+        r.menu();
+        r.progress.stage = stage;
+        r.progress.bestRoom = 2;
+        check(r.resume({}, 2));
+        r.await(Phase::Chest);
+        press(KEY_ENTER);
+        screenshot(TextFormat("pact%d.png", stage));
+        press(stage == 2 ? KEY_ESCAPE : KEY_Y);
+        check(r.phase == Phase::Cards && bool(r.progress.curses & (1 << (stage - 1))) == (stage != 2));
+    }
+    r.progress.curses = 0;
     // Every map once, away from the start so that its scenery fills the frame.
     for (int stage = 1; stage <= 3; ++stage)
         for (int room : {1, 3}) {

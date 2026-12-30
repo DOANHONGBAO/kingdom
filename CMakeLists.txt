@@ -41,7 +41,7 @@ if(MSVC)
 else()
     target_compile_options(arena_sim PUBLIC -Wall -Wextra -Wpedantic)
 endif()
-add_executable(Kingdom src/arena/WeaponArt.cpp src/arena/Armory.cpp src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp src/arena/Terrain.cpp
+add_executable(Kingdom src/arena/Pacts.cpp src/arena/WeaponArt.cpp src/arena/Armory.cpp src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp src/arena/Terrain.cpp
     src/arena/Fx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
     src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/LevelArt.cpp src/arena/OmenViews.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)

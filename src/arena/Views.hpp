@@ -86,6 +86,9 @@ class Views {
     void omenHud();
     void secretRoom();
     void recap();
+    bool pactOpen{};
+    void pact();
+    void curseList();
     void saveNow();
 
   public:
@@ -98,6 +101,7 @@ class Views {
         saveError |= !records.read(r, s.picks.size(), s.waiting);
     }
     [[nodiscard]] const std::filesystem::path &recordsFile() const { return records.file; }
+    void showPact(bool on) { pactOpen = on; }
     void skipRecap() { recapped = true; }
     [[nodiscard]] bool closing() const { return leaving; }
     void applySettings(); // Window, frame limit, and the file.

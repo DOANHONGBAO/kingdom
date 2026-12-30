@@ -32,6 +32,11 @@ bool Save::parse(Run &r) try {
         if (perks.size() > p.perks.size()) return false;
         std::copy(perks.begin(), perks.end(), p.perks.begin());
     }
+    if (j.contains("curses")) {
+        const auto &mask = j.at("curses");
+        if (!mask.is_number_integer() || mask < 0 || mask > 7) return false;
+        p.curses = mask.get<int>();
+    }
     const bool priced = j.contains("heroes"); // Added with the locked heroes.
     if (priced) j.at("heroes").get_to(p.heroes);
     Save tmp;
@@ -197,7 +202,7 @@ bool Save::write(const Run &r) try {
         {"dice", dice}, {"rolled", rolled}, {"stars", levels}, {"offerStars", stars}, {"lockedStar", lockedStar},
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},
         {"points", p.points}, {"skills", p.skills}, {"artifacts", p.artifacts},
-        {"perks", p.perks},   {"heroes", p.heroes}};
+        {"curses", p.curses}, {"perks", p.perks},   {"heroes", p.heroes}};
     auto temp = file;
     temp += ".tmp";
     std::ofstream out(temp);

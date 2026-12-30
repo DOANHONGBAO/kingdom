@@ -108,6 +108,15 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | K2 | Hạ hết hộ vệ rồi chạm rương giữa sân để nhận vàng và một phước lành. Hộ vệ không rơi đồ riêng. | Đề xuất |
 | K3 | Mỗi phòng sinh tồn có 60% cơ hội sinh một rương gỗ từ giây 60 đến 255, hồi 25% máu tối đa hoặc hút ngọc và vàng rời. Rương khám phá chưa mở không được tự thu khi hết giờ. | Đề xuất |
 
+## 4c. Giao ước Nhật thực
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| C1 | Sau phòng 2 mỗi ải, xem rõ bất lợi, quà và thời hạn rồi nhận bằng Y hoặc từ chối bằng Esc. Cả hai cách đều cho đủ phần thưởng vượt phòng. | Trang |
+| C2 | Ải 1 cho kỹ năng tự động Vàng, ải 2 cho một cổ vật chưa sở hữu hoặc kỹ năng lướt Vàng nếu đủ bộ, ải 3 cho kỹ năng lướt Bạch kim. Mỗi giao ước chỉ nhận một lần trong chiến dịch. | Đề xuất |
+| C3 | Theo thứ tự ải, nhận thêm 20% sát thương từ địch, chạy chậm 12%, hồi lướt lâu hơn 30%. Lời nguyền đã nhận đi qua các phòng và ải, giữ nguyên khi thử lại và tải lại. | Trang, mức phạt đề xuất |
+| C4 | Bắt đầu chiến dịch mới xóa lời nguyền cùng thẻ trong lượt cũ, giữ cổ vật. | Đề xuất |
+
 ## 5. Thua, thoát và chơi tiếp
 
 | Mã | Quy định | Nguồn |

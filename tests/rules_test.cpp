@@ -256,6 +256,63 @@ void files() {
          "P6 oversized experience and gold are cut to their limits");
 }
 
+void pacts() {
+    auto chest = [](int stage) {
+        Run r(data, 45);
+        r.setHero(0); // A gold knight skill also evolves the knight, adding 20% armor.
+        r.progress.stage = stage;
+        r.progress.bestRoom = 2;
+        r.resume({}, 2);
+        r.await(Phase::Chest);
+        return r;
+    };
+    auto first = playing();
+    rule(first.pactReward().card < 0 && !first.openChest(true), "C1 cannot take a pact in combat");
+    for (int stage : {1, 2, 3}) {
+        Run r = chest(stage);
+        Run skip = r;
+        const auto reward = r.pactReward();
+        rule(reward.card >= 0 && skip.openChest(false) && !skip.progress.curses &&
+             skip.phase == Phase::Cards && skip.cards.empty() && skip.progress.artifacts.empty(),
+             "C1 declining keeps the ordinary reward");
+        const int bit = 1 << (stage - 1);
+        rule(r.openChest(true) && r.progress.curses == bit && r.phase == Phase::Cards &&
+             r.choices == skip.choices && !r.openChest(true) && r.count(reward.card) == 1 &&
+             (stage == 2 ? reward.card == 11 : r.star(reward.card) == reward.star && reward.star >= 3),
+             "C2 only the previewed bonus is added once, without changing the ordinary offer");
+        Save save;
+        save.file = folder / "save.json";
+        Run fresh(data, 47);
+        rule(save.write(r) && save.read(fresh), "C3 save and reload the decision");
+        save.enter(fresh);
+        rule(fresh.phase == Phase::Cards && fresh.progress.curses == bit && fresh.choices == r.choices &&
+             fresh.count(reward.card) == 1 && !fresh.openChest(true), "C3 restored reward cannot pay twice");
+        fresh.choose(0);
+        skip.choose(0);
+        auto checkPenalty = [&](Run &test) {
+            if (stage == 2) return std::abs(test.player.speed - .88f * skip.player.speed) < .01f;
+            if (stage == 3) return std::abs(test.dashPeriod - 1.30f * skip.dashPeriod) < .01f;
+            test.shots.push_back({test.player.x, test.player.y, 0, 0, 5, 10, 1, true});
+            test.tick();
+            return std::abs(test.player.maxHp - test.player.hp - 12) < .01f;
+        };
+        bool effective = checkPenalty(fresh);
+        fresh.player.hp = 0;
+        fresh.tick();
+        rule(effective && fresh.start() && checkPenalty(fresh), "C3 penalty remains exact on retry");
+        fresh.menu();
+        rule(fresh.newCampaign() && !fresh.progress.curses && (stage != 2 || fresh.count(11) == 1),
+             "C4 restart clears curses but retains an artifact");
+    }
+    auto full = chest(2);
+    full.progress.artifacts = {9, 10, 11, 12, 13, 14};
+    rule(full.pactReward().star == 3 && full.openChest(true) && full.progress.artifacts.size() == 6,
+         "C2 full collection gets a gold skill instead");
+    auto malformed = reward("1");
+    malformed.insert(1, R"("curses":8,)");
+    rule(!loads(malformed) && loads(reward("1")), "C3 reject corrupt mask, read old saves");
+}
+
 void exploration() {
     for (int id : {3, 4, 5}) {
         Run r = playing();
@@ -389,6 +446,7 @@ int main(int argc, char **argv) try {
     retries();
     rewards();
     files();
+    pacts();
     exploration();
     crowd();
     for (const char *name : {"save.json", "save.json.bak", "records.json", "records.json.bak"})

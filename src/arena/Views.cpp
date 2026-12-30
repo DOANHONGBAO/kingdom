@@ -596,7 +596,9 @@ void Views::reward() {
         choices();
         return;
     }
-    if (r.phase == Phase::Event)
+    if (pactOpen && r.pactReward().card >= 0)
+        pact();
+    else if (r.phase == Phase::Event)
         secretRoom();
     else
         recap();
@@ -706,6 +708,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     else if (!paused) {
         hud();
         omenHud();
+        curseList();
         if (interactive && IsKeyPressed(KEY_M)) showMap = !showMap;
         if (showMap) {
             frameBox({1050, 555, 220, 154}, rim, Fade(ink, .93f), ink, 2);
@@ -724,6 +727,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
              640, 325, 18, mint);
         text("CỘNG HƯỞNG", 640, 556, 19, gold);
         synergies(560, 588);
+        curseList();
         text("TẠM DỪNG", 640, 196, 34, gold);
         text("WASD / mũi tên   ·   Space lướt   ·   F11 toàn màn hình", 640, 257, 20, paper);
         text("Chuột phải chọn chỗ đứng cho lính   ·   Tab đổi tốc độ x1, x2, x3", 640, 281, 18, paper);
