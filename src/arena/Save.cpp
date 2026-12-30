@@ -27,7 +27,7 @@ bool Save::read(Run &r) try {
     j.at("offers").get_to(tmp.offers);
     tmp.reroll = j.at("reroll");
     tmp.waiting = static_cast<Phase>(j.at("phase").get<int>());
-    if (ids.size() > 60) return false;
+    if (ids.size() > Run::maxPicks) return false;
     // Older cards had no star. Silver keeps their old strength: three copies still evolve.
     const auto stars = version < 3 ? std::vector<int>(ids.size(), 2) : j.at("stars").get<std::vector<int>>();
     if (stars.size() != ids.size()) return false;
@@ -60,6 +60,7 @@ bool Save::read(Run &r) try {
     }
     if (version == 3) {
         j.at("dice").get_to(tmp.dice);
+        j.at("rolled").get_to(tmp.rolled);
         j.at("offerStars").get_to(tmp.stars);
         j.at("lockedStar").get_to(tmp.lockedStar);
         if (tmp.lockedStar < 1 || tmp.lockedStar > 4) return false;
@@ -75,7 +76,8 @@ bool Save::read(Run &r) try {
     if (artifacts && tmp.room != 4) return false;
     if ((tmp.waiting == Phase::Cards || tmp.waiting == Phase::Chest) && tmp.room > 3)
         return false;
-    if (tmp.waiting == Phase::Cards && (std::min(tmp.dice[0], tmp.dice[1]) < 1 || std::max(tmp.dice[0], tmp.dice[1]) > 6)) return false;
+    if (tmp.waiting == Phase::Cards && tmp.rolled &&
+        (std::min(tmp.dice[0], tmp.dice[1]) < 1 || std::max(tmp.dice[0], tmp.dice[1]) > 6)) return false;
     if (artifacts || tmp.waiting == Phase::Cards)
         for (int i = 0; i < 3; ++i) {
             const int c = tmp.offers[i];
@@ -98,7 +100,8 @@ void Save::enter(Run &r) const {
     r.locked = locked;
     r.lockedStar = lockedStar;
     if (waiting != Phase::Menu) {
-        r.phase = waiting;
+        r.await(waiting);
+        r.rolled = rolled;
         r.choices = offers;
         r.stars = stars;
         r.dice = dice;
@@ -120,16 +123,17 @@ bool Save::write(const Run &r) try {
         const bool over = r.phase == Phase::Victory;
         hero = r.hero;
         room = over ? 1 : r.room;
-        picks = over ? std::vector<Pick>{} : r.cards;
+        picks = over ? std::vector<Pick>{} : r.keptCards();
         banned = over ? std::vector<int>{} : r.banned;
         locked = over ? -1 : r.locked;
         lockedStar = r.lockedStar;
-        waiting = (r.phase == Phase::Chest || r.phase == Phase::Cards || r.phase == Phase::Artifacts)
+        waiting = (r.phase == Phase::Chest || (r.phase == Phase::Cards && !r.midRoom()) || r.phase == Phase::Artifacts)
                       ? r.phase
                       : Phase::Menu;
         offers = r.choices;
         stars = r.stars;
         dice = r.dice;
+        rolled = r.rolled;
         reroll = r.canReroll;
     } else if (waiting == Phase::Artifacts && r.progress.bestRoom == 0) {
         room = 1; // The deck marches on to the next stage.
@@ -146,7 +150,7 @@ bool Save::write(const Run &r) try {
     Json state = {
         {"version", 3},       {"hero", hero},       {"room", room},            {"banned", banned},
         {"locked", locked},   {"picks", ids},     {"phase", int(waiting)},   {"offers", offers},
-        {"dice", dice}, {"stars", levels}, {"offerStars", stars}, {"lockedStar", lockedStar},
+        {"dice", dice}, {"rolled", rolled}, {"stars", levels}, {"offerStars", stars}, {"lockedStar", lockedStar},
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},
         {"points", p.points}, {"skills", p.skills}, {"artifacts", p.artifacts}};
     auto temp = file;

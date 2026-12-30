@@ -45,6 +45,8 @@ class Art {
     void shard(Vector2 at, float size) const;
     void boon(int id, Vector2 at, float size) const;
     void omens(const Run &r, float t) const;
+    void gems(const Run &r, float t) const; // LevelArt.cpp, as is levelUp.
+    void levelUp(const Run &r) const;
     void eclipse(const Run &r, float t);
     void secret(Secret kind, Rectangle box, float t) const;
 };

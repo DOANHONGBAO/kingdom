@@ -10,7 +10,7 @@ struct Save {
     Phase waiting = Phase::Menu;
     std::array<int, 3> offers{}, stars{1, 1, 1};
     std::array<int, 2> dice{};
-    bool reroll = false;
+    bool reroll = false, rolled = false;
     std::filesystem::path file;
     bool read(Run &run);
     bool write(const Run &run);

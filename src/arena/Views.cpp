@@ -253,11 +253,17 @@ void Views::hud() {
     }
     skin::masonry(1280, 64);
     skin::rail(0, 64, 1280);
+    // Experience runs the whole width, below the rail and behind the portrait and plaque.
+    const bool topLevel = r.journal.level >= r.maxLevel;
+    DrawRectangle(0, 70, 1280, 10, shadow);
+    DrawRectangle(0, 72, topLevel ? 1280 : int(1280.f * r.journal.xp / r.xpNeeded()), 6,
+                  r.levelTime > 0 ? paper : topLevel ? gold : mint);
 
     // Hero and health
     frameBox({10, 5, 86, 86}, danger ? ColorLerp(gold, blood, pulse) : gold, rgb(0x4d4668), ink);
     skin::glow(53, 48, 36, Fade(gold, .5f));
     art.hero(r.hero, false, {53, 50}, 3, 0, int(time * 6) % 6, false);
+    ribbon("Cấp " + num(r.journal.level), 53, 86, gold);
     icon(heartIcon, 121, 24, danger && pulse > .5f ? 4 : 3, blood);
     gauge({150, 9, 272, 30}, hp, hpTrail, blood, 25 / p.maxHp);
     auto life = num(int(std::ceil(p.hp))) + " / " + num(int(std::ceil(p.maxHp)));
@@ -447,11 +453,11 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
     }
 }
 void Views::choices() {
-    const bool relic = r.phase == Phase::Artifacts, ready = relic || rolling <= 0;
+    const bool relic = r.phase == Phase::Artifacts, ready = relic || !r.rolled || rolling <= 0;
     int focus = -1;
     hint.clear();
     DrawRectangleGradientV(0, 0, 1280, 720, Fade(shadow, .95f), Fade(rgb(0x1a1730), .86f));
-    const std::string heading = relic ? "CỔ VẬT CỦA BOSS" : "RƯƠNG CHIẾN LỢI PHẨM";
+    const std::string heading = relic ? "CỔ VẬT CỦA BOSS" : r.rolled ? "LÊN CẤP " + num(r.journal.level - r.journal.rolls) : "THƯỞNG VƯỢT PHÒNG";
     text(heading, 640, 43, 38, gold);
     const float half = measure(heading, 38) / 2 + 26;
     for (float side : {-1.f, 1.f}) {
@@ -464,6 +470,8 @@ void Views::choices() {
 
     if (relic)
         text("Chọn một cổ vật để giữ cho các ải sau.", 640, 118, 23, paper);
+    else if (!r.rolled)
+        text("Chọn một kỹ năng hoặc phép sao Bạc.", 640, 118, 24, paper);
     else {
         // Both dice tumble out of step, then the row below them lights up the combination.
         std::array<int, 2> face = r.dice;
@@ -515,7 +523,10 @@ void Views::choices() {
             const unsigned before = activePairs();
             if (r.choose(i)) {
                 if (!relic) announce(c, forged, before);
-                intro = 2;
+                if (r.phase == Phase::Cards)
+                    rolling = r.rolled ? .58f : 0, dealt = 0; // The next draft follows at once.
+                else if (relic || r.elapsed == 0)
+                    intro = 2;
                 saveNow();
             }
             return;
@@ -544,7 +555,8 @@ void Views::choices() {
         const bool pressed = button({490, 584, 300, 54}, r.canReroll ? "Tung lại" : "Đã tung lại", false, can);
         keycap("R", 758, 611, can);
         if ((pressed || (can && IsKeyPressed(KEY_R))) && r.reroll()) {
-            rolling = .47f;
+            rolling = r.rolled ? .47f : 0;
+            dealt = 0;
             saveNow();
         }
         const bool tree = button({840, 584, 300, 54}, "Kỹ năng   ·   " + num(r.progress.points) + " điểm");
@@ -552,7 +564,7 @@ void Views::choices() {
         if (ready && (tree || IsKeyPressed(KEY_K))) skills = true;
     }
     text(relic ? "Cổ vật có hiệu lực vĩnh viễn." : !hint.empty() ? hint
-                 : "Tổ hợp xúc xắc càng đẹp, thẻ càng nhiều sao. Ba bản giống nhau, cùng số sao sẽ ghép lên một sao.",
+                 : "Ba bản giống nhau, cùng số sao sẽ ghép lên một sao.",
          640, 682, 19, hint.empty() ? soft : gold);
 }
 void Views::reward() {
@@ -596,9 +608,13 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             }
             if (r.phase != Phase::Playing) {
                 accumulator = 0;
-                if (r.phase != Phase::Event) records.submit(r);
-                recapped = false;
-                saveNow();
+                if (r.phase == Phase::Cards) // A level-up. The room goes on afterwards.
+                    rolling = .58f, dealt = 0;
+                else {
+                    if (r.phase != Phase::Event) records.submit(r);
+                    recapped = false;
+                    saveNow();
+                }
             }
         }
     }
@@ -614,9 +630,11 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
                  scale});
     art.field(r, time);
     if (r.phase == Phase::Playing) {
+        art.gems(r, r.elapsed);
         art.omens(r, r.elapsed);
         art.actors(r, r.elapsed);
         art.eclipse(r, r.elapsed);
+        art.levelUp(r);
     }
     EndMode2D();
     BeginMode2D({offset, {}, 0, scale});
@@ -635,6 +653,10 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         DrawRectangle(0, 0, 1280, 720, Fade(shadow, .82f));
         panel({331, 127, 618, 400}, gold, ink);
         squad(12, squadTop(), 46);
+        text("Cấp " + num(r.journal.level) + ":   +" + num(int(std::lround(r.levelBonus(0)))) + " máu   ·   +" +
+                 num(int(std::lround(r.levelBonus(1) * 100))) + "% sát thương   ·   +" +
+                 num(int(std::lround(r.levelBonus(2) * 100))) + "% năng lượng (lướt, phép)",
+             640, 325, 18, mint);
         text("CỘNG HƯỞNG", 640, 556, 19, gold);
         synergies(560, 588);
         text("TẠM DỪNG", 640, 196, 34, gold);
