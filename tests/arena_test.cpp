@@ -14,6 +14,17 @@ void check(bool ok, const char *message) {
     if (!ok) throw std::runtime_error(message);
 }
 
+// Ticks once and takes the card of any level-up, so that a room plays through.
+// Boosted health survives the pick, which recomputes stats.
+void step(Run &run, float dx = 0, float dy = 0, bool dash = false) {
+    run.tick(dx, dy, dash);
+    while (run.phase == Phase::Cards && run.midRoom()) {
+        const float hp = run.player.hp;
+        check(run.rolled && run.choose(int(run.cards.size()) % 3), "Level-up card refused");
+        if (hp > 500) run.player.hp = run.player.maxHp = hp;
+    }
+}
+
 void checkMenu(const Path &data) {
     Run run(data, 1);
     check(run.phase == Phase::Menu && run.progress.stage == 1 && run.duration == 300,
@@ -131,18 +142,18 @@ void stationary(const Path &data) {
     Run run(data, 42);
     check(run.start(), "Could not start survival");
     for (int n = 0; n < roomTicks && run.phase == Phase::Playing; ++n)
-        run.tick();
+        step(run);
     std::cout << "Idle: " << run.elapsed << "s, " << run.kills << " kills\n";
     check(run.phase == Phase::Lost && run.player.hp <= 0 && run.elapsed < run.duration,
           "Standing still should lose this encounter");
     const auto time = run.elapsed;
-    run.tick(1, 0, true);
+    step(run, 1, 0, true);
     check(run.elapsed == time && !run.openChest(), "Loss continued to simulate or pay out");
     check(run.start() && run.phase == Phase::Playing && run.room == 1 && run.elapsed == 0 &&
               run.player.hp == run.player.maxHp && run.shots.empty() && run.warnings.empty(),
           "Retry inherited room damage or hazards");
     const auto x = run.player.x;
-    run.tick(1, 0, true);
+    step(run, 1, 0, true);
     check(run.player.x > x && run.player.dashCooldown > 0, "Dash did not activate");
 }
 
@@ -156,7 +167,7 @@ void roaming(const Path &data) {
         const float targetY = sign < 0 ? run.top + p.radius : run.bottom - p.radius;
         int farSpawns = 0;
         for (int n = 0; n < 1500; ++n) {
-            run.tick(static_cast<float>(sign), static_cast<float>(sign), true);
+            step(run, static_cast<float>(sign), static_cast<float>(sign), true);
             check(p.x >= run.left + p.radius && p.x <= run.right - p.radius &&
                       p.y >= run.top + p.radius && p.y <= run.bottom - p.radius,
                   "Dash escaped world bounds");
@@ -184,7 +195,7 @@ void orbit(Run &run, int n) {
     const float angle = n * 0.008f;
     const float dx = 640 + 400 * std::cos(angle) - run.player.x;
     const float dy = 400 + 208 * std::sin(angle) - run.player.y;
-    run.tick(dx, dy);
+    step(run, dx, dy);
 }
 
 void movement(const Path &data) {
@@ -211,13 +222,18 @@ void offers(const Run &run, bool artifacts) {
     for (int id : ids)
         check((run.catalog[id].category == Category::Artifact) == artifacts, "Wrong reward pool");
     if (artifacts) return;
-    constexpr std::array kinds{Category::Troop, Category::Spell, Category::Hero};
     for (int i = 0; i < 3; ++i)
-        check(run.catalog[run.choices[i]].category == kinds[i] && run.canTake(run.choices[i]),
-              "An offer must hold a troop, a spell and a skill of this hero");
-    const auto [a, b] = run.dice;
-    check(a >= 1 && a <= 6 && b >= 1 && b <= 6, "Not two d6");
-    const int star = a == b ? (a == 6 ? 4 : 3) : a + b >= 8 ? 2 : 1;
+        check(run.canTake(run.choices[i]), "Offered a card that cannot be used");
+    const auto kind = [&](int slot) { return run.catalog[run.choices[slot]].category; };
+    int star = 2;
+    if (run.rolled) {
+        const auto [a, b] = run.dice;
+        check(a >= 1 && a <= 6 && b >= 1 && b <= 6, "Not two d6");
+        star = a == b ? (a == 6 ? 4 : 3) : a + b >= 8 ? 2 : 1;
+    } else
+        check(run.dice == std::array<int, 2>{} && kind(0) == Category::Spell && kind(1) == Category::Hero &&
+                  kind(2) != Category::Troop,
+              "A cleared room must pay a spell or a hero skill");
     for (int i = 0; i < 3; ++i)
         check(run.stars[i] == (run.choices[i] == run.locked ? run.lockedStar : star), "Star does not match the dice");
 }
@@ -236,7 +252,7 @@ void effect(Run &run, Pick pick) {
     run.player.hp -= 10;
     const auto injured = run.player.hp;
     for (int n = 0; n < 300; ++n) {
-        run.tick(1, 0, card > 14 && n % 120 == 60);
+        step(run, 1, 0, card > 14 && n % 120 == 60);
         auto fired = [&](int least) {
             return std::count_if(run.shots.begin(), run.shots.end(),
                                  [&](const Shot &s) { return !s.hostile && s.card == card; }) >= least;
@@ -265,7 +281,8 @@ void dice(const Path &data) {
         check(source.setHero(hero) && source.start(), "Could not set up chest fixture");
         source.phase = Phase::Chest; // Real transition is covered in campaign().
         for (int i = 0; i < 128; ++i) {
-            check(source.openChest() && source.phase == Phase::Cards && source.canReroll &&
+            source.journal.rolls = 1;
+            check(source.openChest() && source.rolled && source.phase == Phase::Cards && source.canReroll &&
                       !source.openChest() && !source.choose(-1) && !source.choose(3),
                   "Invalid chest action");
             offers(source, false);
@@ -274,16 +291,20 @@ void dice(const Path &data) {
                 stars[pick.star - 1] = true;
                 if (cards.at(pick.card)) continue;
                 Run branch = source;
-                check(branch.choose(slot) && branch.room == 2 && branch.phase == Phase::Playing &&
-                          branch.cards == std::vector<Pick>{pick} && !branch.choose(slot),
-                      "Card choice missing, duplicated or not applied to next room");
+                check(branch.choose(slot) && branch.room == 1 && branch.phase == Phase::Cards && !branch.rolled &&
+                          branch.cards == std::vector<Pick>{pick},
+                      "The room reward should follow the last level-up");
+                branch.menu();
+                check(branch.resume({pick}, 1), "Could not carry the card into a room");
                 effect(branch, pick);
                 cards.at(pick.card) = true;
             }
             const auto old = source.choices;
             check(source.reroll() && !source.canReroll && !source.reroll(), "Allowed more than one reroll");
             for (int slot = 0; slot < 3; ++slot)
-                check(old[slot] != source.choices[slot], "Reroll repeated a card");
+                check(old[slot] != source.choices[slot] && source.catalog[source.choices[slot]].category ==
+                          std::array{Category::Troop, Category::Spell, Category::Hero}[slot],
+                      "Reroll repeated a card or changed its kind");
             offers(source, false);
             source.phase = Phase::Chest;
         }
@@ -359,7 +380,7 @@ void blades(const Path &data) {
             e.hp = e.maxHp = 500;
             run.enemies.push_back(e);
         }
-        run.tick();
+        step(run);
         const bool both = run.enemies[0].hp < 500 && run.enemies[1].hp < 500;
         check(both == (hero == 1) && run.enemies[2].hp == 500, "Spinning slash hit the wrong enemies");
         check(std::any_of(run.cues.begin(), run.cues.end(),
@@ -367,7 +388,7 @@ void blades(const Path &data) {
               "Slash effect cue missing");
         for (int n = 0; n < 600; ++n) {
             run.player.hp = run.player.maxHp;
-            run.tick();
+            step(run);
         }
         check(std::none_of(run.shots.begin(), run.shots.end(),
                            [](auto &s) { return s.card == 1 || s.card == 5; }),
@@ -389,7 +410,7 @@ void guards(const Path &data) {
         e.radius = 15;
         e.hp = e.maxHp = 500;
         run.enemies.push_back(e);
-        run.tick();
+        step(run);
         const bool cut = std::any_of(run.cues.begin(), run.cues.end(),
                                      [](auto &c) { return c.type == Cue::Slash && c.card == 5; });
         check(cut == (gap < 100) && run.shots.empty(), "Guards did not keep to melee");
@@ -412,7 +433,7 @@ void synergies(const Path &data) {
         run.phase = Phase::Playing;
         bool burned = false;
         for (int n = 0; n < 600 && run.phase == Phase::Playing; ++n) {
-            run.tick();
+            step(run);
             for (auto &e : run.enemies)
                 burned |= e.burn > 0;
         }
@@ -424,7 +445,7 @@ void synergies(const Path &data) {
     auto kill = [&] {
         spring.player.invulnerable = 0;
         spring.shots.push_back({spring.player.x, spring.player.y, 0, 0, 5, 9999, 1, true});
-        spring.tick();
+        step(spring);
     };
     kill();
     check(spring.phase == Phase::Playing && spring.player.hp > 0, "Evolved spring did not revive");
@@ -435,8 +456,10 @@ void synergies(const Path &data) {
 void drafting(const Path &data) {
     for (unsigned seed = 1; seed <= 60; ++seed) {
         Run run = chest(data, seed % 3, {3, 3, 6}, seed);
+        run.journal.rolls = seed % 2 == 0;
         check(!run.lock(0) && !run.banish(0) && run.openChest(), "Draft tool worked outside a draft");
         offers(run, false);
+        check(run.rolled == (seed % 2 == 0), "Wrong kind of draft");
         const int kept = run.choices[seed % 3], star = run.stars[seed % 3];
         check(run.lock(seed % 3) && run.locked == kept, "Could not hold a card");
         check(run.reroll(), "Could not reroll");
@@ -444,11 +467,12 @@ void drafting(const Path &data) {
         auto shown = [&](int c) {
             return std::find(run.choices.begin(), run.choices.end(), c) != run.choices.end();
         };
-        check(shown(kept) && run.stars[seed % 3] == star, "Reroll dropped the held card or its star");
+        check(shown(kept) && run.stars[std::find(run.choices.begin(), run.choices.end(), kept) - run.choices.begin()] == star, "Reroll dropped the held card or its star");
         const int slot = run.choices[0] == kept ? 1 : 0;
         check(run.choose(slot) && run.locked == kept, "Another pick released the held card");
         run.phase = Phase::Chest;
-        check(run.openChest() && shown(kept), "Held card missing from the next chest");
+        run.journal.rolls = 1;
+        check(run.openChest() && shown(kept), "Held card missing from the next roll");
         int removed = 0;
         for (int tries = 0; tries < 9; ++tries)
             for (int i = 0; i < 3; ++i) {
@@ -479,7 +503,7 @@ void facing(const Path &data) {
         const auto before = run.enemies;
         const Player p = run.player;
         run.player.hp = run.player.maxHp;
-        run.tick(std::sin(n * .004f), 0);
+        step(run, std::sin(n * .004f), 0);
         for (const auto &e : run.enemies) {
             const auto old = std::find_if(before.begin(), before.end(),
                                           [&](const Enemy &b) { return b.id == e.id; });
@@ -504,9 +528,10 @@ void facing(const Path &data) {
 }
 void campaign(const Path &data) {
     Run run(data, 2026);
+    std::vector<Pick> deckBefore;
     for (int stage = 1; stage <= 3; ++stage) {
         check(run.progress.stage == stage && run.start() && run.room == 1 &&
-                  int(run.cards.size()) == 3 * (stage - 1),
+                  (stage == 1 ? run.cards.empty() : run.cards == deckBefore),
               "Deck did not carry over to the next stage");
         for (int room = 1; room <= 3; ++room) {
             check(run.room == room && run.elapsed == 0 && !run.bossRoom() && !run.boss(),
@@ -517,10 +542,10 @@ void campaign(const Path &data) {
             for (int n = 0; n < roomTicks - 1; ++n)
                 orbit(run, n);
             check(run.phase == Phase::Playing && run.elapsed < 300, "Survival ended too soon");
-            run.tick();
+            step(run);
             check(run.phase == Phase::Chest && run.elapsed == 300 && run.progress.points == points + 1,
                   "Expected one reward on tick 18000");
-            run.tick();
+            step(run);
             check(run.phase == Phase::Chest && run.elapsed == 300 && run.progress.points == points + 1,
                   "Chest did not pause combat and rewards");
             if (room == 1 && stage == 1) {
@@ -533,8 +558,10 @@ void campaign(const Path &data) {
                       "Reloading a credited room farmed extra skill points");
             }
             check(run.upgrade(room - 1) && run.openChest(), "Could not spend point or open chest");
+            while (run.rolled) check(run.choose(0), "Could not take a level-up card");
             offers(run, false);
-            check(run.choose(0) && int(run.cards.size()) == 3 * (stage - 1) + room,
+            const auto size = run.cards.size();
+            check(run.choose(0) && run.cards.size() == size + 1 && run.cards == run.keptCards(),
                   "Deck lost cards");
             Run resumed(data, 99);
             check(resumed.restore(run.progress) && !resumed.resume({9}, 1) &&
@@ -551,7 +578,7 @@ void campaign(const Path &data) {
         for (int blow = 0; blow < 2 && run.phase == Phase::Playing; ++blow) {
             run.player.invulnerable = 0;
             run.shots.push_back({run.player.x, run.player.y, 0, 0, 5, run.player.maxHp * 5, 1, true});
-            run.tick();
+            step(run);
         }
         check(run.phase == Phase::Lost && run.start() && run.bossRoom() && run.boss() &&
                   run.boss()->hp == bossHealth && run.cards == deck,
@@ -572,6 +599,7 @@ void campaign(const Path &data) {
         check(std::find(run.progress.artifacts.begin(), run.progress.artifacts.end(), pick) ==
                   run.progress.artifacts.end(),
               "Artifact already owned");
+        deckBefore = run.cards;
         check(run.choose(0) && run.progress.points == purse + run.bossCoins[stage - 1] &&
                   static_cast<int>(run.progress.artifacts.size()) == stage &&
                   run.progress.artifacts.back() == pick,
@@ -602,8 +630,8 @@ void balance(const Path &data) {
             for (int n = 0; n < roomTicks && run.phase == Phase::Playing; ++n)
                 orbit(run, n);
             if (run.phase == Phase::Lost) break;
-            if (run.openChest() && Run::quality(run.dice[0], run.dice[1]) == 1)
-                check(run.reroll(), "Balance run could not reroll");
+            for (run.openChest(); run.rolled;) // Levels from the last sweep come before the reward.
+                check(run.choose(0), "Balance run could not take a level-up card");
             int slot = 0;
             for (int i = 1; i < 3; ++i)
                 if (preference[run.choices[i]] > preference[run.choices[slot]]) slot = i;
@@ -612,7 +640,7 @@ void balance(const Path &data) {
         }
         if (run.phase == Phase::Victory) ++victories;
         std::cout << "  hero " << run.hero << " seed " << seed << ": stage " << run.progress.stage
-                  << " room " << run.room << (run.phase == Phase::Victory ? " won" : " lost") << '\n';
+                  << " room " << run.room << " level " << run.journal.level << (run.phase == Phase::Victory ? " won" : " lost") << '\n';
     }
     std::cout << "Full campaigns with ordinary player stats and no retries: " << victories << "/12 won\n";
     check(victories > 0, "No full campaign victories across the twelve test seeds");

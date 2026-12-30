@@ -188,6 +188,7 @@ void Views::recap() {
     y += 22;
     art.shard({166, y}, 3);
     text(num(log.shards) + " vàng", 186, y, 19, paper, 0);
+    text("Cấp " + num(log.level), 530, y, 22, mint, 2);
     y += 38;
     float x = 162;
     for (int b = 0; b < boonCount; ++b)
@@ -243,7 +244,7 @@ void Views::recap() {
         art.chest({362, 579}, 2);
         text("Rương cổ vật", 386, 580, 20, gold, 0);
     }
-    const std::string label = chest  ? "Mở rương   ·   Enter"
+    const std::string label = chest  ? "Nhận thưởng   ·   Enter"
                               : lost ? "Thử lại   ·   Enter"
                               : boss ? "Mở rương cổ vật   ·   Enter"
                                      : "Màn hình chính   ·   Enter";
@@ -251,7 +252,8 @@ void Views::recap() {
     if (button({tree ? 586.f : 440.f, 616, tree ? 548.f : 400.f, 48}, label, true) || IsKeyPressed(KEY_ENTER)) {
         if (chest) {
             r.openChest();
-            rolling = .58f;
+            rolling = r.rolled ? .58f : 0;
+            dealt = 0;
         } else if (lost) {
             r.start();
             intro = 2;

@@ -48,6 +48,8 @@ void Run::grant(int boon) {
 // Called at the end of beginRoom, once base stats and cards are in place.
 void Run::beginOmens() {
     drops.clear();
+    gems.clear();
+    levelTime = 0;
     summons_.clear();
     portal = {};
     news.clear();
@@ -133,6 +135,7 @@ float Run::strike(Enemy &e, float power, int card) {
 
 void Run::defeated(const Enemy &e) {
     ++journal.kills;
+    dropGem(e);
     if (e.kind == Kind::Boss) {
         journal.bossTime[progress.stage - 1] = elapsed;
         return;
@@ -168,6 +171,11 @@ void Run::sweep() {
     for (const auto &d : drops)
         collect(d);
     drops.clear();
+    int left = 0;
+    for (const auto &g : gems)
+        left += g.value;
+    gems.clear();
+    gainXp(left);
 }
 
 void Run::enterSecret() {

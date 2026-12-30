@@ -49,14 +49,30 @@ Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 
 - **Phòng bí mật** nằm sau cánh cổng tím, có thể mở ra ngoài tầm nhìn trong 55 giây. Mũi tên mờ ở mép màn hình chỉ hướng. Trận đấu dừng lại khi bạn ở trong phòng. Có bốn phòng: thương nhân, bàn thờ máu, hầm kho báu và suối ánh trăng.
 - **Bảng tổng kết** hiện khi vượt phòng, thua hoặc hạ boss, gồm sát thương theo từng thẻ, số hạ gục và kỷ lục. Kỷ lục lưu ở `saves/arena-records.json`. Thử lại phòng sẽ bỏ vàng và phước lành nhặt được trong lần thua.
 
+### Kinh nghiệm và cấp
+
+Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh dưới HUD cho biết còn bao xa tới cấp sau. Lính thường cho 1–2 điểm, quái tinh anh 25, boss 80. Hết phòng thì mọi ngọc còn trên sân được gom hộ. Mỗi cấp tăng 5 máu tối đa và hồi 5 máu, thêm 2% sát thương và 2% năng lượng, tức là lướt và phép hồi nhanh hơn. Tối đa cấp 30.
+
+Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước lành. Thử lại phòng thì cấp và thẻ trở về lúc vào phòng. Điểm kỹ năng vẫn nhận riêng khi vượt phòng. Chỉ số nằm ở mục `levels` của [cấu hình](data/arena.json).
+
 ### Thẻ, cổ vật và điểm kỹ năng
 
-Mở rương để tung xúc xắc. Mặt 1–2 đảm bảo có thẻ lính, 3–4 có phép, 5–6 có anh hùng. Hai thẻ còn lại lấy ngẫu nhiên. Chọn một thẻ để giữ đến hết chiến dịch, hoặc tung lại một lần.
+Mỗi lần lên cấp, trận đấu dừng lại để tung hai xúc xắc rồi chọn một trong ba thẻ: một lính, một phép và một kỹ năng của anh hùng đang chơi. Tổ hợp quyết định số sao của cả ba thẻ. Mỗi lượt được tung lại một lần.
 
-- **Anh hùng và lính:** người chơi điều khiển một trong ba anh hùng, chọn ở đại sảnh. Rương chỉ đưa thẻ của anh hùng đang chọn. Đổi anh hùng ở đại sảnh sẽ chuyển các bản đã ghép sang anh hùng mới. Mỗi thẻ lính gọi hai lính, tổng cộng tối đa 10. Lính vượt giới hạn tăng sát thương cho cả đội. Kỵ sĩ chỉ đánh cận chiến, chém xoay trúng mọi quái trong bán kính 125.
-- **Tiến hóa:** ba bản giống nhau hợp thành dạng mạnh hơn. Anh hùng khởi đầu tính là bản đầu tiên. Ba thẻ lính cùng loại trở thành ba lính tinh nhuệ.
+| Tổ hợp | Sao | Tỷ lệ |
+|---|---|---|
+| Tổng dưới 8 | 1, Đồng | 18/36 |
+| Tổng từ 8 | 2, Bạc | 12/36 |
+| Hai mặt giống nhau | 3, Vàng | 5/36 |
+| Đôi sáu | 4, Bạch kim | 1/36 |
+
+Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, không cần tung xúc xắc.
+
+- **Ghép sao:** ba bản giống nhau, cùng số sao tự ghép thành một bản cao hơn một sao, tối đa Bạch kim. Quy tắc này dùng cho lính, phép và kỹ năng. Mỗi thẻ lính gọi hai lính, từng lính tính riêng khi ghép.
+- **Anh hùng và lính:** người chơi điều khiển một trong ba anh hùng, chọn ở đại sảnh. Mỗi anh hùng có ba kỹ năng, gồm một tăng chỉ số, một tự kích hoạt và một kích hoạt khi lướt. Đổi anh hùng ở đại sảnh sẽ chuyển kỹ năng sang loại tương ứng. Tối đa 10 lính đi theo, ưu tiên lính nhiều sao. Lính còn lại chờ ghép.
+- **Tiến hóa:** thẻ từ sao Vàng trở lên đổi tên, đổi hình và có thêm hiệu ứng. Anh hùng tiến hóa khi có một kỹ năng sao Vàng.
 - **Cộng hưởng:** chín cặp thẻ mở hiệu ứng riêng, liệt kê trong màn tạm dừng và `synergies` của cấu hình.
-- **Giữ và loại:** thẻ được giữ chắc chắn có mặt ở lượt sau, kể cả khi tung lại. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
+- **Giữ và loại:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thẻ lính đang giữ chờ tới lần lên cấp kế tiếp. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
 
 Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật để giữ mãi, kể cả khi bắt đầu chiến dịch mới. Chọn cổ vật đã có sẽ đổi thành 2 xu.
 

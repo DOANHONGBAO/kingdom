@@ -149,6 +149,9 @@ class Run {
     std::array<int, 3> stars{1, 1, 1};
     std::array<std::string, 3> bossNames;
     std::vector<Drop> drops;
+    std::vector<Gem> gems;
+    int maxLevel{};
+    float levelTime{}; // Counts down after a level-up.
     Portal portal;
     Secret secret{};
     int boonOffer{};
@@ -156,6 +159,15 @@ class Run {
     std::string news;       // Latest announcement, shown while newsTime lasts.
     float newsTime{};
 
+    bool rolled{}; // Cards: dice of a level-up, or the silver reward of a cleared room.
+    static constexpr std::size_t maxPicks = 200;
+
+    // Unfinished rooms restart from their entrance, and lose what was won inside.
+    [[nodiscard]] bool midRoom() const {
+        return phase == Phase::Playing || phase == Phase::Event || phase == Phase::Lost ||
+               (phase == Phase::Cards && !cleared_);
+    }
+    [[nodiscard]] const std::vector<Pick> &keptCards() const { return midRoom() ? entryCards_ : cards; }
     [[nodiscard]] bool bossRoom() const { return room == 4; }
     [[nodiscard]] const Enemy *boss() const;
     [[nodiscard]] Vec cameraCenter() const;
@@ -181,9 +193,9 @@ class Run {
     [[nodiscard]] bool active(int synergy) const;
     [[nodiscard]] int completes(int card) const; // Synergy this card would open, or -1.
     void tick(float dx = 0, float dy = 0, bool dash = false); // Once per 1/60 s.
-    bool openChest();                                         // Chest -> Cards, rolls both dice.
+    bool openChest();                                         // Chest -> Cards.
     bool reroll();                                            // Once in Cards.
-    bool choose(int slot);    // 0..2. Cards -> next room. Artifacts -> Menu/Victory.
+    bool choose(int slot);    // 0..2. Cards -> next room, or back to the fight. Artifacts -> Menu/Victory.
     bool upgrade(int node);   // An Upgrade. Not during a fight or after the victory.
     [[nodiscard]] int level(int node) const;
     [[nodiscard]] bool unlocked(int node) const;
@@ -194,6 +206,9 @@ class Run {
     bool decide(int slot);    // 0..2. Event -> Playing.
     [[nodiscard]] int tradeCost() const; // Rises with every boon already held.
     bool trade();             // Chest: spend tradeCost() shards on a random boon.
+    [[nodiscard]] int xpNeeded() const; // For the next level.
+    [[nodiscard]] float levelBonus(int stat) const; // Health, then damage and energy as fractions.
+    void await(Phase reward); // After resume(): go back to the reward of a finished room.
     void menu();              // Abandon stage to Menu, preserve permanent progress.
 
   private:
@@ -211,6 +226,10 @@ class Run {
     struct Elements {
         float burn{}, burnTime{}, slow{}, slowTime{}, bossSlow{}, arc{}, arcRange{}, kindred{};
     } elements_;
+    struct Growth {
+        float first{}, step{}, curve{}, magnet{}, hp{}, damage{}, energy{};
+        std::array<int, 5> worth{}; // Walker, runner, shooter, elite, boss.
+    } growth_;
     std::mt19937 fate_; // Separate stream, so events do not shift spawns or card offers.
     std::vector<Vec> summons_;
     int portalTick_{-1};
@@ -223,7 +242,8 @@ class Run {
     float warningTime_{}, spellPeriod_{}, dashBase_{};
     float recycleRange_{}, spawnMargin_{}, pursuitRange_{};
     float aftershock_{}, skillClock_{}, armor_{1}, stageHealth_{}, stageDamage_{};
-    bool revived_{};
+    bool revived_{}, cleared_{};
+    std::vector<Pick> entryCards_;
     Vec direction_{1, 0};
     void beginRoom();
     void refresh();
@@ -231,6 +251,8 @@ class Run {
     void castSpells();
     void earn(int coins) { progress.points = std::min(maxPoints, progress.points + coins); }
     void deal(bool artifacts, bool fresh = true);
+    void nextDraft();
+    [[nodiscard]] bool shown(int card) const;
     void heroSkill();
     void dashSkill();
     void volley(int count, float arc, float power, int card);
@@ -258,6 +280,9 @@ class Run {
     void defeated(const Enemy &enemy);
     void collect(const Drop &drop);
     void sweep();
+    void dropGem(const Enemy &enemy);
+    void gainXp(int amount);
+    void tickGems();
     void enterSecret();
     void applyBoon(int boon);
     void grant(int boon);

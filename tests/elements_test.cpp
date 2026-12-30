@@ -139,7 +139,11 @@ void crowd(const Path &data) {
         run.progress.bestRoom = 2;
         check(run.resume({{3, 4}, {3, 4}, {4, 4}, {4, 4}, {5, 4}, {5, 4}, {15 + 2 * hero, 4}}, 3), "No late room");
         std::size_t shots = 0, arcs = 0;
-        while (run.phase == Phase::Playing) {
+        while (run.phase == Phase::Playing || (run.phase == Phase::Cards && run.rolled)) {
+            if (run.phase == Phase::Cards) {
+                check(run.choose(2), "Could not take a level-up card");
+                continue;
+            }
             run.player.hp = run.player.maxHp = 1e6f;
             run.portal = {};
             run.tick(std::cos(run.elapsed), std::sin(run.elapsed));

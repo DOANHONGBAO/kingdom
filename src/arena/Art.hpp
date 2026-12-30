@@ -50,6 +50,8 @@ class Art {
     void boon(int id, Vector2 at, float size) const;
     static void emblem(Element element, Vector2 at, float size); // Nothing for Element::None.
     void omens(const Run &r, float t) const;
+    void gems(const Run &r, float t) const; // LevelArt.cpp, as is levelUp.
+    void levelUp(const Run &r) const;
     void eclipse(const Run &r, float t);
     void secret(Secret kind, Rectangle box, float t) const;
 };
