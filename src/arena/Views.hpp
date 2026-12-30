@@ -58,8 +58,21 @@ class Views {
     Settings settings;
     void backdrop();
     void title();
-    void beginAnew(); // Hero choice first. The old campaign is dropped only when the fight starts.
+    void beginAnew(int eclipse = 0); // Hero choice first. The old campaign is dropped only when the fight starts.
     void settingsScreen();
+    // ModeViews.cpp
+    bool trialsOpen{};
+    int trialTab{}, trialHero{}, trialWeapon{1}, eclipseLevel{}, newEclipse{}; // newEclipse: for the campaign about to begin.
+    Board board;
+    static int today(); // 20261230 for 30/12/2026, by the clock of this computer.
+    void trials();
+    void startTrial(Mode);
+    void endTrial(); // Enters the result into the board.
+    void leaveTrial();
+    void trialRecap();
+    void laws(unsigned on, float x, float y, float width);
+    void lawBanner();
+    [[nodiscard]] std::string roomTitle() const;
     // Bag.cpp
     bool bagOpen{}, bagBoon{};
     int bagCard{}; // The entry in view, a blessing when bagBoon is set.
@@ -103,9 +116,15 @@ class Views {
         settings.file.replace_filename(s.file.stem().string() + "-settings.json");
         settings.read();
         saveError |= !records.read(r, s.picks.size(), s.waiting);
+        board.file = s.file;
+        board.file.replace_filename(s.file.stem().string() + "-trials.json");
+        saveError |= !board.read();
     }
     [[nodiscard]] const std::filesystem::path &recordsFile() const { return records.file; }
     void showPact(bool on) { pactOpen = on; }
+    void showTrials(bool on, int tab = 0);
+    void submitTrial() { endTrial(); } // For the capture test.
+    [[nodiscard]] const std::filesystem::path &boardFile() const { return board.file; }
     void skipRecap() { recapped = true; }
     [[nodiscard]] bool onTitle() const { return front; }
     [[nodiscard]] float loudness() const; // Music volume 0..1, lower while the fight waits.

@@ -41,7 +41,7 @@ std::optional<ElementTag> elementOf(const Run &r, int card) {
 }
 
 bool Views::bagAllowed() const {
-    return !options && !skills && !choosing && !armoryOpen && !goalsOpen && !(r.phase == Phase::Menu && front) &&
+    return !options && !skills && !choosing && !armoryOpen && !goalsOpen && !trialsOpen && !(r.phase == Phase::Menu && front) &&
            !(r.phase == Phase::Cards && rolling > 0);
 }
 

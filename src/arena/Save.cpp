@@ -53,6 +53,8 @@ bool Save::parse(Run &r) try {
         if (j.contains(key) && (!j.at(key).is_number_integer() || j.at(key) < 0 || j.at(key) > 255)) return false;
     p.claimed = j.value("claimed", 0);
     p.style = j.value("style", 0);
+    p.eclipse = j.value("eclipse", 0); // Added later, as is the next one.
+    p.eclipseOpen = j.value("eclipseOpen", 0);
     const bool priced = j.contains("heroes"); // Added with the locked heroes.
     if (priced) j.at("heroes").get_to(p.heroes);
     Save tmp;
@@ -130,6 +132,8 @@ bool Save::parse(Run &r) try {
                           : !real(c, tmp.stars[i]) || Run::skillOf(c, tmp.hero) != c)
                 return false;
         }
+    // A campaign won before the eclipse levels existed opens the first one.
+    if (!j.contains("eclipseOpen") && tmp.finished(p)) p.eclipseOpen = 1;
     // Picks still represent cards, including troops. Their new recruitment rate applies on resume.
     const int weapon = version >= 4 ? j.at("weapon").get<int>() : 0;
     if (weapon < 0 || weapon > int(Weapon::Frost)) return false;
@@ -170,8 +174,8 @@ bool Save::finished(const Progress &p) const {
     // Stage 3 was the last one once, and a campaign won back then is still over.
     return p.stage >= 3 && p.bestRoom == 3 && room == 1 && picks.empty() && waiting == Phase::Menu;
 }
-void Save::restart(Run &r) {
-    if (!r.newCampaign()) return;
+void Save::restart(Run &r, int eclipse) {
+    if (!r.newCampaign(eclipse)) return;
     // Everything but the hero and the file belongs to the old campaign, later fields included.
     Save next;
     next.hero = hero;
@@ -189,6 +193,7 @@ void Save::setHero(Run &r, int id) {
     if (locked >= 0) locked = Run::skillOf(locked, id);
 }
 bool Save::write(const Run &r) try {
+    if (r.trial()) return true; // The campaign waits untouched.
     if (r.phase != Phase::Menu) {
         const bool over = r.phase == Phase::Victory;
         hero = r.hero;
@@ -228,7 +233,8 @@ bool Save::write(const Run &r) try {
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},
         {"points", p.points}, {"skills", p.skills}, {"artifacts", p.artifacts},
         {"goals", p.milestones}, {"claimed", p.claimed}, {"style", p.style}, {"curses", p.curses},
-        {"perks", p.perks},   {"heroes", p.heroes},      {"shapes", p.shapes},   {"worn", p.worn}};
+        {"perks", p.perks},   {"heroes", p.heroes},      {"shapes", p.shapes},   {"worn", p.worn},
+        {"eclipse", p.eclipse}, {"eclipseOpen", p.eclipseOpen}};
     auto temp = file;
     temp += ".tmp";
     std::ofstream out(temp);

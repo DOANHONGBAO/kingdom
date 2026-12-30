@@ -97,6 +97,17 @@ Chỉ ghi tiến độ khi thắng phòng. Bạn giữ tiến độ qua các chi
 | 2 | Chân chì, tốc chạy giảm 12% | Cổ vật vĩnh viễn chưa sở hữu, hoặc kỹ năng lướt Vàng nếu đã đủ bộ |
 | 3 | Dư ảnh, hồi lướt lâu hơn 30% | Kỹ năng lướt Bạch kim |
 
+### Cấp độ Nhật thực và các thử thách
+
+Chọn **Thử thách** ở màn hình đầu, hoặc nhấn C ở đại sảnh.
+
+- **Cấp độ Nhật thực:** thắng cả chiến dịch để mở bậc kế tiếp. Có tám bậc, mỗi bậc giữ các luật cũ và thêm một luật mới. Boss trả thêm xu theo bậc.
+- **Đấu boss liên tiếp:** hạ mọi boss nối nhau, tính thời gian đánh.
+- **Vô tận:** cứ ba đêm lại có một boss. Quái mạnh dần mãi.
+- **Thử thách hôm nay:** anh hùng, vũ khí, thẻ, cổ vật và luật giống nhau trong cả ngày. Điểm và kỷ lục lưu trên máy này.
+
+Ba thử thách sau không ảnh hưởng tới chiến dịch đang chơi.
+
 ### Nhật thực, quái tinh anh và phòng bí mật
 
 - **Nhật thực** bắt đầu từ khoảng 30% thời gian của phòng sinh tồn rồi tối dần. Quái có thêm máu, tốc độ và sát thương, đồng thời dễ rơi vàng hơn. Phòng boss không có nhật thực.

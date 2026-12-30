@@ -31,7 +31,7 @@ endif()
 set_property(TARGET raylib PROPERTY COMPILE_DEFINITIONS "${raylib_defs}")
 
 add_library(arena_sim src/arena/Goals.cpp src/arena/Weapons.cpp src/arena/Exploration.cpp src/arena/Run.cpp src/arena/Foes.cpp src/arena/Omens.cpp
-    src/arena/Levels.cpp src/arena/Evolution.cpp src/arena/Records.cpp src/arena/Score.cpp)
+    src/arena/Levels.cpp src/arena/Evolution.cpp src/arena/Records.cpp src/arena/Score.cpp src/arena/Modes.cpp)
 target_include_directories(arena_sim PUBLIC src)
 target_link_libraries(arena_sim PUBLIC nlohmann_json::nlohmann_json)
 if(MINGW)
@@ -45,7 +45,7 @@ endif()
 add_executable(Kingdom src/arena/GoalBoard.cpp src/arena/Pacts.cpp src/arena/WeaponArt.cpp src/arena/Armory.cpp src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp src/arena/Terrain.cpp
     src/arena/Fx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
     src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/OmenViews.cpp
-    src/arena/Jukebox.cpp)
+    src/arena/ModeViews.cpp src/arena/Jukebox.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)
 target_compile_definitions(Kingdom PRIVATE KINGDOM_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 option(KINGDOM_DEV "Show diagnostics with F1" OFF)
@@ -96,6 +96,9 @@ if(BUILD_TESTING)
     add_executable(rules_tests tests/rules_test.cpp src/arena/Save.cpp)
     target_link_libraries(rules_tests PRIVATE arena_sim)
     add_test(NAME rules COMMAND rules_tests "${CMAKE_SOURCE_DIR}/data")
+    add_executable(modes_tests tests/modes_test.cpp src/arena/Save.cpp)
+    target_link_libraries(modes_tests PRIVATE arena_sim)
+    add_test(NAME modes COMMAND modes_tests "${CMAKE_SOURCE_DIR}/data")
     add_test(NAME arena_ui COMMAND Kingdom --smoke)
     set_tests_properties(arena_ui PROPERTIES TIMEOUT 240)
     if(WIN32 AND EXISTS "${CMAKE_SOURCE_DIR}/.git")

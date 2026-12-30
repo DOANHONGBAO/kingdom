@@ -1,14 +1,18 @@
 #pragma once
 
+#include "arena/Modes.hpp"
 #include "arena/Omens.hpp"
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstdint>
 #include <filesystem>
 #include <random>
 #include <string>
 #include <vector>
+
+#include <nlohmann/json_fwd.hpp>
 
 namespace arena {
 
@@ -222,6 +226,7 @@ struct Progress {
     std::vector<int> heroes;     // Unlocked by coins or missions. Those without a price are always open.
     std::array<int, goals.size()> milestones{};
     int claimed{}, style{};
+    int eclipse{}, eclipseOpen{}; // Level of this campaign, and the highest one unlocked.
 };
 
 class Run {
@@ -294,6 +299,21 @@ class Run {
     Journal journal, entry; // Running totals, and their state at this room's entrance.
     std::string news;       // Latest announcement, shown while newsTime lasts.
     float newsTime{};
+
+    // Modes.cpp. A trial borrows the run, and menu() hands the campaign back.
+    Mode mode{};
+    unsigned laws{}; // One bit per Law that holds in this room.
+    int wave{}, lap{}; // Rooms cleared in a trial, and how often its last stage was.
+    float clock{};     // Seconds spent in those rooms.
+    DailyPlan plan;
+    [[nodiscard]] bool trial() const { return mode != Mode::Campaign; }
+    [[nodiscard]] bool law(Law l) const { return laws >> int(l) & 1; }
+    [[nodiscard]] int stages() const { return stageCount; }
+    [[nodiscard]] float survived() const { return clock + elapsed; }
+    [[nodiscard]] int score() const;
+    [[nodiscard]] int bossPay() const { return bossCoins.at(progress.stage - 1) + progress.eclipse; }
+    [[nodiscard]] DailyPlan daily(int date) const;
+    bool enter(Mode next, int who, int date = 0); // Menu only. The daily challenge brings its own hero.
 
     bool rolled{}; // Cards: dice of a level-up, or the silver reward of a cleared room.
     static constexpr std::size_t maxPicks = 200;
@@ -368,7 +388,7 @@ class Run {
     [[nodiscard]] int level(int node) const;
     [[nodiscard]] bool unlocked(int node) const;
     [[nodiscard]] float bonus(int node) const { return tree.at(node).value * float(level(node)); }
-    bool newCampaign();       // Menu only. Back to stage 1 with upgrades, points and artifacts kept.
+    bool newCampaign(int eclipse = 0); // Menu only. Back to stage 1 with upgrades, points and artifacts kept.
     [[nodiscard]] float darkness() const;     // 0 in daylight, 1 at full eclipse.
     [[nodiscard]] int price(int slot) const;  // Shards for a secret room option.
     bool decide(int slot);    // 0..2. Event -> Playing.
@@ -422,6 +442,21 @@ class Run {
         float hp{}, damage{}, energy{}, reach{}, burst{}, blow{};
     } evolution_;
     int firstShape_{}, cuts_{};
+    struct Trial {
+        float hp{}, damage{}, rushHeal{}, nightHeal{}, waveHp{}, waveDamage{};
+        int level{}, levelStep{}, rolls{}, rollsNext{}, seconds{}, nightRolls{}, bossRolls{}, startRolls{};
+        float bossHp{}, bossDamage{}, rushHp{}, rushDamage{};
+    } trial_;
+    struct Parked {
+        Progress progress;
+        Journal journal, entry;
+        Deck deck;
+        int hero{};
+        Weapon weapon{};
+    } parked_;
+    int roomTicks_{}, drafts_{};
+    float toughness_{1}, menace_{1}, meteorClock_{};
+    bool raged_{}, risen_{};
     std::mt19937 fate_; // Separate stream, so events do not shift spawns or card offers.
     std::mt19937 herd_; // Picks breeds, apart from both.
     std::vector<Vec> summons_;
@@ -494,6 +529,15 @@ class Run {
     int explode(float x, float y, float radius, float power, bool hostile, int card = -1,
                 bool burning = false); // Returns how many enemies it hit.
     bool fire(float x, float y, Shot shot, bool main);
+    void readModes(const nlohmann::json &cfg);
+    void beginTrial();
+    void unpark();
+    void nextWave();
+    void beginLaws();
+    void tickLaws();
+    void secondLife();
+    void leaveCorpse(const Enemy &enemy);
+    [[nodiscard]] float dusk() const { return law(Law::LongNight) ? .02f : omen_.dusk; }
     struct Exploration {
         int earliest{}, latest{};
         float heal{}, hp{}, damage{}, chance{};

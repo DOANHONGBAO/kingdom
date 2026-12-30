@@ -34,6 +34,13 @@
     "supply_chance": 0.60, "supply_min_seconds": 60, "supply_max_seconds": 255, "heal_fraction": 0.25,
     "guard_hp": 2.5, "guard_damage": 1.6, "fort_gold": 30
   },
+  "modes": {
+    "eclipse": { "enemy_hp": 0.1, "enemy_damage": 0.06 },
+    "rush": { "level": 12, "level_step": 5, "rolls": 13, "rolls_next": 8, "heal": 0.5, "boss_hp": 0.18, "boss_damage": 0.3 },
+    "endless": {
+      "seconds": 90, "start_rolls": 2, "rolls": 1, "boss_rolls": 3, "heal": 0.2, "wave_hp": 0.12, "wave_damage": 0.08, "boss_hp": 0.25, "boss_damage": 0.35
+    }
+  },
   "omens": {
     "elite_first": 0.32, "elite_second": 0.66, "elite_hp": 15, "dusk": 0.3,
     "enemy_hp": 0.22, "enemy_hp_per_room": 0.55, "enemy_speed": 0.18, "enemy_damage": 0.45,

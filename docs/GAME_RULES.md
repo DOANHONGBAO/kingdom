@@ -162,6 +162,26 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | S5 | Tệp lưu hỏng, bị sửa sai hoặc của bản game mới hơn thì không được nạp. Game chép ngay tệp đó sang một bản có đuôi `.bak` trước khi có thể ghi đè. | Đề xuất |
 | S6 | Ghi tệp lưu theo hai bước, ghi tệp tạm rồi mới thay tệp chính, để mất điện không làm hỏng bản lưu. | Đang có |
 
+## 5b. Cấp độ Nhật thực
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| E1 | Thắng boss cuối của chiến dịch thì mở bậc kế tiếp. Có tám bậc. Bậc đã mở không bao giờ mất. | Trang, số bậc là đề xuất |
+| E2 | Bậc được chọn lúc bắt đầu chiến dịch và giữ nguyên tới hết chiến dịch đó. Bậc n bật n luật đầu trong danh sách. | Trang, danh sách là đề xuất |
+| E3 | Tám luật theo thứ tự: Đêm dài, Bão quái, Song sát, Boss cuồng nộ, Vết thương sâu, Xác nổ, Mưa thiên thạch, Hai mạng. Mô tả nằm ở `lawInfo` trong `src/arena/Modes.hpp`. | Đề xuất |
+| E4 | Mỗi bậc tăng 10% máu quái và boss, 6% sát thương. Mỗi boss trả thêm một xu cho mỗi bậc. | Đề xuất |
+
+## 5c. Thử thách ngoài chiến dịch
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| R1 | Đấu boss, vô tận và thử thách ngày không đụng tới chiến dịch đang chơi, không tính lời nguyền của giao ước, và không trả xu hay cổ vật. Thoát giữa chừng thì lượt đó kết thúc. | Đề xuất |
+| R2 | Đấu boss liên tiếp là mọi boss theo thứ tự. Tung thẻ trước mỗi boss, giữa hai boss hồi 50% máu. Boss có 18% máu và 30% sát thương so với chiến dịch vì bộ thẻ nhỏ hơn. Chỉ tính thời gian đánh, phải hạ đủ boss mới có kỷ lục. Hết giờ của một boss là thua. | Trang, cách chia là đề xuất |
+| R3 | Vô tận: ba đêm 90 giây rồi một boss, lặp mãi. Sau mỗi phòng quái thêm 12% máu cộng dồn và 8% sát thương. Hạ một boss thì thêm một luật Nhật thực. Đêm mới hồi 20% máu. Boss khởi điểm bằng 25% máu và 35% sát thương so với chiến dịch, rồi mạnh dần theo số phòng. Trùm phụ vẫn tới ở đêm 2 và 3. | Trang, con số là đề xuất |
+| R4 | Thử thách ngày lấy đề từ ngày trên máy: anh hùng, vũ khí, hai thẻ, cổ vật, hai luật và mọi lượt tung thẻ. Không tính nâng cấp vĩnh viễn. Anh hùng chưa mở khóa được cho mượn riêng ở chế độ này. Phần còn lại chơi như vô tận. | Trang, chi tiết là đề xuất |
+| R5 | Kỷ lục lưu ở máy này: năm lượt nhanh nhất, năm lượt trụ lâu nhất, và điểm cao nhất của từng ngày. Lượt bắt đầu trước nửa đêm tính cho ngày bắt đầu. Về sảnh giữa lượt vô tận hoặc thử thách ngày vẫn được tính. | Trang, chi tiết là đề xuất |
+| R6 | Điểm ngày: quái 10, tinh anh 150, boss 2.000, mỗi giây trụ được 5. | Đề xuất |
+
 ## 6. Giới hạn để máy không quá tải
 
 | Mã | Quy định | Nguồn |

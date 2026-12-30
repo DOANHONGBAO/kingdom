@@ -16,7 +16,7 @@ bool within(float x, float y, float radius) { return x * x + y * y <= radius * r
 
 float Run::darkness() const {
     if (bossRoom() || duration <= 0) return 0;
-    const float t = std::clamp((elapsed / duration - omen_.dusk) / (.95f - omen_.dusk), 0.f, 1.f);
+    const float t = std::clamp((elapsed / duration - dusk()) / (.95f - dusk()), 0.f, 1.f);
     return t * t * (3 - 2 * t);
 }
 
@@ -63,6 +63,7 @@ void Run::beginOmens() {
 }
 
 void Run::empower(Enemy &e) {
+    e.hp = e.maxHp *= toughness_;
     if (e.kind == Kind::Boss) return;
     const float d = darkness();
     e.hp = e.maxHp *= 1 + (omen_.hp + omen_.hpRoom * float((progress.stage - 1) * 3 + room - 1)) * d;
@@ -143,6 +144,7 @@ float Run::strike(Enemy &e, float power, int card) {
 
 void Run::defeated(const Enemy &e) {
     ++journal.kills;
+    leaveCorpse(e);
     if (e.sentinel) {
         if (--fort.guards == 0) {
             fort.state = FortState::Unlocked;
@@ -238,9 +240,10 @@ void Run::tickOmens() {
         if (ticks_ == int(at * duration * 60)) {
             const auto affix = Affix(1 + pick(3));
             spawnElite(affix);
+            if (law(Law::Twins)) spawnElite(Affix(1 + int(affix) % 3));
             announce(std::string("Quái tinh anh xuất hiện: ") + affixNames[int(affix)]);
         }
-    if (ticks_ == int((omen_.dusk + .08f) * duration * 60))
+    if (ticks_ == int((dusk() + .08f) * duration * 60))
         announce("Nhật thực bắt đầu. Quái mạnh hơn, rơi nhiều vàng hơn");
     if (ticks_ == int(.9f * duration * 60)) announce("Nhật thực toàn phần!");
 

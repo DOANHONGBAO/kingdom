@@ -585,6 +585,49 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
                           [&](const Enemy &e) { return hero == 1 ? e.chill > 0 : e.burn > 0; }));
         screenshot(TextFormat("elements%d.png", hero));
     }
+    // The trials: every tab, the fight, the summary, and the way back to an untouched campaign.
+    r.menu();
+    r.progress.eclipse = 3;
+    r.progress.eclipseOpen = 5;
+    const Progress campaign = r.progress;
+    const int owner = r.hero;
+    for (int tab = 0; tab < 4; ++tab) {
+        view.showTrials(true, tab);
+        screenshot(TextFormat("trials%d.png", tab));
+    }
+    view.showTrials(false);
+    for (Mode mode : {Mode::Rush, Mode::Endless, Mode::Daily}) {
+        check(r.enter(mode, 1, 20261230));
+        for (int i = 0; i < 260; ++i) {
+            settle(r);
+            r.tick(std::cos(i * .02f), std::sin(i * .02f));
+        }
+        settle(r);
+        screenshot(TextFormat("trial%d.png", int(mode)));
+        view.showPause(true);
+        screenshot(TextFormat("trial-pause%d.png", int(mode)));
+        view.showPause(false);
+        r.player.hp = 0;
+        r.phase = mode == Mode::Rush ? Phase::Victory : Phase::Lost;
+        if (mode == Mode::Rush) r.wave = r.stages();
+        view.submitTrial();
+        screenshot(TextFormat("trial-end%d.png", int(mode)));
+        r.menu();
+        check(!r.trial() && r.hero == owner && r.progress.eclipse == 3 && r.progress.stage == campaign.stage);
+    }
+    for (int tab = 1; tab < 4; ++tab) {
+        view.showTrials(true, tab);
+        screenshot(TextFormat("trials-record%d.png", tab));
+    }
+    view.showTrials(false);
+    r.progress.eclipse = r.progress.eclipseOpen = lawCount;
+    r.progress.bestRoom = 0;
+    check(r.resume({}, 1));
+    view.showPause(true);
+    screenshot("eclipse-pause.png");
+    view.showPause(false);
+    r.menu();
+    fs::remove(view.boardFile());
     fs::remove(save.file);
     fs::remove(save.file.parent_path() / (save.file.stem().string() + "-settings.json"));
 }

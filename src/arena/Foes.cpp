@@ -94,6 +94,7 @@ void Run::spawnChief() {
     e.radius = b.radius;
     e.hp = e.maxHp = b.hp;
     e.speed = b.speed;
+    empower(e);
     placeOutsideView(e);
     enemies.push_back(e);
     bossPattern_ = spiral_ = rushes_ = 0;
