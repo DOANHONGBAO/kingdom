@@ -131,9 +131,9 @@ Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước là
 | Nữ xạ thủ | Mặt nạ Linh Hồ | Linh hồ xạ thủ | Mỗi lần bắn ra ba lửa hồ ly vào ba quái, thiêu cháy. |
 | Kỵ sĩ bình minh | Ngọc Rồng Cổ | Long kỵ sĩ | Chém rộng 25%, thiêu cháy, cứ ba nhát phun lửa một lần. |
 | Pháp sư lửa | Cổ thư Bóng Đêm | Ma vương hắc ám | Cầu bóng tối nổ rồi hút quái lại một chỗ. |
-| Sát thủ bóng đêm | Nanh Ảnh Quỷ | Ảnh quỷ | Mỗi nhát chém nổ bóng tối quanh mình. |
-| Chiến tướng búa sấm | Trái tim Titan | Titan bão tố | Mỗi nhát búa nổ sấm quanh mình. |
-| Bá tước máu | Huyết Nguyệt Thạch | Chúa dơi huyết nguyệt | Mỗi nhát chém nổ máu quanh mình. |
+| Sát thủ bóng đêm | Nanh Ảnh Quỷ | Ảnh quỷ | Mỗi nhát chém nổ bóng tối trước mặt. |
+| Chiến tướng búa sấm | Trái tim Titan | Titan bão tố | Mỗi nhát búa nổ sấm trước mặt. |
+| Bá tước máu | Huyết Nguyệt Thạch | Chúa dơi huyết nguyệt | Mỗi nhát chém nổ máu trước mặt. |
 | Thợ máy | Lõi Cơ Giáp | Cơ giáp chiến thần | Mỗi lần bắn phóng thêm ba tên lửa. |
 
 ### Anh hùng

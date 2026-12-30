@@ -83,7 +83,10 @@ void Run::formStrike() {
     const float blow = player.damage * blade_[hero];
     if (shifted()) {
         shotClock_ *= .65f;
-        if (hero >= 3 && hero <= 5) explode(player.x, player.y, 135, blow * .6f, false, card);
+        if (hero >= 3 && hero <= 5) { // Ahead of the hero, who stays in sight.
+            const float a = std::atan2(player.aimY, player.aimX);
+            explode(player.x + 100 * std::cos(a), player.y + 100 * std::sin(a), 105, blow * .6f, false, card);
+        }
     }
     if (!now && !(shifted() && hero == 6)) return;
     Shot shot;
