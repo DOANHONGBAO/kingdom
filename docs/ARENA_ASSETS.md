@@ -7,13 +7,13 @@ Hai thư mục tham khảo do người dùng cung cấp được mở chỉ đ�
 - **[Tiny RPG Character Asset Pack 01 của Zerie](https://zerie.itch.io/tiny-rpg-character-asset-pack)** cung cấp chuyển động Soldier từ gói miễn phí trong `asset/`. Mã `Art::champion` thêm chùm lông mũ và áo choàng đỏ hoặc xanh theo khung chuyển động. Bản thử sử dụng khung 100×100.
 - **Hình tự vẽ** trong `src/arena/Sprites.cpp` gồm Nữ xạ thủ, Pháp sư lửa, dạng tiến hóa của cả ba loại lính, sáu biểu tượng kỹ năng anh hùng, cánh vàng và ngọn lửa. Chúng được viết bằng mã nên có mặt cả khi thiếu bộ hình cục bộ, và phân phối được cùng game.
 - **Sát thủ bóng đêm, Chiến tướng búa sấm, Bá tước máu, Thợ máy** được tự vẽ từ đầu trong `src/arena/HeroSprites.hpp`, gồm thân, chân, vũ khí, dạng tiến hóa, ụ súng, mìn, tên lửa và tám biểu tượng kỹ năng. Khóa sprite là `hero3` đến `hero6`, thêm đuôi `e` cho dạng tiến hóa. Vài cơ chế tham khảo ý tưởng nhân vật của Brotato, không dùng hình của game đó.
-- **Tướng, lính, quái và boss** nằm trong `assets_custom/cast`, do `tools/draw_cast.py` tự vẽ từ đầu, dùng chung khung vẽ, dải màu và bộ phận cơ thể của `tools/draw_heroes.py`. Các hình này được đưa lên Git, đóng gói cùng game và được ưu tiên hơn hình cùng tên trong `assets_local`. Vì vậy hình quái, boss và lính trích từ The King Is Watching, cùng chuyển động Soldier của Tiny RPG, không còn hiện trong game. Hình chữ trong `Sprites.cpp` và `HeroSprites.hpp` chỉ còn là hình dự phòng cho thân tướng.
-- **Dạng tiến hóa của anh hùng** và ba vật phẩm đổi hình dạng nằm trong `assets_custom/heroes`, do `tools/draw_heroes.py` và `tools/draw_late_heroes.py` tự vẽ từ đầu (cần Pillow và NumPy), nên phân phối được cùng game. Mỗi tấm có 8 cột, 3 hàng: đứng, đi, đánh. Ô 72×60, chân ở điểm (34, 52), mặt sang phải.
+- **Tướng, lính, quái, trùm phụ và mười boss** nằm trong `assets_custom/cast`, tự vẽ từ đầu bằng `tools/draw_heroes.py`, `tools/draw_foes.py` và `tools/draw_bosses.py`, dùng chung bộ cọ `tools/chibi.py`. Phong cách đầu to, thân ngắn, mảng màu phẳng, viền đậm lấy cảm hứng từ Soul Knight theo ý chủ dự án. Không chép, dò nét hay dùng tệp hình của game đó. Các hình này được đưa lên Git, đóng gói cùng game và được ưu tiên hơn hình cùng tên ở nơi khác. Hình chữ trong `Sprites.cpp` và `HeroSprites.hpp` chỉ còn là hình dự phòng.
+- **Dạng tiến hóa của anh hùng** (`hero<số>1` đến `4`), dạng biến thân (`hero<số>x`) và bảy vật phẩm (`item0` đến `item6`) nằm trong `assets_custom/heroes`, do `tools/draw_heroes.py` tự vẽ. Mỗi dạng là một dòng trong `FORMS`. Mỗi tấm có 8 cột, 3 hàng: đứng, đi, đánh. Ô 72×60, chân ở điểm (34, 52), mặt sang phải.
 - **Hiệu ứng chiến đấu** nằm trong `assets_custom/fx/fx.png`, do `tools/draw_effects.py` tự vẽ từ nhiễu và hình cơ bản nên phân phối được cùng game. Vị trí khung khai báo lại ở `src/arena/Fx.cpp`.
 - **Đấu trường** dùng lưới nhiễu và đường mòn thay đổi theo ải và phòng trong `src/arena/Art.cpp`. Kích thước vùng đi lại và giới hạn camera đọc từ `data/arena.json`.
 - **Đồng cỏ, nghĩa địa, đất tro** (phòng 1 và 2 của ải 1, 2, 3) dùng 20 hình do `tools/draw_opening.py` tự vẽ. Chạy `tools/draw_maps.py` để tạo lại.
 - **Đầm lầy, thiên đàng, địa ngục** dùng 21 hình trong `assets_custom/maps`, do `tools/draw_maps.py` tự vẽ từ đầu. Các hình này được đưa lên Git và đóng gói cùng game. Màu nền và mật độ vật trang trí nằm trong `src/arena/Terrain.cpp`. Giữ dung nham tối hơn đạn địch và vòng báo đòn.
-- **Quái, trùm phụ và Rồng băng của các ải** nằm trong `assets_custom/foes`, do `tools/import_foes.py` tạo từ [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) của Pixel-boy và AAA, giấy phép CC0 (kèm `LICENSE.txt`), nên được đưa lên Git và đóng gói. Công cụ chỉ lấy cột nhìn sang phải, bốn khung là một chuyển động. Bọ cạp hoàng kim và Mặt trời đen được tự vẽ trong cùng công cụ.
+- **Hình quái cũ** nằm trong `assets_custom/foes`, do `tools/import_foes.py` tạo từ [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) của Pixel-boy và AAA, giấy phép CC0 (kèm `LICENSE.txt`), nên được đưa lên Git và đóng gói. Công cụ chỉ lấy cột nhìn sang phải, bốn khung là một chuyển động. Bọ cạp hoàng kim và Mặt trời đen được tự vẽ trong cùng công cụ. Game chỉ dùng các hình này khi `assets_custom/cast` thiếu khóa cùng tên.
 - **Sa mạc, băng nguyên, cung nhật thực** dùng 16 hình do `tools/draw_frontier.py` tự vẽ. Chạy `tools/draw_maps.py` để tạo lại.
 - **Khung, thanh máu, nút, chữ số** của giao diện do mã trong `src/arena/Skin.hpp` tự vẽ trên lưới 2 px, không cần tệp ảnh. Kiểu viền chạm và hoa văn góc tham khảo phong cách của [Tiny RPG Mana Soul GUI](https://opengameart.org/content/tiny-rpg-mana-soul-gui) (CC0), không sao chép hình của bộ này. Khi thêm màn mới, dùng `frameBox`, `gauge` và `button` trong `Views.cpp` để giữ cùng chất liệu.
 - **Nhạc nền** trong `assets_cc0/music` gồm 16 bản CC0 từ OpenGameArt, được đưa lên Git và đóng gói cùng game. Tác giả và nguồn ở [README](../assets_cc0/music/README.md) của thư mục.
@@ -35,14 +35,17 @@ Các lệnh tạo ảnh cục bộ dưới `assets_local/arena` và `assets_loca
 
 ## Vẽ lại tướng, lính, quái, boss
 
-Cần Python có Pillow và NumPy. Lệnh đầu lưu bảng xem trước, lệnh sau ghi lại toàn bộ `assets_custom/cast`.
+Cần Python có Pillow và NumPy. Ba lệnh đầu lưu bảng xem trước. Hai lệnh sau ghi lại toàn bộ hình, `draw_foes.py` ghi cả boss và lính.
 
 ```powershell
-python tools/draw_cast.py --preview out/cast.png hero1e enemy0
-python tools/draw_cast.py
+python tools/draw_heroes.py --preview out/heroes.png 1 14 1x
+python tools/draw_foes.py --preview out/foes.png slime bear
+python tools/draw_bosses.py --preview out/bosses.png boss3 boss3c
+python tools/draw_heroes.py
+python tools/draw_foes.py
 ```
 
-Tờ `hero0` đến `hero6` và bản đuôi `e` có ô 72 × 60, 8 cột, 3 hàng: đứng (6 khung), đi (8), đánh (6). Các khóa khác có một hàng 8 khung, chân chạm đáy. `boss0c` đến `boss2c` là dáng ra đòn, hiện khi trên sân có vùng cảnh báo. Mỗi điểm ảnh bằng 2 điểm màn hình, tinh anh bằng 3. Mọi nhân vật nhìn sang phải.
+Tờ `hero0` đến `hero6` và bản đuôi `e` có ô 72 × 60, 8 cột, 3 hàng: đứng (6 khung), đi (8), đánh (6). Các khóa khác có một hàng 8 khung, chân chạm đáy. `boss0c` đến `boss9c` là dáng ra đòn, hiện khi trên sân có vùng cảnh báo hoặc boss đang lấy đà. Mỗi điểm ảnh bằng 2 điểm màn hình, tinh anh bằng 3. Mọi nhân vật nhìn sang phải.
 
 ## Hoạt ảnh hay biến thể
 

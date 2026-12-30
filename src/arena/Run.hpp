@@ -214,6 +214,7 @@ struct Cue {
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
     bool minor{};
+    float arc{}; // Half the angle of a directed Slash in radians. 0 is a full turn.
 };
 struct Card {
     Category category{};

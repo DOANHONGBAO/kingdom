@@ -1,10 +1,7 @@
-"""Draw the evolved forms of every hero as animation sheets (Pillow, NumPy).
+"""Draw every hero and every form as a sheet of 72x60 cells: 6 standing, 8 walking, 6 striking.
 
-All shapes are original. Each form is one entry of FORMS: a body, a head, a weapon and a few
-ornaments, so a new hero needs new entries and, at most, a new head or weapon function.
-
-A sheet has 8 columns and 3 rows: 6 standing, 8 walking and 6 striking frames that face right.
-The feet stand at (CX, FOOT) of each frame. Run with --preview FILE for an enlarged overview.
+A form is one entry of FORMS. Run without arguments to write the sheets, or with
+--preview FILE [KEY...] for an enlarged picture.
 """
 
 import sys
@@ -12,722 +9,742 @@ from math import cos, pi, radians, sin
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageColor, ImageDraw
+from PIL import Image
 
-OUT = Path(__file__).resolve().parents[1] / "assets_custom/heroes"
+from chibi import INK, TONES, Canvas, rgb, turn
+
+ROOT = Path(__file__).resolve().parents[1] / "assets_custom"
 W, H, CX, FOOT = 72, 60, 34, 52
-INK = "17162b"
 COUNTS = (6, 8, 6)
-
-# Every ramp runs from shadow to light.
-RAMP = {
-    "steel": "2f3558 56638f 8c9dc4 c3d1e8 f6fbff",
-    "blued": "1d2a52 2f4a86 4c78c0 86b4ea d8f0ff",
-    "gold": "6b3420 a85f28 e2982f ffc94a fff3b0",
-    "ember": "4a1230 8e2038 d8423f ff8a3c ffe07a",
-    "red": "4c1430 8a2338 cc3a3e ee5f4c",
-    "crimson": "380f2c 6c1a38 a92a3f d9484a",
-    "white": "7a7fa8 b3b9d8 dfe4f4 ffffff",
-    "ivory": "8a6f6a c9ab8e efdcb8 fffaea",
-    "night": "14122a 241f48 3b3270 5d4fa0",
-    "void": "120d22 23163f 3f2468 6a3a9c",
-    "violet": "35205f 5b3596 8f58d8 c896ff",
-    "green": "17382f 2a6044 4f9654 8fce6c",
-    "teal": "143c4e 1f6a78 35a39c 86e6c6",
-    "sky": "23407e 3a78c8 66c0f4 c4f6ff",
-    "leather": "3a2230 5e3a34 94603f c98f5a",
-    "skin": "a8644e d9946c f7c69a ffe2c0",
-    "hair": "6b2f22 a8512a e08a3a ffc566",
-    "silver": "5d6796 97a4d0 cfdaf4 ffffff",
-    "fox": "7a2a1e c4502a f58a3a ffc478",
-    "bone": "5b4a5c 9c8a86 d8ccb4 fff8e2",
-    "scale": "3a0f22 741c2c b3322f e8603a",
-    "flame": "b8283a f0563a ff9a3c ffd95a fffbd0",
-    "holy": "d88a34 ffbe4a ffe58a fffce0",
-    "moon": "5a55b8 8f96ee c8dcff ffffff",
-    "wisp": "2456c8 3c9cf0 7ce6ff f0ffff",
-    "dark": "2a0f4c 6a28b0 b45cff f0c4ff",
-    "wood": "3d2530 6a4236 9c6a42 c99a60",
-    "black": "0e0c1c 1c1a34 2f2d52 4c4c7c",
-}
-RAMP = {k: [ImageColor.getrgb("#" + c) for c in v.split()] for k, v in RAMP.items()}
-
-
-class Canvas:
-    def __init__(self):
-        self.px = np.zeros((H, W, 4), np.uint8)
-
-    # Light falls from the upper left. Rims catch it and undersides lose it.
-    def put(self, mask, ramp, line=INK, light=0.0, soft=1.0):
-        mask = np.asarray(mask, bool)
-        if not mask.any():
-            return
-        tones = RAMP[ramp]
-        ys, xs = np.nonzero(mask)
-        cx, cy = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2
-        rx, ry = max(1, (np.ptp(xs) + 1) / 2), max(1, (np.ptp(ys) + 1) / 2)
-        pad = np.pad(mask, 1)
-        value = 0.52 + light - soft * (0.24 * (xs - cx) / rx + 0.3 * (ys - cy) / ry)
-        value += 0.13 * ~pad[ys, xs + 1] + 0.07 * ~pad[ys + 1, xs]
-        value -= 0.16 * ~pad[ys + 2, xs + 1] + 0.1 * ~pad[ys + 1, xs + 2]
-        tone = np.clip((value * len(tones)).astype(int), 0, len(tones) - 1)
-        if line:
-            rim = pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]
-            self.px[rim & ~mask] = (*ImageColor.getrgb("#" + line), 255)
-        self.px[ys, xs, :3] = np.array(tones)[tone]
-        self.px[ys, xs, 3] = 255
-
-    # Heat fades from the origin outwards. Used for flames and light.
-    def heat(self, mask, ramp, origin, span, line=None):
-        self.put(mask, ramp, line=line)
-        ys, xs = np.nonzero(mask)
-        far = np.hypot(xs - origin[0], ys - origin[1]) / span
-        far += 0.05 * ((xs + ys) % 2)
-        tones = RAMP[ramp]
-        tone = np.clip(((1.05 - far) * len(tones)).astype(int), 0, len(tones) - 1)
-        self.px[ys, xs, :3] = np.array(tones)[tone]
-
-    def dots(self, points, color):
-        for x, y in points:
-            x, y = round(x), round(y)
-            if 0 <= x < W and 0 <= y < H:
-                self.px[y, x] = (*ImageColor.getrgb("#" + color), 255)
-
-
-def shape(points):
-    image = Image.new("1", (W, H))
-    ImageDraw.Draw(image).polygon([(round(x), round(y)) for x, y in points], fill=1)
-    return np.array(image)
-
-
-def disc(x, y, rx, ry=None):
-    ry = ry or rx
-    yy, xx = np.mgrid[:H, :W]
-    return ((xx - x) / (rx + 0.01)) ** 2 + ((yy - y) / (ry + 0.01)) ** 2 <= 1
-
-
-def ring(x, y, outer, inner):
-    return disc(x, y, outer) & ~disc(x, y, inner)
-
-
-# A stroke along a quadratic curve whose half width runs from a to b.
-def curve(p, q, r, a, b, steps=26):
-    mask = np.zeros((H, W), bool)
-    for i in range(steps + 1):
-        t = i / steps
-        u = 1 - t
-        x = u * u * p[0] + 2 * u * t * q[0] + t * t * r[0]
-        y = u * u * p[1] + 2 * u * t * q[1] + t * t * r[1]
-        mask |= disc(x, y, max(0.5, a + (b - a) * t))
-    return mask
-
-
-def stroke(p, r, a, b=None):
-    return curve(p, ((p[0] + r[0]) / 2, (p[1] + r[1]) / 2), r, a, a if b is None else b)
 
 
 class Pose:
-    def __init__(self, form, action, step):
-        walk, strike = action == 1, action == 2
-        self.action, self.step = action, step
-        phase = 2 * pi * step / COUNTS[action]
-        self.phase = phase
-        self.stride = [round(3.4 * sin(phase)), round(-3.4 * sin(phase))] if walk else [0, 0]
-        self.lift = [2 * (cos(phase) > 0.3), 2 * (cos(phase) < -0.3)] if walk else [0, 0]
-        self.bob = int(walk and step % 4 in (1, 2)) - int(action == 0 and step in (2, 3))
-        self.lean = (-1, -2, 1, 3, 2, 1)[step] if strike else int(walk)
-        self.sway = sin(phase) * (1.6 if walk else 0.8) + (2.2 if walk else 0) + (step if strike else 0) * 0.5
-        self.flap = sin(phase) * (0.2 if walk else 0.12) - (0.35 if strike and step in (2, 3) else 0)
-        self.power = (0, 0.5, 1, 1, 0.6, 0.2)[step] if strike else 0.0
-        grow = form["size"]
-        self.leg, self.torso, self.head = 7 + grow + form.get("tall", 0), 8 + grow, 5 + 0.25 * grow
-        self.x = CX + self.lean
-        self.hip = FOOT - self.leg + self.bob
-        self.neck = self.hip - self.torso
-        self.hy = self.neck - self.head + 1.5
-        self.shoulder = (self.x + 1, self.neck + 2.5)
+    def __init__(self, f, action, step):
+        self.action, self.step, self.f = action, step, f
+        self.phase = p = 2 * pi * step / COUNTS[action]
+        walk, hit = action == 1, action == 2
+        self.lift = [3 * max(0, sin(p)), 3 * max(0, -sin(p))] if walk else [0, 0]
+        self.reach = [2.4 * cos(p), -2.4 * cos(p)] if walk else [0, 0]
+        hop = abs(sin(p)) * 2 if walk else 0
+        self.squash = 1 if (action == 0 and step in (3, 4)) else 0
+        self.big = f.get("size", 0)
+        lean = (-1, -2, 2, 3, 2, 0)[step] if hit else int(walk)
+        self.x = CX + lean
+        self.body = FOOT - 6 - self.big * 0.5 - hop
+        self.head = self.body - 9.5 - self.big * 0.7 + self.squash
+        self.hx = self.x + (0.6 * lean if hit else 0)
+        self.sway = 2 * sin(p) + (2 if walk else 0) + (0, 2, 4, 5, 3, 1, 0, 0)[step] * hit
+        self.flap = (sin(p) if not hit else (0, 0.6, -1, -1, 0, 0.3)[step])
+        self.swing = (-0.5, -1.0, 0.45, 1.0, 0.75, 0.2)[step] if hit else 0.1 * sin(p)
+        self.hand = (self.x + 7 + (0, -2, 4, 4, 2, 0, 0, 0)[step] * hit, self.body + 0.5 - (2, 4, 1, 0, 0, 0, 0, 0)[step] * hit)
+        self.off = (self.x - 6 - (0, 0, 1, 1, 0, 0, 0, 0)[step] * hit, self.body + 1)
 
 
-# ---------------------------------------------------------------- behind the body
-def wing(c, p, kind, ramp, span, far=False):
-    side = 1 if far else -1
-    span *= 0.72 if far else 1
-    x, y = p.x + side * 2, p.neck + 3
-    if kind == "feather":
-        n, wide = 8, 1.1 + span * 0.075
-        for i in range(n):
-            t = i / (n - 1)
-            a = radians(48 + 104 * t) + p.flap * (1.1 - t)
-            size = span * (1 - 0.5 * t**1.4)
-            tip = (x + side * size * sin(a), y + 0.5 - size * -cos(a) * -1)
-            bend = (x + side * size * 0.62 * sin(a - 0.42), y - size * 0.62 * cos(a - 0.42) - 2)
-            c.put(curve((x, y), bend, tip, wide, wide * 0.5), ramp, line=form_line(ramp), light=-0.18 * far + 0.14 - 0.2 * t)
-        # Short coverts hide the roots.
-        for i in range(4):
-            a = radians(52 + 28 * i) + p.flap
-            c.put(stroke((x, y), (x + side * span * 0.48 * sin(a), y - span * 0.48 * cos(a)), wide, wide * 0.8), ramp, line=form_line(ramp) if i == 3 else None,
-                  light=0.26 - 0.2 * far - 0.05 * i)
-    elif kind == "dragon":
-        up = p.flap * 9
-        root, elbow = (x, y + 1), (x + side * span * 0.42, y - span * 0.62 - up)
-        tips = [(x + side * span * 1.02, y - span * 0.42 - up), (x + side * span * 0.98, y + span * 0.16 - up * 0.6),
-                (x + side * span * 0.62, y + span * 0.48 - up * 0.2)]
-        web = [root, elbow]
-        for i, tip in enumerate(tips):
-            web.append(tip)
-            after = tips[i + 1] if i < 2 else root
-            web.append(((tip[0] + after[0]) / 2 - side * span * 0.13, (tip[1] + after[1]) / 2 - span * 0.1))
-        c.put(shape(web), ramp, light=-0.12 - 0.14 * far)
-        for tip in tips:
-            c.put(stroke(elbow, tip, 0.6), "scale", line=None, light=0.25)
-        c.put(stroke(root, elbow, 1.3, 1), "scale", light=0.1)
-        c.put(curve(elbow, (elbow[0], elbow[1] - 3), (elbow[0] - side * 2, elbow[1] - 5), 1, 0.5), "bone")
-    else:  # Tongues of flame.
-        mask = np.zeros((H, W), bool)
-        for i in range(7):
-            t = i / 6
-            a = radians(34 + 96 * t) + p.flap
-            size = span * (1 - 0.42 * t) * (1 + 0.12 * sin(p.phase * 2 + 2.1 * i))
-            tip = (x + side * size * sin(a), y - size * cos(a) - 4)
-            bend = (x + side * size * 0.8 * sin(a + 0.35), y - size * 0.45 * cos(a + 0.35) + 3)
-            mask |= curve((x, y + 1), bend, tip, 3.2, 0.5)
-        c.heat(mask, ramp, (x, y), span * (0.95 if far else 1.1), form_line(ramp))
+# ------------------------------------------------------------ behind the body
+def wings(c, p, kind, tone, span):
+    for side in (1, -1):
+        k = 0.72 if side > 0 else 1
+        x, y, s = p.x + side * 3, p.body - 3, span * k
+        up = p.flap * 0.16
+        if kind == "feather":
+            for i in range(5, -1, -1):
+                a = radians(38 + 19 * i) - up * (2 - i * 0.2)
+                far = s * (1 - 0.1 * i)
+                c.put(c.line((x, y), (x + side * far * sin(a), y - far * cos(a)), 1.4, 2.4 - 0.15 * i), tone, depth=1)
+        elif kind == "bat":
+            top = (x + side * s * 0.55, y - s * 0.75 - up * 14)
+            tips = [(x + side * s * 1.05, y - s * 0.2 - up * 10), (x + side * s * 0.8, y + s * 0.3), (x + side * s * 0.35, y + s * 0.42)]
+            pts = [(x, y - 2), top]
+            for i, t in enumerate(tips):
+                pts.append(t)
+                if i < 2:
+                    n = tips[i + 1]
+                    pts.append(((t[0] + n[0]) / 2 - side * s * 0.12, (t[1] + n[1]) / 2 - s * 0.14))
+            c.put(c.poly(*pts, (x, y + 4)), tone, depth=2)
+            for t in tips:
+                c.tint(c.line(top, t, 0.5), "%02x%02x%02x" % TONES[tone][0])
+            c.put(c.line((x, y - 1), top, 1.2, 0.8), tone, depth=1)
+        elif kind == "metal":  # Jet fins.
+            for i in range(3):
+                a = radians(52 + 30 * i) - up
+                far = s * (1 - 0.16 * i)
+                tip = (x + side * far * sin(a), y - far * cos(a))
+                c.put(c.poly((x, y - 2 + 2 * i), (tip[0] - side * 2, tip[1] - 2), tip, (x, y + 2 + 2 * i)), tone, depth=1)
+        else:  # Flames.
+            for i in range(4):
+                a = radians(30 + 30 * i) - up
+                far = s * (1 - 0.13 * i) * (1 + 0.1 * sin(p.phase * 2 + i))
+                tip = (x + side * far * sin(a), y - far * cos(a) - 2)
+                bend = (x + side * far * 0.7 * sin(a + 0.5), y - far * 0.4 * cos(a + 0.5) + 2)
+                c.put(c.curve((x, y), bend, tip, 3, 0.6), tone, depth=1)
 
 
-def form_line(ramp):
-    return {"flame": "6c1430", "dark": "1a0b36", "wisp": "152a70", "holy": "8a4a22", "moon": "2c2a70"}.get(ramp, INK)
-
-
-def halo(c, p, kind, ramp):
-    x, y = p.x - 1, p.hy
-    if kind == "eclipse":  # A dark sun with a corona, behind the head.
-        for i in range(12):
-            a = pi * i / 6 + p.phase / 6
-            size = 14 if i % 2 else 16.5
-            c.put(stroke((x + 9 * cos(a), y + 9 * sin(a)), (x + size * cos(a), y + size * sin(a)), 1.2, 0.5), ramp,
-                  line=form_line(ramp), light=0.15)
-        c.put(disc(x, y, 11.5), ramp, line=form_line(ramp), light=0.25)
-        c.put(disc(x, y, 9.3), "black", line=None, light=-0.2)
+def halo(c, p, kind, tone):
+    x, y, r = p.hx - 1, p.head - 1, 13 + p.big * 0.6
+    if kind == "eclipse":
+        for i in range(10):
+            a = pi * i / 5 + p.phase / 10
+            c.put(c.line((x + r * cos(a), y + r * sin(a)), (x + (r + 5 - 2 * (i % 2)) * cos(a), y + (r + 5 - 2 * (i % 2)) * sin(a)), 1.4, 0.5), tone, depth=0)
+        c.put(c.blob(x, y, r), tone, depth=1)
+        c.flat(c.blob(x, y, r - 2), "120c20")
+    elif kind == "moon":
+        c.put(c.blob(x, y + 3, r + 4), tone, depth=4)
+        for dx, dy, q in ((-8, -7, 2.4), (7, -10, 1.8), (-11, 3, 1.6)):
+            c.flat(c.blob(x + dx, y + 4 + dy, q), "%02x%02x%02x" % TONES[tone][0])
     elif kind == "ring":
-        c.put(ring(x, y, 10.5, 8.7), ramp, line=form_line(ramp), light=0.2)
-        for i in range(8):
-            a = pi * i / 4 + p.phase / 8
-            c.dots([(x + 12.5 * cos(a), y + 12.5 * sin(a))], "%02x%02x%02x" % RAMP[ramp][-1])
-    elif kind == "crescent":
-        c.put(disc(x - 1, y - 1, 11.5) & ~disc(x + 3, y - 4, 10), ramp, line=form_line(ramp), light=0.2)
-
-
-def cape(c, p, ramp, trim, long, torn):
-    top, hem = p.neck + 1, min(FOOT - 1, p.neck + 3 + (p.torso + p.leg) * long)
-    back = p.x - 6 - 3 * long - p.sway * 1.6
-    edge = []
-    n = 6
-    for i in range(n + 1):
-        t = i / n
-        drop = (2.6 if i % 2 else 0) * torn + sin(p.phase + 2.4 * t) * 0.9
-        edge.append((back + (p.x + 3 - back) * t, hem - drop + 1.5 * (1 - t) * -p.power))
-    mask = shape([(p.x + 3, top), (p.x - 4, top), (p.x - 6 - p.sway * 0.5, (top + hem) / 2), *edge])
-    c.put(mask, ramp, light=-0.04)
-    # Folds, then a coloured hem.
-    for k in (0.3, 0.62):
-        x0 = back + (p.x + 3 - back) * k
-        fold = stroke((p.x - 2 + 3 * k, top + 4), (x0, hem - 3), 0.5) & mask
-        c.px[fold, :3] = RAMP[ramp][0]
-    if trim:
-        shifted = np.zeros_like(mask)
-        shifted[:-2] = mask[2:]
-        low = mask & ~shifted
-        low[: int(hem - 7)] = False
-        c.px[low, :3] = RAMP[trim][-2]
-
-
-def tails(c, p, n, ramp, tip):
-    for i in range(n):
-        t = i / max(1, n - 1)
-        a = radians(208 + 96 * t) + 0.12 * sin(p.phase + i)
-        size = 19 + 3 * sin(pi * t)
-        root = (p.x - 3, p.hip + 1)
-        end = (root[0] + size * cos(a), root[1] + size * sin(a) * 0.95 + 5)
-        bend = (root[0] + size * 0.9 * cos(a - 0.7), root[1] + size * 0.7 * sin(a - 0.7) + 7)
-        c.put(curve(root, bend, end, 1.4, 2.9), ramp, light=0.05)
-        c.put(disc(*end, 2.4), tip, line=None, light=0.2)
-        c.put(stroke(end, (end[0] - 1.5, end[1] - 4), 1.5, 0.5), tip, line=None, light=0.3)
-
-
-def dragon_tail(c, p):
-    root, end = (p.x - 3, p.hip + 1), (p.x - 20 - p.sway, FOOT - 5)
-    c.put(curve(root, (p.x - 12, FOOT + 5), end, 2.8, 0.8), "scale")
-    c.put(shape([(end[0] - 4, end[1] - 4), (end[0] + 2, end[1] - 2), (end[0], end[1] + 2)]), "ember")
-
-
-# ---------------------------------------------------------------- body
-def legs(c, p, ramp, boot):
-    for i in (1, 0):
-        hx = p.x + (2 if i == 0 else -2)
-        fx, fy = hx + p.stride[i], FOOT - p.lift[i]
-        knee = ((hx + fx) / 2 + 0.8, (p.hip + fy) / 2)
-        c.put(curve((hx, p.hip), knee, (fx, fy - 2), 1.9, 1.5), ramp, light=-0.18 * i)
-        c.put(shape([(fx - 2, fy - 4), (fx + 1, fy - 4), (fx + 3, fy - 1), (fx + 3, fy), (fx - 2, fy)]), boot, light=-0.12 * i)
-
-
-def torso(c, p, form):
-    x, top, hip = p.x, p.neck, p.hip
-    kind, main, trim = form["body"], form["main"], form["trim"]
-    if kind == "robe":
-        flare = 7 + form["size"] * 0.7
-        s = p.sway * 0.7
-        c.put(shape([(x - 3, top + 1), (x + 4, top + 1), (x + 5, hip), (x + flare - s * 0.3 + p.stride[0] * 0.4, FOOT),
-                     (x - flare - s, FOOT), (x - 5, hip)]), main)
-        # Open front with a lighter panel, then the hem.
-        c.put(shape([(x + 1, top + 3), (x + 3, top + 3), (x + 5 + p.stride[0] * 0.3, FOOT - 1), (x - p.stride[1] * 0.2, FOOT - 1)]),
-              form.get("inner", trim), line=None, light=-0.05)
-        hem = shape([(x - flare - s, FOOT - 2), (x + flare - s * 0.3 + p.stride[0] * 0.4, FOOT - 2),
-                     (x + flare - s * 0.3 + p.stride[0] * 0.4, FOOT), (x - flare - s, FOOT)])
-        c.put(hem & (c.px[..., 3] > 0), trim, line=None, light=0.12)
-        c.put(shape([(x - 5, hip - 1), (x + 5, hip - 1), (x + 5, hip + 1), (x - 5, hip + 1)]), trim, light=0.1)
-    elif kind == "plate":
-        c.put(shape([(x - 4, hip - 1), (x + 4, hip - 1), (x + 6, hip + 4), (x + 1, hip + 3), (x - 5, hip + 4)]), main, light=-0.15)
-        c.put(shape([(x - 5, top + 1), (x + 4, top + 1), (x + 5, top + 5), (x + 3, hip), (x - 3, hip), (x - 5, top + 5)]), main)
-        c.put(shape([(x, top + 2), (x + 3, top + 2), (x + 3, hip + 6), (x + 1, hip + 7), (x, hip + 6)]), form.get("cloth", trim), line=None)
-        c.put(shape([(x - 4, hip - 1), (x + 4, hip - 1), (x + 4, hip), (x - 4, hip)]), trim, light=0.15)
-        c.dots([(x + 2, top + 4), (x + 1, top + 5), (x + 3, top + 5), (x + 2, top + 6)], form["glow"])
-        c.dots([(x + 2, top + 5)], "ffffff")
-    else:  # A slim tunic with a flared skirt.
-        c.put(shape([(x - 4, top + 1), (x + 3, top + 1), (x + 3, hip - 2), (x - 3, hip - 2)]), main)
-        c.put(shape([(x - 3, hip - 2), (x + 3, hip - 2), (x + 6, hip + 4), (x + 2, hip + 3), (x, hip + 5), (x - 3, hip + 3), (x - 6 - p.sway * 0.5, hip + 4)]),
-              form.get("cloth", main), light=-0.05)
-        c.put(stroke((x - 3, hip - 2), (x + 3, hip - 2), 0.6), trim, line=None, light=0.2)
-        c.put(stroke((x - 3, top + 2), (x + 3, hip - 4), 0.5), trim, line=None, light=0.05)
-        c.dots([(x + 1, hip - 2)], form["glow"])
-
-
-def pauldron(c, p, form):
-    n = form.get("shoulder", 0)
-    if not n:
-        return
-    main, trim = form.get("guard", form["main"]), form["trim"]
-    for side, light in ((1, -0.12), (-1, 0.08)):
-        x, y = p.x + side * 5 - 0.5, p.neck + 2.5
-        c.put(disc(x, y, 2.6 + 0.4 * n, 2.2 + 0.3 * n), main, light=light)
-        c.put(stroke((x - 2 - 0.3 * n, y + 1.6), (x + 2 + 0.3 * n, y + 1.6), 0.5), trim, line=None, light=0.2 + light)
-        if n > 2:
-            c.put(curve((x + side, y - 1), (x + side * 4, y - 2), (x + side * (3 + n), y - 4 - n), 1.4, 0.5), trim, light=0.1)
-
-
-def arm(c, p, form, hand, back=False):
-    s = (p.x - 3, p.neck + 3) if back else p.shoulder
-    mid = ((s[0] + hand[0]) / 2, (s[1] + hand[1]) / 2 + 1.5)
-    c.put(curve(s, mid, hand, 1.6, 1.3), form.get("sleeve", form["main"]), light=-0.15 if back else 0.08)
-    c.put(disc(hand[0], hand[1], 1.3), form.get("glove", "skin"), light=0.1)
-
-
-# ---------------------------------------------------------------- heads
-def face(c, p, eyes="2a2140"):
-    x, y = p.x + 1, p.hy
-    c.put(disc(x, y, p.head - 0.4, p.head - 0.6), "skin", light=0.16, soft=0.6)
-    for dx in (1, 4):
-        c.dots([(x + dx, y), (x + dx, y + 1)], eyes)
-        c.dots([(x + dx, y - 0.0)], eyes)
-    c.dots([(x, y + 2.4), (x + 4.4, y + 2.4)], "f09a80")
-
-
-def hood(c, p, form):
-    ramp, trim = form["hood"], form["trim"]
-    x, y, r = p.x, p.hy, p.head
-    c.put(curve((x + 1, y - r), (x - r - 4, y - r - 1), (x - r - 4 - p.sway * 0.4, y + 2), 3, 0.7), ramp, light=-0.1)
-    hair(c, p, form, short=True)
-    c.put(disc(x, y, r + 1.3, r + 1), ramp)
-    c.put(disc(x + 2, y + 1, r - 0.9, r - 1.2), "black", line=None, light=-0.3)
-    c.put(disc(x + 2.2, y + 1.4, r - 1.6, r - 1.8), "skin", line=None, light=0.15, soft=0.6)
-    c.put(shape([(x - 1, y - 2), (x + 5, y - 2.4), (x + 3, y - 0.6), (x - 2, y + 1.4)]), form["hair"], line=None)
-    c.dots([(x + 2, y + 1), (x + 2, y + 2), (x + 5, y + 1), (x + 5, y + 2)], "2a2140")
-    c.put(curve((x + r, y - 3), (x, y - r - 2.6), (x - r + 1, y - 2), 0.6, 0.6), trim, line=None, light=0.2)
-    if form.get("feather"):
-        c.put(curve((x - 3, y - r), (x - 6, y - r - 6), (x - 12 - p.sway, y - r - 5), 1.4, 0.5), form["feather"])
-
-
-def hair(c, p, form, short=False):
-    ramp, x, y, r = form["hair"], p.x, p.hy, p.head
-    if short:
-        c.put(curve((x - 2, y + 2), (x - 5, y + 6), (x - 4 - p.sway * 0.6, y + 11), 1.8, 0.7), ramp)
-        return
-    long = form.get("mane", 1)
-    for i, (dx, far) in enumerate(((-2, 0), (0, 3), (-1, -4))):
-        end = (x - 9 * long ** 0.5 + far - p.sway * 1.7, y + 9 + 7 * long - abs(far) + sin(p.phase + i))
-        c.put(curve((x + dx, y - 2), (x - r - 4, y + 2 + i), end, 2.8, 0.7), ramp, light=0.04 * i - 0.05)
-
-
-def maiden(c, p, form):
-    x, y, r, ramp = p.x, p.hy, p.head, form["hair"]
-    c.put(disc(x - 0.6, y - 0.6, r + 1, r + 0.7), ramp)
-    face(c, p, form.get("eyes", "2a2140"))
-    # Fringe swept to one side, and a lock in front of the ear.
-    c.put(shape([(x - r, y + 1), (x - r + 1, y - r + 1), (x + 1, y - r - 1), (x + r + 1, y - 2), (x + 4, y - 2), (x + 2, y - 3.4), (x, y - 1), (x - 2, y - 1), (x - 3, y + 4), (x - r, y + 4)]),
-          ramp, line=None, light=0.12)
-    trim = form["trim"]
-    c.put(curve((x - 3, y - 3.4), (x + 2, y - 4.6), (x + r + 0.6, y - 2.6), 0.6, 0.6), trim, line=None, light=0.25)
-    crest = form.get("crest")
-    if crest == "gem":
-        c.dots([(x + 3, y - 4), (x + 3, y - 5)], form["glow"])
-        c.put(curve((x - 4, y - 1), (x - 8, y - 4), (x - 10, y - 8), 1.3, 0.5), form.get("feather", "white"))
-    elif crest == "moon":
-        c.put(disc(x + 2, y - r - 2, 3.4) & ~disc(x + 2, y - r - 3.8, 2.8), trim, light=0.2)
-    elif crest == "crown":
-        for dx, up in ((-3, 3), (0, 5), (3, 7), (6, 4)):
-            c.put(stroke((x + dx, y - r + 0.6), (x + dx * 1.15, y - r - up), 1.1, 0.5), trim, light=0.15)
-        c.dots([(x + 3, y - r - 1), (x + 3, y - r)], form["glow"])
-    elif crest == "fox":
-        for dx, light in ((5, -0.1), (-3, 0.05)):
-            ear = [(x + dx - 3, y - r + 2), (x + dx - 1.5 - 0.3 * dx, y - r - 7), (x + dx + 2.6, y - r + 1)]
-            c.put(shape(ear), ramp, light=light)
-            c.put(shape([(x + dx - 1.2, y - r + 1), (x + dx - 1 - 0.25 * dx, y - r - 4), (x + dx + 1, y - r + 1)]), "fox", line=None)
-        # The mask sits on the side of the head, with red markings.
-        c.put(shape([(x + 1, y - 3), (x + r + 1, y - 3), (x + r + 2, y + 1), (x + r, y + 3), (x + 3, y + 1)]), "white", light=0.1)
-        c.dots([(x + 3, y - 1), (x + 4, y - 1), (x + r + 1, y - 1)], "d8323f")
-        c.dots([(x + 4, y - 2), (x + 4, y - 3), (x + r + 1, y + 1)], "d8323f")
-
-
-def helmet(c, p, form):
-    x, y, r = p.x, p.hy, p.head
-    ramp, trim, glow = form.get("guard", form["main"]), form["trim"], form["glow"]
-    crest = form["crest"]
-    if crest in ("plume", "mane"):
-        big, n = (1, 3) if crest == "plume" else (1.3, 5)
-        strands = [curve((x + 3 - i, y - r), (x - 4 - 1.4 * i, y - r - 7 * big + 1.6 * i), (x - 8 * big - p.sway * 1.5 + i, y - 4 + 3.4 * i), 2.6, 0.8) for i in range(n)]
-        c.put(np.any(strands, axis=0), form["plume"], light=0.08)
-        for i in range(1, n):  # Partings between the strands.
-            c.put(curve((x + 1 - i, y - r), (x - 5 - 1.4 * i, y - r - 5 * big + 1.6 * i), (x - 7 * big - p.sway * 1.5 + i, y - 3 + 3.4 * i), 0.5, 0.5), form["plume"], line=None, light=-0.35)
-    if crest in ("horns", "dragon"):
-        c.put(curve((x + 3, y - 3), (x + 10, y - 5), (x + 9, y - r - 8), 1.7, 0.5), form.get("horn", trim), light=-0.12)
-    c.put(disc(x, y, r + 0.7, r + 0.5), ramp)
-    if crest == "dragon":  # The upper jaw of a dragon frames the face.
-        c.put(shape([(x - 3, y - r + 0.5), (x + 3, y - r - 1), (x + r + 5, y - 2.4), (x + r + 5, y - 0.4), (x + 2, y - 0.6), (x - 3, y + 1)]), ramp, light=0.1)
-        c.dots([(x + 3, y - 3), (x + 4, y - 3)], glow)
-        c.dots([(x + r + 3.6, y + 0.6), (x + r + 0.8, y + 0.6), (x + 4, y + 0.6)], "fff8e2")
-        c.put(shape([(x + 1, y + 1), (x + r, y + 1), (x + r - 1, y + 4), (x + 1, y + 4)]), "black", line=None, light=-0.2)
-        c.dots([(x + 2, y + 2), (x + 5, y + 2)], glow)
-        for i in range(3):
-            c.put(stroke((x - 1 - 2 * i, y - r + 1.6 * i), (x - 4 - 3 * i, y - r - 3 + 2.4 * i), 1.2, 0.5), "ember")
-    else:
-        # A dark visor with two lit eyes and a trimmed brow.
-        c.put(shape([(x, y - 1), (x + r + 0.6, y - 1), (x + r + 0.4, y + 1.4), (x + 3.4, y + 1.6), (x + 3, y + 4.4), (x + 1.4, y + 4.4), (x + 1.4, y + 1.6), (x, y + 1.4)]), "black", line=None, light=-0.35)
-        c.dots([(x + 1, y), (x + 2, y), (x + 5, y), (x + 4, y)], glow)
-        c.put(curve((x - r + 1, y - 0.6), (x + 2, y - 3.6), (x + r + 1, y - 1.6), 0.7, 0.7), trim, line=None, light=0.2)
-        c.put(stroke((x + 2, y - r), (x + 2.6, y - 2.4), 0.6), trim, line=None, light=0.25)
-    if crest == "crown":
-        for dx, up in ((-4, 1), (-1, 2.4), (2, 4.4), (5, 2)):
-            c.put(stroke((x + dx, y - r + 1), (x + dx * 1.2, y - r - up), 1.2, 0.5), trim, light=0.1)
-        c.dots([(x + 2, y - r), (x + 2, y - r - 1)], glow)
-    if crest in ("horns", "dragon"):
-        c.put(curve((x - 3, y - 2), (x - 10, y - 5), (x - 10, y - r - 8), 1.9, 0.5), form.get("horn", trim), light=0.12)
-
-
-def wizard(c, p, form):
-    x, y, r = p.x, p.hy, p.head
-    trim, ramp, crest = form["trim"], form.get("hat", form["main"]), form["crest"]
-    if crest != "blaze":
-        c.put(disc(x + 1, y + 0.6, r - 0.2, r - 0.6), "skin", light=0.12, soft=0.6)
-    if crest == "blaze":  # A burning head, crowned.
-        locks = []
+        c.put(c.blob(x, y, r) & ~c.blob(x, y, r - 2.2), tone, depth=1)
+    elif kind == "drums":
         for i in range(6):
-            t, wave = i / 5, sin(p.phase * 2 + 1.7 * i)
-            top = y - r - 4 - 7 * sin(pi * (t * 0.7 + 0.2)) - wave
-            locks.append(curve((x - 4 + 7 * t, y), (x - 8 + 11 * t, y - r - 1), (x - 11 + 14 * t - p.sway, top), 3, 0.5))
-        c.heat(np.any(locks, axis=0), "flame", (x + 1, y - 1), 17, form_line("flame"))
-        c.put(disc(x + 1, y + 0.4, r - 0.1, r - 0.4), "black", light=-0.05)
-        c.dots([(x + 2, y), (x + 3, y), (x + 5, y), (x + 2, y - 1), (x + 5, y - 1)], "ffe57a")
-        c.put(curve((x - 4, y - 2.6), (x + 1, y - 4.4), (x + r + 0.6, y - 2.4), 0.9, 0.9), trim, light=0.2)
-        for dx, up in ((-3, 4), (1, 7), (5, 5)):
-            c.put(stroke((x + dx, y - 3.4), (x + dx * 1.15, y - 4 - up), 1.1, 0.5), trim, light=0.15)
-        c.dots([(x + 1, y - 4), (x + 1, y - 5)], form["glow"])
-    elif crest == "skull":
-        c.put(curve((x + 3, y - 2), (x + 11, y - 3), (x + 11, y - r - 7), 1.8, 0.5), "bone", light=-0.15)
-        c.put(disc(x - 0.6, y - 0.4, r + 1.6, r + 1.5), ramp)
-        c.put(disc(x + 1.6, y + 0.4, r - 0.8, r - 1), "bone", light=0.12, soft=0.7)
-        c.put(shape([(x + 0.6, y - 1), (x + 2.4, y - 1), (x + 2.4, y + 1), (x + 0.6, y + 1)]), "black", line=None, light=-0.4)
-        c.put(shape([(x + 4.4, y - 1), (x + 6, y - 1), (x + 6, y + 1), (x + 4.4, y + 1)]), "black", line=None, light=-0.4)
-        c.dots([(x + 2, y), (x + 5, y)], form["glow"])
-        c.dots([(x + 1, y + 3), (x + 3, y + 3), (x + 5, y + 3)], "3a2a4a")
-        c.put(curve((x - 2, y - 3), (x - 10, y - 3), (x - 11, y - r - 7), 2, 0.5), "bone", light=0.05)
-        c.put(curve((x - 4, y - 3), (x + 1, y - 5.6), (x + r + 1, y - 2.8), 0.7, 0.7), trim, line=None, light=0.2)
+            a = pi * (1.0 + i / 5) + 0.05 * p.flap
+            c.put(c.blob(x + (r + 3) * cos(a), y + 5 + (r + 3) * sin(a), 3), "bronze", depth=1)
+            c.flat(c.blob(x + (r + 3) * cos(a), y + 5 + (r + 3) * sin(a), 1.4), "ffee90")
+
+
+def cape(c, p, tone, trim, torn):
+    x, top, low = p.x, p.body - 4, FOOT - 1 - 1.5 * (p.action == 1)
+    s = p.sway
+    c.put(c.poly((x + 2, top), (x - 4, top), (x - 9 - s, low - 1), (x - 7 - s, low - 3 * torn), (x - 4 - s * 0.6, low), (x - 1, low - 2 * torn), (x + 3, low)), tone)
+    if trim and not torn:
+        c.tint(c.poly((x - 9 - s, low - 1), (x - 4 - s * 0.6, low), (x + 3, low), (x + 3, low - 1), (x - 4 - s * 0.6, low - 1), (x - 9 - s, low - 2)),
+               "%02x%02x%02x" % TONES[trim][1])
+
+
+# ------------------------------------------------------------ body
+def body(c, p):
+    f = p.f
+    x, y, b = p.x, p.body, p.big
+    robe = f.get("robe")
+    if not robe:
+        for i, side in enumerate((-1, 1)):
+            fx, fy = x + side * 3 + p.reach[i], FOOT - p.lift[i]
+            c.put(c.box(fx - 1.5, fy - 3, fx + 1.5, fy), f.get("boot", "leather"), depth=1)
+            c.put(c.box(fx - 1, fy - 1, fx + 2, fy), f.get("boot", "leather"), line=None, depth=1)
+        c.put(c.blob(x, y, 5.6 + b * 0.5, 4.8 + b * 0.5, 3), f["main"])
     else:
-        # The beard flows over the chest.
-        long = form.get("beard", 8)
-        c.put(shape([(x - 1, y + 3), (x + 3, y + 3), (x + 6, y + 3.4), (x + 5, y + long * 0.7), (x + 3 - p.sway * 0.4, y + 2 + long), (x, y + long * 0.8)]), "white", light=0.08)
-        band = y - 3.4
-        if crest == "mitre":  # A tall split hat with a gem.
-            c.put(shape([(x - r - 0.6, band), (x - r - 1.4, band - 7), (x - 1, band - 15), (x + 3, band - 12), (x + r + 2, band - 6), (x + r + 1, band)]), ramp)
-            c.put(shape([(x + 1, band), (x + 1, band - 9), (x + 3, band - 11), (x + 4, band - 9), (x + 4, band)]), trim, line=None, light=0.1)
-            c.dots([(x + 2, band - 5), (x + 3, band - 5), (x + 2, band - 6), (x + 3, band - 6)], form["glow"])
-            c.dots([(x + 2, band - 6)], "ffffff")
-        else:
-            tip = (x - 11 - p.sway, band - 8)
-            c.put(curve((x + 0.5, band - 1), (x + 1, band - 15), tip, r + 0.2, 0.7), ramp)
-            c.put(disc(*tip, 1.4), trim, light=0.2)
-            c.put(shape([(x - r - 5, band + 1.4), (x - r, band - 1.4), (x + r, band - 1.4), (x + r + 5, band + 0.6), (x + r, band + 1.6), (x - r, band + 2)]), ramp, light=0.12)
-        c.put(curve((x - r, band - 1.4), (x + 1, band - 0.2), (x + r + 0.8, band - 1.6), 1, 1), trim, line=None, light=0.1)
-        c.dots([(x + 3, band - 1), (x + 3, band - 2)], form["glow"])
-        c.put(shape([(x, y - 0.4), (x + 6, y - 0.4), (x + 6, y + 2), (x, y + 2)]), "skin", line=None, light=0.1, soft=0.4)
-        c.dots([(x + 2, y), (x + 2, y + 1), (x + 5, y), (x + 5, y + 1)], "2a2140")
-        if crest == "phoenix":
-            plumes = [curve((x + 1 - 2 * i, band - 3), (x - 2 - 3 * i, band - 14 + i), (x - 9 - 3 * i - p.sway, band - 14 + 5 * i), 1.8, 0.7) for i in range(3)]
-            c.heat(np.any(plumes, axis=0), "flame", (x + 1, band - 3), 19, INK)
+        s = p.sway * 0.5
+        c.put(c.poly((x - 4, y - 4), (x + 4, y - 4), (x + 7 + b * 0.5 - s * 0.3, FOOT), (x - 7 - b * 0.5 - s, FOOT)), f["main"])
+        c.tint(c.box(x - 11, FOOT - 1, x + 11, FOOT) & c.poly((x - 4, y - 4), (x + 4, y - 4), (x + 7 + b * 0.5 - s * 0.3, FOOT), (x - 7 - b * 0.5 - s, FOOT)),
+               "%02x%02x%02x" % TONES[f["trim"]][1])
+    trim = f["trim"]
+    # A belt and a chest mark.
+    c.tint(c.box(x - 6, y + 2, x + 6, y + 2) & c.blob(x, y, 5.6 + b * 0.5, 4.8 + b * 0.5, 3), "%02x%02x%02x" % TONES[trim][0])
+    c.dot("%02x%02x%02x" % TONES[trim][2], (x + 2, y + 2), (x + 3, y + 2))
+    if f.get("chest"):
+        c.flat(c.blob(x + 2, y - 1.4, 1.5), f["chest"])
+        c.dot("ffffff", (x + 2, y - 2))
+    if f.get("scarf"):
+        s = p.sway
+        c.put(c.curve((x - 4, y - 4), (x - 10, y - 6 + p.flap), (x - 14 - s, y - 2 + 2 * p.flap), 1.8, 1), f["scarf"], depth=1)
+        c.put(c.box(x - 5, y - 5, x + 5, y - 3), f["scarf"], depth=1)
 
 
-# ---------------------------------------------------------------- weapons
-def swing(p):  # Angle from straight up, clockwise.
-    if p.action == 2:
-        return radians((-38, -62, 34, 108, 122, 60)[p.step])
-    return radians(52 + (6 * sin(p.phase) if p.action else 2 * sin(p.phase)))
+def hands(c, p, at, tone=None):
+    c.put(c.blob(at[0], at[1], 1.8), tone or p.f.get("glove", "skin"), depth=1)
 
 
-def blade(c, form, hand, a, size, wide):
-    d, n = (sin(a), -cos(a)), (cos(a), sin(a))
-    at = lambda along, side=0: (hand[0] + d[0] * along + n[0] * side, hand[1] + d[1] * along + n[1] * side)
-    ramp = form["blade"]
-    body = shape([at(3, -wide), at(size - wide * 1.4, -wide * 0.9), at(size), at(size - wide * 1.4, wide * 0.9), at(3, wide)]) | stroke(at(3), at(size), 0.5)
-    c.put(body, ramp, line=form_line(ramp), light=0.1)
-    ys, xs = np.nonzero(body)
-    side = (xs - hand[0]) * n[0] + (ys - hand[1]) * n[1]
-    c.px[ys[side < -0.4], xs[side < -0.4], :3] = RAMP[ramp][-1]
-    c.px[ys[side > wide * 0.5], xs[side > wide * 0.5], :3] = RAMP[ramp][1]
-    if form.get("runes"):
-        c.dots([at(k) for k in range(6, int(size) - 3, 3)], form["glow"])
-    guard = 3 + wide * 0.7
-    c.put(curve(at(3.4, -guard), at(1.4), at(3.4, guard), 0.9, 0.9), form["trim"], light=0.2)
-    c.put(stroke(at(1), at(-3), 0.7), "leather")
-    c.put(disc(*at(-4), 1.1), form["trim"], light=0.2)
-    return at
+def shoulders(c, p):
+    n = p.f.get("pads", 0)
+    if n:
+        for side in (-1, 1):
+            c.put(c.blob(p.x + side * (5.5 + 0.5 * n), p.body - 2.5, 2.4 + 0.5 * n, 2 + 0.4 * n), p.f.get("pad", p.f["trim"]), depth=1)
+            if n > 2:
+                c.put(c.line((p.x + side * 8, p.body - 4), (p.x + side * 12, p.body - 8), 1.3, 0.5), p.f.get("spike", "bone"), depth=0)
 
 
-def sword(c, p, form):
-    a = swing(p)
-    reach = 6 if p.action != 2 else (4, 3, 8, 8, 7, 6)[p.step]
-    hand = (p.shoulder[0] + reach * (0.9 if p.action != 2 else 1) * max(0.35, abs(sin(a))) + 1, p.shoulder[1] + 4 - reach * 0.7 * max(0, cos(a)) * (p.action == 2))
-    at = blade(c, form, hand, a, form["long"], form["wide"])
-    if form.get("burn"):
-        for i in range(5):
-            q = at(6 + i * (form["long"] - 7) / 4, -form["wide"] - 0.6)
-            c.put(stroke(q, (q[0] - 1.5 + sin(p.phase * 2 + i), q[1] - 3.4 - (i % 2)), 1, 0.5), form["burn"], line=None, light=0.1 + 0.12 * (i % 2))
-    arm(c, p, form, hand)
+# ------------------------------------------------------------ heads. (x, y) is the middle, 8.5 x 7 the size.
+def skull_of(p):
+    return p.hx, p.head, 8.4 + 0.3 * p.big, 7 + 0.2 * p.big
 
 
-def bow(c, p, form):
-    pull = (0, 3, 5, 0, 0, 0)[p.step] if p.action == 2 else 0
-    size, ramp = form["long"], form["blade"]
-    raised = p.action == 2
-    hand = (p.shoulder[0] + (9 if raised else 7), p.shoulder[1] + (1 if raised else 3))
-    x, y = hand
-    top, low = (x - 3 - pull * 0.3, y - size), (x - 3 - pull * 0.3, y + size)
-    nock = (x - 3 - pull, y)
-    back = (nock[0] - 0.5, y) if raised and pull else (p.x + 3, p.neck + 6)
-    arm(c, p, form, back, back=True)
-    c.dots([(top[0] + (nock[0] - top[0]) * t / size, top[1] + t) for t in range(int(size) + 1)], "e8ecff")
-    c.dots([(low[0] + (nock[0] - low[0]) * t / size, low[1] - t) for t in range(int(size) + 1)], "e8ecff")
-    c.put(curve((x, y), (x + 1.4, y - size * 0.75), top, 1.3, 0.6) | curve((x, y), (x + 1.4, y + size * 0.75), low, 1.3, 0.6), ramp, line=form_line(ramp), light=0.1)
-    style = form.get("limb")
-    if style:  # Blades or horns at both ends.
-        for end, s in ((top, -1), (low, 1)):
-            c.put(curve(end, (end[0] - 1, end[1] + 2 * s), (end[0] + 1.5, end[1] + 3.5 * s), 1.1, 0.5), style, line=form_line(style), light=0.2)
-    c.put(disc(x + 1, y, 1.6), form["trim"], light=0.2)
-    if raised and pull:
-        c.put(stroke(nock, (x + 8, y), 0.5), form["arrow"], line=form_line(form["arrow"]), light=0.3)
-        c.put(shape([(x + 6, y - 2), (x + 10, y), (x + 6, y + 2)]), form["arrow"], line=form_line(form["arrow"]), light=0.3)
-    elif raised and p.step == 3:
-        c.put(ring(x + 5, y, 4, 2.6), form["arrow"], line=None, light=0.3)
-    arm(c, p, form, hand)
-    c.dots([(x + 1, y)], form["glow"])
+def face(c, p, tone="skin", eyes=INK):
+    x, y, rx, ry = skull_of(p)
+    c.put(c.blob(x, y, rx, ry, 2.8), tone)
+    c.eyes(x + 1, y, 5, eyes)
+    c.dot("f0887a" if tone == "skin" else "b890d0", (x, y + 4), (x + 7, y + 4))
 
 
-def quiver(c, p, form):
-    x, y = p.x - 6, p.neck + 1
-    c.put(stroke((x, y), (x + 4, y + 8), 1.8, 1.4), "leather", light=0.05)
-    for i in range(3):
-        c.put(stroke((x - 1 + 1.4 * i, y - 1), (x - 3 + 1.7 * i, y - 4 + i * 0.4), 0.6), form["arrow"], light=0.2)
-
-
-def staff(c, p, form):
-    thrust = (0, -2, 5, 6, 4, 1)[p.step] if p.action == 2 else 0
-    hand = (p.shoulder[0] + 9 + thrust * 0.6, p.shoulder[1] + 3 - (abs(thrust) > 3))
-    tilt = 0.08 + thrust * 0.05
-    size = form["long"]
-    top = (hand[0] + size * sin(tilt), hand[1] - size * cos(tilt))
-    low = (hand[0] - 12 * sin(tilt), min(FOOT, hand[1] + 13 * cos(tilt)))
-    c.put(stroke(low, top, 0.8), form.get("shaft", "wood"), light=0.08)
-    x, y = top
-    trim, glow = form["trim"], form["orb"]
-    r = 2.6 + 0.35 * form["size"] + 1.5 * p.power
-    kind = form["rod"]
-    if kind == "sun":
-        for i in range(8):
-            a = pi * i / 4 + p.phase / 4
-            c.put(stroke((x + 5 * cos(a), y - 3 + 5 * sin(a)), (x + 8.4 * cos(a), y - 3 + 8.4 * sin(a)), 1.1, 0.5), trim, light=0.2)
-        c.put(ring(x, y - 3, 6.4, 4.4), trim, light=0.1)
-    elif kind == "ring":
-        c.put(ring(x, y - 3, 6.2, 4.6) & ~disc(x + 5, y - 7, 2.4), trim, light=0.15)
-    elif kind == "phoenix":
+def h_archer(c, p):
+    f = p.f
+    x, y, rx, ry = skull_of(p)
+    k = f["crest"]
+    hair = f["hair"]
+    c.put(c.curve((x - 5, y - 3), (x - 13, y - 1), (x - 11 - p.sway, y + 11), 3.4, 1), hair)
+    if k == "antler":
         for s in (-1, 1):
-            c.put(curve((x, y + 1), (x + 7 * s, y), (x + 6 * s, y - 8), 1.6, 0.5), trim, light=0.15 * (s < 0))
-            c.put(curve((x, y + 2), (x + 8 * s, y + 3), (x + 9 * s, y - 3), 1.3, 0.5), "flame", light=0.05)
-    elif kind == "scythe":
-        c.put(curve((x - 2, y), (x + 8, y - 9), (x + 14, y + 4), 2.4, 0.5), form["blade"], line=form_line(form["blade"]), light=0.1)
-        c.put(curve((x, y), (x - 5, y - 2), (x - 6, y - 7), 1.4, 0.5), "bone")
+            c.put(c.curve((x + s * 4, y - 5), (x + s * 9, y - 8), (x + s * 8, y - 14 - f["size"]), 1.2, 0.7), "bronze" if f["size"] < 2 else "gold", depth=0)
+            c.put(c.line((x + s * 7, y - 9), (x + s * 11, y - 12), 1, 0.6), "bronze" if f["size"] < 2 else "gold", depth=0)
+    face(c, p, "skin" if k != "fox" else "pale")
+    if k == "hood":
+        c.put(c.blob(x - 1, y - 1, rx + 1.4, ry + 1.4, 2.6) & ~c.blob(x + 3, y + 2, rx - 2, ry - 1.4, 2.6), f["main"])
+        c.put(c.poly((x - 9, y - 5), (x - 14 - p.sway * 0.4, y - 7), (x - 8, y + 1)), f["main"], depth=1)
+        c.put(c.curve((x - 3, y - 7), (x - 6, y - 13), (x - 11 - p.sway * 0.4, y - 13), 1.6, 0.6), "red", depth=1)
     else:
-        for s in (-1, 1):
-            c.put(curve((x, y + 1), (x + 5 * s, y - 1), (x + 3 * s, y - 6), 1.1, 0.5), trim, light=0.15 * (s < 0))
-    oy = y - 3 if kind != "scythe" else y - 1
-    c.put(disc(x, oy, r), glow, line=form_line(glow), light=0.12)
-    c.dots([(x - 1, oy - 1)], "ffffff")
-    if glow == "flame":
+        c.put(c.blob(x - 1, y - 1.5, rx + 0.8, ry + 0.8, 2.6) & ~c.blob(x + 4, y + 3.4, rx - 1.6, ry - 0.8, 2.4), hair)
+        c.put(c.poly((x + 1, y - 7), (x + 9, y - 3), (x + 5, y - 1), (x + 2, y - 3), (x, y - 1)), hair, line=None, depth=1)
+    if k in ("leaf", "antler"):
+        for i in (0, 1, 2):
+            c.put(c.line((x - 4 + 4 * i, y - 6 - (i == 1)), (x - 6 + 4.4 * i, y - 10 - (i == 1)), 1.4, 0.6), "lime", depth=1)
+    if k == "moon":
+        c.put(c.blob(x + 1, y - 11, 5) & ~c.blob(x + 1, y - 13.6, 4.6), "gold", depth=1)
+        c.put(c.box(x - 7, y - 6, x + 7, y - 5), "gold", line=None, depth=0)
+    if k == "crown":
+        crown(c, x + 0.5, y - 7, 7, "gold", f["glow"])
+    if k == "fox":
+        for s, d in ((-1, 0), (1, 1)):
+            c.put(c.poly((x + s * 7, y - 3), (x + s * 8 - d, y - 13), (x + s * 1.5, y - 7)), hair, depth=1)
+            c.flat(c.poly((x + s * 6, y - 6), (x + s * 7 - d, y - 10), (x + s * 4, y - 7)), "ff9ab0")
+        c.dot("e03a42", (x + 1, y - 2), (x + 2, y - 2), (x + 6, y - 2), (x + 7, y - 2), (x + 4, y + 4))
+
+
+def crown(c, x, y, wide, tone, gem):
+    c.put(c.poly((x - wide, y + 1), (x - wide - 1, y - 5), (x - wide / 2, y - 2), (x, y - 7), (x + wide / 2, y - 2), (x + wide + 1, y - 5), (x + wide, y + 1)), tone, depth=1)
+    c.flat(c.box(x - 0.5, y - 2, x + 0.5, y - 1), gem)
+
+
+def h_knight(c, p):
+    f = p.f
+    x, y, rx, ry = skull_of(p)
+    k, tone, trim = f["crest"], f.get("helm", "steel"), f["trim"]
+    if k in ("plume", "bigplume"):
+        n = 1.4 if k == "bigplume" else 1
+        c.put(c.curve((x + 1, y - 7), (x - 6 * n, y - 17 * n), (x - 14 * n - p.sway, y - 5), 3.6 * n, 1.4), f.get("plume", "red"))
+    if k == "mane":
+        for i in range(9):
+            a = radians(-150 + 33 * i)
+            c.put(c.line((x, y), (x + 12.5 * sin(a), y - 11.5 * cos(a)), 3.4, 1.4), f.get("plume", "orange"), depth=1)
+    c.put(c.blob(x, y, rx + 0.6, ry + 0.8, 3), tone)
+    if k == "dragon":
+        c.put(c.poly((x, y - 6), (x + 14, y - 3), (x + 14, y + 1), (x, y + 1)), tone)
+        c.flat(c.box(x, y + 2, x + 8, y + 5), "120c20")
+        c.dot("fffdf0", (x + 12, y + 2), (x + 9, y + 2), (x + 6, y + 2), (x + 3, y + 2))
+        c.flat(c.box(x + 6, y - 3, x + 8, y - 2), f["glow"])
+        c.dot(f["glow"], (x + 2, y + 4), (x + 6, y + 4))
         for i in range(3):
-            c.put(stroke((x - 1.6 + 1.6 * i, oy - r + 1), (x - 2.4 + 1.6 * i + sin(p.phase * 2 + i), oy - r - 3.4 + (i != 1)), 1.1, 0.5), glow, line=None, light=0.05 + 0.1 * i)
-    arm(c, p, form, hand)
+            c.put(c.line((x - 2 - 3 * i, y - 6 + 2 * i), (x - 6 - 4 * i, y - 13 + 4 * i), 1.6, 0.6), "gold", depth=1)
+        return
+    # A dark visor with lit eyes under a trimmed brow.
+    c.flat(c.box(x - 1, y - 1, x + 8, y + 2) & c.blob(x, y, rx + 0.6, ry + 0.8, 3), "120c20")
+    c.flat(c.box(x + 3, y + 3, x + 4, y + 6), "120c20")
+    c.flat(c.box(x + 1, y - 1, x + 2, y + 1), f["glow"])
+    c.flat(c.box(x + 6, y - 1, x + 7, y + 1), f["glow"])
+    m = "%02x%02x%02x" % TONES[trim][1]
+    c.tint(c.box(x - 8, y - 3, x + 9, y - 2) & c.blob(x, y, rx + 0.6, ry + 0.8, 3), m)
+    c.tint(c.box(x + 3, y - 7, x + 4, y - 3) & c.blob(x, y, rx + 0.6, ry + 0.8, 3), m)
+    if k == "wings":
+        for s in (-1, 1):
+            for i in range(3):
+                c.put(c.line((x + s * 7, y - 2 + i), (x + s * (13 - 1.5 * i), y - 11 + 4 * i), 1.8, 0.9), "white", depth=1)
+    if k == "crown":
+        crown(c, x + 0.5, y - 7, 8, "gold", f["glow"])
 
 
-def orbs(c, p, form, front):
-    n = form.get("orbs", 0)
-    for i in range(n):
-        a = p.phase + 2 * pi * i / n
-        if (sin(a) > 0) != front:
-            continue
-        x, y = p.x + 15 * cos(a), p.hip - 5 + 4 * sin(a)
-        c.put(disc(x, y, 1.9), form["orb"], line=form_line(form["orb"]), light=0.15)
-        c.dots([(x - 0.6, y - 0.6)], "ffffff")
+def h_mage(c, p):
+    f = p.f
+    x, y, rx, ry = skull_of(p)
+    k = f["crest"]
+    if k == "blaze":
+        c.fire(x - 1, y + 4, 10, 22, p.phase, line="5a1434")
+        c.put(c.blob(x + 0.5, y, rx - 0.6, ry - 0.6, 2.8), "black")
+        c.eyes(x + 1, y, 5, "ffe25c")
+        crown(c, x + 0.5, y - 5, 7, "gold", "ff4030")
+        return
+    if k == "demon":
+        for s in (-1, 1):
+            c.put(c.curve((x + s * 5, y - 4), (x + s * 14, y - 5), (x + s * 11, y - 16), 2.2, 0.6), "bone", depth=1)
+        c.put(c.blob(x, y, rx, ry, 2.8), "void")
+        c.flat(c.box(x + 1, y, x + 2, y + 2), "ff5ae0")
+        c.flat(c.box(x + 6, y, x + 7, y + 2), "ff5ae0")
+        c.dot(INK, (x + 1, y), (x + 7, y))
+        c.dot("fffdf0", (x + 2, y + 5), (x + 6, y + 5))
+        c.put(c.poly((x - 8, y - 2), (x - 4, y - 8), (x + 2, y - 5), (x + 8, y - 7), (x + 6, y - 3), (x + 3, y - 2), (x, y - 3), (x - 5, y + 3)), "black", line=None, depth=1)
+        return
+    face(c, p)
+    if k in ("beard", "sage"):
+        c.put(c.poly((x - 3, y + 3), (x + 9, y + 3), (x + 7, y + 9), (x + 3, y + 13), (x - 1, y + 8)), "white")
+        c.eyes(x + 1, y, 5, INK, 2)
+    else:
+        c.put(c.poly((x - 9, y - 2), (x - 3, y - 3), (x - 5, y + 5), (x - 9, y + 4)), f.get("hair", "crimson"), line=None, depth=1)
+    hat, trim = f.get("hat", f["main"]), f["trim"]
+    tall = 14 + 2 * f["size"]
+    bend = p.sway * 0.5
+    if k == "phoenix":
+        for i in range(4):
+            c.put(c.curve((x - 4 + 2 * i, y - 6), (x - 8 + 3 * i, y - 13), (x - 13 + 5 * i - bend, y - 15 - 3 * (i % 3)), 2, 0.7), ("red", "orange", "yellow", "orange")[i], depth=1)
+        c.put(c.blob(x, y - 5, rx + 1, 3.4, 2.6), hat)
+        c.put(c.blob(x + 4, y - 5, 2), "sky", depth=1)
+        return
+    c.put(c.poly((x - 7, y - 5), (x - 3, y - tall * 0.8), (x - 7 - bend, y - tall - 3), (x - 1, y - tall - 1), (x + 5, y - 11), (x + 8, y - 5)), hat)
+    c.put(c.blob(x + 0.5, y - 4.5, rx + 4.5, 2.2, 2.4), hat, depth=1)
+    c.tint(c.box(x - 6, y - 8, x + 7, y - 7) & c.poly((x - 7, y - 5), (x - 3, y - tall * 0.8), (x + 5, y - 11), (x + 8, y - 5)), "%02x%02x%02x" % TONES[trim][1])
+    if k in ("star", "sage"):
+        c.put(c.blob(x + 2, y - 8, 1.6), "yellow", depth=0)
+    if k == "imp":
+        for s in (-1, 1):
+            c.put(c.curve((x + s * 7, y - 6), (x + s * 13, y - 8), (x + s * 11, y - 14), 1.6, 0.5), "bone", depth=1)
 
 
-HEADS = {"hood": hood, "maiden": maiden, "helmet": helmet, "wizard": wizard}
-WEAPONS = {"sword": sword, "bow": bow, "staff": staff}
+def h_assassin(c, p):
+    f = p.f
+    x, y, rx, ry = skull_of(p)
+    k, tone = f["crest"], f.get("hood", f["main"])
+    if k in ("tail", "blossom"):
+        c.put(c.curve((x - 3, y - 6), (x - 12, y - 14), (x - 15 - p.sway, y + 2), 3, 0.8), f.get("hair", "black"))
+    for s in (0, 1):
+        c.put(c.curve((x - 6, y - 1), (x - 12, y - 1 + 3 * s), (x - 16 - p.sway, y + 4 * s + p.flap * 2), 1.3, 0.8), f["trim"], depth=1)
+    if k == "fiend":  # A burning shadow with a jagged grin.
+        c.fire(x - 1, y + 5, 10, 24, p.phase, ("4c2a92", "8a4ae0", "c08cff"), INK)
+        c.put(c.blob(x, y, rx, ry, 2.8), "black")
+        for s in (-1, 1):
+            c.put(c.curve((x + s * 5, y - 5), (x + s * 11, y - 8), (x + s * 8, y - 15), 2, 0.5), "violet", depth=1)
+        c.flat(c.poly((x, y - 2), (x + 3, y), (x + 3, y + 2), (x, y + 1)), f["glow"])
+        c.flat(c.poly((x + 8, y - 2), (x + 5, y), (x + 5, y + 2), (x + 8, y + 1)), f["glow"])
+        c.dot("ffffff", *[(x + i, y + 4 + i % 2) for i in range(0, 9)])
+        return
+    c.put(c.blob(x, y, rx, ry, 2.8), tone)
+    if k == "reaper":
+        c.put(c.poly((x - 10, y + 3), (x - 9, y - 8), (x + 2, y - 12), (x + 11, y - 5), (x + 7, y - 4), (x - 2, y - 3), (x - 4, y + 6)), tone)
+        c.put(c.blob(x + 2.5, y + 1, 6, 5.4, 2.6), "bone")
+        c.flat(c.box(x + 1, y, x + 3, y + 2), "120c20")
+        c.flat(c.box(x + 5, y, x + 7, y + 2), "120c20")
+        c.dot(f["glow"], (x + 2, y + 1), (x + 6, y + 1))
+        c.dot(INK, (x + 2, y + 5), (x + 4, y + 5), (x + 6, y + 5))
+        return
+    if k == "mask":  # A fox-white mask.
+        c.put(c.blob(x + 2, y + 1, 6.4, 5.6, 2.8), "white")
+        c.flat(c.box(x + 1, y, x + 3, y + 1), f["glow"])
+        c.flat(c.box(x + 6, y, x + 8, y + 1), f["glow"])
+        c.dot("e03a42", (x + 4, y + 3), (x + 5, y + 3), (x, y + 3), (x + 8, y + 3))
+        for s in (-1, 1):
+            c.put(c.line((x + s * 5, y - 5), (x + s * 9, y - 12), 1.8, 0.5), "crimson", depth=1)
+    else:
+        c.flat(c.box(x - 2, y - 1, x + 8, y + 3) & c.blob(x, y, rx, ry, 2.8), "ffc99a")
+        c.eyes(x + 1, y, 5, f.get("iris", INK))
+        c.put(c.box(x - 8, y - 4, x + 8, y - 2) & c.blob(x, y, rx, ry, 2.8), f["trim"], line=None, depth=1)
+        c.put(c.box(x + 2, y - 5, x + 6, y - 2), "steel", depth=1)
+    if k == "horn":
+        c.put(c.line((x + 4, y - 6), (x + 7, y - 14), 1.8, 0.5), "red", depth=1)
+    if k == "blossom":
+        for i in range(5):
+            a = i * 1.257
+            c.put(c.blob(x - 5 + 2.4 * cos(a), y - 6 + 2.4 * sin(a), 1.5), "pink", line=None, depth=0)
+        c.dot("ffee90", (x - 5, y - 6))
 
-# ---------------------------------------------------------------- the forms
-ARCHER = dict(tall=1.5, body="tunic", weapon="bow", hair="hair", boots="leather", legs="leather", quiver=True)
-KNIGHT = dict(body="plate", weapon="sword", head="helmet", glove="steel")
-MAGE = dict(body="robe", weapon="staff", head="wizard", crest="hat")
 
-# Keys are <hero><form>. Forms 1 to 4 come at levels 30, 60, 90 and 120, and x is the shape
-# that a special item gives. Sizes add pixels to legs and torso.
+def h_viking(c, p):
+    f = p.f
+    x, y, rx, ry = skull_of(p)
+    k, tone = f["crest"], f.get("helm", "iron")
+    beard = f.get("beard", "orange")
+    if k == "titan":  # A head of cracked rock with lightning inside.
+        for s in (-1, 1):
+            c.put(c.poly((x + s * 5, y - 4), (x + s * 13, y - 8), (x + s * 11, y - 17), (x + s * 8, y - 9), (x + s * 3, y - 8)), "sky", depth=1)
+        c.put(c.blob(x, y, rx + 1, ry + 1, 4), "stone", depth=2)
+        c.put(c.box(x - 4, y + 5, x + 9, y + 9), "stone", depth=1)
+        c.flat(c.box(x, y - 1, x + 2, y + 1), "74d4f8")
+        c.flat(c.box(x + 6, y - 1, x + 8, y + 1), "74d4f8")
+        c.dot("ffffff", (x + 1, y), (x + 7, y))
+        c.dot("74d4f8", (x - 3, y - 7), (x - 4, y - 6), (x - 3, y - 5), (x - 5, y - 4), (x - 6, y - 3), (x - 5, y - 2), (x, y + 6), (x + 1, y + 7), (x + 2, y + 6))
+        return
+    face(c, p)
+    c.put(c.poly((x - 7, y + 2), (x - 1, y + 3), (x + 4, y + 2.6), (x + 9, y + 2), (x + 9, y + 6), (x + 5, y + 10), (x + 2, y + 8), (x - 2, y + 10), (x - 6, y + 6)), beard)
+    c.eyes(x + 1, y - 1, 5, f.get("iris", INK))
+    c.put(c.blob(x, y - 3, rx + 0.8, ry - 0.4, 2.6, cut=y - 3), tone)
+    c.put(c.box(x - 8, y - 4, x + 9, y - 3), f["trim"], depth=1)
+    big = {"horns": 1, "bighorns": 1.5, "storm": 1.3}.get(k, 0)
+    if big:
+        for s in (-1, 1):
+            c.put(c.curve((x + s * 7, y - 5), (x + s * 14 * big ** 0.5, y - 5), (x + s * (10 + 2 * big), y - 9 - 6 * big), 2 + 0.4 * big, 0.6), "bone" if k != "storm" else "gold", depth=1)
+    if k == "wolf":
+        c.put(c.poly((x - 9, y - 2), (x - 8, y - 12), (x - 3, y - 9), (x + 4, y - 12), (x + 6, y - 8), (x + 13, y - 5), (x + 12, y - 3), (x - 9, y - 2)), "gray")
+        c.dot("ffd23c", (x + 6, y - 6), (x + 7, y - 6))
+        c.dot("fffdf0", (x + 11, y - 2), (x + 8, y - 2))
+    if k == "crown":
+        crown(c, x + 0.5, y - 7, 8, "gold", f["glow"])
+    if k in ("storm", "crown"):
+        c.dot("fffbd0", (x + 1, y - 1), (x + 6, y - 1))
+
+
+def h_vampire(c, p):
+    f = p.f
+    x, y, rx, ry = skull_of(p)
+    k = f["crest"]
+    hair = f.get("hair", "black")
+    if k in ("long", "crown", "halo"):
+        c.put(c.poly((x - 9, y - 4), (x - 2, y - 7), (x - 3, y + 12), (x - 10 - p.sway, y + 13), (x - 12 - p.sway * 0.5, y + 4)), hair)
+    if k == "bat":
+        for s in (-1, 1):
+            c.put(c.poly((x + s * 2, y - 5), (x + s * 9, y - 18), (x + s * 9, y - 1)), "gray")
+            c.flat(c.poly((x + s * 5, y - 7), (x + s * 8, y - 13), (x + s * 8, y - 5)), "a4243e")
+        c.put(c.blob(x, y, rx, ry, 2.6), "gray")
+        c.put(c.blob(x + 4, y + 3, 4.6, 3), "pale", line=None, depth=1)
+        c.eyes(x + 0, y - 2, 6, "ff5a5c", 3, 3)
+        c.flat(c.box(x + 1, y + 3, x + 8, y + 4), "120c20")
+        c.dot("ffffff", (x + 1, y + 4), (x + 1, y + 5), (x + 8, y + 4), (x + 8, y + 5), (x + 4, y + 3))
+        return
+    # A high collar behind the head.
+    for s in (-1, 1):
+        c.put(c.poly((x + s * 3, y + 9), (x + s * 12, y - 1), (x + s * 9, y + 10)), f.get("collar", "crimson"), depth=1)
+    c.put(c.blob(x, y, rx, ry, 2.8), "pale")
+    c.put(c.poly((x - 9, y + 3), (x - 9, y - 5), (x - 3, y - 9), (x + 5, y - 9), (x + 9, y - 4), (x + 8, y - 1), (x + 4, y - 4), (x + 3, y - 1), (x, y - 4), (x - 5, y - 2), (x - 5, y + 3)), hair)
+    c.eyes(x + 1, y, 5, "e01f3c")
+    c.dot("ffffff", (x + 3, y + 5), (x + 6, y + 5))
+    c.dot("8c1f3a", (x + 4, y + 4), (x + 5, y + 4))
+    if k == "hat":
+        c.put(c.box(x - 6, y - 15, x + 6, y - 7), "black")
+        c.put(c.box(x - 6, y - 9, x + 6, y - 8), "red", line=None, depth=0)
+        c.put(c.blob(x, y - 6.5, 11, 1.6), "black", depth=1)
+    if k in ("crown", "halo"):
+        crown(c, x + 0.5, y - 7, 7, f.get("crown", "gold"), "e01f3c")
+    if k == "horn":
+        for s in (-1, 1):
+            c.put(c.curve((x + s * 4, y - 6), (x + s * 10, y - 8), (x + s * 7, y - 15), 1.8, 0.5), "crimson", depth=1)
+
+
+def h_engineer(c, p):
+    f = p.f
+    x, y, rx, ry = skull_of(p)
+    k, tone = f["crest"], f.get("helm", "yellow")
+    if k in ("robot", "titan", "core", "mech"):
+        c.put(c.blob(x, y, rx + 0.6, ry + 0.6, 4), tone)
+        c.flat(c.blob(x + 2, y + 0.4, 6.6, 3.4, 4), "120c20")
+        c.flat(c.box(x + 0, y - 1, x + 2, y + 1), f["glow"])
+        c.flat(c.box(x + 5, y - 1, x + 7, y + 1), f["glow"])
+        c.dot("ffffff", (x, y - 1), (x + 5, y - 1))
+        c.put(c.blob(x - 8, y, 2.4, 3), f["trim"], depth=1)
+        c.put(c.line((x - 7, y - 6), (x - 8, y - 14), 0.6), "iron", depth=0)
+        c.put(c.blob(x - 8, y - 15, 1.8), "red", depth=0)
+        if k == "mech":
+            c.put(c.poly((x + 1, y - 5), (x - 8, y - 15), (x + 3, y - 9), (x + 14, y - 15), (x + 6, y - 5)), "yellow", depth=1)
+            c.put(c.box(x + 2, y + 4, x + 6, y + 7), "white", depth=1)
+        elif k != "robot":
+            for s in (-1, 1):
+                c.put(c.poly((x + s * 3, y - 7), (x + s * 11, y - 15), (x + s * 8, y - 5)), "gold", depth=1)
+        if k == "core":
+            c.put(c.poly((x, y - 6), (x + 3, y - 16), (x + 6, y - 6)), "gold", depth=1)
+        return
+    face(c, p)
+    c.put(c.poly((x - 8, y + 2), (x - 5, y + 3), (x + 2, y + 5), (x + 8, y + 3), (x + 7, y + 7), (x - 4, y + 7)), f.get("hair", "brown"), line=None, depth=1)
+    c.put(c.blob(x, y - 2, rx + 0.8, ry + 0.4, 2.4, cut=y - 3), tone)
+    c.put(c.box(x - 8, y - 3, x + 11, y - 2), tone, depth=1)
+    c.put(c.box(x, y - 9, x + 2, y - 4), "gold" if tone != "gold" else "white", line=None, depth=0)
+    if k == "lamp":
+        c.put(c.blob(x + 6, y - 6, 2.6), "sky", depth=1)
+    if k == "goggles":
+        for d in (2, 7):
+            c.put(c.blob(x + d, y + 0.6, 2.6), "sky", depth=1)
+            c.dot("ffffff", (x + d - 1, y - 0.4))
+
+
+HEADS = [h_archer, h_knight, h_mage, h_assassin, h_viking, h_vampire, h_engineer]
+
+
+# ------------------------------------------------------------ weapons
+def bow(c, p, w):
+    n, tone, glow = w
+    x, y = p.hand[0] + 2, p.hand[1] - 2
+    pull = (0, 3, 5, 0, 0, 0)[p.step] if p.action == 2 else 0
+    r = 10 + n
+    c.put(c.curve((x - 2, y - r), (x + 7 + n * 0.5, y), (x - 2, y + r), 1.4 + 0.15 * n, 1.4 + 0.15 * n), tone, depth=1)
+    if n > 2:
+        for s in (-1, 1):
+            c.put(c.line((x + 1, y + s * r * 0.7), (x + 7, y + s * (r + 1)), 1.6, 0.5), tone, depth=1)
+    for s in (-1, 1):
+        c.flat(c.line((x - 2, y + s * r), (x - 2 - pull, y), 0.5), "ffffff")
+    if p.action != 2 or p.step < 3:
+        c.flat(c.line((x - 3 - pull, y), (x + 9 - pull, y), 0.5), glow)
+        c.put(c.poly((x + 8 - pull, y - 2), (x + 12 - pull, y), (x + 8 - pull, y + 2)), "steel" if n < 2 else "yellow", depth=0)
+    hands(c, p, (x + 2, y))
+    hands(c, p, (x - 3 - pull, y))
+
+
+def sword(c, p, w):
+    n, tone, glow = w
+    a = radians(58) + p.swing * 1.5
+    h, long, wide = p.hand, 15 + 1.8 * n, 1.9 + 0.28 * n
+    tip = turn(h, a, long)
+    c.put(c.line(turn(h, a, 3), turn(h, a, long - 2), wide, wide) | c.line(turn(h, a, long - 2), tip, wide * 0.8, 0.5), tone, depth=1)
+    c.flat(c.line(turn(h, a, 4), turn(h, a, long - 3), 0.5), glow)
+    side = (turn(h, a + pi / 2, 4 + 0.4 * n), turn(h, a - pi / 2, 4 + 0.4 * n))
+    base = turn(h, a, 3)
+    c.put(c.line((side[0][0] + base[0] - h[0], side[0][1] + base[1] - h[1]), (side[1][0] + base[0] - h[0], side[1][1] + base[1] - h[1]), 1.1), "gold", depth=1)
+    c.put(c.line(h, turn(h, a + pi, 3), 0.9), "leather", depth=0)
+    hands(c, p, h, p.f.get("glove", "steel"))
+
+
+def shield(c, p, tone, mark):
+    x, y = p.off[0] + 1, p.off[1]
+    c.put(c.poly((x - 5, y - 6), (x + 4, y - 6), (x + 4, y + 1), (x - 0.5, y + 6), (x - 5, y + 1)), tone)
+    c.flat(c.box(x - 1, y - 4, x, y + 3), mark)
+    c.flat(c.box(x - 3, y - 2, x + 2, y - 1), mark)
+
+
+def staff(c, p, w):
+    n, tone, glow = w
+    a = radians(8) + p.swing * 0.5
+    h = p.hand
+    top, low = turn(h, a, 14 + n), turn(h, a + pi, 9)
+    c.put(c.line(low, top, 1), tone, depth=1)
+    orb = 3 + 0.45 * n + (0.8 if p.action == 2 and p.step in (2, 3) else 0)
+    if n > 1:
+        for s in (-1, 1):
+            c.put(c.curve(top, (top[0] + s * (orb + 5), top[1] - 1), (top[0] + s * (orb + 1), top[1] - orb * 2 - 2), 1.3, 0.5), "gold", depth=1)
+    x, y = top[0], top[1] - orb * 0.7
+    if p.f.get("dark"):
+        c.put(c.blob(x, y, orb), "violet", depth=1)
+        c.flat(c.blob(x, y, orb * 0.5), "120c20")
+    else:
+        c.fire(x, y + orb, orb + 0.6, orb * 3.2, p.phase + 1, line=INK)
+    hands(c, p, h)
+
+
+def daggers(c, p, w):
+    n, tone, glow = w
+    for h, a in ((p.off, radians(-55) - p.swing * 0.8), (p.hand, radians(62) + p.swing * 1.3)):
+        long = 9 + 1.3 * n
+        bend = turn(h, a + 0.3, long * 0.6)
+        c.put(c.curve(turn(h, a, 2), bend, turn(h, a - 0.12, long), 1.7 + 0.12 * n, 0.5), tone, depth=1)
+        c.flat(c.line(turn(h, a, 3), turn(h, a + 0.06, long - 3), 0.5), glow)
+        g = turn(h, a, 2)
+        c.put(c.line(turn(g, a + pi / 2, 2.4), turn(g, a - pi / 2, 2.4), 0.8), "gold" if n > 1 else "iron", depth=0)
+        hands(c, p, h, p.f.get("glove", "black"))
+
+
+def hammer(c, p, w):
+    n, tone, glow = w
+    a = radians(52) + p.swing * 1.45
+    h = p.hand
+    c.put(c.line(turn(h, a + pi, 6), turn(h, a, 11 + n), 1.1), "wood" if n < 3 else "bronze", depth=1)
+    m = turn(h, a, 12.5 + n)
+    across, along, half = (cos(a), sin(a)), (sin(a), -cos(a)), (6 + 0.7 * n, 3.6 + 0.35 * n)
+    c.put(c.poly(*[(m[0] + s * half[0] * across[0] + t * half[1] * along[0], m[1] + s * half[0] * across[1] + t * half[1] * along[1])
+                   for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]), tone)
+    for s in (-1, 1):
+        q = (m[0] + s * half[0] * across[0], m[1] + s * half[0] * across[1])
+        c.put(c.line((q[0] - half[1] * along[0], q[1] - half[1] * along[1]), (q[0] + half[1] * along[0], q[1] + half[1] * along[1]), 1.1), "gold" if n else "iron", depth=1)
+    c.flat(c.blob(*m, 1.7), glow)
+    c.dot("ffffff", m)
+    hands(c, p, h, p.f.get("glove", "leather"))
+
+
+def scythe(c, p, w):
+    n, tone, glow = w
+    a = radians(12) + p.swing * 1.4
+    h = p.hand
+    top = turn(h, a, 16 + n)
+    c.put(c.line(turn(h, a + pi, 10), top, 1), "black" if n < 3 else "bronze", depth=0)
+    tip = turn(turn(h, a, 7 + n), a - pi / 2, -(15 + 1.6 * n))
+    bend = turn(top, a + pi / 2, 13 + n)
+    c.put(c.curve(top, bend, tip, 2.8 + 0.25 * n, 0.5), tone, depth=1)
+    c.flat(c.curve(turn(top, a, 1), turn(bend, a, 1.4), tip, 0.5), glow)
+    c.put(c.blob(*top, 2), "gold" if n else "iron", depth=1)
+    hands(c, p, h, "pale")
+
+
+def gun(c, p, w):
+    n, tone, glow = w
+    kick = (0, 0, -3, -3, -1, 0)[p.step] if p.action == 2 else 0
+    x, y = p.x + 5 + kick, p.body - 0.5
+    long, thick = 11 + 1.5 * n, 2.4 + 0.4 * n
+    c.put(c.box(x - 4, y - thick, x + 4, y + thick), tone)
+    c.put(c.box(x + 4, y - thick + 1, x + long, y + thick - 1), "iron" if tone != "iron" else "steel", depth=1)
+    c.put(c.box(x + long - 1, y - thick, x + long + 2, y + thick), "gold" if n > 1 else "bronze", depth=1)
+    c.flat(c.box(x - 2, y - 1, x + 2, y), glow)
+    c.put(c.box(x - 1, y + thick + 1, x + 1, y + thick + 3), "leather", depth=0)
+    if n > 2:
+        c.put(c.box(x, y - thick - 4, x + long - 2, y - thick - 2), tone, depth=1)
+        c.flat(c.box(x + long - 3, y - thick - 3, x + long - 2, y - thick - 3), glow)
+    if p.action == 2 and p.step in (2, 3):
+        c.put(c.poly((x + long + 3, y - 4), (x + long + 10, y), (x + long + 3, y + 4)), "flame", line=None, depth=0)
+        c.flat(c.blob(x + long + 5, y, 2), "ffffff")
+    hands(c, p, (x + 1, y + thick), p.f.get("glove", "leather"))
+
+
+ARMS = [bow, sword, staff, daggers, hammer, scythe, gun]
+
+
+def pack(c, p, level):
+    x, y = p.x - 7, p.body - 1
+    c.put(c.blob(x, y, 3.4 + 0.3 * level, 5 + 0.3 * level, 3), "iron" if level < 3 else "gold")
+    c.flat(c.box(x - 1, y - 2, x, y), "74d4f8")
+    if p.action == 1 or level > 1:
+        c.fire(x, y + 9 + level, 2, 5, p.phase, tones=("ff8a2a", "ffe25c", "ffffff"))
+
+
+def frame(form, action, step):
+    c, p = Canvas(W, H), Pose(form, action, step)
+    f = form
+    if f.get("halo"):
+        halo(c, p, *f["halo"])
+    if f.get("wings"):
+        wings(c, p, *f["wings"])
+    if f.get("tails"):
+        for i in range(f["tails"]):
+            a = radians(-28 - 24 * i) + 0.1 * sin(p.phase + i)
+            root = (p.x - 3, p.body + 3)
+            c.put(c.curve(root, turn(root, a - 0.6, 11), turn(root, a, 19), 1.8, 3), f["hair"], depth=1)
+            c.put(c.blob(*turn(root, a, 19), 2), "white", line=None, depth=0)
+    if f.get("cape"):
+        cape(c, p, *f["cape"])
+    if f.get("pack") is not None:
+        pack(c, p, f["pack"])
+    hero = f["hero"]
+    if hero == 1 and f.get("shield"):
+        shield(c, p, *f["shield"])
+    body(c, p)
+    shoulders(c, p)
+    HEADS[hero](c, p)
+    if hero not in (0, 3, 6):
+        if not (hero == 1 and f.get("shield")):
+            hands(c, p, p.off)
+    ARMS[hero](c, p, f["arm"])
+    return c
+
+
+def F(hero, size, main, trim, crest, arm, glow, **more):
+    return dict(hero=hero, size=size, main=main, trim=trim, crest=crest, arm=arm, glow=glow, **more)
+
+
 FORMS = {
-    # Nữ xạ thủ
-    "01": ARCHER | dict(size=0, head="hood", hood="green", main="green", cloth="leather", trim="gold", feather="red", cape=("green", "gold", 0.62, 0),
-                        blade="wood", limb="gold", arrow="steel", long=9, glow="ffe07a"),
-    "02": ARCHER | dict(size=1, head="maiden", crest="gem", feather="teal", mane=0.8, main="teal", cloth="white", trim="gold", cape=("teal", "white", 0.85, 0.5),
-                        blade="silver", limb="teal", arrow="wisp", long=10, glow="7ce6ff", sleeve="white", shoulder=1, guard="silver", eyes="1f6a78"),
-    "03": ARCHER | dict(size=2, head="maiden", crest="moon", hair="silver", mane=1.3, main="night", cloth="violet", trim="silver", cape=("night", "silver", 0.95, 0.6),
-                        blade="moon", limb="silver", arrow="moon", long=11, glow="c8dcff", sleeve="night", shoulder=2, guard="silver", halo=("crescent", "moon"),
-                        wings=("feather", "moon", 17), boots="silver", legs="night", eyes="5b3596"),
-    "04": ARCHER | dict(size=3, head="maiden", crest="crown", hair="silver", mane=1.6, main="white", cloth="violet", trim="gold", cape=("violet", "gold", 1.05, 0.7),
-                        blade="gold", limb="holy", arrow="holy", long=13, glow="ffb52e", sleeve="white", shoulder=2, guard="gold", halo=("eclipse", "holy"),
-                        wings=("feather", "white", 26), boots="gold", legs="white", eyes="b8283a"),
-    "0x": ARCHER | dict(size=2, head="maiden", crest="fox", hair="white", mane=1.2, main="red", cloth="white", trim="gold", tails=(7, "white", "fox"),
-                        blade="crimson", limb="wisp", arrow="wisp", long=11, glow="7ce6ff", sleeve="white", boots="black", legs="white", eyes="d8323f", quiver=False),
-    # Kỵ sĩ bình minh
-    "11": KNIGHT | dict(size=0, main="steel", cloth="red", trim="gold", crest="plume", plume="red", shoulder=1, cape=("red", "gold", 0.8, 0),
-                        blade="steel", long=16, wide=1.5, glow="ffe07a", legs="steel", boots="steel"),
-    "12": KNIGHT | dict(size=1, main="blued", cloth="white", trim="gold", crest="mane", plume="gold", shoulder=2, cape=("blued", "gold", 0.95, 0.3),
-                        blade="silver", long=18, wide=1.9, glow="c4f6ff", legs="blued", boots="gold", glove="gold", runes=True),
-    "13": KNIGHT | dict(size=2, main="gold", cloth="white", trim="white", crest="crown", shoulder=3, cape=("white", "gold", 1.05, 0.3),
-                        blade="holy", long=21, wide=2.2, glow="fff6c0", legs="gold", boots="gold", glove="white", halo=("ring", "holy"), wings=("feather", "holy", 18), burn="holy"),
-    "14": KNIGHT | dict(size=3, main="black", cloth="ember", trim="gold", crest="horns", shoulder=4, cape=("crimson", "flame", 1.12, 1),
-                        blade="flame", long=24, wide=2.8, glow="ffb52e", legs="black", boots="gold", glove="gold", halo=("eclipse", "flame"), wings=("flame", "flame", 28), burn="flame", runes=False),
-    "1x": KNIGHT | dict(size=2, main="scale", cloth="ember", trim="gold", crest="dragon", horn="bone", shoulder=3, tail=True,
-                        blade="flame", long=20, wide=2.6, glow="ffe57a", legs="scale", boots="black", glove="black", wings=("dragon", "ember", 25), burn="flame"),
-    # Pháp sư lửa
-    "21": MAGE | dict(size=0, main="red", trim="gold", inner="crimson", orb="flame", rod="claw", long=12, glow="ffe07a", beard=8, cape=("crimson", None, 0.85, 0)),
-    "22": MAGE | dict(size=1, main="ember", trim="gold", inner="ivory", crest="phoenix", orb="flame", rod="phoenix", long=13, glow="7ce6ff", beard=10, shoulder=1, guard="ember",
-                      cape=("ember", "holy", 1, 0.8), hat="red"),
-    "23": MAGE | dict(size=2, main="white", trim="gold", inner="crimson", crest="mitre", orb="flame", rod="ring", long=14, glow="ff5a4a", beard=13, shoulder=2, guard="crimson",
-                      cape=("crimson", "gold", 1.1, 0.2), halo=("ring", "flame"), orbs=3, shaft="gold", sleeve="crimson"),
-    "24": MAGE | dict(size=3, main="black", trim="gold", inner="flame", crest="blaze", orb="flame", rod="sun", long=15, glow="ff5a4a", shoulder=4, guard="crimson",
-                      cape=("crimson", "flame", 1.12, 1), wings=("flame", "flame", 27), orbs=4, shaft="gold", sleeve="black", glove="flame"),
-    "2x": MAGE | dict(size=2, main="void", trim="silver", inner="dark", crest="skull", orb="dark", rod="scythe", blade="dark", long=15, glow="f07cff", shoulder=3, guard="void",
-                      cape=("black", "dark", 1.15, 1), wings=("flame", "dark", 21), orbs=3, shaft="bone", sleeve="void", glove="bone"),
+    # Archer
+    "0": F(0, 0, "green", "leather", "hood", (0, "wood", "c88e52"), "98e66e", hair="orange"),
+    "0e": F(0, 1, "yellow", "gold", "leaf", (1, "gold", "ffee90"), "ffee90", hair="orange", cape=("lime", "gold", 0), pads=1),
+    "01": F(0, 0, "forest", "gold", "antler", (1, "bronze", "98e66e"), "98e66e", hair="orange", scarf="lime"),
+    "02": F(0, 1, "teal", "white", "leaf", (2, "teal", "ccf8ff"), "ccf8ff", hair="lime", cape=("sky", "white", 0), scarf="white", wings=("feather", "sky", 13)),
+    "03": F(0, 2, "navy", "gold", "moon", (3, "sky", "ffffff"), "ccf8ff", hair="ice", cape=("violet", "gold", 0), pads=1, robe=1),
+    "04": F(0, 3, "white", "gold", "crown", (4, "gold", "ffffff"), "ff86b0", hair="yellow", wings=("feather", "white", 21), halo=("eclipse", "yellow"), robe=1),
+    "0x": F(0, 1, "blue", "ice", "fox", (3, "sky", "f0ffff"), "74d4f8", hair="sky", tails=5, scarf="white"),
+    # Knight
+    "1": F(1, 0, "red", "gold", "plume", (0, "steel", "ffffff"), "ffe25c", shield=("blue", "ffb830")),
+    "1e": F(1, 1, "white", "gold", "wings", (1, "gold", "ffffff"), "ffe25c", helm="gold", cape=("red", "gold", 0), shield=("gold", "ffffff"), pads=1),
+    "11": F(1, 0, "iron", "steel", "bigplume", (1, "steel", "ccf8ff"), "74d4f8", plume="blue", cape=("navy", "steel", 0), shield=("steel", "3f82e8"), pads=1),
+    "12": F(1, 1, "crimson", "gold", "mane", (2, "bronze", "ffee90"), "ffe25c", helm="gold", cape=("red", "gold", 0), pads=2, shield=("crimson", "ffb830")),
+    "13": F(1, 2, "gold", "white", "wings", (3, "yellow", "ffffff"), "74d4f8", helm="gold", cape=("white", "gold", 0), wings=("feather", "white", 15), pads=2, shield=("white", "ffb830")),
+    "14": F(1, 3, "black", "gold", "crown", (4, "orange", "ffffff"), "ff7030", helm="night", cape=("crimson", "gold", 1), halo=("eclipse", "orange"), pads=3, pad="gold", spike="gold"),
+    "1x": F(1, 2, "crimson", "gold", "dragon", (3, "orange", "ffee90"), "ffe25c", helm="red", wings=("bat", "red", 20), pads=2, pad="red"),
+    # Mage
+    "2": F(2, 0, "red", "gold", "star", (0, "wood", ""), "ff9a2a", robe=1, hair="brown"),
+    "2e": F(2, 1, "crimson", "gold", "imp", (1, "gold", ""), "ffe25c", robe=1, hair="orange", cape=("orange", "gold", 0), pads=1),
+    "21": F(2, 0, "orange", "yellow", "imp", (1, "wood", ""), "ff9a2a", robe=1, hat="crimson", hair="orange"),
+    "22": F(2, 1, "red", "yellow", "phoenix", (2, "bronze", ""), "ffe25c", robe=1, wings=("flame", "orange", 14)),
+    "23": F(2, 2, "navy", "gold", "sage", (3, "gold", ""), "ffe25c", robe=1, halo=("ring", "gold"), pads=1, cape=("blue", "gold", 0)),
+    "24": F(2, 3, "lava", "orange", "blaze", (4, "gold", ""), "ffe25c", robe=1, wings=("flame", "flame", 21), pads=2, pad="gold"),
+    "2x": F(2, 2, "black", "violet", "demon", (3, "bone", ""), "ff5ae0", robe=1, dark=1, wings=("bat", "void", 20), pads=2, pad="void", glove="void"),
+    # Assassin
+    "3": F(3, 0, "night", "violet", "tail", (0, "steel", "ffffff"), "c08cff", boot="black"),
+    "3e": F(3, 1, "black", "gold", "horn", (1, "gold", "ffffff"), "ffe25c", boot="black", scarf="gold", pads=1),
+    "31": F(3, 0, "black", "red", "horn", (1, "steel", "ff7c62"), "ff7c62", boot="black", scarf="red"),
+    "32": F(3, 1, "navy", "sky", "blossom", (2, "ice", "ffffff"), "ccf8ff", hair="ice", iris="3f82e8", scarf="pink", boot="black"),
+    "33": F(3, 2, "void", "magenta", "mask", (3, "violet", "ff88cc"), "dc3c9c", cape=("night", None, 1), pads=1, wings=("bat", "night", 14), boot="black"),
+    "34": F(3, 3, "black", "violet", "reaper", (4, "violet", "ffffff"), "ff5ae0", hood="night", cape=("void", None, 1), halo=("eclipse", "violet"), pads=2, pad="bone"),
+    "3x": F(3, 3, "void", "violet", "fiend", (3, "violet", "ffffff"), "ff5ae0", hood="black", scarf="violet", wings=("flame", "violet", 21), boot="black", glove="void"),
+    # Hammer warrior
+    "4": F(4, 1, "leather", "gold", "horns", (0, "iron", "74d4f8"), "74d4f8"),
+    "4e": F(4, 1, "bronze", "gold", "bighorns", (1, "gold", "ffffff"), "ffe25c", helm="gold", beard="yellow", cape=("red", "gold", 0), pads=1),
+    "41": F(4, 1, "navy", "steel", "horns", (1, "steel", "74d4f8"), "74d4f8", helm="steel", pads=1, cape=("blue", "steel", 0)),
+    "42": F(4, 2, "brown", "gray", "wolf", (2, "iron", "ffe25c"), "ffe25c", beard="crimson", pads=2, pad="gray"),
+    "43": F(4, 2, "blue", "gold", "storm", (3, "sky", "ffffff"), "ffffff", helm="navy", beard="white", iris="3f82e8", pads=2, cape=("yellow", "gold", 0), halo=("ring", "sky")),
+    "44": F(4, 3, "night", "gold", "crown", (4, "gold", "ffffff"), "74d4f8", helm="gold", beard="ice", iris="ffd23c", pads=3, halo=("drums", "gold"), cape=("violet", "gold", 0)),
+    "4x": F(4, 4, "stone", "sky", "titan", (4, "stone", "74d4f8"), "74d4f8", pads=3, pad="stone", spike="sky", chest="74d4f8", glove="stone", boot="stone"),
+    # Vampire
+    "5": F(5, 0, "crimson", "gold", "slick", (0, "steel", "ffffff"), "e01f3c", cape=("black", "crimson", 0), boot="black"),
+    "5e": F(5, 1, "white", "gold", "long", (1, "gold", "ffffff"), "e01f3c", hair="yellow", cape=("crimson", "gold", 0), boot="black", collar="gold"),
+    "51": F(5, 0, "black", "red", "hat", (1, "blood", "ffa8a8"), "e01f3c", cape=("crimson", "red", 0), boot="black"),
+    "52": F(5, 1, "red", "gold", "long", (2, "blood", "ffffff"), "e01f3c", hair="white", cape=("black", "gold", 0), wings=("bat", "crimson", 14), boot="black"),
+    "53": F(5, 2, "night", "gold", "horn", (3, "blood", "ffa8a8"), "e01f3c", hair="crimson", cape=("crimson", None, 1), wings=("bat", "black", 20), pads=2, pad="crimson", boot="black"),
+    "54": F(5, 3, "blood", "gold", "crown", (4, "rose", "ffffff"), "e01f3c", hair="white", wings=("bat", "blood", 23), halo=("eclipse", "blood"), pads=2, robe=1, collar="gold"),
+    "5x": F(5, 3, "black", "red", "bat", (3, "blood", "ffffff"), "ff5a5c", wings=("bat", "crimson", 26), halo=("moon", "red"), pads=2, pad="crimson", boot="black", glove="gray"),
+    # Engineer
+    "6": F(6, 0, "orange", "iron", "lamp", (0, "iron", "ffd23c"), "ffd23c", pack=0),
+    "6e": F(6, 1, "yellow", "white", "goggles", (1, "gold", "ffffff"), "74d4f8", helm="gold", pack=2, pads=1),
+    "61": F(6, 1, "steel", "orange", "goggles", (1, "steel", "ffd23c"), "ffd23c", helm="orange", pack=1, pads=2),
+    "62": F(6, 1, "red", "white", "robot", (2, "red", "ccf8ff"), "74d4f8", helm="white", pack=2, pads=2, wings=("metal", "steel", 13)),
+    "63": F(6, 2, "gold", "white", "titan", (3, "gold", "ffffff"), "74d4f8", helm="gold", pack=3, pads=3, pad="white", spike="gold", wings=("metal", "gold", 16)),
+    "64": F(6, 3, "night", "gold", "core", (4, "violet", "ff88cc"), "ff5ae0", helm="night", pack=3, pads=3, pad="gold", spike="gold", halo=("eclipse", "magenta"), wings=("metal", "violet", 20)),
+    "6x": F(6, 4, "red", "white", "mech", (4, "white", "74d4f8"), "74d4f8", helm="red", pack=3, pads=3, pad="red", spike="yellow", chest="74d4f8", boot="iron", wings=("metal", "white", 20)),
 }
 
 
-def frame(name, action, step):
-    form = FORMS[name]
-    c, p = Canvas(), Pose(form, action, step)
-    if "wings" in form:
-        kind, ramp, span = form["wings"]
-        wing(c, p, kind, ramp, span, far=True)
-        wing(c, p, kind, ramp, span)
-    if "halo" in form:
-        halo(c, p, *form["halo"])
-    if "tails" in form:
-        tails(c, p, *form["tails"])
-    if "cape" in form:
-        cape(c, p, *form["cape"])
-    if form.get("tail"):
-        dragon_tail(c, p)
-    if form.get("quiver"):
-        quiver(c, p, form)
-    if form["head"] == "maiden":
-        hair(c, p, form)
-    orbs(c, p, form, False)
-    if form["body"] != "robe":
-        legs(c, p, form["legs"], form["boots"])
-    torso(c, p, form)
-    pauldron(c, p, form)
-    HEADS[form["head"]](c, p, form)
-    WEAPONS[form["weapon"]](c, p, form)
-    orbs(c, p, form, True)
-    return Image.fromarray(c.px, "RGBA")
+def i_mask(c):
+    c.put(c.blob(12, 13, 8, 7, 2.6), "white")
+    for s in (-1, 1):
+        c.put(c.poly((12 + s * 8, 10), (12 + s * 8, 2), (12 + s * 2, 7)), "sky", depth=1)
+        c.flat(c.box(12 + s * 4 - 1, 12, 12 + s * 4 + 1, 13), INK)
+        c.dot("e03a42", (12 + s * 6, 16), (12 + s * 5, 16), (12 + s * 2, 9))
+    c.dot(INK, (12, 17), (11, 17), (13, 17))
 
 
-def sheet(name):
-    image = Image.new("RGBA", (W * 8, H * 3))
-    for row, count in enumerate(COUNTS):
-        for n in range(count):
-            image.paste(frame(name, row, n), (n * W, row * H))
-    return image
+def i_orb(c):
+    for k in range(3):
+        c.put(c.line((6 + 6 * k, 17), (4 + 8 * k, 21), 2, 0.7), "gold", depth=1)
+    c.put(c.blob(12, 11, 8.6), "red", depth=3)
+    c.fire(12, 17, 4, 11, 1)
+    c.dot("ffffff", (8, 7), (9, 6), (8, 6))
 
 
-# Icons of the special items, 24 by 24, drawn on the same canvas and cut out.
-def item(name):
-    c, x, y = Canvas(), 30, 30
-    if name == "0":  # Fox mask.
-        for s in (-1, 1):
-            c.put(shape([(x + 2 * s, y - 4), (x + 8 * s, y - 11), (x + 8 * s, y - 1)]), "white", light=0.1 * -s)
-            c.put(shape([(x + 5 * s, y - 5), (x + 7 * s, y - 8), (x + 7 * s, y - 3)]), "fox", line=None)
-        c.put(shape([(x - 8, y - 3), (x, y - 6), (x + 8, y - 3), (x + 6, y + 4), (x, y + 10), (x - 6, y + 4)]), "white", light=0.1)
-        for s in (-1, 1):
-            c.put(curve((x + 2 * s, y + 2), (x + 4 * s, y - 1), (x + 7 * s, y - 2), 0.8, 0.5), "black", line=None)
-            c.put(stroke((x + 3 * s, y + 4), (x + 6 * s, y + 3), 0.6), "red", line=None, light=0.1)
-        c.put(shape([(x, y - 6), (x + 2, y - 3), (x, y), (x - 2, y - 3)]), "red", line=None, light=0.1)
-        c.dots([(x, y + 7), (x - 1, y + 6), (x + 1, y + 6)], "2a2140")
-    elif name == "1":  # Dragon orb held by a claw.
-        c.put(disc(x, y - 1, 8), "ember", light=0.05)
-        c.put(curve((x - 3, y + 3), (x + 1, y - 9), (x + 3, y + 2), 1.4, 0.7), "flame", line=None, light=0.05)
-        c.dots([(x - 4, y - 5), (x - 3, y - 6), (x - 4, y - 4), (x - 5, y - 4)], "ffffff")
-        for s in (-1, 0, 1):
-            c.put(curve((x + 2 * s, y + 9), (x + 9 * s, y + 9), (x + 7 * s, y + 1 + 2 * (s == 0)), 1.7, 0.5), "gold", light=0.1 - 0.1 * s)
-    else:  # Book of shadows.
-        c.put(shape([(x - 8, y - 9), (x + 7, y - 9), (x + 9, y - 7), (x + 9, y + 10), (x - 6, y + 10), (x - 8, y + 8)]), "bone")
-        c.put(shape([(x - 8, y - 9), (x + 7, y - 9), (x + 7, y + 8), (x - 8, y + 8)]), "void", light=0.1)
-        c.put(shape([(x - 8, y - 9), (x - 6, y - 9), (x - 6, y + 8), (x - 8, y + 8)]), "violet", line=None)
-        for px, py in ((-5, -8), (6, -8), (6, 7), (-5, 7)):
-            c.put(disc(x + px, y + py, 1.4), "silver", line=None, light=0.2)
-        c.put(disc(x + 0.5, y - 0.5, 5, 3.4), "dark", light=0.1)
-        c.put(disc(x + 0.5, y - 0.5, 1, 2.6), "black", line=None, light=-0.4)
-        c.dots([(x - 1, y - 2)], "ffffff")
-    return Image.fromarray(c.px, "RGBA").crop((x - 12, y - 12, x + 12, y + 12))
+def i_tome(c):
+    c.put(c.box(4, 3, 19, 21), "void", depth=2)
+    c.put(c.box(18, 5, 20, 20), "bone", depth=1)
+    c.flat(c.box(6, 3, 6, 21), "ffb830")
+    c.put(c.blob(12.5, 12, 4.4), "magenta", depth=1)
+    c.flat(c.blob(12.5, 12, 1.6, 3), "120c20")
 
 
-def preview(path, names, frames, zoom):
-    image = Image.new("RGBA", (W * len(names), H * len(frames)), "#5b9a57")
-    for i, name in enumerate(names):
-        for j, (action, step) in enumerate(frames):
-            part = frame(name, action, step)
-            image.paste(part, (i * W, j * H), part)
-    image.resize((image.width * zoom, image.height * zoom), Image.NEAREST).save(path)
+def i_fang(c):
+    c.put(c.curve((7, 5), (19, 8), (15, 21), 4.6, 0.6), "black", depth=2)
+    c.flat(c.curve((8, 6), (16, 9), (15, 17), 0.5), "c08cff")
+    c.put(c.box(3, 2, 11, 6), "violet", depth=1)
+    c.dot("ff5ae0", (18, 4), (20, 7), (6, 13), (9, 18))
+
+
+def i_heart(c):
+    c.put(c.blob(8, 9, 5.4) | c.blob(16, 9, 5.4) | c.poly((3, 11), (21, 11), (12, 21)), "stone", depth=3)
+    for a, b in (((13, 5), (9, 11)), ((9, 11), (14, 12)), ((14, 12), (11, 18))):
+        c.flat(c.line(a, b, 0.7), "74d4f8")
+    c.dot("ffffff", (9, 11), (14, 12))
+
+
+def i_moon(c):
+    c.put(c.blob(12, 12, 9), "blood", depth=3)
+    c.flat(c.blob(8, 9, 2) | c.blob(15, 15, 1.6), "6a0f2c")
+    c.put(c.poly((5, 13), (8, 10), (10, 12), (12, 10), (14, 12), (16, 10), (19, 13), (15, 14), (12, 17), (9, 14)), "black", line=None, depth=0, shine=0)
+
+
+def i_core(c):
+    for k in range(6):
+        a = k * pi / 3
+        c.put(c.line((12, 12), (12 + 9 * cos(a), 12 + 9 * sin(a)), 2), "iron", depth=1)
+    c.put(c.blob(12, 12, 7.4), "steel", depth=2)
+    c.put(c.blob(12, 12, 4.6), "sky", depth=1)
+    c.flat(c.blob(12, 12, 2), "ffffff")
+
+
+ITEMS = [i_mask, i_orb, i_tome, i_fang, i_heart, i_moon, i_core]
+
+
+def sheet(key):
+    out = Image.new("RGBA", (8 * W, 3 * H))
+    for row, n in enumerate(COUNTS):
+        for i in range(n):
+            out.paste(frame(FORMS[key], row, i).image(), (W * i, H * row))
+    return out
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 2 and sys.argv[1] == "--preview":
-        keys = [k for k in FORMS if len(sys.argv) < 4 or k[0] in sys.argv[3]]
-        preview(sys.argv[2], keys, [(0, 0), (1, 1), (2, 2), (2, 3)], 4)
+    if "--preview" in sys.argv:
+        at = sys.argv.index("--preview")
+        keys = sys.argv[at + 2 :] or [k for h in "0123456" for k in (h, h + "e", h + "1", h + "2", h + "3", h + "4", h + "x")]
+        z, cols = 3, 7
+        rows = (len(keys) + cols - 1) // cols
+        page = Image.new("RGBA", (cols * W, rows * H), "#5b9a57")
+        for i, k in enumerate(keys):
+            im = frame(FORMS[k], 2 if "hit" in sys.argv[at + 1] else 0, 3 if "hit" in sys.argv[at + 1] else 0).image()
+            page.alpha_composite(im, (i % cols * W, i // cols * H))
+        page.resize((page.width * z, page.height * z), 0).save(sys.argv[at + 1])
     else:
-        OUT.mkdir(parents=True, exist_ok=True)
         for key in FORMS:
-            sheet(key).save(OUT / f"hero{key}.png", optimize=True)
-        for key in "012":
-            item(key).save(OUT / f"item{key}.png", optimize=True)
+            folder = "cast" if len(key) == 1 or key.endswith("e") else "heroes"
+            sheet(key).save(ROOT / folder / f"hero{key}.png", optimize=True)
+        for i, draw in enumerate(ITEMS):
+            c = Canvas(24, 24)
+            draw(c)
+            c.image().save(ROOT / "heroes" / f"item{i}.png", optimize=True)
