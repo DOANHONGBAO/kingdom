@@ -147,7 +147,7 @@ void lawEffects() {
     rule(elites(2) == 1 && elites(3) == 2, "E3 elites come in pairs");
 
     auto casts = [](int eclipse) {
-        Run run = level(eclipse, 4);
+        Run run = level(eclipse, Run::lastRoom);
         int n = 0;
         for (int i = 0; i < 1800; ++i) {
             run.player.hp = run.player.maxHp;
@@ -208,7 +208,7 @@ void lawEffects() {
     twice.player.hp = twice.player.maxHp;
     if (twice.phase == Phase::Playing) twice.tick();
     rule(risen && !twice.boss() && twice.phase == Phase::Artifacts, "E3 a boss with two lives rises exactly once");
-    rule(level(5, 4).boss()->maxHp > 1.4f * level(0, 4).boss()->maxHp, "E4 levels raise the health of a boss");
+    rule(level(5, Run::lastRoom).boss()->maxHp > 1.4f * level(0, Run::lastRoom).boss()->maxHp, "E4 levels raise the health of a boss");
 }
 
 // Everything a trial could spoil in the campaign.
@@ -295,15 +295,15 @@ void trials() {
     Run endless = home;
     endless.enter(Mode::Endless, 1);
     endless.player.hp = endless.player.maxHp;
-    for (int i = 0; i < 2; ++i)
-        pass(endless);
+    pass(endless);
+    fell(endless);
     const bool bossNight = endless.bossRoom() && endless.wave == 2 && endless.boss() && !endless.laws;
     const float first = endless.boss() ? endless.boss()->maxHp : 0;
     fell(endless);
     rule(bossNight && endless.wave == 3 && endless.room == 1 && endless.progress.stage == 2 && endless.laws == 1,
-         "R3 two nights, a boss, then a new law and the next stage");
+         "R3 a night, two bosses, then a new law and the next stage");
     const float night = endless.survived();
-    rule(night > 2 * endless.duration && night < 2 * endless.duration + 5, "R3 the time adds up over the nights");
+    rule(night > endless.duration && night < endless.duration + 15, "R3 the time adds up over the nights");
     // Jump to the end of the last stage twice.
     float later = 0, later2 = 0;
     for (float *hp : {&later, &later2}) {

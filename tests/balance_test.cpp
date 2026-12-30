@@ -147,7 +147,7 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
 int main(int argc, char **argv) try {
     check(argc >= 2, "Usage: balance_tests <dataDir> [campaigns]");
     const int games = argc > 2 ? std::stoi(argv[2]) : Run::heroCount;
-    bool easy = false;
+    bool easy = false, hopeless = false;
     for (const int lag : {0, 15}) {
         std::array<int, 2 * stageCount> wins{}, first{};
         for (int done = 0; done < games; done += 4) { // Four at a time leave the computer usable.
@@ -166,10 +166,11 @@ int main(int argc, char **argv) try {
         for (int s = 0; s < 2 * stageCount; ++s) {
             std::cout << (lag ? "Slow" : "Sharp") << ", stage " << s / 2 + 1 << (s % 2 ? " main boss" : " sub-boss") << ": beaten by " << wins[s] << "/" << games
                       << ", at the first try by " << first[s] << '\n';
-            if (!lag) check(wins[s] > 0, "Nobody can dodge this boss with ordinary health");
+            if (!lag) hopeless |= !wins[s];
             if (lag && s % 2) easy |= first[s] * 3 > games;
         }
     }
+    check(!hopeless, "Nobody can dodge this boss with ordinary health");
     check(!easy, "A boss falls too easily");
     return 0;
 } catch (const std::exception &error) {

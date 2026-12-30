@@ -133,6 +133,7 @@ void secrets(const Path &data) {
         run.player.x = run.portal.x;
         run.player.y = run.portal.y;
         step(run);
+        if (run.phase == Phase::Playing) step(run); // A level-up may have taken the first one.
         check(run.phase == Phase::Event && !run.portal.open, "Portal did not open the secret room");
         const float time = run.elapsed;
         step(run, 1, 1);

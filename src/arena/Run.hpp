@@ -409,6 +409,8 @@ class Run {
     }
     [[nodiscard]] Deck kept() const { return midRoom() ? entryDeck_ : deck(); }
     static constexpr int lastRoom = 3; // Foes and elites, the sub-boss, then the main boss.
+    [[nodiscard]] bool gusty() const { return gale_ > 0; }
+    [[nodiscard]] Vec wind() const { return wind_; }
     [[nodiscard]] bool bossRoom() const { return room > 1; }
     [[nodiscard]] bool finalRoom() const { return room == lastRoom; }
     [[nodiscard]] int depth() const { return (progress.stage - 1) * 3 + (bossRoom() ? 2 : 1); } // How far into the campaign, for growth.
@@ -636,7 +638,7 @@ class Run {
     // Foes.cpp.
     void driveFoe(Enemy &enemy, float gap, float power, float &forward, float &strafe, float &look);
     int busy_{}; // Foes attacking right now. The rest wait for their turn.
-    [[nodiscard]] int crowd() const { return 4 + progress.stage; }
+    [[nodiscard]] int crowd() const { return 4 + progress.stage / 2; }
     float driveBoss(Enemy &enemy, Vec &toward, float &look); // Forward speed.
     bool driveCharge(Enemy &enemy, Vec &toward, float &forward, float &look);
     void readFoes(const std::filesystem::path &dataDir);

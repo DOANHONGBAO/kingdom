@@ -42,7 +42,7 @@ const std::string &Score::pick(const Run &r, bool front) const {
     default: break; // A level-up or a chest keeps the music of its room.
     }
     const auto &stage = stages_[std::size_t(std::max(1, r.progress.stage) - 1) % stages_.size()];
-    if (r.bossRoom()) return stage.boss;
+    if (r.finalRoom()) return stage.boss;
     return stage.rooms[std::min(std::size_t(std::max(1, r.room) - 1), stage.rooms.size() - 1)];
 }
 } // namespace arena

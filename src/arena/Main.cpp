@@ -454,7 +454,29 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             settle(r);
             screenshot(TextFormat("map%d-%d.png", stage, room));
             if (room > 1) {
-                check(r.fort.state == FortState::Sealed);
+                // Both bosses of the stage at every bar, a few seconds into each.
+                for (int fight : {2, 3}) {
+                    r.menu();
+                    r.progress.bestRoom = fight - 1;
+                    check(r.resume({}, fight) && r.boss());
+                    const int bars = int(r.bossOf(*r.boss()).phases.size());
+                    for (int bar = 0; bar < bars; ++bar) {
+                        for (auto &e : r.enemies)
+                            if (e.kind == Kind::Boss && bar > 0) e.hp = e.maxHp * (1 - float(bar) / float(bars));
+                        const int wait = (bar ? 150 : 60) + 75;
+                        for (int i = 0; i < wait || (i < wait + 200 && r.shots.size() + 9 * r.beams.size() + 3 * r.warnings.size() < 25); ++i) {
+                            settle(r);
+                            r.player.hp = r.player.maxHp;
+                            r.tick(std::sin(float(i) * .02f), std::cos(float(i) * .02f));
+                        }
+                        r.newsTime = std::min(r.newsTime, 1.f);
+                        screenshot(TextFormat("boss%d-%d-%d.png", stage, fight, bar + 1));
+                    }
+                }
+                if (stage == 1) continue;
+                r.menu();
+                r.progress.bestRoom = 0;
+                check(r.resume({}, 1) && r.fort.state == FortState::Sealed);
                 r.player.x = r.fort.x + 215;
                 r.player.y = r.fort.y - 10;
                 r.supplies = {{r.fort.x + 400, r.player.y + 80, stage % 2 == 1}};

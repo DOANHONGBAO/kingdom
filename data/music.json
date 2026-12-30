@@ -23,11 +23,11 @@
   "victory": "victory",
   "lost": "lost",
   "stages": [
-    { "rooms": ["meadow", "swamp"], "boss": "boss_epic" },
-    { "rooms": ["graveyard", "heaven"], "boss": "boss_metal" },
-    { "rooms": ["ash", "hell"], "boss": "boss_final" },
-    { "rooms": ["ash", "graveyard"], "boss": "boss_pursuit" },
-    { "rooms": ["heaven", "swamp"], "boss": "boss_metal" },
-    { "rooms": ["graveyard", "secret"], "boss": "boss_final" }
+    { "rooms": ["meadow", "march"], "boss": "boss_epic" },
+    { "rooms": ["graveyard", "boss_pursuit"], "boss": "boss_metal" },
+    { "rooms": ["ash", "march"], "boss": "boss_final" },
+    { "rooms": ["swamp", "boss_epic"], "boss": "boss_pursuit" },
+    { "rooms": ["heaven", "boss_pursuit"], "boss": "boss_metal" },
+    { "rooms": ["hell", "boss_metal"], "boss": "boss_final" }
   ]
 }

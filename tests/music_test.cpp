@@ -63,7 +63,7 @@ int main(int argc, char **argv) try {
                 r.phase = Phase::Event;
                 check(score.pick(r, false) != playing, "A secret room has its own");
             } else {
-                check(playing != room, "A boss has its own");
+                check(playing != room, "The main boss has its own");
                 bosses.insert(playing);
                 r.phase = Phase::Lost;
                 check(score.pick(r, false) != playing, "Defeat ends the boss music");

@@ -321,11 +321,17 @@ void Views::hud() {
         frameBox({340, 655, 600, 53}, rgb(0x8d4152), Fade(rgb(0x33203a), .96f), Fade(ink, .96f), 2);
         icon(skullIcon, 366, 681, 4, rgb(0xffb29a));
         text(r.bossOf(*boss).name, 394, 669, 19, paper, 0);
-        text(num(int(std::ceil(life * 100))) + "%", 926, 669, 17, soft, 2);
-        gauge({392, 681, 536, 19}, life, bossTrail, rgb(0xff7a45));
-        const int phases = int(r.bossOf(*boss).phases.size());
-        for (int i = 1; i < phases; ++i)
-            DrawRectangle(392 + 536 * i / phases - 1, 683, 3, 15, paper);
+        // One bar at a time, with the next one behind it. A bar that is gone does not come back.
+        static constexpr std::array tints{0xff4a5cu, 0xff7a45u, 0xffb83eu, 0x9a6bffu, 0x4fb4ffu};
+        const int phases = int(r.bossOf(*boss).phases.size()), left = phases - boss->wrath;
+        const float bar = std::clamp(life * float(phases) - float(left - 1), 0.f, 1.f), trail = std::clamp(bossTrail * float(phases) - float(left - 1), 0.f, 1.f);
+        auto tint = [&](int n) { return rgb(tints[std::size_t(n - 1) % tints.size()]); };
+        gauge({392, 681, 536, 19}, bar, trail, tint(left));
+        if (left > 1) DrawRectangle(int(394 + 532 * bar), 696, int(532 * (1 - bar)), 2, tint(left - 1));
+        if (phases > 1)
+            for (int i = 0; i < phases; ++i)
+                skin::stud(918 - 17 * float(i), 668, 6, i < left ? tint(i + 1) : rgb(0x4a3a52));
+        if (boss->armor > 0) DrawRectangle(394, 703, int(532 * boss->armor / boss->maxArmor), 3, rgb(0xb9cbe6));
         if (r.shielded(*boss)) text("Đang có khiên", 660, 669, 17, rgb(0xe58aff));
         if (r.bossRoom()) return;
     }

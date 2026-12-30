@@ -360,7 +360,7 @@ Run chest(const Path &data, int hero, const std::vector<Pick> &deck, unsigned se
     Progress save;
     save.bestRoom = 1;
     save.heroes = {3, 4, 5, 6};
-    check(run.restore(save) && run.setHero(hero) && run.resume(deck, 2) && !run.setHero(0),
+    check(run.restore(save) && run.setHero(hero) && run.resume(deck, 1) && !run.setHero(0),
           "Could not set up squad fixture");
     run.phase = Phase::Chest;
     return run;
@@ -479,6 +479,7 @@ void volleys(const Path &data) {
         casts += run.shots.size() >= before + 12;
     }
     const float each = run.player.damage * run.catalog[7].amount * std::pow(11.f, run.catalog[7].growth), taken = run.journal.damage[8];
+    std::cout << "Stars: " << casts << " casts, " << taken / each / float(std::max(1, casts)) << " rays each\n";
     check(casts > 3 && taken > 0 && taken <= 1.51f * each * float(casts), "One cast of the stars struck a boss too often");
 }
 

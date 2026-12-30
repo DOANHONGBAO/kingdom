@@ -298,6 +298,7 @@ void deaths() {
     Enemy near;
     near.radius = 17;
     near.hp = near.maxHp = 1e6f;
+    near.age = 1;
     Run count(data, 4);
     take(count, 5);
     count.start();
@@ -462,7 +463,7 @@ void meetings() {
 void randomPlay() {
     std::ifstream in(data / "arena.json");
     auto cfg = nlohmann::json::parse(in);
-    cfg["room_seconds"] = 12;
+    cfg["room_seconds"] = 24; // Also the time for five bars of a boss.
     cfg["spawn"]["surge_seconds"] = 4;
     cfg["levels"]["first"] = 4;
     cfg["levels"]["step"] = .1; // Fast enough to pass every evolution.
@@ -578,7 +579,7 @@ void randomPlay() {
             expect(std::isfinite(p.hp) && std::isfinite(p.damage) && std::isfinite(p.x) && p.hp <= p.maxHp + .01f, "impossible stats");
             expect(run.phase != Phase::Playing || p.hp > 0, "fighting on after death");
             expect(run.journal.shards >= 0 && run.progress.points >= 0 && run.journal.rolls >= 0, "negative purse");
-            expect(int(run.allies.size()) <= run.maxSoldiers && run.turrets.size() <= 3 && run.mines.size() <= 15 && run.shots.size() < 1500,
+            expect(int(run.allies.size()) <= run.maxSoldiers && run.turrets.size() <= 5 && run.mines.size() <= 15 && run.shots.size() < 1500,
                    "too much on the field");
             top = std::max(top, run.journal.level);
             if (run.phase == Phase::Playing && run.elapsed == 0) door = entrance(run);
@@ -793,8 +794,8 @@ void exploration() {
              r.phase == Phase::Cards && r.drops.size() == 1 && r.drops[0].chest && r.journal.shards == 1,
          "K3 magnet grants XP and loose gold, leaves elite chests alone");
     r = Run(data, 2026);
-    r.progress.bestRoom = 1;
-    rule(r.resume({}, 2) && r.fort.state == FortState::Sealed, "K1 guarded fort in room two");
+    r.progress.stage = 2;
+    rule(r.resume({}, 1) && r.fort.state == FortState::Sealed, "K1 guarded fort from the second stage on");
     auto &f = r.fort;
     r.player.x = f.x;
     r.player.y = f.y + 250;
@@ -965,9 +966,9 @@ void foes(const std::filesystem::path &data) {
         run.tick();
     };
     blow();
-    rule(lord().hp > full * .6f && lord().hp < full * .7f, "B1 one blow stops at the next phase");
+    rule(lord().hp > full * .75f && lord().hp < full * .85f, "B1 one blow stops at the next phase");
     blow();
-    rule(lord().shift > 0 && lord().hp > full * .6f, "B1 a boss cannot be hurt while it changes phase");
+    rule(lord().shift > 0 && lord().hp > full * .75f, "B1 a boss cannot be hurt while it changes phase");
     for (int n = 0; n < 100; ++n) {
         run.player.hp = run.player.maxHp = 1e6f;
         run.tick();
@@ -993,7 +994,7 @@ void foes(const std::filesystem::path &data) {
     // A chief comes halfway through the survival rooms, and the room ends whether it lives or not.
     run.menu();
     p.stage = 1;
-    rule(run.restore(p) && run.resume({}, 2), "a room 2 starts");
+    rule(run.restore(p) && run.resume({}, 1), "a first room starts");
     bool met = false;
     for (int n = 0; n < 20000 && run.phase != Phase::Chest; ++n) {
         if (run.phase == Phase::Event) run.decide(2);
