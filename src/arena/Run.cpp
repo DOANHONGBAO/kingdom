@@ -170,6 +170,10 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
                       melee(i) ? positive(row, "slash") : i == 2 ? positive(row, "blast") : 0.f,
                       positive(row, "damage"), positive(row, "period")};
         blade_[i] = row.contains("blade") ? positive(row, "blade") : 1.f;
+        // A hero with an arc cuts only to the front. The others turn all the way around.
+        const float arc = row.value("arc", 0.f);
+        if (!(arc >= 0 && arc <= 360)) throw std::runtime_error("Invalid blade arc");
+        sweep_[i] = arc * circle / 720;
         heroCost[i] = row.value("cost", 0);
         if (heroCost[i] < 0 || heroCost[i] > maxPoints) throw std::runtime_error("Invalid hero price");
     }
@@ -987,8 +991,20 @@ void Run::wound(Enemy &e, float power, int card) {
     }
 }
 
+// Many rays leave one point, so a boss at close range would take the whole ring at once.
+float Run::share(Enemy &e, int card, int volley) {
+    if (!volley) return 1;
+    const std::size_t kind = std::size_t(std::max(0, kindOf(card)));
+    if (e.volley[kind] != volley) {
+        e.volley[kind] = volley;
+        e.struck[kind] = 0;
+    }
+    const int before = e.struck[kind]++;
+    return before == 0 ? 1.f : before == 1 ? .5f : 0.f;
+}
+
 int Run::explode(float x, float y, float radius, float power, bool hostile, int card,
-                 bool burning) {
+                 bool burning, int volley) {
     int hit = 0;
     effects.push_back({x, y, radius, .32f, .32f, hostile});
     cue({Cue::Blast, x, y, 1, 0, radius, card, hostile, burning});
@@ -998,7 +1014,7 @@ int Run::explode(float x, float y, float radius, float power, bool hostile, int 
         for (auto &e : enemies)
             if (e.hp > 0 && touches(x - e.x, y - e.y, radius + e.radius)) {
                 ++hit;
-                wound(e, power, card);
+                wound(e, power * share(e, card, volley), card);
                 if (burning) ignite(e, card);
                 if (ownerOf(card) == 4 || (hero == 4 && ((card == 6 && active(11)) || (card == 4 && active(12)))))
                     stun(e);
@@ -1231,12 +1247,14 @@ void Run::castSpells() {
         if (active(7)) aftershock_ = .5f;
     }
     if (count(7)) {
+        ++volleys_;
         const int rays = (evolved(7) ? 24 : 16) + (active(6) ? 8 : 0);
         for (int i = 0; i < rays; ++i) {
             const float a = circle * i / rays;
             Shot star{player.x, player.y, std::cos(a) * shotSpeed_, std::sin(a) * shotSpeed_,
                       shotRadius_, player.damage * might(7), shotLife_};
             star.card = 7;
+            star.volley = volleys_;
             star.pierce = evolved(7) ? 2 : 0;
             star.burning = active(0);
             shots.push_back(star);
@@ -1247,11 +1265,13 @@ void Run::castSpells() {
 // Arrows spread evenly over an arc around the aim.
 void Run::volley(int n, float arc, float power, int card) {
     const float aim = std::atan2(player.aimY, player.aimX);
+    ++volleys_;
     for (int i = 0; i < n; ++i) {
         const float a = aim + arc * ((i + .5f) / n - .5f);
         Shot arrow{player.x, player.y, std::cos(a) * shotSpeed_, std::sin(a) * shotSpeed_,
                    shotRadius_, player.damage * power, shotLife_};
         arrow.card = card;
+        arrow.volley = volleys_;
         arrow.pierce = int(active(1));
         arrow.burning = active(0);
         shots.push_back(arrow);
@@ -1278,8 +1298,9 @@ void Run::heroSkill() {
                 near.push_back({squared(e.x - p.x, e.y - p.y), {e.x, e.y}});
         std::sort(near.begin(), near.end(), [](auto &a, auto &b) { return a.first < b.first; });
         const std::size_t n = std::min<std::size_t>(evo ? 3 : 1, near.size());
+        ++volleys_;
         for (std::size_t i = 0; i < n; ++i)
-            explode(near[i].second.x, near[i].second.y, 110, p.damage * power, false, card, true);
+            explode(near[i].second.x, near[i].second.y, 110, p.damage * power, false, card, true, volleys_);
         break;
     }
     case 3:
@@ -1412,8 +1433,17 @@ void Run::tickGadgets() {
     }
 }
 
-// One full turn of a blade. Cuts everyone around the point once somebody comes within reach.
-int Run::slash(float x, float y, float reach, float power, int card, bool gold) {
+bool Run::faced(const Enemy &e, float reach, float half) const {
+    const float dx = e.x - player.x, dy = e.y - player.y, gap = std::hypot(dx, dy);
+    if (e.hp <= 0 || gap > reach + e.radius) return false;
+    if (gap <= e.radius) return true; // He stands inside of it.
+    const float off = std::remainder(std::atan2(dy, dx) - std::atan2(player.aimY, player.aimX), circle);
+    return std::abs(off) <= half + std::asin(e.radius / gap); // A touched edge is enough.
+}
+
+// A cut starts once somebody comes within reach. The hero turns to the nearest one first. Without an arc
+// the blade makes a full turn, with one it cuts only to the front.
+int Run::slash(float x, float y, float reach, float power, int card, bool gold, float arc) {
     const Enemy *target = nullptr;
     float best = 1e9f;
     const int owner = ownerOf(card);
@@ -1435,9 +1465,11 @@ int Run::slash(float x, float y, float reach, float power, int card, bool gold) 
         }
     }
     int hit = 0;
-    cue({Cue::Slash, x, y, dir.x, dir.y, reach, card, false, gold});
+    Cue shown{Cue::Slash, x, y, dir.x, dir.y, reach, card, false, gold};
+    shown.arc = arc;
+    cue(shown);
     for (auto &e : enemies)
-        if (e.hp > 0 && touches(e.x - x, e.y - y, reach + e.radius)) {
+        if (e.hp > 0 && (arc > 0 ? faced(e, reach, arc) : touches(e.x - x, e.y - y, reach + e.radius))) {
             ++hit;
             wound(e, power, card);
             if (owner == 4) stun(e);
@@ -1461,7 +1493,7 @@ void Run::cut() {
     }
     if (hero == 5) power *= 1 + traits_.rage * (1 - player.hp / player.maxHp);
     const float reach = heroes_[hero].radius * (evo && hero != 3 ? 1.3f : 1.f) * formReach();
-    const int hit = slash(player.x, player.y, reach, power, card, gold);
+    const int hit = slash(player.x, player.y, reach, power, card, gold, sweep_[hero]);
     if (!hit) return;
     const bool dragon = hero == 1 && shifted();
     if (dragon) dragonCut(reach);
@@ -1534,7 +1566,8 @@ void Run::updateShots() {
                 if (shot.card == 2 && shifted()) openWell(shot.x, shot.y, shot.blast * 2);
                 return true;
             }
-            wound(e, shot.damage, shot.card);
+            const float part = share(e, shot.card, shot.volley);
+            if (part > 0) wound(e, shot.damage * part, shot.card);
             const Vec dir = unit(shot.vx, shot.vy);
             cue({Cue::Hit, shot.x, shot.y, dir.x, dir.y, e.radius, shot.card, false, shot.burning, shot.minor});
             if (shot.burning) ignite(e, shot.card);

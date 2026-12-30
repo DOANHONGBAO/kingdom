@@ -169,8 +169,10 @@ void Views::cardExtras(Pick pick, Rectangle scene) {
 void Views::heroes() {
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .9f));
     text("CHỌN ANH HÙNG", 640, 52, 38, gold);
-    text("Bạn điều khiển một anh hùng. Lính nhận khi lên cấp sẽ đi theo, tối đa " + num(r.maxSoldiers) + ".",
-         640, 90, 19, soft);
+    const bool bound = !renewing && save.underway(r.progress); // One hero sees a campaign through.
+    text(bound ? r.title() + " đi cùng bạn tới hết chiến dịch. Ở đây chỉ xem và mở khóa anh hùng khác."
+               : "Chọn một anh hùng cho cả chiến dịch. Lính nhận khi lên cấp sẽ đi theo, tối đa " + num(r.maxSoldiers) + ".",
+         640, 90, 19, bound ? gold : soft);
     struct Profile {
         const char *style, *trait;
         std::array<int, 3> rating;
@@ -178,7 +180,7 @@ void Views::heroes() {
     };
     static constexpr std::array<Profile, Run::heroCount> profiles{{
         {"Bắn tên rất nhanh, chạy nhanh.", "Giữ khoảng cách và bắn liên tục.", {4, 2, 5}, 0x8fdc74},
-        {"Chém xoay cận chiến, máu dày.", "Mỗi nhát trúng mọi quái xung quanh.", {5, 3, 4}, 0xff7a5c},
+        {"Vung kiếm 45 độ về phía trước, máu dày.", "Mỗi nhát trúng mọi quái trong tầm trước mặt.", {5, 3, 4}, 0xff7a5c},
         {"Cầu lửa chậm nhưng nổ lan cả bầy.", "Đánh từ xa, mạnh khi quái đứng đông.", {4, 4, 3}, 0xff9a45},
         {"Máu siêu mỏng, sát thương cực lớn.", "Đi sát để chém, lướt ra trước khi trúng đòn.", {1, 5, 4}, 0xa78bff},
         {"Búa nặng làm choáng mọi quái trúng đòn.", "Quái choáng đứng yên và không gây sát thương. Boss choáng ngắn hơn.", {5, 4, 1}, 0xffe07a},
@@ -190,8 +192,8 @@ void Views::heroes() {
     // A locked hero can be looked at, while the one chosen before stays chosen.
     int viewed = eyed >= 0 ? eyed : r.hero;
     auto look = [&](int i) {
-        eyed = r.heroOpen(i) ? -1 : i;
-        if (eyed < 0) save.setHero(r, i);
+        eyed = i == r.hero || (r.heroOpen(i) && !bound) ? -1 : i;
+        if (eyed < 0) save.setHero(r, i, renewing);
         viewed = i;
     };
     text("Phím T: dùng hoặc cất vật phẩm đổi hình dạng.", 84, 52, 15, soft, 0);
@@ -308,12 +310,19 @@ void Views::heroes() {
         describe(r.blurb({c, k == 2 ? 3 : 1}), 996, y + 43, 420, 17);
     }
     if (eyed >= 0) {
+        if (r.heroOpen(eyed)) {
+            text("Muốn chơi anh hùng này, hãy bắt đầu chiến dịch mới.", 640, 667, 20, gold);
+            if (IsKeyPressed(KEY_ESCAPE) || button({44, 640, 230, 54}, "Quay lại   ·   Esc")) eyed = -1;
+            return;
+        }
         const int cost = r.heroPrice(eyed), missing = cost - r.progress.points;
         const bool pressed = button({434, 640, 412, 54}, cost == 0 ? "Nhận miễn phí   ·   Enter" : missing > 0 ? "Còn thiếu " + num(missing) + " xu" : "Mở khóa   ·   " + num(cost) + " xu   ·   Enter", true, missing <= 0);
         text("Hạ boss và vượt phòng để nhận xu.", 862, 667, 17, soft, 0);
         if ((pressed || IsKeyPressed(KEY_ENTER)) && r.unlockHero(eyed)) {
-            save.setHero(r, eyed);
-            eyed = -1;
+            if (!bound) {
+                save.setHero(r, eyed, renewing);
+                eyed = -1;
+            }
             saveNow();
         } else if (IsKeyPressed(KEY_ESCAPE))
             eyed = -1; // Back to the chosen hero.
@@ -328,7 +337,7 @@ void Views::heroes() {
             saveNow();
     } else if (IsKeyPressed(KEY_ESCAPE)) {
         choosing = false;
-        if (renewing) save.setHero(r, priorHero);
+        if (renewing) save.setHero(r, priorHero, true);
         renewing = false;
         saveNow();
     }

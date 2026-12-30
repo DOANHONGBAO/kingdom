@@ -81,6 +81,8 @@ struct Enemy {
     int wrath{};   // Phase of a boss.
     float shift{}; // Seconds a boss stays untouchable while it changes phase.
     bool sentinel{}; // A fort guard, with no individual loot.
+    // Last volley of the stars, the timed skill and the dash skill that struck it, and how often.
+    std::array<int, 3> volley{}, struck{};
 };
 enum class FortState { Absent, Sealed, Fighting, Unlocked, Cleared };
 struct Fort {
@@ -102,6 +104,7 @@ struct Shot {
     bool burning{};
     int hit{}; // Last enemy id, so a piercing shot strikes each body once.
     bool minor{}; // From a turret. Shown without the weight of the hero's own attack.
+    int volley{};  // Shots of one cast share a number, so a large body does not take them all.
     float chase{}; // Seconds a hostile shot still bends towards the player.
 };
 struct Warning {
@@ -145,6 +148,7 @@ struct Cue {
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
     bool minor{};
+    float arc{}; // Of a Slash: half the angle it covers, or 0 for a full turn.
 };
 struct Card {
     Category category{};
@@ -419,6 +423,7 @@ class Run {
     std::array<Stats, 3> stats_{}; // By kind.
     Stats base_{};
     std::array<Stats, heroCount> heroes_{}; // Multipliers over base_. Radius holds the blast size or reach.
+    std::array<float, heroCount> sweep_{};  // Half the angle of the cut, or 0 for a full turn.
     std::array<float, heroCount> blade_{};  // Multiplies the hero's own attack only, not soldiers or spells.
     struct Traits {
         float crit{}, stun{}, rest{}, bossStun{}, bossRest{}, drain{}, rage{}, steal{}, turret{},
@@ -444,7 +449,7 @@ class Run {
     struct Evolution {
         float hp{}, damage{}, energy{}, reach{}, burst{}, blow{};
     } evolution_;
-    int firstShape_{}, cuts_{};
+    int firstShape_{}, cuts_{}, volleys_{};
     struct Trial {
         float hp{}, damage{}, rushHeal{}, nightHeal{}, waveHp{}, waveDamage{};
         int level{}, levelStep{}, rolls{}, rollsNext{}, seconds{}, nightRolls{}, bossRolls{}, startRolls{};
@@ -532,7 +537,7 @@ class Run {
     void ignite(Enemy &enemy, int card);
     void scorch(Enemy &enemy, float power, float seconds, int card);
     int explode(float x, float y, float radius, float power, bool hostile, int card = -1,
-                bool burning = false); // Returns how many enemies it hit.
+                bool burning = false, int volley = 0); // Returns how many enemies it hit.
     bool fire(float x, float y, Shot shot, bool main);
     void readModes(const nlohmann::json &cfg);
     void beginTrial();
@@ -577,7 +582,11 @@ class Run {
     void announce(std::string message);
     float chance(float min, float max);
     int pick(int n);
-    int slash(float x, float y, float reach, float power, int card, bool gold);
+    int slash(float x, float y, float reach, float power, int card, bool gold, float arc = 0);
+    // Share of the power that a further hit of the same volley still has.
+    static float share(Enemy &enemy, int card, int volley);
+    // Whether a body stands within reach and within half an angle of where the hero looks.
+    [[nodiscard]] bool faced(const Enemy &enemy, float reach, float half) const;
     void cue(const Cue &c);
     [[nodiscard]] float random(float min, float max);
 };

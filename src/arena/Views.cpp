@@ -199,7 +199,7 @@ void Views::menu() {
     const bool swap = button({211, 551, 252, 59}, "") || IsKeyPressed(KEY_H);
     art.figureIn(r.hero, art.look(r), false, {218, 556, 56, 48}, 1, int(time * 6) % 6);
     text(r.title(), 278, 571, 18, paper, 0);
-    text("Đổi anh hùng   ·   H", 278, 594, 14, soft, 0);
+    text(save.underway(p) ? "Cấp " + num(r.journal.level) + "   ·   xem tướng   ·   H" : "Đổi anh hùng   ·   H", 278, 594, 14, soft, 0);
     if (button({476, 551, 304, 59}, label, true) || IsKeyPressed(KEY_ENTER)) {
         choosing = launching = fresh;
         if (!fresh) enterRun();
