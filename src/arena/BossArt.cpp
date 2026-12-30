@@ -12,7 +12,7 @@ Color hex(unsigned c) { return {(unsigned char)(c >> 16), (unsigned char)(c >> 8
 
 void Art::bossGround(const Run &r, float t) const {
     if (const auto &a = r.arena; a.radius > 0) { // Burning posts on a glowing line.
-        DrawRing({a.x, a.y}, a.radius + 4, a.radius + 190, 0, 360, 96, Fade(hex(0x120a1c), .5f));
+        DrawRing({a.x, a.y}, a.radius + 4, a.radius + 1700, 0, 360, 96, Fade(hex(0x120a1c), .5f));
         DrawRing({a.x, a.y}, a.radius, a.radius + 5, 0, 360, 96, Fade(hex(0xff6a4a), .75f + .2f * std::sin(t * 4)));
         for (int i = 0; i < 40; ++i) {
             const float turn = tau * float(i) / 40, x = a.x + (a.radius + 12) * std::cos(turn), y = a.y + (a.radius + 12) * std::sin(turn);

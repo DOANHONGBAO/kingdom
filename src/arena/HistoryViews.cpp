@@ -84,7 +84,7 @@ void Views::historyScreen() {
         text(modeName(s), 210, y + 52, 17, soft, 0);
         const bool nights = s.mode == Mode::Endless || s.mode == Mode::Daily;
         text(nights ? "Cấp " + num(s.level)
-                    : "Ải " + num(s.stage) + (s.boss ? "  ·  Boss" : "  ·  Phòng " + num(s.room)) + "  ·  Cấp " + num(s.level),
+                    : "Ải " + num(s.stage) + (s.boss ? s.room == 2 ? "  ·  Boss phụ" : "  ·  Boss" : "  ·  Phòng " + num(s.room)) + "  ·  Cấp " + num(s.level),
              540, y + 24, 19, paper, 0);
         text("Hạ " + grouped(s.kills) + "   ·   " + num(s.elites) + " tinh anh   ·   " + grouped(s.damage) + " sát thương", 540, y + 52, 16, soft, 0);
         text(label, 1150, y + 20, 19, tint, 2);

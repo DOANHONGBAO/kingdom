@@ -542,7 +542,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
                         const int wait = (bar ? 150 : 60) + 75;
                         for (int i = 0; i < wait || (i < wait + 200 && r.shots.size() + 9 * r.beams.size() + 3 * r.warnings.size() < 25); ++i) {
                             settle(r);
-                            r.player.hp = r.player.maxHp;
+                            r.player.hp = r.player.maxHp = 100;
                             r.tick(std::sin(float(i) * .02f), std::cos(float(i) * .02f));
                         }
                         r.newsTime = std::min(r.newsTime, 1.f);
