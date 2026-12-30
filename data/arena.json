@@ -51,20 +51,24 @@
     { "name": "Tử thần nhật thực", "hp": 320000, "speed": 92, "radius": 55, "damage": 60, "period": 3.1 }
   ],
   "heroes": [
-    { "hp": 1.0, "speed": 1.06, "damage": 1.0, "period": 0.85 },
-    { "hp": 1.0, "speed": 1.0, "damage": 1.35, "period": 0.9, "slash": 125 },
-    { "hp": 1.0, "speed": 1.0, "damage": 1.0, "period": 1.3, "blast": 62 },
-    { "hp": 0.3, "speed": 1.15, "damage": 1.0, "period": 0.95, "slash": 95, "blade": 3.6 },
-    { "hp": 1.15, "speed": 0.95, "damage": 1.0, "period": 2.1, "slash": 118, "blade": 2.4 },
-    { "hp": 0.9, "speed": 1.03, "damage": 1.0, "period": 1.35, "slash": 138, "blade": 1.5 },
-    { "hp": 0.9, "speed": 1.0, "damage": 1.0, "period": 1.2, "blade": 0.7 }
+    { "hp": 1.0, "speed": 1.06, "damage": 1.0, "period": 0.85, "element": "storm" },
+    { "hp": 1.0, "speed": 1.0, "damage": 1.35, "period": 0.9, "slash": 125, "element": "ice" },
+    { "hp": 1.0, "speed": 1.0, "damage": 1.0, "period": 1.3, "blast": 62, "element": "fire" },
+    { "hp": 0.3, "speed": 1.15, "damage": 1.0, "period": 0.95, "slash": 95, "blade": 3.6, "element": "ice" },
+    { "hp": 1.15, "speed": 0.95, "damage": 1.0, "period": 2.1, "slash": 118, "blade": 2.4, "element": "storm" },
+    { "hp": 0.9, "speed": 1.03, "damage": 1.0, "period": 1.35, "slash": 138, "blade": 1.5, "element": "fire" },
+    { "hp": 0.9, "speed": 1.0, "damage": 1.0, "period": 1.2, "blade": 0.7, "element": "storm" }
   ],
   "traits": {
     "crit": 2.0, "stun": 0.7, "stun_rest": 1.1, "boss_stun": 0.4, "boss_stun_rest": 3.0,
     "drain": 0.012, "rage": 1.0, "steal": 0.7,
     "turret_damage": 0.8, "turret_period": 0.45, "turret_life": 16, "turret_build": 5
   },
-  "squad": { "max_soldiers": 10, "max_banished": 3 },
+  "squad": { "max_soldiers": 10, "max_banished": 3, "elements": ["storm", "fire", "ice"] },
+  "elements": {
+    "burn": 0.12, "burn_seconds": 3, "slow": 0.25, "slow_seconds": 1.5, "boss_slow": 0.4,
+    "arc": 0.3, "arc_range": 140, "kindred": 1.5
+  },
   "synergies": [
     { "cards": [0, 7], "name": "Mũi tên lửa", "description": "Mũi tên và tia sao thiêu cháy quái trong 3 giây." },
     { "cards": [0, 3], "name": "Mắt đại bàng", "description": "Tên của hero và đội xạ thủ xuyên thêm 1 quái." },

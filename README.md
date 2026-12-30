@@ -14,7 +14,8 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 | Space | Lướt theo hướng đi gần nhất, tránh sát thương trong khi lướt |
 | Mũi tên lên / xuống + Enter | Chọn mục ở màn hình khởi đầu, chọn và mua trong cây nâng cấp |
 | Enter | Vào ải, thử lại hoặc mở rương khi có lời nhắc |
-| 1 / 2 / 3 | Chọn một trong ba thẻ hoặc cổ vật, hoặc chọn anh hùng |
+| 1 / 2 / 3 | Chọn một trong ba thẻ hoặc cổ vật |
+| 1 đến 7 hoặc mũi tên trái / phải | Chọn anh hùng |
 | Shift + 1 / 2 / 3 | Giữ thẻ đó cho lượt sau (hoặc bấm ổ khóa trên thẻ) |
 | Ctrl + 1 / 2 / 3 | Loại thẻ đó đến hết chiến dịch (hoặc bấm dấu X trên thẻ) |
 | H | Đổi anh hùng ở đại sảnh |
@@ -56,6 +57,20 @@ Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh
 
 Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước lành. Thử lại phòng thì cấp và thẻ trở về lúc vào phòng. Điểm kỹ năng vẫn nhận riêng khi vượt phòng. Chỉ số nằm ở mục `levels` của [cấu hình](data/arena.json).
 
+### Anh hùng
+
+| Anh hùng | Cách đánh | Kỹ năng tự kích hoạt | Kỹ năng khi lướt |
+|---|---|---|---|
+| Nữ xạ thủ | Bắn tên rất nhanh, chạy nhanh | Mưa tiễn | Bước gió |
+| Kỵ sĩ bình minh | Chém xoay cận chiến, máu dày | Xoáy kiếm | Địa kích |
+| Pháp sư lửa | Cầu lửa chậm, nổ lan | Thiên thạch | Hỏa bộ |
+| Sát thủ bóng đêm | Chỉ có 30% máu, nhát chém rất mạnh, nhát thứ tư chí mạng | Màn khói: bất tử trong chốc lát | Lướt chém: lướt xuyên quái |
+| Chiến tướng búa sấm | Búa chậm và nặng, làm choáng mọi quái trúng đòn | Sấm rền: choáng cả vùng | Nam châm sấm: hút quái lại rồi choáng |
+| Bá tước máu | Tự mất máu, chém trúng thì hút lại, càng ít máu càng mạnh | Tế máu | Hóa dơi |
+| Thợ máy | Súng yếu nhưng dựng ụ súng tự bắn | Tên lửa: phóng từ ụ súng | Gài mìn |
+
+Quái choáng đứng yên và không gây sát thương. Mỗi con có một khoảng nghỉ trước khi bị choáng tiếp, boss choáng ngắn hơn. Bá tước tự mất máu tới khoảng một phần ba máu thì dừng, nên không chết vì mất máu. Chỉ số nằm ở mục `heroes` và `traits` của [cấu hình](data/arena.json).
+
 ### Túi đồ
 
 Nhấn B hoặc nút hình túi để xem anh hùng, kỹ năng, lính, phép, cổ vật và phước lành đang có. Trận đấu dừng lại khi túi mở. Rê chuột hoặc dùng phím mũi tên để xem hiệu ứng, số bản theo từng sao và các cộng hưởng của từng món. Phép và kỹ năng hiện sức mạnh gộp của mọi bản, còn lính hiện sức mạnh của người nhiều sao nhất.
@@ -74,9 +89,16 @@ Mỗi lần lên cấp, trận đấu dừng lại để tung hai xúc xắc r�
 Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, không cần tung xúc xắc.
 
 - **Ghép sao:** ba bản giống nhau, cùng số sao tự ghép thành một bản cao hơn một sao, tối đa Bạch kim. Quy tắc này dùng cho lính, phép và kỹ năng. Mỗi thẻ lính gọi hai lính, từng lính tính riêng khi ghép.
-- **Anh hùng và lính:** người chơi điều khiển một trong ba anh hùng, chọn ở đại sảnh. Mỗi anh hùng có ba kỹ năng, gồm một tăng chỉ số, một tự kích hoạt và một kích hoạt khi lướt. Đổi anh hùng ở đại sảnh sẽ chuyển kỹ năng sang loại tương ứng. Tối đa 10 lính đi theo, ưu tiên lính nhiều sao. Lính còn lại chờ ghép.
+- **Anh hùng và lính:** người chơi điều khiển một trong bảy anh hùng, chọn ở đại sảnh. Mỗi anh hùng có ba kỹ năng, gồm một tăng chỉ số, một tự kích hoạt và một kích hoạt khi lướt. Đổi anh hùng ở đại sảnh sẽ chuyển kỹ năng sang loại tương ứng. Tối đa 10 lính đi theo, ưu tiên lính nhiều sao. Lính còn lại chờ ghép.
 - **Tiến hóa:** thẻ từ sao Vàng trở lên đổi tên, đổi hình và có thêm hiệu ứng. Anh hùng tiến hóa khi có một kỹ năng sao Vàng.
-- **Cộng hưởng:** chín cặp thẻ mở hiệu ứng riêng, liệt kê trong màn tạm dừng và `synergies` của cấu hình.
+- **Cộng hưởng:** 17 cặp thẻ mở hiệu ứng riêng, liệt kê trong màn tạm dừng và `synergies` của cấu hình.
+- **Hệ:** mỗi anh hùng và loại lính thuộc một hệ, kỹ năng riêng theo hệ của anh hùng. Lính cùng hệ với anh hùng, chính đòn của anh hùng và kỹ năng riêng có hiệu ứng mạnh hơn 50%. Chỉ số ở mục `elements` của cấu hình.
+
+  | Hệ | Thuộc hệ | Hiệu ứng khi đánh trúng |
+  |---|---|---|
+  | Hỏa | Pháp sư lửa, Bá tước máu, Lính pháo | Đốt cháy 3 giây, mỗi giây 12% sát thương của đòn |
+  | Băng | Kỵ sĩ bình minh, Sát thủ bóng đêm, Vệ binh | Làm chậm 25% trong 1,5 giây, boss chỉ chịu 40% mức đó |
+  | Lôi | Nữ xạ thủ, Chiến tướng búa sấm, Thợ máy, Đội xạ thủ | Sét lan sang một quái gần nhất trong 140 điểm ảnh, gây 30% sát thương của đòn |
 - **Giữ và loại:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thẻ lính đang giữ chờ tới lần lên cấp kế tiếp. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
 
 Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật để giữ mãi, kể cả khi bắt đầu chiến dịch mới. Chọn cổ vật đã có sẽ đổi thành 2 xu.

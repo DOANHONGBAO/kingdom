@@ -87,6 +87,15 @@ void Art::chest(Vector2 at, float size) const { stamp(chestRows, at, size); }
 void Art::shard(Vector2 at, float size) const { stamp(shardRows, at, size); }
 void Art::coin(Vector2 at, float size) const { stamp(coinRows, at, size); }
 void Art::boon(int id, Vector2 at, float size) const { stamp(boonRows.at(id), at, size); }
+const std::vector<const char *> &Art::emblemRows(Element element) {
+    static const std::array<std::vector<const char *>, 4> rows{{
+        {},
+        {"....#....", "...#o#...", "..#oo#.#.", ".#oogo#o#", "#oogggoo#", "#ogwwgoo#", "#ogwwwgo#", ".#ogwgo#.", "..#####.."},
+        {"...###...", "...#C#...", ".###w###.", "#C#CwC#C#", "#wwwwwww#", "#C#CwC#C#", ".###w###.", "...#C#...", "...###..."},
+        {"....####.", "...#ww#..", "..#wg#...", ".#wg###..", "#wgggg#..", ".###gg#..", "..#gg#...", ".#gG#....", ".###....."}}};
+    return rows[std::size_t(element)];
+}
+void Art::emblem(Element element, Vector2 at, float size) { stamp(emblemRows(element), at, size); }
 
 namespace {
 Color affixColor(Affix a) {

@@ -398,6 +398,7 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
     if (relic && r.count(c)) ribbon("Đã có, đổi " + num(r.spareCoins) + " xu", x, scene.y + 16, gold);
     if (!relic) {
         cardExtras({c, star}, scene);
+        elementTag(c, scene.x + 5, scene.y + 42);
         cardTools(slot, b);
     }
     text(evo ? card.evolvedName : card.name, x, y + 224, 28, paper);
@@ -517,6 +518,7 @@ void Views::choices() {
             const auto &pair = r.pairs[r.completes(focus)];
             hint = pair.name + ":  " + pair.description;
         }
+        if (hint.empty() && focus >= 0) hint = elementHint(focus);
     }
     if (!relic) {
         const bool can = ready && r.canReroll;

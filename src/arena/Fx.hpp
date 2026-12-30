@@ -6,7 +6,7 @@ namespace arena {
 // fixed size and slow frames spawn fewer particles, so a crowded room stays smooth.
 class Fx {
   public:
-    static constexpr int maxMotes = 600, maxBursts = 140, maxMarks = 36;
+    static constexpr int maxMotes = 600, maxBursts = 140, maxMarks = 36, maxArcs = 40;
     Fx();
     Fx(const Fx &) = delete;
     Fx &operator=(const Fx &) = delete;
@@ -19,7 +19,7 @@ class Fx {
     void air(const Run &r) const;    // Above the actors.
     void missile(const Shot &s, int stage, float t) const; // Hostile fireball.
     Vector2 shake() const;
-    int count() const { return int(motes.size() + bursts.size() + marks.size()); }
+    int count() const { return int(motes.size() + bursts.size() + marks.size() + arcs.size()); }
 
   private:
     struct Mote {
@@ -36,10 +36,15 @@ class Fx {
         int palette;
         float x, y, size, life, span;
     };
+    struct Arc {
+        float x, y, dx, dy, life, span;
+        unsigned seed;
+    };
     Texture2D sheet{};
     std::vector<Mote> motes;
     std::vector<Burst> bursts;
     std::vector<Mark> marks;
+    std::vector<Arc> arcs;
     float clock{}, trauma{}, detail{1};
     unsigned seed{7};
     float roll(float min, float max);

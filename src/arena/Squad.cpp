@@ -46,6 +46,7 @@ void Views::squad(float x, float y, float size, int focus) {
         tile(b, accent, Fade(star >= 3 ? rgb(0x57421f) : rgb(0x2c2941), .94f));
         portrait(c, {x + size / 2, y + size / 2 - 3}, size - 12, false, r.evolved(c) ? 3 : star);
         medals(star, x + size / 2, y + size - 5);
+        Art::emblem(r.element(c), {x + 7, y + 7}, 2);
         // Copies waiting to be merged, best star first.
         int row = 0;
         for (int i = 3; i >= 0; --i)
@@ -128,6 +129,24 @@ bool Views::useTools(int slot, Rectangle b) {
     return true;
 }
 
+void Views::elementTag(int card, float x, float y) {
+    const Element e = r.element(card);
+    if (e == Element::None) return;
+    // Beside a skill picture there is only room for the name.
+    const std::string label = std::string(Run::kindOf(card) < 1 ? "Hệ " : "") + elementInfo[int(e)].name;
+    const float w = MeasureTextEx(art.font, label.c_str(), 16, .35f).x + 34;
+    DrawRectangleRec({x, y - 12, std::round(w), 24}, Fade(shadow, .82f));
+    Art::emblem(e, {x + 14, y}, 2);
+    text(label, x + 27, y, 16, elementColor(e), 0);
+}
+
+std::string Views::elementHint(int card) const {
+    const Element e = r.element(card);
+    if (e == Element::None) return {};
+    return std::string("Hệ ") + elementInfo[int(e)].name + ":  " + elementInfo[int(e)].effect +
+           (card >= 3 && card < 6 && r.kindred(card) ? ". Cùng hệ với anh hùng nên hiệu ứng mạnh hơn." : ".");
+}
+
 void Views::cardExtras(Pick pick, Rectangle scene) {
     const int forged = r.merges(pick), pair = r.completes(pick.card);
     const float x = scene.x + scene.width / 2;
@@ -180,6 +199,7 @@ void Views::heroes() {
         art.hero(i, false, {x, 208}, 3, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
         text(r.catalog[Run::heroCard(i)].name, x, 266, 15, on ? gold : paper);
         text(num(i + 1), b.x + 14, b.y + 17, 15, on ? gold : soft);
+        Art::emblem(r.element(Run::heroCard(i)), {b.x + b.width - 18, b.y + 18}, 2);
         if ((over && click) || IsKeyPressed(KEY_ONE + i)) save.setHero(r, i);
     }
     if (IsKeyPressed(KEY_LEFT)) save.setHero(r, (r.hero + n - 1) % n);
@@ -199,9 +219,11 @@ void Views::heroes() {
     const bool strike = beat < .36f;
     art.hero(r.hero, false, {176, 462}, 6, strike ? 2 : 0, strike ? int(beat / .06f) : int(time * 6) % 6, false);
     text(card.name, 176, 578, 19, paper);
+    elementTag(base, 70, 336);
 
     describe(who.style, 480, 334, 340, 20);
-    describe(who.trait, 480, 366, 340, 17);
+    describe(who.trait, 480, 360, 340, 17);
+    text(elementInfo[int(r.element(base))].effect, 480, 410, 16, elementColor(r.element(base)));
     for (int k = 0; k < 3; ++k) {
         const float y = 434.f + 26 * k;
         text(traits[k], 316, y, 17, soft, 0);

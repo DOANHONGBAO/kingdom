@@ -30,10 +30,12 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Màn hình khởi đầu, cài đặt | [Title.cpp](src/arena/Title.cpp), [Settings.hpp](src/arena/Settings.hpp) |
 | Cây nâng cấp | Chỉ số ở mục `tree` của `data/arena.json`, thứ tự theo `enum Upgrade`. Hiệu ứng trong `Run::refresh`, màn hình ở [Tree.cpp](src/arena/Tree.cpp) |
 | Chọn anh hùng, cột đội hình, cộng hưởng, giữ và loại thẻ | [Squad.cpp](src/arena/Squad.cpp) |
-| Hình tự vẽ của anh hùng, lính tiến hóa, cánh và lửa | [Sprites.cpp](src/arena/Sprites.cpp), mỗi chữ là một điểm ảnh |
+| Hình tự vẽ của anh hùng, lính tiến hóa, cánh và lửa | [Sprites.cpp](src/arena/Sprites.cpp), mỗi chữ là một điểm ảnh. Bốn anh hùng sau (3–6), vũ khí, ụ súng, mìn và biểu tượng kỹ năng của họ ở [HeroSprites.hpp](src/arena/HeroSprites.hpp) |
+| Nét riêng của anh hùng 3–6: chí mạng, choáng, mất máu, ụ súng | `heroes` và `traits` trong `data/arena.json`, `Run::stun`, `Run::dashSkill`, `Run::tickGadgets`. Test ở `traits()` của [arena_test.cpp](tests/arena_test.cpp) |
 | Nền, sprite, hoạt ảnh, vùng báo đòn boss | [Art.cpp](src/arena/Art.cpp) và [ghi chú tài nguyên](docs/ARENA_ASSETS.md) |
 | Bản đồ: màu nền, vật trang trí, phòng nào dùng bản đồ nào | [Terrain.hpp](src/arena/Terrain.hpp), [Terrain.cpp](src/arena/Terrain.cpp) và [draw_maps.py](tools/draw_maps.py) |
-| Hiệu ứng đòn đánh, nổ, rung màn hình | [Fx.cpp](src/arena/Fx.cpp) đọc `Run::cues`, không đổi mô phỏng. Chạy `Kingdom.exe --effects 0..5` ở bản Dev để lưu ảnh từng cảnh và đo thời gian vẽ. |
+| Hiệu ứng đòn đánh, nổ, rung màn hình | [Fx.cpp](src/arena/Fx.cpp) đọc `Run::cues`, không đổi mô phỏng. Chạy `Kingdom.exe --effects 0..9` ở bản Dev để lưu ảnh từng cảnh và đo thời gian vẽ. |
+| Hệ của anh hùng và lính | `Run::element(card)`, `Run::kindred(card)`, `elementInfo` và hiệu ứng trong `Run::wound`. Hệ gán ở `heroes[].element` (`fire`, `ice`, `storm`) và `squad.elements` của `data/arena.json`, chỉ số ở `elements`. Đòn trực tiếp gọi `wound`, sát thương phụ gọi `strike`. Biểu tượng: `Art::emblem`, màu: `elementColor`. |
 | Túi đồ | [Bag.cpp](src/arena/Bag.cpp). Hệ của tướng và lính nối vào qua `elementOf` trong [Bag.hpp](src/arena/Bag.hpp). |
 | Lưu và khôi phục | [Save.cpp](src/arena/Save.cpp) và các hàm `Run::restore`, `Run::resume` |
 
@@ -46,7 +48,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 - `Run::cards` là danh sách `Pick` gồm thẻ và sao 1–4. `Run::stock` ghép ba bản cùng sao thành một, không phụ thuộc thứ tự nhận. `Run::might` tính sức mạnh của mọi bản theo `amount` và `growth` ở cuối mỗi dòng trong `cards` của JSON. Từ sao 3 thì `evolved` đúng. `Run::kept` trả về bộ thẻ lúc vào phòng khi phòng chưa xong. `Run::refresh` tính lại chỉ số và đội lính, giới hạn bởi `squad.max_soldiers`. Hiệu ứng cộng hưởng gắn với thứ tự trong `synergies` của JSON. Mọi sát thương lên quái đi qua `Run::strike`.
 - `saves/arena.json` nằm cạnh tệp thực thi. Bản lưu v3 khôi phục đầu phòng hoặc màn thưởng đang chờ, gồm lựa chọn và quyền tung lại. Bản v2 thêm `hero`, `room`, `banned`, `locked`. Bản v3 thêm `stars`, `offerStars`, `lockedStar`, `dice`, `rolled`. Thẻ từ bản cũ được tính sao Bạc. Bản v1 vẫn đọc được: anh hùng đầu tiên trong bộ thẻ trở thành anh hùng chính, lượt chọn thẻ đang mở quay lại lúc mở rương. Không lưu từng vị trí quái. Khi thử trên bản build khác, mỗi thư mục chạy có tệp lưu riêng.
 - `points` là xu, `skills` là ba ô gốc, `perks` là chín ô còn lại và không bắt buộc có trong bản lưu. `journal.shards` là vàng trong chiến dịch. `Run::newCampaign` và `Save::restart` giữ xu, nâng cấp và cổ vật.
-- Bản lưu ghi số thứ tự của `Phase` và chỉ mục thẻ. Các nhóm hiện tại là anh hùng 0–2, lính 3–5, phép 6–8, cổ vật 9–14, kỹ năng riêng 15–20 (hai thẻ mỗi anh hùng). Khi đổi thứ tự hoặc mở rộng, kiểm tra cả logic trong `Run.cpp`, giới hạn trong `Save.cpp`, hiển thị và test. Nếu đổi ý nghĩa dữ liệu cũ, thêm chuyển đổi phiên bản và kiểm tra bằng bản lưu v1.
+- Bản lưu ghi số thứ tự của `Phase` và chỉ mục thẻ. Các nhóm hiện tại là anh hùng 0–2, lính 3–5, phép 6–8, cổ vật 9–14, kỹ năng riêng 15–20 (hai thẻ mỗi anh hùng), anh hùng 3–6 ở thẻ 21–24 và kỹ năng của họ ở 25–32. Số anh hùng khác chỉ mục thẻ, nên luôn đổi bằng `Run::heroCard`, `ownerOf` và `kindOf`. Khi đổi thứ tự hoặc mở rộng, kiểm tra cả logic trong `Run.cpp`, giới hạn trong `Save.cpp`, hiển thị và test. Nếu đổi ý nghĩa dữ liệu cũ, thêm chuyển đổi phiên bản và kiểm tra bằng bản lưu v1.
 
 ## Bản đồ và tài nguyên
 
@@ -61,6 +63,7 @@ Chương trình ưu tiên `data/arena.json` và `assets_local/arena/` cạnh t�
 - [Quy định nghiệp vụ](docs/GAME_RULES.md) ghi luật cho xúc xắc, sao, phần thưởng, thua và lưu. Khi đổi luật, sửa tệp này cùng [rules](tests/rules_test.cpp).
 - [campaign](tests/arena_test.cpp) kiểm tra mô phỏng và tiến trình. Một số ca tăng máu để đi hết chiến dịch, nên kết quả không đo độ khó với người chơi thật.
 - [omens](tests/omens_test.cpp) kiểm tra nhật thực, quái tinh anh, phòng bí mật và kỷ lục.
+- [elements](tests/elements_test.cpp) kiểm tra hệ, gồm sức mạnh khi cùng hệ và giới hạn của sét.
 - [arena_ui](src/arena/Main.cpp) chạy `Kingdom.exe --smoke` với OpenGL và tệp lưu tạm. Test mô phỏng một phòng 300 giây, kiểm tra tung lại, nạp thưởng và chuyển ải. Khi sửa hình, chạy `--capture` trong thư mục riêng dưới `out/` rồi xem ảnh khi né đòn và chọn thưởng.
 - [repository](tests/repository.ps1) chạy trên Windows trong bản clone có `.git`. Test kiểm tra quy tắc bỏ qua tệp, Git index và số liệu chiến dịch.
 - Trước khi commit, xem `git diff --cached --stat` và chạy `git diff --cached --check`. Khi bàn giao, ghi rõ test đã chạy và đang dùng hình cục bộ hay hình thế chỗ.

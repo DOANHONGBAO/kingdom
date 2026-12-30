@@ -238,7 +238,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             if (j > 60) draw(view, false);
             seen = std::max(seen, art.fx.count());
         }
-        check(seen > 20 && seen <= Fx::maxMotes + Fx::maxBursts + Fx::maxMarks);
+        check(seen > 20 && seen <= Fx::maxMotes + Fx::maxBursts + Fx::maxMarks + Fx::maxArcs);
         screenshot(TextFormat("boss%d.png", i));
         if (i == 1) {
             for (auto &enemy : r.enemies)
@@ -325,6 +325,36 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.tick();
             screenshot(TextFormat("foes%d.png", stage));
         }
+    // A tough pack within reach: the mage for fire. Then one that only archers
+    // reach, half of it frozen, because the knight's own blows would cover the ice and the bolts.
+    for (int hero : {2, 1}) {
+        r.menu();
+        r.setHero(hero);
+        r.progress.stage = 1;
+        r.progress.bestRoom = 1;
+        check(r.resume(hero == 1 ? std::vector<Pick>{{3, 3}, {3, 3}, {3, 2}} : std::vector<Pick>{{4, 3}}, 2));
+        for (int i = 0; i < 24; ++i) {
+            Enemy e;
+            e.kind = Kind(i % 3);
+            e.id = 2000 + i;
+            e.radius = 17;
+            e.hp = e.maxHp = 1e5f;
+            e.x = r.player.x + ((hero == 1 ? 215 : 110) + i % 4 * 45) * std::cos(i * 2.4f);
+            e.y = r.player.y + ((hero == 1 ? 190 : 90) + i % 4 * 35) * std::sin(i * 2.4f);
+            e.chill = hero == 1 && i % 2 ? 9.f : 0.f;
+            r.enemies.push_back(e);
+        }
+        bool bolt = false;
+        for (int i = 0; i < 120 && !(bolt && i > (hero == 1 ? 24 : 73)); ++i) { // Until a bolt flies.
+            r.player.hp = r.player.maxHp;
+            r.tick();
+            bolt = hero == 2 || std::any_of(r.cues.begin(), r.cues.end(), [](const Cue &c) { return c.type == Cue::Arc; });
+            draw(view, false);
+        }
+        check(std::any_of(r.enemies.begin(), r.enemies.end(),
+                          [&](const Enemy &e) { return hero == 1 ? e.chill > 0 : e.burn > 0; }));
+        screenshot(TextFormat("elements%d.png", hero));
+    }
     fs::remove(save.file);
 }
 #ifdef KINGDOM_DEV

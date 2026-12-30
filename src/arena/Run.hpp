@@ -15,6 +15,15 @@ namespace arena {
 enum class Phase { Menu, Playing, Chest, Cards, Artifacts, Lost, Victory, Event };
 enum class Kind { Walker, Runner, Shooter, Boss };
 enum class Category { Hero, Troop, Spell, Artifact };
+// Heroes, their skills and soldiers each belong to one element. Spells and artifacts have none.
+enum class Element { None, Fire, Ice, Storm };
+struct ElementInfo {
+    const char *name, *effect;
+};
+inline constexpr std::array<ElementInfo, 4> elementInfo{{{"", ""},
+                                                          {"Hỏa", "Đốt cháy quái trúng đòn"},
+                                                          {"Băng", "Làm chậm quái trúng đòn"},
+                                                          {"Lôi", "Sét lan sang quái bên cạnh"}}};
 
 struct Vec {
     float x{}, y{};
@@ -32,6 +41,7 @@ struct Enemy {
     float burn{}, burnPower{}; // Seconds left and damage per second.
     int burnCard{-1};
     float daze{}, steady{}; // Seconds of stun left, and seconds until it can be stunned again.
+    float chill{}, slow{}; // Seconds left and share of speed lost.
     Affix affix{};
     float power{1}, cast{}, charge{}; // Damage multiplier, windup and rush time left.
     Vec heading{};                    // Direction of a rush.
@@ -72,8 +82,8 @@ struct Effect {
 };
 // Something worth showing. The view drains these each frame and they never affect play.
 struct Cue {
-    enum Type { Shot, Hit, Kill, Blast, Slash, Cast } type{};
-    float x{}, y{}, dx{1}, dy{}, size{};
+    enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc } type{};
+    float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
     bool minor{};
@@ -82,6 +92,7 @@ struct Card {
     Category category{};
     std::string name, description;               // {} is the amount, {%} the same as a percentage.
     std::string evolvedName, evolvedDescription; // From gold up. Empty for artifacts.
+    Element element{};
     float amount{}, growth{};                    // Bronze strength, and the exponent over merged copies.
 };
 // A card with its star: 1 bronze, 2 silver, 3 gold, 4 platinum.
@@ -211,6 +222,9 @@ class Run {
     [[nodiscard]] Stock stock(int card, Pick extra = {-1}) const; // Copies after merging.
     [[nodiscard]] int star(int card) const;   // Best star held, 0 without any.
     [[nodiscard]] int merges(Pick pick) const; // Best star this pick would forge, or 0.
+    // The element a card strikes with. The twin shot relic copies the hero's own weapon.
+    [[nodiscard]] Element element(int card) const;
+    [[nodiscard]] bool kindred(int card) const; // Shares the hero's element, so its effect is stronger.
     [[nodiscard]] bool evolved(int card) const; // Gold or better. A hero needs one such skill.
     [[nodiscard]] std::string blurb(Pick pick) const; // Description with its numbers filled in.
     [[nodiscard]] std::string holding(int card) const; // The same, for everything held of a card.
@@ -258,6 +272,9 @@ class Run {
         float eliteHp{}, dusk{}, hp{}, hpRoom{}, speed{}, damage{}, shard{}, shardDark{}, portalChance{},
             portalSeconds{};
     } omen_;
+    struct Elements {
+        float burn{}, burnTime{}, slow{}, slowTime{}, bossSlow{}, arc{}, arcRange{}, kindred{};
+    } elements_;
     struct Growth {
         float first{}, step{}, curve{}, magnet{}, hp{}, damage{}, energy{};
         std::array<int, 5> worth{}; // Walker, runner, shooter, elite, boss.
@@ -307,7 +324,9 @@ class Run {
     void bossSkill(Enemy &enemy);
     void hurt(float amount);
     float strike(Enemy &enemy, float power, int card); // All damage to enemies passes here.
+    void wound(Enemy &enemy, float power, int card); // A direct hit: strike, then the element.
     void ignite(Enemy &enemy, int card);
+    void scorch(Enemy &enemy, float power, float seconds, int card);
     int explode(float x, float y, float radius, float power, bool hostile, int card = -1,
                 bool burning = false); // Returns how many enemies it hit.
     bool fire(float x, float y, Shot shot, bool main);

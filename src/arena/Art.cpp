@@ -265,7 +265,7 @@ void Art::shot(const Shot &s, float t) const {
         DrawLineEx(at(-n, 0), at(n * .5f, 0), 3, s.blast > 0 ? fire : rgb(0xffc546));
         DrawLineEx(at(n * .5f, 0), at(n, 0), 3, WHITE);
     } else if (s.card == 0 || s.card == 3) {
-        const Color shaft = s.burning ? fire : s.card == 0 ? rgb(0xfff3d8) : rgb(0xb8f08a);
+        const Color shaft = s.burning ? fire : s.card == 0 ? rgb(0xfff3d8) : rgb(0xffe45c);
         const float n = s.card == 0 ? 23.f : 11.f;
         if (s.burning) DrawCircleGradient(int(s.x), int(s.y), 15, Fade(fire, .7f), Fade(fire, 0));
         DrawLineEx(at(-n - 1, 0), at(n * .4f, 0), 5, ink);
@@ -326,7 +326,15 @@ void Art::actors(const Run &r, float t) const {
         float h = big ? e.radius * 3.7f : foeHeight(r.progress.stage, e);
         const float y = e.y - (big ? h * .14f : 0); // A boss towers over its unchanged hit circle.
         DrawEllipse(int(e.x), int(y + h * .39f), h * .43f, h * .14f, Fade(BLACK, .35f));
-        draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft, e.flash > 0 ? rgb(0xff957c) : WHITE);
+        draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft,
+             e.flash > 0 ? rgb(0xff957c) : e.chill > 0 ? rgb(0x8ccfff) : WHITE);
+        if (e.chill > 0) // Ice clings to the feet.
+            for (int k = -1; k <= 1; ++k) {
+                const float x = std::round(e.x + k * h * .2f), foot = std::round(y + h * .42f);
+                const float tall = std::round(h * (k ? .13f : .19f));
+                DrawTriangle({x, foot - tall - 2}, {x - 6, foot + 1}, {x + 6, foot + 1}, rgb(0x2f66b8));
+                DrawTriangle({x, foot - tall}, {x - 4, foot}, {x + 4, foot}, rgb(0xc9f4ff));
+            }
         if (e.burn > 0)
             for (int k = 0; k < (big ? 5 : 2); ++k)
                 draw("flame", {e.x + (k - (big ? 2.f : .5f)) * h * .24f, e.y + h * (k % 2 ? .02f : .2f)},
