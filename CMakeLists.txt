@@ -36,8 +36,8 @@ else()
 endif()
 set_property(TARGET raylib PROPERTY COMPILE_DEFINITIONS "${raylib_defs}")
 
-add_library(arena_sim src/arena/Goals.cpp src/arena/Weapons.cpp src/arena/Exploration.cpp src/arena/Run.cpp src/arena/Foes.cpp src/arena/Bosses.cpp src/arena/Omens.cpp
-    src/arena/Levels.cpp src/arena/Evolution.cpp src/arena/Records.cpp src/arena/Score.cpp src/arena/Modes.cpp src/arena/Web.cpp)
+add_library(arena_sim src/arena/Hazards.cpp src/arena/Terrain.cpp src/arena/HeroTrees.cpp src/arena/Goals.cpp src/arena/Weapons.cpp src/arena/Exploration.cpp src/arena/Run.cpp src/arena/Foes.cpp src/arena/Bosses.cpp src/arena/Omens.cpp
+    src/arena/Levels.cpp src/arena/Evolution.cpp src/arena/Records.cpp src/arena/History.cpp src/arena/Score.cpp src/arena/Modes.cpp src/arena/Web.cpp)
 target_include_directories(arena_sim PUBLIC src)
 target_link_libraries(arena_sim PUBLIC nlohmann_json::nlohmann_json)
 if(MINGW)
@@ -48,10 +48,10 @@ if(MSVC)
 else()
     target_compile_options(arena_sim PUBLIC -Wall -Wextra -Wpedantic)
 endif()
-add_executable(Kingdom src/arena/GoalBoard.cpp src/arena/Pacts.cpp src/arena/WeaponArt.cpp src/arena/Armory.cpp src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp src/arena/Terrain.cpp
+add_executable(Kingdom src/arena/GoalBoard.cpp src/arena/Pacts.cpp src/arena/WeaponArt.cpp src/arena/Armory.cpp src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp
     src/arena/Fx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
-    src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/BossArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/OmenViews.cpp
-    src/arena/ModeViews.cpp src/arena/Jukebox.cpp)
+    src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/BossArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/Morph.cpp src/arena/OmenViews.cpp
+    src/arena/ModeViews.cpp src/arena/HistoryViews.cpp src/arena/Jukebox.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)
 target_compile_definitions(Kingdom PRIVATE KINGDOM_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 option(KINGDOM_DEV "Show diagnostics with F1" OFF)
@@ -61,13 +61,14 @@ endif()
 
 # A local launch can use the sibling assets_local directory. Never bundle extracted images.
 if(EMSCRIPTEN)
+    file(GLOB item_assets CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets_custom/items/*")
     set_target_properties(Kingdom PROPERTIES OUTPUT_NAME index SUFFIX .html
-        LINK_DEPENDS "${CMAKE_SOURCE_DIR}/web/shell.html;${CMAKE_SOURCE_DIR}/data/arena.json;${CMAKE_SOURCE_DIR}/data/music.json")
+        LINK_DEPENDS "${CMAKE_SOURCE_DIR}/web/shell.html;${CMAKE_SOURCE_DIR}/data/arena.json;${CMAKE_SOURCE_DIR}/data/music.json;${item_assets}")
     target_link_options(Kingdom PRIVATE -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=64MB -sSTACK_SIZE=1MB
         -sFORCE_FILESYSTEM -sEXPORTED_RUNTIME_METHODS=HEAPF32 -sENVIRONMENT=web --shell-file "${CMAKE_SOURCE_DIR}/web/shell.html")
     # Named one by one, so that nothing from assets_local can ever get in.
     foreach(part data/arena.json data/music.json assets_custom/maps assets_custom/cast assets_custom/foes
-                 assets_custom/fonts assets_custom/heroes assets_custom/fx)
+                 assets_custom/fonts assets_custom/heroes assets_custom/fx assets_custom/items)
         target_link_options(Kingdom PRIVATE "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/${part}@/${part}\"")
     endforeach()
     # The music is not in index.data. The game fetches each track when it is first needed.
@@ -83,7 +84,7 @@ endif()
 install(TARGETS Kingdom RUNTIME DESTINATION . COMPONENT Game)
 install(FILES data/arena.json data/music.json DESTINATION data COMPONENT Game)
 # Drawn for this project by tools/draw_maps.py, so these may ship.
-install(DIRECTORY assets_custom/maps DESTINATION assets_custom COMPONENT Game)
+install(DIRECTORY assets_custom/maps assets_custom/items DESTINATION assets_custom COMPONENT Game)
 # Drawn for this project by tools/draw_foes.py, so these may ship.
 install(DIRECTORY assets_custom/cast DESTINATION assets_custom COMPONENT Game)
 # CC0 art and drawings of this project, see tools/import_foes.py. Fallback for keys missing in cast.
@@ -125,6 +126,9 @@ if(BUILD_TESTING)
     add_executable(modes_tests tests/modes_test.cpp src/arena/Save.cpp)
     target_link_libraries(modes_tests PRIVATE arena_sim)
     add_test(NAME modes COMMAND modes_tests "${CMAKE_SOURCE_DIR}/data")
+    add_executable(history_tests tests/history_test.cpp)
+    target_link_libraries(history_tests PRIVATE arena_sim)
+    add_test(NAME history COMMAND history_tests "${CMAKE_SOURCE_DIR}/data")
     add_test(NAME arena_ui COMMAND Kingdom --smoke)
     set_tests_properties(arena_ui PROPERTIES TIMEOUT 240)
     if(WIN32 AND EXISTS "${CMAKE_SOURCE_DIR}/.git")

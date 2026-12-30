@@ -27,17 +27,19 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | X3 | Lên nhiều cấp cùng lúc thì được đủ mọi lượt tung đã kiếm, lần lượt từng lượt. Không lượt nào bị mất, kể cả khi lên cấp đúng lúc hết phòng hoặc hạ boss. | Đề xuất |
 | X4 | Mỗi lượt chọn được tung lại một lần. | Đang có |
 | X5 | Tối đa cấp 120 trong một chiến dịch. Chiến dịch mới bắt đầu lại từ cấp 1. Ở cấp tối đa không nhận thêm kinh nghiệm hay lượt tung. | Trang |
-| X6 | Hero tiến hóa ở các cấp 30, 60, 90 và 120. Mỗi lần đổi hình, đổi tên, tăng mạnh chỉ số, hồi đầy máu, bất tử 2,6 giây và tung một vụ nổ quanh mình. | Trang, phần hồi máu, bất tử và nổ là đề xuất |
-| X7 | Mỗi lần tiến hóa cộng 30 máu, 10% sát thương và 5% năng lượng. Hero cận chiến và pháp sư đánh rộng thêm 8%. Cứ hai lần tiến hóa thì tên của xạ thủ xuyên thêm một quái và thợ máy dựng thêm một ụ súng. | Đề xuất |
+| X6 | Hero tiến hóa ở các cấp 30, 60, 90 và 120. Trận đấu dừng lại cho màn biến hình (nhấp chuột hoặc Enter để bỏ qua): hình mới, tên mới và chiêu mới. Sau đó hero hồi đầy máu, bất tử 2,6 giây và tung một vụ nổ quanh mình. | Trang muốn thấy rõ hơn, cách làm là đề xuất |
+| X7 | Mỗi lần tiến hóa cộng 10% sát thương, 5% năng lượng và một ít máu. Hero cận chiến và pháp sư đánh rộng thêm 8%. Cứ hai lần tiến hóa thì tên của xạ thủ xuyên thêm một quái và thợ máy dựng thêm một ụ súng. | Đề xuất |
+| X8 | Mỗi lần tiến hóa mở một chiêu và giữ các chiêu trước. Lần 1: mọi đòn đánh kèm đòn phụ riêng của hero. Lần 2: vật hộ vệ bay quanh người. Lần 3: lướt gây nổ ở hai đầu, đòn phụ nhiều hơn. Lần 4: cứ 15 giây nhật thực đánh mọi quái trên màn hình. | Đề xuất |
+| X9 | Vật phẩm hóa hình có thanh riêng, đầy sau khoảng 60 lần hạ quái hoặc 75 giây. Đầy thì hero tự hóa hình 12 giây, đánh nhanh hơn và có đòn mạnh hơn, rồi trở lại dạng tiến hóa. Thua hoặc sang phòng mới thì thanh về 0. | Đề xuất |
 
 ## 2a. Vật phẩm đổi hình dạng
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| B1 | Nữ xạ thủ, Kỵ sĩ bình minh và Pháp sư lửa có một vật phẩm riêng. Hạ boss bằng hero đó thì ô thứ ba của rương cổ vật là vật phẩm này, cho tới khi đã có. | Trang, hero nào và cách nhận là đề xuất |
+| B1 | Mỗi hero có một vật phẩm hóa hình riêng. Hạ boss bằng hero đó thì ô thứ ba của rương cổ vật là vật phẩm này, cho tới khi đã có. | Trang, cách nhận là đề xuất |
 | B2 | Vật phẩm giữ mãi, kể cả khi thua hay bắt đầu chiến dịch mới. | Đề xuất |
-| B3 | Có vật phẩm thì hero đổi hình ngay. Dùng hoặc cất ở màn chọn anh hùng, không đổi được giữa trận. | Đề xuất |
-| B4 | Đang đổi hình thì hero vẫn lên cấp và nhận chỉ số tiến hóa như thường, chỉ hình vẽ và lối đánh là của dạng đặc biệt. | Đề xuất |
+| B3 | Dùng hoặc cất vật phẩm ở màn chọn anh hùng, không đổi được giữa trận. | Đề xuất |
+| B4 | Đang hóa hình thì hero vẫn lên cấp và giữ mọi chiêu tiến hóa. | Đề xuất |
 
 ## 3. Lính, sao và thẻ
 
@@ -151,6 +153,23 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | N3 | Nếu đã có hero hoặc cổ vật, nhận 2 xu. Nếu không còn chỗ cho 2 xu thì giữ quyền nhận. | Đề xuất |
 | N4 | Nhiệm vụ, thành tựu, quyền nhận quà và ngoại hình được giữ qua chiến dịch mới. Nhận ngoại hình sẽ trang bị ngay, chọn lại để tháo. Ngoại hình chỉ đổi hình vẽ. | Đề xuất |
 
+## Cây kỹ năng từng tướng
+
+| Mã | Quy định |
+|---|---|
+| U1 | Bảy tướng dùng chung xu nhưng có bậc nâng cấp riêng. Bản lưu cũ cấp toàn bộ bậc đã mua cho cả bảy tướng, giữ nguyên xu. |
+| U2 | Chân dung là gốc miễn phí. Bốn nhánh giữ 12 nâng cấp cũ. Nhánh riêng có sáu nút, mở nút con khi nút cha đạt bậc 2. |
+| U3 | Kỹ năng riêng tăng chỉ số theo vai trò. Nút cuối có một bậc, giá 5 xu. Nút sinh lực và giáp tăng máu cho 1 máu tối đa mỗi bậc. |
+| U4 | Nút hồi phục cộng 1 máu mỗi bậc cho một lần hồi mỗi 15 giây khi thiếu máu. Tro nóng làm chậm nhịp hồi. |
+
+## Hiểm họa địa hình
+
+| Mã | Quy định |
+|---|---|
+| DH1 | Mỗi kiểu bản đồ xác định hiểm họa. Vùng tác dụng chính là các ô có vân màu trên nền. Đường mòn và vùng quanh điểm bắt đầu an toàn. |
+| DH2 | Bụi gai đồng cỏ giảm 15% tốc đi bộ. Lướt qua bình thường và không mất máu. Nghĩa địa có âm khí làm hồi lướt chậm một nửa. Tro nóng giảm 65% lượng hồi máu thụ động. Bùn lầy giảm 35% tốc đi bộ. Thiên giới có gió đẩy sang phải. |
+| DH3 | Dung nham trừ 1 máu mỗi nhịp 1,25 giây, cháy thêm tối đa 2,5 giây sau khi rời vùng. Bước ra rồi quay lại dung nham không rút ngắn nhịp trừ máu. Cát nóng rút ngắn lướt 28%. Băng khiến tướng trượt khi đổi hướng. Khe hư không tăng 15% sát thương nhận từ địch. Cháy vẫn gây sát thương trong lúc bất tử, không cấp bất tử và dùng đúng số lần hồi sinh của Suối bất tử. Hiệu ứng địa hình đặt lại khi vào phòng. |
+
 ## 5. Thua, thoát và chơi tiếp
 
 | Mã | Quy định | Nguồn |
@@ -161,6 +180,8 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | S4 | Bản lưu đời cũ phải mở được. Đổi ý nghĩa dữ liệu thì tăng số phiên bản và viết bước chuyển đổi. | Đang có |
 | S5 | Tệp lưu hỏng, bị sửa sai hoặc của bản game mới hơn thì không được nạp. Game chép ngay tệp đó sang một bản có đuôi `.bak` trước khi có thể ghi đè. | Đề xuất |
 | S6 | Ghi tệp lưu theo hai bước, ghi tệp tạm rồi mới thay tệp chính, để mất điện không làm hỏng bản lưu. Nếu tệp chính đang bị chương trình khác giữ thì thử lại trong khoảng 0,25 giây. | Đang có |
+| S7 | Lịch sử chơi ghi 60 lượt gần nhất: một lượt cho mỗi chiến dịch hoặc thử thách, gồm anh hùng, chỗ xa nhất, kết quả, thời gian đánh, số hạ gục, sát thương. Ghi 10 giây một lần khi đang đánh, nên tắt giữa phòng vẫn còn. Chơi lại phòng không làm giảm số đã đạt. | Trang, chi tiết là đề xuất |
+| S8 | Rời game giữa phòng đầu tiên thì lần sau vẫn hiện **Tiếp tục** ở ải 1 phòng 1. Bản web hỏi lại khi người chơi đóng trang giữa trận. | Trang, chi tiết là đề xuất |
 
 ## 5b. Cấp độ Nhật thực
 

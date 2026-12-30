@@ -115,12 +115,12 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
                 time = std::max(time, perform(skill, e));
             // At the end of its strength a blow comes back once more.
             const Skill first = casts.at(cast_).front();
-            if (fury(e) > 1 && first != Skill::Rush && first != Skill::Slam && first != Skill::Blink && first != Skill::Beam &&
+            if (rage(e) > 1 && first != Skill::Rush && first != Skill::Slam && first != Skill::Blink && first != Skill::Beam &&
                 first != Skill::Ward && first != Skill::Doom && first != Skill::Moons && first < Skill::Storm && roll(0, 1) < .4f) {
                 later(.6f, [first](Run &r, Enemy &self) { r.perform(first, self); });
                 time += .6f;
             }
-            const float haste = b.period / 2.7f * (1 - .12f * float(fury(e)));
+            const float haste = b.period / 2.7f * (1 - .12f * float(rage(e)));
             bossClock_ = time + roll(.25f, .75f) * haste;
         }
         return e.speed * .35f;
@@ -165,9 +165,9 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
 void Run::pickCast(Enemy &e) {
     const Boss &b = bossOf(e);
     if (combo_ == 0) {
-        combo_ = std::uniform_int_distribution<int>(2, 3 + fury(e))(brawl_);
+        combo_ = std::uniform_int_distribution<int>(2, 3 + rage(e))(brawl_);
         if (cast_ >= 0) { // The chain is over. This is the moment to strike.
-            e.tired = 1.5f - .2f * float(fury(e));
+            e.tired = 1.5f - .2f * float(rage(e));
             bossClock_ = .2f;
             return;
         }
@@ -193,7 +193,7 @@ void Run::pickCast(Enemy &e) {
 
 float Run::perform(Skill skill, Enemy &e) {
     const Boss &b = bossOf(e);
-    const int wrath = fury(e);
+    const int wrath = rage(e);
     const float fast = hostileSpeed_ * (1 + .08f * float(wrath)), hit = b.damage, half = std::max(1.f, std::floor(b.damage / 2)); // Shots cost less than blows.
     // Half of all blows go where the hero is heading.
     const Vec at = roll(0, 1) < .5f ? Vec{player.x, player.y} : ahead(warningTime_ * roll(.5f, .9f));

@@ -6,14 +6,14 @@
 namespace arena {
 namespace {
 constexpr unsigned heroGlow[]{0x8fdc74, 0xffc65a, 0xff8a3c, 0xb48cff, 0x7cc8ff, 0xff4a62, 0xffb04a};
-constexpr unsigned shapeGlow[]{0x7ce6ff, 0xff6a2e, 0xb45cff};
+constexpr unsigned shapeGlow[]{0x7ce6ff, 0xff6a2e, 0xb45cff, 0x9a4cff, 0x8fe8ff, 0xff2447, 0xffd05a};
 Color glowOf(const Run &r) {
     if (r.shifted() && r.hero < int(std::size(shapeGlow))) return rgb(shapeGlow[r.hero]);
     return rgb(r.hero < int(std::size(heroGlow)) ? heroGlow[r.hero] : 0xffc65a);
 }
 } // namespace
 
-int Art::look(const Run &r) const { return r.shifted() ? shapeLook : r.form(); }
+int Art::look(const Run &r) const { return r.shifted() && has("hero" + std::to_string(r.hero) + "x") ? shapeLook : r.form(); }
 
 // The best sheet up to this look. A hero without any sheet keeps its base sprite.
 std::string Art::sheet(int id, int look) const {
@@ -60,6 +60,7 @@ void Art::aura(const Run &r, float t) const {
             DrawRing({w.x, w.y}, reach * (.4f + .25f * float(i)), reach * (.4f + .25f * float(i)) + 3, t * 500 + 120 * i,
                      t * 500 + 120 * i + 95, 16, Fade(rgb(0xb45cff), a));
     }
+    for (const auto &g : r.guards()) guardian(r.hero, {g.x, g.y}, std::atan2(g.y - r.player.y, g.x - r.player.x), t);
     const int form = r.form();
     if (!form && !r.shifted()) return;
     const auto &p = r.player;
@@ -84,10 +85,132 @@ void Art::aura(const Run &r, float t) const {
     }
 }
 
+// One of the blades, shields or orbs that circle a hero, each in the hero's own shape.
+void Art::guardian(int id, Vector2 at, float turn, float t) const {
+    const Color glow = rgb(heroGlow[id]), pale = ColorBrightness(glow, .6f), deep = ColorBrightness(glow, -.55f);
+    DrawCircleGradient(int(at.x), int(at.y), 26, Fade(glow, .55f), Fade(glow, 0));
+    for (int i = 1; i < 6; ++i) // A trail along the circle.
+        DrawCircleV({at.x + std::sin(turn) * 7 * float(i), at.y - std::cos(turn) * 6 * float(i)}, 7.f - float(i), Fade(glow, .5f - .08f * float(i)));
+    const float d = turn * RAD2DEG;
+    if (id == 0) { // Moon.
+        DrawCircleV(at, 11, pale);
+        DrawCircleV({at.x + 5 * std::cos(t * 5), at.y + 5 * std::sin(t * 5)}, 8, deep);
+    } else if (id == 1) { // Shield.
+        DrawRectangle(int(at.x) - 9, int(at.y) - 11, 18, 14, deep);
+        DrawTriangle({at.x - 9, at.y + 3}, {at.x, at.y + 13}, {at.x + 9, at.y + 3}, deep);
+        DrawRectangle(int(at.x) - 7, int(at.y) - 9, 14, 11, glow);
+        DrawTriangle({at.x - 7, at.y + 2}, {at.x, at.y + 10}, {at.x + 7, at.y + 2}, glow);
+        DrawRectangle(int(at.x) - 1, int(at.y) - 8, 2, 14, pale);
+        DrawRectangle(int(at.x) - 5, int(at.y) - 4, 10, 2, pale);
+    } else if (id == 3) { // Spinning double blade.
+        for (int i = 0; i < 2; ++i) {
+            const float a = t * 900 + 180.f * float(i);
+            DrawCircleSector(at, 17, a, a + 70, 8, pale);
+            DrawCircleSector(at, 11, a - 8, a + 74, 8, deep);
+        }
+    } else if (id == 4) { // Thunder drum.
+        DrawCircleV(at, 12, deep);
+        DrawCircleV(at, 9, rgb(0xfff3d8));
+        DrawLineEx({at.x + 3, at.y - 8}, {at.x - 3, at.y}, 3, glow);
+        DrawLineEx({at.x - 3, at.y}, {at.x + 4, at.y}, 3, glow);
+        DrawLineEx({at.x + 4, at.y}, {at.x - 2, at.y + 8}, 3, glow);
+    } else if (id == 6) { // Little drone.
+        DrawRectangle(int(at.x) - 9, int(at.y) - 6, 18, 11, deep);
+        DrawRectangle(int(at.x) - 7, int(at.y) - 4, 14, 7, glow);
+        DrawRectangle(int(at.x) - 3, int(at.y) - 2, 6, 3, rgb(0x7ce6ff));
+        const int w = int(14 * std::abs(std::sin(t * 30)));
+        DrawRectangle(int(at.x) - w, int(at.y) - 11, 2 * w, 2, WHITE);
+    } else { // Fire or blood.
+        DrawPoly(at, 6, 12, d, deep);
+        DrawCircleV(at, 9, glow);
+        DrawCircleV({at.x - 2, at.y - 2}, 4, pale);
+    }
+}
+
+// Shots that a form adds.
+bool Art::runeShot(const Run &r, const Shot &s, float t) const {
+    if (s.rune == Rune::None) return false;
+    const Color glow = glowOf(r), pale = ColorBrightness(glow, .65f), deep = ColorBrightness(glow, -.5f);
+    const float turn = std::atan2(s.vy, s.vx), d = turn * RAD2DEG, c = std::cos(turn), n = std::sin(turn);
+    const Vector2 at{s.x, s.y};
+    if (s.rune == Rune::Wave) {
+        for (int i = 3; i >= 0; --i) {
+            const Vector2 back{at.x - c * (26 + 13 * float(i)), at.y - n * (26 + 13 * float(i))};
+            DrawRing(back, 40, 48.f - 2 * float(i), d - 52, d + 52, 18, Fade(i ? glow : pale, i ? .5f - .13f * float(i) : 1));
+        }
+    } else if (s.rune == Rune::Knife) {
+        const float a = t * 26;
+        DrawLineEx({at.x - c * 26, at.y - n * 26}, at, 5, Fade(glow, .4f));
+        for (float q : {a, a + PI / 2})
+            DrawLineEx({at.x - 11 * std::cos(q), at.y - 11 * std::sin(q)}, {at.x + 11 * std::cos(q), at.y + 11 * std::sin(q)}, 5, q == a ? pale : deep);
+        DrawCircleV(at, 4, glow);
+    } else if (s.rune == Rune::Bat) {
+        const float flap = 9 * std::sin(t * 28 + s.x * .02f);
+        DrawCircleGradient(int(at.x), int(at.y), 20, Fade(glow, .5f), Fade(glow, 0));
+        for (int side : {-1, 1})
+            for (int k = 1; k <= 4; ++k)
+                DrawRectangle(int(at.x + float(side * k * 4)) - 2, int(at.y - flap * float(k) / 4) - 2, 5, k < 3 ? 7 : 4, k < 3 ? deep : glow);
+        DrawRectangle(int(at.x) - 4, int(at.y) - 5, 8, 10, deep);
+        DrawRectangle(int(at.x) - 3, int(at.y) - 3, 2, 2, WHITE);
+        DrawRectangle(int(at.x) + 1, int(at.y) - 3, 2, 2, WHITE);
+    } else {
+        for (int i = 1; i < 6; ++i)
+            DrawCircleV({at.x - c * (8 + 7 * float(i)), at.y - n * (8 + 7 * float(i)) + std::sin(t * 40 + float(i)) * 2}, 7.f - float(i), Fade(i < 3 ? rgb(0xffd95a) : rgb(0xff7a2e), .9f - .12f * float(i)));
+        DrawLineEx({at.x - c * 9, at.y - n * 9}, {at.x + c * 7, at.y + n * 7}, 9, rgb(0x4a5a80));
+        DrawLineEx({at.x - c * 7, at.y - n * 7}, {at.x + c * 5, at.y + n * 5}, 5, rgb(0xdfe8ff));
+        DrawCircleV({at.x + c * 8, at.y + n * 8}, 4, rgb(0xf0475a));
+    }
+    return true;
+}
+
+// Bolts, and the darkened sky of the last form.
+void Art::formSky(const Run &r, float t) const {
+    const Color glow = glowOf(r);
+    if (r.eclipseTime > 0) {
+        const Vec c = r.cameraCenter();
+        const float age = Run::eclipseSpan - r.eclipseTime, dark = std::min({1.f, age * 3, r.eclipseTime * 3});
+        DrawRectangle(int(c.x) - 660, int(c.y) - 420, 1320, 780, Fade(rgb(0x0c0718), .42f * dark));
+        const auto &p = r.player; // The hero stays lit.
+        DrawCircleGradient(int(p.x), int(p.y), 95, Fade(glow, .45f * dark), Fade(glow, 0));
+    }
+    for (const auto &b : r.bolts) {
+        const float a = std::clamp(b.remaining / (b.kind ? .4f : .28f), 0.f, 1.f);
+        if (b.kind && r.hero != 4) { // A column of light.
+            const float w = 4 + 16 * a;
+            DrawRectangleGradientV(int(b.x - w), int(b.y) - 430, int(2 * w), 440, Fade(glow, 0), Fade(glow, .8f * a));
+            DrawRectangleGradientV(int(b.x - w / 3), int(b.y) - 430, int(2 * w / 3), 440, Fade(WHITE, 0), Fade(WHITE, a));
+            DrawEllipse(int(b.x), int(b.y + 8), 30 * a + 8, 10 * a + 3, Fade(glow, .6f * a));
+            continue;
+        }
+        Vector2 from{b.x + 20 * std::sin(b.x), b.y - 330};
+        for (int i = 1; i <= 7; ++i) {
+            const Vector2 to{b.x + (i == 7 ? 0 : 22 * std::sin(b.x * 3 + float(i) * 2.4f + b.y)), b.y - 330 + 47.2f * float(i)};
+            DrawLineEx(from, to, 9 * a, Fade(rgb(0x3c9cf0), .6f * a));
+            DrawLineEx(from, to, 4 * a, Fade(rgb(0xfffbd0), a));
+            from = to;
+        }
+        DrawCircleGradient(int(b.x), int(b.y), 34, Fade(rgb(0xfffbd0), .8f * a), Fade(rgb(0x3c9cf0), 0));
+    }
+    if (r.eclipseTime <= 0) return;
+    const Vec c = r.cameraCenter(); // The black sun hangs over it all.
+    const float age = Run::eclipseSpan - r.eclipseTime, dark = std::min({1.f, age * 3, r.eclipseTime * 3});
+    const Vector2 sun{c.x, c.y - 215};
+    for (int i = 0; i < 16; ++i) {
+        const float a = 22.5f * float(i) + t * 25;
+        DrawCircleSector(sun, 105 + 20 * std::sin(t * 9 + float(i)), a, a + 9, 4, Fade(glow, .8f * dark));
+    }
+    DrawCircleV(sun, 66, Fade(ColorBrightness(glow, .6f), dark));
+    DrawCircleV(sun, 58, Fade(rgb(0x0c0718), dark));
+}
+
 // Above the actors. Rays gather, the hero flashes, and the new name rises.
 void Art::evolution(const Run &r, float t) const {
-    if (r.evolveTime <= 0) return;
-    const float age = Run::evolveSpan - r.evolveTime, fade = std::min(1.f, r.evolveTime * 2);
+    formSky(r, t);
+    constexpr float show = 1.6f;
+    const bool turned = r.shifted() && r.shapeTime > r.shapeSpan - show; // The special item has just taken hold.
+    if (r.evolveTime <= 0 && !turned) return;
+    const float age = turned ? r.shapeSpan - r.shapeTime : Run::evolveSpan - r.evolveTime;
+    const float fade = std::min(1.f, (turned ? show - age : r.evolveTime) * 2);
     const auto &p = r.player;
     const Color glow = glowOf(r);
     const Vector2 mid{p.x, p.y - 8};
@@ -111,12 +234,13 @@ void Art::evolution(const Run &r, float t) const {
         DrawTextEx(face, s.c_str(), {x, y}, px, 0, Fade(c, fade));
     };
     const float y = std::round(p.y - 128 - 10 * burst);
-    label("TIẾN HÓA", y - 26, 24, glow);
+    label(turned ? "HÓA HÌNH" : "TIẾN HÓA", y - 26, 24, glow);
     label(r.title(), y, 32, rgb(0xfff3d8));
 }
 
 // Attacks of the special shapes keep their own colors.
 bool Art::shapeShot(const Run &r, const Shot &s, float t) const {
+    if (runeShot(r, s, t)) return true;
     if (!r.shifted() || s.card != Run::heroCard(r.hero) || s.hostile || (r.hero != 0 && r.hero != 2)) return false;
     const float len = std::max(1.f, std::hypot(s.vx, s.vy)), dx = s.vx / len, dy = s.vy / len;
     const Color glow = glowOf(r), deep = rgb(r.hero ? 0x2a0f4c : 0x2456c8);

@@ -206,8 +206,8 @@ void Run::driveFoe(Enemy &e, float gap, float power, float &forward, float &stra
         forward = gap < hold - 60 ? -e.speed * .5f : 0;
         strafe = e.speed * .7f * (e.id % 2 ? 1.f : -1.f);
     }
-    // A retreating shooter turns to walk away and turns back around its shot.
-    if (e.cooldown > .5f && e.cooldown < period - .35f) look = forward < 0 ? -dx : forward > 0 ? dx : 0;
+    // It looks where it walks, and turns to the hero around its shot.
+    if (e.cooldown > .5f && e.cooldown < period * .8f - .35f) look = (forward * dx - strafe * (player.y - e.y)) / std::max(1.f, gap);
     if (!ready || gap > 560) return;
     ++busy_;
     e.cooldown = period * chance(.8f, 1.2f);

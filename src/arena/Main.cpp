@@ -47,6 +47,18 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     view.showConfirm(true);
     screenshot("title-confirm.png");
     view.showConfirm(false);
+    {
+        std::vector<Session> runs;
+        for (int i = 0; i < 9; ++i)
+            runs.push_back({1798626594 - i * 86000, Mode(i % 4), Outcome(i % 4), i % Run::heroCount, i % 3, 1 + i % 6, 1 + i % 4, 12 + 5 * i,
+                            640 * (i + 1), 7 * i, i % 5, 18250, i % 4 == 3, 95. + 900 * i, 85000. * (i + 1) * (i + 1)});
+        view.fillHistory(runs);
+        view.showHistory(true);
+        screenshot("history.png");
+        view.fillHistory({});
+        screenshot("history-empty.png");
+        view.showHistory(false);
+    }
     view.showSettings(true);
     screenshot("settings.png");
     view.showSettings(false);
@@ -212,15 +224,24 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     loaded.enter(replay);
     check(replay.bossRoom() && replay.hero == 2 && replay.count(2) == 2 && replay.star(4) == 2);
     check(replay.progress.stage == 2 && replay.progress.artifacts.size() == 1);
+    // Four rooms once: {room, bestRoom, phase} then, and the room and best room now.
+    for (const auto &[from, best, waits, to, now] : {std::array{4, 3, 0, 3, 2}, {3, 2, 0, 2, 1}, {3, 3, 2, 2, 2}, {2, 2, 2, 2, 2}, {1, 2, 0, 1, 1}}) {
+        std::ofstream(save.file) << TextFormat(R"({"version":4,"weapon":0,"hero":1,"room":%d,"banned":[],"locked":-1,"picks":[],
+            "phase":%d,"offers":[0,0,0],"dice":[0,0,0],"rolled":false,"stars":[],"offerStars":[1,1,1],"lockedStar":1,
+            "reroll":false,"stage":3,"bestRoom":%d,"points":1,"skills":[0,0,0],"artifacts":[]})", from, waits, best);
+        replay.menu();
+        check(loaded.read(replay) && loaded.room == to && replay.progress.bestRoom == now && !loaded.finished(replay.progress));
+    }
     // A late deck with every star, and more soldiers than may follow.
     for (int hero = 0; hero < Run::heroCount; ++hero) {
         r.menu();
         r.setHero(hero);
         r.progress.bestRoom = 2;
-        check(r.resume({{Run::heroCard(hero), 3}, {Run::heroCard(hero, 1), 2}, Run::heroCard(hero, 2), {3, 4}, {3, 3}, {3, 2}, {4, 4}, 3, {4, 2}, {4, 3}, {5, 2}, {5, 3}, {5, 1}, {6, 2}, {6, 2}, {7, 3}}, 3));
+        check(r.resume({{Run::heroCard(hero), 3}, {Run::heroCard(hero, 1), 2}, Run::heroCard(hero, 2), {3, 4}, {3, 3}, {3, 2}, {4, 4}, 3, {4, 2}, {4, 3}, {5, 2}, {5, 3}, {5, 1}, {6, 2}, {6, 2}, {7, 3}}, 1));
         check(int(r.allies.size()) == r.maxSoldiers);
         for (int j = 0; j < 3300; ++j) {
             settle(r);
+            r.player.hp = r.player.maxHp;
             r.tick(std::cos(j * .01f), std::sin(j * .01f));
         }
         if (hero == 1) r.placeSquad(r.player.x + 200, r.player.y); // The flag of the chosen post.
@@ -277,7 +298,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.progress.bestRoom = 2;
             r.progress.shapes = r.progress.worn = look == 5 ? 1 << hero : 0;
             r.journal.level = look == 5 ? 60 : r.evolveAt[look - 1];
-            check(r.resume({3, 5}, 2) && r.form() == (look == 5 ? 2 : look) && r.shifted() == (look == 5));
+            check(r.resume({3, 5}, 2) && r.form() == (look == 5 ? 2 : look) && !r.shifted());
             check(!art.sheet(hero, art.look(r)).empty());
             for (int j = 0; j < 1500; ++j) {
                 settle(r);
@@ -286,6 +307,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             }
             settle(r);
             r.cues.clear(); // Nothing was drawn, so the backlog would flash all at once.
+            r.shapeTime = look == 5 ? 8.f : 0.f;
             for (int j = 0; j < 40; ++j) {
                 settle(r);
                 r.player.hp = r.player.maxHp;
@@ -293,11 +315,14 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
                 draw(view, false);
             }
             settle(r);
+            check(r.shifted() == (look == 5));
             screenshot(TextFormat("form%d-%d.png", hero, look));
         }
     // The later heroes alone among sturdy foes, in the middle of a blow.
     for (int hero = 3; hero < Run::heroCount; ++hero) {
         r.menu();
+        r.journal = {};
+        r.progress.shapes = r.progress.worn = 0;
         r.setHero(hero);
         r.progress.bestRoom = 0;
         check(r.resume({Run::heroCard(hero, 2)}, 1));
@@ -307,6 +332,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.gems.clear();
             r.tick(.4f, 0);
         }
+        r.enemies.clear();
         for (int j = 0; j < 8; ++j) {
             Enemy e;
             e.kind = Kind(j % 3);
@@ -356,14 +382,63 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         if (j == 12) screenshot("evolving.png");
     }
     screenshot("evolving-late.png");
+    view.showMorph(4, .9f);
+    screenshot("morph-before.png");
+    for (int hero = 0; hero < Run::heroCount; ++hero) { // Every power of every hero.
+        r.menu();
+        r.journal = {};
+        r.progress.shapes = r.progress.worn = 0;
+        r.setHero(hero);
+        view.showMorph(hero % 4 + 1, 2.4f);
+        screenshot(TextFormat("morph%d.png", hero));
+        view.showMorph(0, 0);
+        for (int scene = 0; scene < 3; ++scene) { // First form, last form with its eclipse, special shape.
+            r.menu();
+            r.journal = {};
+            r.journal.level = scene == 1 ? 120 : scene ? 70 : 30;
+            r.progress.shapes = r.progress.worn = scene == 2 ? 1u << hero : 0;
+            r.progress.bestRoom = 0;
+            check(r.start());
+            settle(r);
+            if (scene == 2) r.fury = 1;
+            const int least = scene == 1 ? 210 : scene ? 100 : 90;
+            for (int j = 0; j < 900; ++j) {
+                r.gems.clear();
+                if (j % 60 == 0) {
+                    r.enemies.clear();
+                    for (int k = 0; k < 14; ++k) {
+                        Enemy e;
+                        e.kind = Kind(k % 3);
+                        e.id = 5000 + j * 20 + k;
+                        e.radius = 17;
+                        e.hp = e.maxHp = 1e6f;
+                        const float far = 120.f + 45 * float(k % 5);
+                        e.x = r.player.x + far * std::cos(k * .9f);
+                        e.y = r.player.y + far * .8f * std::sin(k * .9f);
+                        r.enemies.push_back(e);
+                    }
+                }
+                r.player.hp = r.player.maxHp;
+                r.tick();
+                settle(r);
+                draw(view, false);
+                if (j > least && (scene == 1 ? r.eclipseTime > 0 && r.eclipseTime < .66f : !r.shots.empty() || r.player.swing > .1f)) break;
+            }
+            check(scene != 1 || r.eclipseTime > 0);
+            check(scene != 2 || r.shifted());
+            check(r.guards().size() == (scene == 1 ? 4u : scene ? 2u : 0u));
+            screenshot(TextFormat("power%d%d.png", hero, scene));
+        }
+    }
+    r.progress.shapes = r.progress.worn = 0;
     r.menu();
     r.journal = {};
     r.setHero(1);
     for (int i = 1; i <= stageCount; ++i) {
         r.menu();
         r.progress.stage = i;
-        r.progress.bestRoom = 3;
-        check(r.resume({3, 7}, 4));
+        r.progress.bestRoom = 2;
+        check(r.resume({3, 7}, 3));
         int seen = 0;
         for (int j = 0; j < 145; ++j) {
             settle(r);
@@ -551,6 +626,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
                 stone.y = lord.y + 230 * std::sin(2.1f * i);
                 r.enemies.push_back(stone);
             }
+            r.beams.clear();
             for (int i = 0; i < 3; ++i)
                 r.beams.push_back({lord.x, lord.y, 1.2f + 2.1f * i, .5f, i ? 0.f : 1.f, 3, 1});
             r.havens.push_back({r.player.x + 300, r.player.y + 60, 100, 1.2f, 2.8f, 1});
@@ -695,8 +771,8 @@ void hear(Run &r, const fs::path &list, const fs::path &tracks) {
     play(true, 90);
     check(box.playing() == score.pick(r, true) && box.heard() > .5f && box.count() == 1);
     r.progress.stage = 1;
-    r.progress.bestRoom = 3;
-    check(r.resume({}, 4));
+    r.progress.bestRoom = 2;
+    check(r.resume({}, 3));
     play(false, 15);
     check(box.count() == 2); // Fading.
     play(false, 75);
@@ -712,10 +788,10 @@ void effects(Run &r, Views &view, Art &art, int scene) {
     r.progress.heroes = {3, 4, 5, 6};
     r.setHero(scene < 3 ? scene : scene > 5 ? scene - 3 : 1);
     r.progress.stage = stage;
-    r.progress.bestRoom = 3;
+    r.progress.bestRoom = 2;
     check(r.resume(scene > 5   ? std::vector<Pick>{Run::heroCard(r.hero, 1), Run::heroCard(r.hero, 2)}
                    : scene < 3 ? std::vector<Pick>{6} : std::vector<Pick>{3, 5},
-                   duel ? 3 : 4));
+                   duel ? 1 : 3));
     int crowd = 0, peak = 0;
     double total = 0, worst = 0;
     const int warm = duel ? 7200 : 300, frames = 900;
@@ -863,6 +939,14 @@ int main(int argc, char **argv) try {
     auto sheet = base / "assets_custom/fx/fx.png";
     if (!fs::is_regular_file(sheet)) sheet = source / "assets_custom/fx/fx.png";
     art.fx.load(sheet);
+    if (test) {
+        for (int id : {6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 26, 27, 28, 29, 30, 31, 32})
+            check(art.has("card" + std::to_string(id)));
+        for (auto key : {"eclipseseal", "chestroom", "chestwood", "chestgold", "dropheart", "dropmagnet",
+                         "dropxp0", "dropxp1", "dropxp2", "coin", "shard", "bagicon", "treeheal",
+                         "weapon1", "weapon2", "weapon3", "weapon4"})
+            check(art.has(key));
+    }
     check(!test || art.fx.ready());
     Run r(data, test ? 42 : std::random_device{}());
     Save save;

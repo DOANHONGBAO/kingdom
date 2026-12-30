@@ -466,6 +466,7 @@ void randomPlay() {
     cfg["room_seconds"] = 24; // Also the time for five bars of a boss.
     cfg["spawn"]["surge_seconds"] = 4;
     cfg["levels"]["first"] = 4;
+    cfg["levels"]["curve"] = .0001;
     cfg["levels"]["step"] = .1; // Fast enough to pass every evolution.
     const fs::path quick = folder / "quick";
     fs::create_directories(quick);
@@ -475,12 +476,13 @@ void randomPlay() {
         std::array<float, 5> stats{};
         std::array<int, 3> skills{};
         std::array<int, upgradeCount - 3> perks{};
+        std::optional<HeroTrees> trees;
         int stage{}, room{}, worn{};
         std::size_t soldiers{};
     };
     auto entrance = [](const Run &r) {
         return Entrance{{r.player.maxHp, r.player.damage, r.player.speed, r.player.firePeriod, r.dashPeriod},
-                        r.progress.skills, r.progress.perks, r.progress.stage, r.room, r.progress.worn, r.allies.size()};
+                        r.progress.skills, r.progress.perks, r.progress.trees, r.progress.stage, r.room, r.progress.worn, r.allies.size()};
     };
     auto expect = [&](bool ok, const char *what) {
         if (!ok && ++broken < 6) std::cout << "      random play: " << what << '\n';
@@ -505,7 +507,7 @@ void randomPlay() {
         Entrance door = entrance(run);
         auto same = [&](const Run &r) {
             const Entrance now = entrance(r);
-            if (now.stage != door.stage || now.room != door.room || now.skills != door.skills || now.perks != door.perks || now.worn != door.worn) return;
+            if (now.stage != door.stage || now.room != door.room || now.skills != door.skills || now.perks != door.perks || now.trees != door.trees || now.worn != door.worn) return;
             ++repeats;
             bool equal = now.soldiers == door.soldiers;
             for (int i = 0; i < 5; ++i) equal &= std::abs(now.stats[i] - door.stats[i]) <= .001f * door.stats[i];
@@ -605,7 +607,7 @@ void randomPlay() {
                        "totals changed by a reload");
                 expect(run.room == copy.room && run.hero == copy.hero && run.progress.stage == copy.progress.stage &&
                            run.progress.points == copy.progress.points && run.progress.skills == copy.progress.skills &&
-                           run.progress.perks == copy.progress.perks && run.progress.curses == copy.progress.curses &&
+                           run.progress.perks == copy.progress.perks && run.progress.trees == copy.progress.trees && run.progress.curses == copy.progress.curses &&
                            run.progress.milestones == copy.progress.milestones && run.progress.claimed == copy.progress.claimed && run.progress.heroes == copy.progress.heroes && run.progress.artifacts == copy.progress.artifacts,
                        "progress changed by a reload");
                 expect(run.progress.shapes == copy.progress.shapes && run.progress.worn == copy.progress.worn && run.weapon == copy.weapon &&
@@ -679,6 +681,228 @@ void milestones() {
     auto bad = reward("1");
     bad.insert(1, R"("style":2,)");
     rule(!loads(bad) && loads(reward("1")), "N4 reject unearned styles, accept legacy saves");
+}
+
+void terrainHazards() {
+    // Find representative interior texels from the same sampler used by the art.
+    const auto findSpot = [](Run &r, Hazard type) {
+        for (float y = r.top + 96; y < r.bottom - 96; y += 12)
+            for (float x = r.left + 96; x < r.right - 96; x += 12)
+                if (r.hazardAt(x, y) == type && r.hazardAt(x + 16, y) == type &&
+                    r.hazardAt(x - 16, y) == type && r.hazardAt(x, y + 12) == type)
+                    return Vec{x, y};
+        throw std::runtime_error("Could not find a hazard");
+    };
+    bool acrossMaps = true;
+    auto bare = [](Run &r, float hp) { // Health alone, without the shield.
+        r.player.maxHp = 100;
+        r.player.hp = hp;
+        r.player.shield = r.player.maxShield = 0;
+        r.arena.radius = 0; // The ground alone, without a boss or its wall.
+        for (auto &e : r.enemies) e.daze = 1e6f;
+    };
+    for (int stage = 1; stage <= 6; ++stage) {
+        for (int room : {1, 3}) {
+            bool all = true;
+            Run r(data, 202);
+            r.progress.stage = stage;
+            r.progress.bestRoom = room - 1;
+            all &= r.resume({}, room);
+            const auto type = hazardFor(mapFor(stage, room));
+            const auto spot = findSpot(r, type);
+            if (type == Hazard::Ash) {
+                r.menu();
+                r.progress.artifacts = {13}; // Passive regeneration provides a measurable comparison.
+                all &= r.resume({}, room);
+            }
+            all &= r.hazardAt(640, 400) == Hazard::None && r.hazardAt(r.left - 1, r.top) == Hazard::None;
+            const int x = int((spot.x - r.left) / 4), y = int((spot.y - r.top) / 4);
+            const auto tile = sampleTerrain(mapFor(stage, room), stage, room, int((r.right - r.left) / 4),
+                                           int((r.bottom - r.top) / 4), x, y);
+            all &= tile.hazard == type;
+            r.player.x = spot.x;
+            r.player.y = spot.y;
+            r.player.dashCooldown = 1.f;
+            bare(r, 80);
+            const float hp = r.player.hp;
+            r.tick(1, 0);
+            const float moved = r.player.x - spot.x, nominal = r.player.speed / 60.f;
+            switch (type) {
+            case Hazard::Brambles: {
+                all &= r.player.hp == hp && std::abs(moved / nominal - .85f) < .002f;
+                // Stay in the patch longer than a damage interval. Also compare a dash with safe ground.
+                for (int i = 0; i < 85; ++i) {
+                    r.enemies.clear();
+                    r.tick();
+                }
+                all &= r.player.hp == hp;
+                Run safe = r;
+                safe.player.x = 640;
+                safe.player.y = 400;
+                safe.player.dashCooldown = r.player.dashCooldown = 0;
+                const float before = r.player.x;
+                safe.tick(1, 0, true);
+                r.tick(1, 0, true);
+                all &= std::abs(r.player.x - before - (safe.player.x - 640)) < .002f;
+                break;
+            }
+            case Hazard::Graves: all &= r.player.dashCooldown > .99f; break;
+            case Hazard::Bog: all &= std::abs(moved / nominal - .65f) < .002f; break;
+            case Hazard::Wind: all &= moved > nominal + .7f; break;
+            case Hazard::Ice: all &= moved < nominal * .1f; break;
+            case Hazard::Ash: { // Three points a minute on safe ground, about one here.
+                int first = 0;
+                for (int i = 0; i < 4000 && !first; ++i) {
+                    r.enemies.clear();
+                    r.warnings.clear();
+                    r.shots.clear();
+                    r.portal = {};
+                    r.player.x = spot.x;
+                    r.player.y = spot.y;
+                    r.tick();
+                    if (r.player.hp > hp) first = i;
+                }
+                all &= first > 3300 && first < 3550;
+                break;
+            }
+            case Hazard::Heat: {
+                Run safe = r;
+                safe.player.x = 640;
+                safe.player.y = 400;
+                safe.player.dashCooldown = r.player.dashCooldown = 0;
+                const float before = r.player.x;
+                safe.tick(1, 0, true);
+                r.tick(1, 0, true);
+                all &= std::abs((r.player.x - before) / (safe.player.x - 640.f) - .72f) < .002f;
+                break;
+            }
+            case Hazard::Rift: {
+                Run safe = r;
+                safe.player.x = 640;
+                safe.player.y = 400;
+                const float before = r.player.hp;
+                for (Run *test : {&safe, &r}) {
+                    const auto &p = test->player;
+                    test->shots.push_back({p.x, p.y, 0, 0, 5, 10, 1, true});
+                    test->tick();
+                }
+                const float ordinary = before - safe.player.hp;
+                all &= ordinary > 0 && before - r.player.hp > ordinary && before - r.player.hp <= ordinary * 1.15f + 1;
+                break;
+            }
+            case Hazard::Lava: {
+                all &= std::abs(hp - r.player.hp - 1.f) < .001f && r.terrainBurn > 2 &&
+                    r.player.invulnerable == 0;
+                auto atLava = [&] {
+                    Run attempt = r;
+                    attempt.menu();
+                    if (!attempt.resume({}, room)) throw std::runtime_error("Could not reenter lava map");
+                    attempt.player.x = spot.x;
+                    attempt.player.y = spot.y;
+                    bare(attempt, 80);
+                    return attempt;
+                };
+                Run shielded = atLava();
+                shielded.player.invulnerable = 2;
+                const float shieldedHp = shielded.player.hp;
+                shielded.tick(1, 0, true);
+                all &= shielded.player.dash > 0 && std::abs(shieldedHp - shielded.player.hp - 1) < .001f &&
+                    shielded.player.invulnerable < 2;
+                Run exposed = r;
+                exposed.enemies.clear();
+                const auto &p = exposed.player;
+                exposed.shots.push_back({p.x, p.y, 0, 0, 5, 10, 1, true});
+                const float beforeHit = p.hp;
+                exposed.tick();
+                all &= beforeHit - p.hp >= 9 && p.invulnerable > 0;
+                Run revived = atLava();
+                revived.cards.emplace_back(8, 3);
+                revived.player.hp = .01f;
+                revived.tick();
+                rule(revived.phase == Phase::Playing &&
+                         std::abs(revived.player.hp - std::ceil(revived.player.maxHp * .5f)) < .001f &&
+                         revived.player.invulnerable == 0,
+                     "DH3 lethal lava revives Suoi bat tu once without hit immunity");
+                revived.player.hp = .01f;
+                for (int i = 0; i < 75; ++i) revived.tick();
+                rule(revived.phase == Phase::Lost && revived.player.hp == 0,
+                     "DH3 lethal lava ends the room after revival has been used");
+
+                r.player.x = 640;
+                r.player.y = 400;
+                const float burning = r.player.hp;
+                for (int i = 0; i < 45; ++i) r.tick();
+                all &= r.player.hp == burning;
+                for (int i = 0; i < 30; ++i) r.tick();
+                all &= std::abs(burning - r.player.hp - 1.f) < .001f;
+                r.player.hp = 0;
+                r.tick();
+                all &= r.start() && r.terrainBurn == 0;
+                break;
+            }
+            default: break;
+            }
+            if (!all)
+                std::cout << "      terrain stage " << stage << ", room " << room << ", hazard " << int(type)
+                          << ", moved " << moved << " instead of " << nominal << ", health " << hp << " -> "
+                          << r.player.hp << ", cooldown " << r.player.dashCooldown << '\n';
+            acrossMaps &= all;
+        }
+    }
+    rule(acrossMaps, "DH1-DH3 each map has matching texels, a safe spawn and its terrain mechanics");
+}
+
+void heroTrees() {
+    auto raw = reward("1");
+    raw.replace(raw.find("[0,0,0]"), 7, "[2,1,0]");
+    const auto file = folder / "save.json";
+    std::ofstream(file) << raw;
+    Run r(data, 75);
+    Save save;
+    save.file = file;
+    const bool legacy = save.read(r);
+    r.progress.points = 25;
+    const bool seeded = r.level(Power) == 2 && r.setHero(0) && r.level(Power) == 2 &&
+                        r.upgrade(Power) && r.level(Power) == 3 && r.setHero(1) && r.level(Power) == 2;
+    rule(legacy && seeded, "U1 legacy ranks seed every hero, then purchases stay independent");
+    const bool branches = !r.upgrade(13) && r.upgrade(12) && r.upgrade(12) && r.unlocked(13) &&
+                          !r.unlocked(15) && r.upgrade(17);
+    Save next;
+    next.file = file;
+    Run loaded(data, 75);
+    const bool roundTrip = save.write(r) && next.read(loaded) && loaded.level(17) == 1 && loaded.setHero(0) &&
+                           loaded.level(Power) == 3 && loaded.level(17) == 0;
+    rule(branches && roundTrip, "U2 branches follow prerequisites and round trip in v4");
+    Run knight(data, 75);
+    r.setHero(1);
+    auto immunity = [](Run &run) {
+        run.enemies.clear();
+        run.shots = {{run.player.x, run.player.y, 0, 0, 5, 1, 1, true}};
+        run.tick();
+        return run.player.invulnerable;
+    };
+    const bool begun = r.start() && knight.start();
+    rule(begun && r.player.maxHp == 6 && r.player.maxShield == 5 && immunity(r) > 1.1f * immunity(knight),
+         "U3 a health rank lengthens the pause after a blow and leaves health and shield alone");
+    Run recovery(data, 77);
+    recovery.progress.perks[Mending - 3] = 1;
+    recovery.start();
+    recovery.player.hp -= 3;
+    const float wounded = recovery.player.hp;
+    for (int i = 0; i < 3590; ++i) {
+        recovery.enemies.clear();
+        recovery.portal = {};
+        recovery.tick();
+    }
+    const bool noDrip = recovery.player.hp == wounded;
+    for (int i = 0; i < 20; ++i) { // A minute, up to the rounding of the clock.
+        recovery.enemies.clear();
+        recovery.tick();
+    }
+    rule(noDrip && recovery.player.hp == wounded + 1.f, "U4 recovery heals one whole point on its configured cadence");
+    auto malformed = reward("1");
+    malformed.insert(1, R"("trees":[[]],)");
+    rule(!loads(malformed), "U1 corrupt tree dimensions are refused");
 }
 
 void pacts() {
@@ -943,12 +1167,96 @@ void evolution() {
     const bool kept = save.read(owner) && owner.ownsShape(0) && owner.wears(0) && owner.progress.artifacts.empty();
     save.restart(owner);
     rule(kept && owner.ownsShape(0), "B2 the special item is kept in the save and in a new campaign");
-    const bool fire = owner.element(0) == Element::Fire && owner.shifted();
-    rule(fire && owner.wear(0, false) && owner.element(0) == Element::Storm && !owner.shifted() && owner.wear(0, true) &&
-             !owner.wear(1, true) && !owner.wear(5, true),
+    const bool fire = owner.element(0) == Element::Storm && !owner.shifted(); // Only worn. The change comes in a fight.
+    rule(fire && owner.wear(0, false) && !owner.wears(0) && owner.wear(0, true) && !owner.wear(1, true) && !owner.wear(5, true),
          "B3 the item is used or put away in the hall, and only when owned");
     owner.start();
-    rule(!owner.wear(0, false) && owner.shifted(), "B3 the shape does not change during a fight");
+    rule(!owner.wear(0, false) && owner.wears(0), "B3 the item cannot be put away during a fight");
+
+    // The item fills up, turns the hero for a while and lets go again. The form stays as it was.
+    bool filled = true;
+    for (int hero = 0; hero < Run::heroCount; ++hero) {
+        Run r(data, 9);
+        for (int i = 3; i < Run::heroCount; ++i)
+            if (r.heroCost[i]) r.progress.heroes.push_back(i);
+        r.progress.shapes = r.progress.worn = 1u << hero;
+        r.setHero(hero);
+        r.start();
+        const Element own = r.element(Run::heroCard(hero));
+        r.fury = .999f;
+        float on = 0;
+        for (int i = 0; i < 1200; ++i) {
+            r.enemies.clear();
+            r.tick();
+            if (!r.shifted()) continue;
+            on += 1.f / 60;
+            if (r.looks[hero].element != Element::None) filled = filled && r.element(Run::heroCard(hero)) == r.looks[hero].element;
+        }
+        filled = filled && std::abs(on - r.shapeSpan) < .1f && !r.shifted() && r.element(Run::heroCard(hero)) == own && r.form() == 0;
+        r.fury = .5f;
+        lose(r);
+        filled = filled && r.fury == 0 && !r.shifted();
+    }
+    rule(filled, "X9 a full item turns every hero for twelve seconds and then empties");
+
+    // What each form adds.
+    bool strikes = true, circles = true, dashes = true, darkens = true;
+    for (int hero = 0; hero < Run::heroCount; ++hero) {
+        auto fight = [&](int level) {
+            Run r(data, 9);
+            for (int i = 3; i < Run::heroCount; ++i)
+                if (r.heroCost[i]) r.progress.heroes.push_back(i);
+            r.setHero(hero);
+            r.journal.level = level;
+            r.start();
+            settle(r);
+            return r;
+        };
+        auto put = [](Run &r, float dx) {
+            r.enemies.clear();
+            Enemy e;
+            e.id = 900000;
+            e.radius = 17;
+            e.hp = e.maxHp = 1e7f;
+            e.x = r.player.x + dx;
+            e.y = r.player.y;
+            r.enemies.push_back(e);
+        };
+        auto harm = [&](int level, float dx, int ticks, bool dash, int crowd = 1) {
+            Run r = fight(level);
+            float lost = 0;
+            for (int i = 0; i < ticks; ++i) {
+                put(r, dx);
+                for (int k = 1; k < crowd; ++k) { // More around, the first one stays the nearest.
+                    Enemy e = r.enemies[0];
+                    e.id += k;
+                    const float a = .3f * float(k % 2 ? k : -k);
+                    e.x = r.player.x + (dx + 12) * std::cos(a);
+                    e.y = r.player.y + (dx + 12) * std::sin(a);
+                    r.enemies.push_back(e);
+                }
+                r.tick(0, 0, dash && i == 0);
+                for (auto &e : r.enemies)
+                    if (e.id >= 900000) lost += e.maxHp - e.hp;
+            }
+            return lost / r.player.damage;
+        };
+        strikes = strikes && harm(30, 90, 240, false, 5) > harm(29, 90, 240, false, 5) * 1.1f;
+        circles = circles && fight(59).guards().empty() && fight(60).guards().size() == 2 && fight(120).guards().size() == 4;
+        dashes = dashes && harm(90, -60, 30, true) > harm(89, -60, 30, true) + .3f;
+        Run last = fight(120);
+        bool dark = false;
+        for (int i = 0; i < 400; ++i) {
+            put(last, 400);
+            last.tick();
+            dark = dark || last.eclipseTime > 0;
+        }
+        darkens = darkens && dark;
+    }
+    rule(strikes, "X8 the first form adds a strike to every attack");
+    rule(circles, "X8 guards circle the hero from the second form on");
+    rule(dashes, "X8 the third form blasts where a dash begins and ends");
+    rule(darkens, "X8 the last form brings the eclipse");
 }
 
 // Q: foes, chiefs and the phases of a boss.
@@ -991,23 +1299,39 @@ void foes(const std::filesystem::path &data) {
              std::none_of(run.enemies.begin(), run.enemies.end(), [](auto &e) { return e.ward; }),
          "S1 a retry starts the boss afresh");
 
-    // A chief comes halfway through the survival rooms, and the room ends whether it lives or not.
+    // The first room has three elites and no boss of any kind.
     run.menu();
     p.stage = 1;
     rule(run.restore(p) && run.resume({}, 1), "a first room starts");
-    bool met = false;
+    bool alone = true;
+    std::vector<int> strong;
     for (int n = 0; n < 20000 && run.phase != Phase::Chest; ++n) {
         if (run.phase == Phase::Event) run.decide(2);
         while (run.phase == Phase::Cards) run.choose(0);
         run.player.hp = run.player.maxHp = 1e6f;
+        run.tick();
+        alone &= !run.boss();
+        for (auto &e : run.enemies)
+            if (e.affix != Affix::None && std::find(strong.begin(), strong.end(), e.id) == strong.end()) strong.push_back(e.id);
+    }
+    rule(alone && strong.size() == 3 && run.phase == Phase::Chest, "T1 the first room belongs to foes and three elites");
+    // In a trial a chief comes at half time, and the night ends whether it lives or not.
+    run.menu();
+    rule(run.enter(Mode::Endless, 1), "an endless night starts");
+    bool met = false;
+    for (int n = 0; n < 20000 && run.wave == 0; ++n) {
+        if (run.phase == Phase::Event) run.decide(2);
+        while (run.phase == Phase::Cards) run.choose(0);
+        run.player.hp = run.player.maxHp = 1e6f;
         if (const Enemy *b = run.boss()) {
-            if (!met) rule(run.elapsed >= 150 && b->chief >= stageCount, "B4 a chief comes at half time");
+            if (!met) rule(run.elapsed >= run.duration / 2 - .1f && b->chief >= stageCount, "B4 a chief comes at half time");
             met = true;
             lord().hp = lord().maxHp;
         }
         run.tick();
     }
-    rule(met && run.phase == Phase::Chest && run.journal.bossTime[0] == 0, "B4 a chief does not hold up the room");
+    rule(met && run.wave == 1 && run.journal.bossTime[0] == 0, "B4 a chief does not hold up the night");
+    run.menu();
 }
 
 int main(int argc, char **argv) try {
@@ -1025,6 +1349,8 @@ int main(int argc, char **argv) try {
     meetings();
     randomPlay();
     milestones();
+    terrainHazards();
+    heroTrees();
     pacts();
     exploration();
     crowd();

@@ -31,14 +31,6 @@ Color tone(char c) {
     default: return WHITE;
     }
 }
-const std::vector<const char *> chestRows{
-    "....########....", "..##nBBBBBBn##..", ".#nBBgBBBBgBBn#.", "#nBBBgBBBBgBBBn#", "#BBBBgBBBBgBBBB#",
-    "#gggggg##gggggg#", "#GGGGG#ww#GGGGG#", "#BBBBG#gg#GBBBB#", "#BBBBgG##GgBBBB#", "#BbBBgBBBBgBBbB#",
-    "#bbBBgBBBBgBBbb#", "#bbbbGbbbbGbbbb#", "################"};
-const std::vector<const char *> shardRows{"...###...", "..#wgg#..", ".#wggGG#.", ".#gggGG#.", "##ggGG###",
-                                          "#w##G#wg#", "#gg##wgG#", "#gGG#gGG#", ".#######."};
-const std::vector<const char *> coinRows{"..#####..", ".#wwggg#.", "#wgg##gG#", "#wg##ggG#", "#gg#gggG#",
-                                         "#gg##ggG#", "#ggg##GG#", ".#gGGGG#.", "..#####.."};
 const std::vector<const char *> crownRows{"#...#...#", "g#.#g#.#g", "gg#ggg#gg", "ggggggggg", "GgrGgGrgG",
                                           "#########"};
 const std::vector<const char *> merchantRows{
@@ -65,12 +57,6 @@ const std::vector<const char *> springRows{
     "...##..C.ww.C..##...", ".....C.C.CC.C.C.....", "..####c#cCCc#c####..", ".#llllcCCwwCCcllll#.",
     "#lSScCCCwwwwCCCcSSl#", "#lSccCCCCwwCCCCccSl#", ".#lSSccccccccccSSl#.", "..#sSSSSSSSSSSSSs#..",
     "...#ssssssssssss#...", "....############...."};
-const std::array<std::vector<const char *>, boonCount> boonRows{{
-    {"....###", "...#wl#", "..#wl#.", "##wl#..", "#gG#...", "#nG#...", "###...."},       // blade
-    {".#####.", "#wwwww#", "#n###n#", "#rrrrr#", "#rgrgr#", "#RRRRR#", ".#####."},       // drum
-    {".##.##.", "#rr#rr#", "#rwrrr#", "#rrrrR#", ".#rrR#.", "..#R#..", "...#..."},       // charm
-    {"..###..", "..#C#..", ".##C#..", "#w#CC#.", "#ww#CC#", "#wccccc", "#######"},       // boots
-    {"...#...", "..#r#..", ".#rr#..", ".#rrr#.", "#rwrrR#", "#rrrRR#", ".#####."}}};     // blood seal
 } // namespace
 
 void Art::stamp(const std::vector<const char *> &rows, Vector2 at, float size, Color tint) {
@@ -83,19 +69,18 @@ void Art::stamp(const std::vector<const char *> &rows, Vector2 at, float size, C
             if (rows[y][x] != '.')
                 DrawRectangleRec({x0 + x * size, y0 + y * size, size, size}, ColorTint(tone(rows[y][x]), tint));
 }
-void Art::chest(Vector2 at, float size) const { stamp(chestRows, at, size); }
-void Art::shard(Vector2 at, float size) const { stamp(shardRows, at, size); }
-void Art::coin(Vector2 at, float size) const { stamp(coinRows, at, size); }
-void Art::boon(int id, Vector2 at, float size) const { stamp(boonRows.at(id), at, size); }
-const std::vector<const char *> &Art::emblemRows(Element element) {
-    static const std::array<std::vector<const char *>, 4> rows{{
-        {},
-        {"....#....", "...#o#...", "..#oo#.#.", ".#oogo#o#", "#oogggoo#", "#ogwwgoo#", "#ogwwwgo#", ".#ogwgo#.", "..#####.."},
-        {"...###...", "...#C#...", ".###w###.", "#C#CwC#C#", "#wwwwwww#", "#C#CwC#C#", ".###w###.", "...#C#...", "...###..."},
-        {"....####.", "...#ww#..", "..#wg#...", ".#wg###..", "#wgggg#..", ".###gg#..", "..#gg#...", ".#gG#....", ".###....."}}};
-    return rows[std::size_t(element)];
+void Art::chest(Vector2 at, float size, ChestLook look) const {
+    const char *key = look == ChestLook::Room ? "chestroom" : look == ChestLook::Wood ? "chestwood" : "chestgold";
+    draw(key, at, size * 15);
 }
-void Art::emblem(Element element, Vector2 at, float size) { stamp(emblemRows(element), at, size); }
+void Art::shard(Vector2 at, float size) const { draw("shard", at, size * 10); }
+void Art::coin(Vector2 at, float size) const { draw("coin", at, size * 11); }
+void Art::boon(int id, Vector2 at, float size) const { draw("boon" + std::to_string(id), at, size * 8); }
+void Art::emblem(Element element, Vector2 at, float size) const {
+    if (element == Element::None) return;
+    const char *key = element == Element::Fire ? "elementfire" : element == Element::Ice ? "elementice" : "elementstorm";
+    draw(key, at, size * 11);
+}
 
 namespace {
 Color affixColor(Affix a) {
@@ -133,7 +118,7 @@ void Art::omens(const Run &r, float t) const {
             DrawRectangleGradientV(int(d.x) - 13, int(d.y) - 150, 26, 150, Fade(rgb(0xfff5af), 0),
                                    Fade(rgb(0xfff5af), .45f));
             DrawEllipse(int(d.x), int(d.y + 21), 27, 7, Fade(BLACK, .4f));
-            chest({d.x, d.y + hop}, 3);
+            chest({d.x, d.y + hop}, 3, ChestLook::Gold);
         } else if (d.age < 40 || int(t * 8) % 2) {
             DrawEllipse(int(d.x), int(d.y + 11), 7, 2, Fade(BLACK, .35f));
             shard({d.x, d.y + hop}, 2);

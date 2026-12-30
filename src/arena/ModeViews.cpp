@@ -147,7 +147,7 @@ void Views::trials() {
         art.hero(who, false, {502, 296}, 5, 0, int(time * 6) % 6, false);
         text(r.catalog[Run::heroCard(who)].name, 502, 396, 18, paper);
         const int arm = fixed ? day.weapon : trialWeapon;
-        Art::weaponIcon(Weapon(arm), {412, fixed ? 456.f : 544.f}, 40);
+        art.weaponIcon(Weapon(arm), {412, fixed ? 456.f : 544.f}, 40);
         text(std::array{"Nguyệt Luân", "Thương Sấm", "Đèn Hồn", "Ấn Băng"}[arm - 1], 440, fixed ? 456.f : 544.f, 18, paper, 0);
         if (!fixed && (button({558, 524, 62, 40}, "V") || IsKeyPressed(KEY_V))) trialWeapon = trialWeapon % 4 + 1;
         if (!fixed) {

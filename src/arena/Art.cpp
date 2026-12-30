@@ -9,6 +9,7 @@
 namespace arena {
 namespace fs = std::filesystem;
 void Art::load(const fs::path &path, int frames) {
+    if (images.contains(path.stem().string())) return;
     if (!fs::is_regular_file(path) || frames < 1 || frames > 64) return;
     std::ifstream f(path, std::ios::binary);
     std::vector<unsigned char> data{std::istreambuf_iterator<char>(f), {}};
@@ -46,14 +47,12 @@ Art::Art(const fs::path &dir, const fs::path &maps) {
     loadSet(maps.parent_path() / "cast");
     for (const auto &[key, sprite] : images)
         cast.insert(key);
+    loadSet(maps.parent_path() / "items");
     loadSet(dir);
     loadSet(maps);
     loadSet(maps.parent_path() / "foes");
     if (const auto forms = maps.parent_path() / "heroes"; fs::is_directory(forms)) // Drawn by tools/draw_heroes.py.
         for (auto &file : fs::directory_iterator(forms))
-            if (file.path().extension() == ".png") load(file.path(), 1);
-    if (fs::is_directory(dir / "ui"))
-        for (auto &file : fs::directory_iterator(dir / "ui"))
             if (file.path().extension() == ".png") load(file.path(), 1);
     load(dir.parent_path() / "tiny/soldier.png", 1);
     paintOriginals();
@@ -124,47 +123,16 @@ void Art::prepare(const Run &r) {
     terrainId = id;
     if (ground.id) UnloadTexture(ground);
     const Map map = mapFor(r.progress.stage, r.room);
-    static constexpr unsigned tones[][6] = {
-        {0x4c8e59, 0x5b9a57, 0x68a759, 0x72af5a, 0x7db65f, 0x88bf65},
-        {0x477378, 0x50807b, 0x548783, 0x5e9488, 0x659d90, 0x73a89b},
-        {0x524357, 0x59485c, 0x644e60, 0x6b5260, 0x765962, 0x805f62}};
-    int w = int((r.right - r.left) / 4), h = int((r.bottom - r.top) / 4);
+    const int w = int((r.right - r.left) / 4), h = int((r.bottom - r.top) / 4);
     Image image = GenImageColor(w, h, BLACK);
     auto pixels = static_cast<Color *>(image.data);
     pools.assign(std::size_t(w) * h, false);
-    for (int x = 0; x < w; ++x) {
-        float main = (h / 2) + 34 * std::sin(x * .016f + id) + 63 * std::sin(x * .006f + id * .67f);
-        for (int y = 0; y < h; ++y) {
-            int i = x + id * 216, j = y + id * 45;
-            auto q = hash(i, j);
-            float n = .48f * noise(i, j, 57) + .26f * noise(i, j, 23) + .17f * noise(i, j, 6) +
-                      .09f * noise(i, j, 2);
-            int shade = std::clamp(int(n * 8) - 1, 0, 5);
-            float branch = w * .5f + 108 * std::sin(.011f * y + id) + 36 * std::sin(.023f * y);
-            float edge = std::min(std::abs(y - main), std::abs(x - branch) * 1.35f) +
-                         14 * (noise(i, j, 17) - .5f) + (q % 5);
-            unsigned color = tones[stage % 3][shade];
-            if (map >= Map::Swamp) {
-                auto tile = paint(map, i, j, shade, edge);
-                color = tile.color;
-                pools[std::size_t(y) * w + x] = tile.pool;
-            } else if (edge < 16)
-                color = stage == 0   ? (edge > 13   ? 0xa89159
-                                        : shade > 2 ? 0xd6b472
-                                                    : 0xcda66b)
-                        : stage == 1 ? (edge > 13   ? 0x627577
-                                        : shade > 2 ? 0x9a9680
-                                                    : 0x958c78)
-                                     : (edge > 13   ? 0x433d50
-                                        : shade > 2 ? 0x8a685f
-                                                    : 0x956d60);
-            else if (q % 87 == 0)
-                color = tones[stage][0];
-            else if (q % 79 == 0)
-                color = tones[stage][5];
-            pixels[y * w + x] = rgb(color);
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const auto tile = sampleTerrain(map, r.progress.stage, r.room, w, h, x, y);
+            pixels[y * w + x] = rgb(tile.color);
+            pools[std::size_t(y) * w + x] = tile.pool;
         }
-    }
     ground = LoadTextureFromImage(image);
     UnloadImage(image);
 }

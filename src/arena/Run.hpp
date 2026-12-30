@@ -2,6 +2,7 @@
 
 #include "arena/Modes.hpp"
 #include "arena/Omens.hpp"
+#include "arena/Hazards.hpp"
 
 #include <algorithm>
 #include <array>
@@ -12,6 +13,7 @@
 #include <random>
 #include <string>
 #include <vector>
+#include <optional>
 
 #include <nlohmann/json_fwd.hpp>
 
@@ -160,6 +162,7 @@ struct Supply {
     float x{}, y{};
     bool magnet{};
 };
+enum class Rune { None, Wave, Knife, Bat, Rocket };
 struct Shot {
     float x{}, y{}, vx{}, vy{}, radius{}, damage{}, life{};
     bool hostile{};
@@ -171,6 +174,7 @@ struct Shot {
     bool minor{}; // From a turret. Shown without the weight of the hero's own attack.
     int volley{};  // Shots of one cast share a number, so a large body does not take them all.
     float chase{}; // Seconds a hostile shot still bends towards the player.
+    Rune rune{};   // A shot that a form adds, with its own look.
     float wait{}, dart{}; // Slows down for wait seconds, then flies at the hero with speed dart.
     int split{};          // Breaks into a ring of so many at its end.
     int bounce{};         // Times it still comes back from the wall of the arena.
@@ -243,9 +247,15 @@ struct Synergy {
 };
 // How a hero looks as it grows. Every part is optional, and a hero without names keeps its own.
 struct Look {
-    std::vector<std::string> forms; // Names from the first evolution on.
+    std::vector<std::string> forms;  // Names from the first evolution on.
+    std::vector<std::string> powers; // What each form adds, as "Name: effect".
     std::string shape, item, text;  // Another shape, the special item that gives it, and its effect.
     Element element{};              // Of the shape. None keeps the hero's own.
+};
+struct Bolt { // Only for the eye. Kind 1 belongs to the eclipse.
+    float x{}, y{};
+    int kind{};
+    float remaining{};
 };
 struct Well { // Drags enemies to its center.
     float x{}, y{}, radius{}, remaining{};
@@ -259,6 +269,8 @@ struct Deck {
 // Lasting upgrades. The first three are the original skills, the rest come from data/arena.json.
 enum Upgrade { Power, Vitality, Agility, Drill, Sorcery, Mending, Plating, Tempo, Gale, Purse, Greed, Refining };
 constexpr int upgradeCount = 12;
+constexpr int heroUpgradeCount = 18, arenaHeroCount = 7;
+using HeroTrees = std::array<std::array<int, heroUpgradeCount>, arenaHeroCount>;
 struct Node {
     std::string name, text; // "{}" in the text stands for the total at a level.
     float value{};          // Per level. Shares are fractions, shown as percentages.
@@ -297,6 +309,7 @@ struct Progress {
     std::vector<int> artifacts;  // Persistent indices into catalog.
     int curses{};
     int bestRoom{};              // Normal rooms credited for skill points in this stage.
+    std::optional<HeroTrees> trees; // Legacy ranks below seed all heroes when the first purchase is made.
     std::array<int, upgradeCount - 3> perks{}; // Levels of the upgrades after the three skills.
     int shapes{}, worn{}; // One bit per hero: the special item is owned, and is in use.
     std::vector<int> heroes;     // Unlocked by coins or missions. Those without a price are always open.
@@ -319,6 +332,8 @@ class Run {
     Player player;
     Weapon weapon{};
     float weaponCooldown{};
+    float terrainBurn{};
+    [[nodiscard]] Hazard hazardAt(float x, float y) const;
     std::vector<WeaponFx> weaponFx;
     std::vector<Enemy> enemies;
     std::vector<Shot> shots;
@@ -339,7 +354,7 @@ class Run {
     static constexpr std::size_t maxCues = 192;
     std::vector<Card> catalog;
     // Archer, knight, fire mage, assassin, hammer warlord, blood count, engineer.
-    static constexpr int heroCount = 7;
+    static constexpr int heroCount = arenaHeroCount;
     int hero{1};                  // The one hero. Its first copy of heroCard(hero) is free.
     // Campaign picks. 0..2 heroes, 3..5 troops, 6..8 spells, 15..20 two more skills for each of
     // those heroes. Heroes 3..6 have their own card at 21..24 and their skills at 25..32.
@@ -375,6 +390,7 @@ class Run {
     float evolveTime{};        // Counts down after an evolution.
     static constexpr float evolveSpan = 2.6f, wellSpan = .45f;
     std::vector<Well> wells;
+    std::vector<Bolt> bolts;
     Portal portal;
     Fort fort;
     std::vector<Supply> supplies;
@@ -477,6 +493,7 @@ class Run {
     bool upgrade(int node);   // An Upgrade. Not during a fight or after the victory.
     [[nodiscard]] int level(int node) const;
     [[nodiscard]] bool unlocked(int node) const;
+    [[nodiscard]] const Node &upgradeNode(int node) const;
     [[nodiscard]] float bonus(int node) const { return tree.at(node).value * float(level(node)); }
     bool newCampaign(int eclipse = 0); // Menu only. Back to stage 1 with upgrades, points and artifacts kept.
     [[nodiscard]] float darkness() const;     // 0 in daylight, 1 at full eclipse.
@@ -497,7 +514,12 @@ class Run {
     [[nodiscard]] int shapeOf(int card) const;      // Hero of a special item, or -1 for other cards.
     [[nodiscard]] bool ownsShape(int id) const;
     [[nodiscard]] bool wears(int id) const { return ownsShape(id) && (progress.worn >> id & 1); }
-    [[nodiscard]] bool shifted() const { return wears(hero); } // The hero wears its special item.
+    // The worn item fills with kills and time, then turns the hero for a while.
+    [[nodiscard]] bool shifted() const { return shapeTime > 0; }
+    float fury{}, shapeTime{}, shapeSpan{};
+    float eclipseTime{}; // Counts down during the great strike of the last form.
+    static constexpr float eclipseSpan = 1.5f;
+    [[nodiscard]] std::vector<Vec> guards() const; // Blades that circle the hero from the second form on.
     bool wear(int id, bool on);         // Menu only.
     void await(Phase reward); // After resume(): go back to the reward of a finished room.
     void menu();              // Abandon stage to Menu, preserve permanent progress.
@@ -536,9 +558,10 @@ class Run {
     std::array<float, heroCount> shields_{};
     float mend_{}, chip_{.5f}; // Parts of a point: of healing still to come, and of damage not yet dealt.
     struct Evolution {
-        float hp{}, damage{}, energy{}, reach{}, burst{}, blow{};
+        float hp{}, damage{}, energy{}, reach{}, burst{}, blow{}, furyKills{}, furySeconds{}, eclipse{};
     } evolution_;
     int firstShape_{}, cuts_{}, volleys_{};
+    float guardClock_{}, eclipseClock_{}, lastDash_{};
     struct Trial {
         float hp{}, damage{}, rushHeal{}, nightHeal{}, waveHp{}, waveDamage{};
         int level{}, levelStep{}, rolls{}, rollsNext{}, seconds{}, nightRolls{}, bossRolls{}, startRolls{};
@@ -575,6 +598,19 @@ class Run {
     [[nodiscard]] int rollStar() const;
     Vec direction_{1, 0};
     void recordGoals();
+    void applyHeroTree();
+    void initHeroTrees();
+    void tickTreeRecovery(float pace);
+    std::array<std::array<Node, heroUpgradeCount - upgradeCount>, heroCount> heroNodes_;
+    struct HealthTuning {
+        int healPerRank{}, terrainDamage{};
+        float healInterval{}, terrainInterval{}, burnSeconds{}, brambleWalk{};
+    } healthTuning_;
+    float treeRecovery_{}, treeRecoveryClock_{}, terrainDamageClock_{};
+    Vec terrainVelocity_{};
+    Vec terrainMotion(Vec requested, Hazard ground, bool dashing);
+    void tickTerrain();
+    [[nodiscard]] bool validHeroTrees(const Progress &saved) const;
     void beginRoom();
     void refresh();
     void updateSquad();
@@ -613,7 +649,7 @@ class Run {
     int combo_{}, cast_{-1}; // Skills left in the chain, and the last cast.
     bool fresh_{}, frosted_{}; // A new bar opens with its new skill. Blocks of ice stand.
     float healed_{}, rite_{}, riteHp_{};
-    [[nodiscard]] int fury(const Enemy &enemy) const { return enemy.wrath * 3 / int(bossOf(enemy).phases.size()); } // 0 to 2.
+    [[nodiscard]] int rage(const Enemy &enemy) const { return enemy.wrath * 3 / int(bossOf(enemy).phases.size()); } // 0 to 2.
     void helper(Enemy::Role role, Vec at, float hp, float radius);
     void driveHelper(Enemy &enemy);
 
@@ -632,9 +668,7 @@ class Run {
     void leap(Enemy &enemy, Vec goal, float span);
     void spill(int kind, float x, float y, float radius, float power);
     void beginArena();
-    void lose(float points); // From the shield, then from health.
     void drain(float points); // Damage that no dash and no recent blow prevents, and that grants no respite.
-    void fall();
     // Foes.cpp.
     void driveFoe(Enemy &enemy, float gap, float power, float &forward, float &strafe, float &look);
     int busy_{}; // Foes attacking right now. The rest wait for their turn.
@@ -649,6 +683,7 @@ class Run {
     [[nodiscard]] float menace(const Enemy &enemy) const; // Damage of its touch and its shots.
     void lastBreath(const Enemy &enemy, std::vector<Enemy> &young);
     void hurt(float points, Vec push = {}); // The push is a direction, for shots.
+    bool loseHealth(float points); // The shield first. Returns true when Suối bất tử revives the player.
     bool ended(); // Turns a death into Lost.
     // Leaves a gap after every dash, so that no haste makes the hero immune for good.
     [[nodiscard]] float shortestDash() const { return 2.5f * dashTime_; }
@@ -696,7 +731,12 @@ class Run {
     void evolve();
     void tickEvolution();
     [[nodiscard]] float formReach() const;
-    void foxfire(Shot shot);
+    void foxfire(Shot shot, int most = 3);
+    [[nodiscard]] std::vector<const Enemy *> nearest(std::size_t most, float range) const;
+    void formStrike();
+    void circleGuards();
+    void eclipse();
+    void enrage(const Enemy &fallen);
     void dragonCut(float reach);
     void openWell(float x, float y, float radius);
     void enterSecret();

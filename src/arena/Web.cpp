@@ -43,6 +43,14 @@ EM_JS(int, kingdomView, (int high), {
     return Math.max(1, Math.round((high ? h : w) * fit));
 });
 EM_JS(int, kingdomFocused, (), { return document.hasFocus() && !document.hidden ? 1 : 0; });
+EM_JS(void, kingdomBusy, (int fighting), {
+    if (fighting && Module.kingdomBusy === undefined) {
+        window.addEventListener("beforeunload", e => { if (Module.kingdomBusy) e.preventDefault(); });
+        // Without this a browser short of space may drop the saves. Firefox would show a question instead.
+        if (!navigator.userAgent.includes("Firefox")) navigator.storage?.persist?.().catch(() => {});
+    }
+    if (fighting || Module.kingdomBusy !== undefined) Module.kingdomBusy = fighting;
+});
 EM_JS(int, kingdomTapped, (), {
     if (Module.kingdomTap === undefined) {
         Module.kingdomTap = 0;
@@ -64,6 +72,7 @@ bool keep(const std::filesystem::path &file) { return kingdomKeep(file.string().
 Fetch fetch(const std::filesystem::path &file) { return Fetch(kingdomFetch(file.string().c_str())); }
 std::pair<int, int> view() { return {kingdomView(0), kingdomView(1)}; }
 bool focused() { return kingdomFocused(); }
+void busy(bool fighting) { kingdomBusy(fighting); }
 bool tapped() { return kingdomTapped(); }
 bool fullscreen() { return kingdomFull(); }
 void toggleFullscreen() { kingdomToggleFull(); }

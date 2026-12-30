@@ -1,0 +1,34 @@
+#pragma once
+// The past runs of this computer or browser, newest first, in their own file beside the save.
+#include "Modes.hpp"
+#include <cstdint>
+
+namespace arena {
+enum class Outcome { Open, Won, Lost, Left };
+struct Session {
+    std::int64_t begun{}; // Seconds since 1970.
+    Mode mode{};
+    Outcome outcome{};
+    int hero{}, eclipse{}, stage{1}, room{1}, level{1}, kills{}, elites{}, falls{}, score{};
+    bool boss{}; // The furthest room was a boss room.
+    double time{}, damage{}; // Seconds of fighting at any game speed, and damage dealt.
+};
+struct History {
+    static constexpr std::size_t kept = 60;
+    static constexpr double pause = 10; // Seconds of fighting between two writes, lost at most when a page closes.
+    std::filesystem::path file;
+    std::vector<Session> runs;
+    bool read(); // Like Save::read, keeps a copy on failure.
+    bool write() const;
+    // Follows the run by itself. played: real seconds of fighting since the last call. True when it is time to write.
+    bool follow(const Run &run, double played, std::int64_t now);
+    void abandon(); // The campaign under way is dropped for a new one.
+    [[nodiscard]] bool going() const; // A campaign was begun and not finished.
+
+  private:
+    Session *open(bool trial);
+    bool parse();
+    int last_{}; // Phase at the last call.
+    double unsaved_{};
+};
+} // namespace arena

@@ -34,6 +34,7 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 ### Màn hình khởi đầu
 
 - **Tiếp tục** trở về phòng hoặc rương đang chờ. Với bản lưu cũ chưa trang bị vũ khí, game cho chọn trước khi vào phòng. **Bắt đầu mới** chọn anh hùng và vũ khí rồi chơi lại từ ải 1. Bộ thẻ cũ mất khi trận mới bắt đầu, còn xu, cây nâng cấp và cổ vật được giữ.
+- **Lịch sử** (phím **L**) liệt kê 60 lượt chơi gần nhất với anh hùng, chỗ đi xa nhất, kết quả và thời gian. Lưu ở `saves/arena-history.json`, trên web thì trong trình duyệt.
 - **Cài đặt** gồm toàn màn hình, kích thước cửa sổ, giới hạn khung hình, rung màn hình, tự dừng khi rời cửa sổ, hiện FPS và âm lượng nhạc. Có thể mở lúc tạm dừng. Lựa chọn lưu ở `saves/arena-settings.json`.
 - **Nhạc nền** đổi theo màn hình đầu, đại sảnh, từng phòng và từng boss, giữ nhịp bình thường ở tốc độ x2, x3. Nhạc nhỏ lại khi tạm dừng hoặc chọn thẻ, tắt dần khi rời cửa sổ nếu bật tự dừng. Danh sách và tác giả ở [assets_cc0/music](assets_cc0/music/README.md).
 
@@ -108,6 +109,14 @@ Chọn **Thử thách** ở màn hình đầu, hoặc nhấn C ở đại sảnh
 
 Ba thử thách sau không ảnh hưởng tới chiến dịch đang chơi.
 
+### Hiểm họa địa hình
+
+Vùng có vân màu trên nền là vùng nguy hiểm. Dòng ở góc dưới hiển thị hiệu ứng của bản đồ, sáng lên khi bước vào vùng. Đi theo đường mòn để tránh hiểm họa.
+
+- Đồng cỏ có bụi gai làm chậm nhẹ khi đi bộ, nghĩa địa có âm khí làm hồi lướt chậm và vùng tro nóng giảm hồi máu thụ động.
+- Đầm lầy cản bước, thiên giới có luồng gió đẩy và dung nham trừ 1 máu mỗi 1,25 giây. Cháy kéo dài tối đa 2,5 giây sau khi rời dung nham.
+- Cát nóng rút ngắn lướt, hồ băng làm trượt và khe hư không tăng sát thương nhận vào.
+
 ### Nhật thực, quái tinh anh và phòng bí mật
 
 - **Nhật thực** bắt đầu từ khoảng 30% thời gian của phòng sinh tồn rồi tối dần. Quái có thêm máu, tốc độ và sát thương, đồng thời dễ rơi vàng hơn. Phòng boss không có nhật thực.
@@ -122,15 +131,19 @@ Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh
 
 Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước lành. Thử lại phòng thì cấp và thẻ trở về lúc vào phòng. Điểm kỹ năng vẫn nhận riêng khi vượt phòng. Chỉ số nằm ở mục `levels` của [cấu hình](data/arena.json).
 
-**Tiến hóa anh hùng** ở cấp 30, 60, 90 và 120. Mỗi lần, anh hùng đổi hình và tên, hồi đầy máu, tung một vụ nổ quanh mình và mạnh lên rõ rệt. Màn chọn anh hùng cho xem trước bốn dạng. Chỉ số ở mục `evolution`.
+**Tiến hóa anh hùng** ở cấp 30, 60, 90 và 120. Trận đấu dừng lại cho màn biến hình, rồi anh hùng có hình mới, tên mới và một chiêu mới: đòn phụ ở mỗi lần đánh, vật hộ vệ bay quanh người, lướt gây nổ, và nhật thực đánh cả màn hình mỗi 15 giây. Ô cạnh thanh máu cho biết còn bao lâu tới lần sau. Trỏ vào từng dạng ở màn chọn anh hùng để đọc chiêu. Chỉ số ở mục `evolution`.
 
-**Vật phẩm đổi hình dạng** nằm ở ô thứ ba của rương boss khi chơi đúng anh hùng, và được giữ mãi. Nhấn T ở màn chọn anh hùng để dùng hoặc cất.
+**Vật phẩm hóa hình** nằm ở ô thứ ba của rương boss khi chơi đúng anh hùng, và được giữ mãi. Hạ quái để đầy thanh, rồi anh hùng tự hóa hình trong 12 giây và đánh nhanh hơn hẳn. Nhấn T ở màn chọn anh hùng để dùng hoặc cất.
 
 | Anh hùng | Vật phẩm | Hình dạng | Lối đánh |
 |---|---|---|---|
-| Nữ xạ thủ | Mặt nạ Linh Hồ | Linh hồ xạ thủ | Bắn ba lửa hồ ly vào ba quái, thiêu cháy |
-| Kỵ sĩ bình minh | Ngọc Rồng Cổ | Long kỵ sĩ | Chém rộng, thiêu cháy, cứ ba nhát phun lửa một lần |
-| Pháp sư lửa | Cổ thư Bóng Đêm | Ma vương hắc ám | Cầu bóng tối nổ rồi hút quái lại một chỗ |
+| Nữ xạ thủ | Mặt nạ Linh Hồ | Linh hồ xạ thủ | Mỗi lần bắn ra ba lửa hồ ly vào ba quái, thiêu cháy. |
+| Kỵ sĩ bình minh | Ngọc Rồng Cổ | Long kỵ sĩ | Chém rộng 25%, thiêu cháy, cứ ba nhát phun lửa một lần. |
+| Pháp sư lửa | Cổ thư Bóng Đêm | Ma vương hắc ám | Cầu bóng tối nổ rồi hút quái lại một chỗ. |
+| Sát thủ bóng đêm | Nanh Ảnh Quỷ | Ảnh quỷ | Mỗi nhát chém nổ bóng tối trước mặt. |
+| Chiến tướng búa sấm | Trái tim Titan | Titan bão tố | Mỗi nhát búa nổ sấm trước mặt. |
+| Bá tước máu | Huyết Nguyệt Thạch | Chúa dơi huyết nguyệt | Mỗi nhát chém nổ máu trước mặt. |
+| Thợ máy | Lõi Cơ Giáp | Cơ giáp chiến thần | Mỗi lần bắn phóng thêm ba tên lửa. |
 
 ### Anh hùng
 
@@ -192,6 +205,8 @@ Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, 
 - **Giữ và loại:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thẻ lính đang giữ chờ tới lần tung xúc xắc kế tiếp. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
 
 Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật để giữ mãi, kể cả khi bắt đầu chiến dịch mới. Chọn cổ vật đã có sẽ đổi thành 2 xu.
+
+**Cây kỹ năng từng tướng** mở bằng K. Chân dung nối bốn nhánh chung và một nhánh riêng theo lối chơi của tướng. Mỗi tướng giữ bậc riêng và dùng chung xu. Bản lưu cũ giữ toàn bộ bậc đã mua trên cả bảy tướng.
 
 **Cây nâng cấp** có hiệu lực mãi và mua bằng xu. Xu cũng dùng để mở khóa anh hùng. Boss ải 1, 2, 3 trả 3, 4, 5 xu, mỗi phòng vượt lần đầu trong chiến dịch trả 1 xu. Vàng thì khác: chỉ tiêu trong chiến dịch, ở phòng bí mật và lúc đổi phước lành. Ô bên dưới mở khi ô bên trên đạt bậc 2.
 

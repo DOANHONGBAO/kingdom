@@ -48,7 +48,7 @@ void checkMenu(const Path &data) {
     save.points = 3;
     check(run.restore(save) && !run.upgrade(-1) && !run.upgrade(3), "Invalid skill branch accepted");
     for (int branch = 0; branch < 3; ++branch)
-        check(run.upgrade(branch) && run.progress.skills[branch] == 1, "Skill did not advance");
+        check(run.upgrade(branch) && run.level(branch) == 1, "Skill did not advance");
     check(run.progress.points == 0 && !run.upgrade(0), "Spent skill points twice");
     Run base(data, 1);
     check(base.start() && run.start() && !run.start() && !run.restore(save),
@@ -57,7 +57,7 @@ void checkMenu(const Path &data) {
               run.player.speed > base.player.speed,
           "Skills did not change player stats");
     run.menu();
-    check(run.phase == Phase::Menu && run.progress.skills[2] == 1, "Returning to menu lost skills");
+    check(run.phase == Phase::Menu && run.level(2) == 1, "Returning to menu lost skills");
 
     Run relic(data, 1);
     save.skills.fill(0);
@@ -72,7 +72,7 @@ void upgrades(const Path &data) {
     Run plain(data, 3), run(data, 3);
     Progress save;
     save.points = 60;
-    check(run.restore(save) && !run.upgrade(upgradeCount) && !run.upgrade(Drill), "Opened a locked upgrade");
+    check(run.restore(save) && !run.upgrade(heroUpgradeCount) && !run.upgrade(Drill), "Opened a locked upgrade");
     check(run.upgrade(Power) && !run.unlocked(Drill) && run.upgrade(Power) && run.unlocked(Drill),
           "Parent level did not open its child");
     int spent = 2;
@@ -233,7 +233,8 @@ void movement(const Path &data) {
     }
     std::cout << "Orbit: " << run.elapsed << "s, " << run.kills << " kills, " << run.player.hp << '/'
               << run.player.maxHp << " HP\n";
-    check(run.phase == Phase::Chest && run.kills > 0, "Orbit failed to reach chest");
+    // Foes are meant to catch somebody who only walks in circles, but not at once. balance_test clears the room by dodging.
+    check(run.elapsed > 30 && run.kills > 30, "The first room is over too soon");
 }
 
 void offers(const Run &run, bool artifacts) {
@@ -879,13 +880,14 @@ void facing(const Path &data) {
             const float dx = run.player.x - e.x;
             if (old == before.end() || e.affix != Affix::None || std::abs(dx) < 20) continue;
             const float step = e.x - old->x;
+            if (e.cast > 0 || e.charge > 0 || e.hop > 0 || old->charge > 0 || old->hop > 0) continue; // Looks where it leaps or lunges.
             if (std::abs(step) > 40) continue; // Moved back to the edge of the view.
             const bool away = step * (p.x - old->x) < 0;
             if (e.kind != Kind::Shooter || !away) {
-                if (e.kind == Kind::Shooter && std::hypot(dx, run.player.y - e.y) < 295) continue;
+                if (e.kind == Kind::Shooter && std::hypot(dx, run.player.y - e.y) < 445) continue; // It may circle.
                 check(e.faceLeft == (dx < 0), "Enemy faces away from the player");
                 ++seen;
-            } else if (std::abs(step) > .1f && e.cooldown > .6f && e.cooldown < 3.4f) {
+            } else if (std::abs(step) > .1f && e.cooldown > .6f && e.cooldown < 2.7f) {
                 check(e.faceLeft == (step < 0), "Shooter walks backwards");
                 ++retreats;
             }
@@ -903,19 +905,29 @@ void campaign(const Path &data) {
                   (stage == 1 ? run.cards.empty() : run.cards == deckBefore),
               "Deck did not carry over to the next stage");
         for (int room = 1; room < Run::lastRoom; ++room) {
-            check(run.room == room && run.elapsed == 0 && !run.bossRoom() && !run.boss(),
-                  "Wrong survival room after transition");
+            check(run.room == room && run.elapsed == 0 && run.bossRoom() == (room > 1) && bool(run.boss()) == (room > 1),
+                  "Wrong room after transition");
             const int points = run.progress.points;
             // Isolate transition timing from balance. movement() uses unmodified HP.
             run.player.hp = run.player.maxHp = 100000;
-            for (int n = 0; n < roomTicks - 1; ++n)
-                orbit(run, n);
-            check(run.phase == Phase::Playing && run.elapsed < 300, "Survival ended too soon");
+            if (room == 1) {
+                for (int n = 0; n < roomTicks - 1; ++n)
+                    orbit(run, n);
+                check(run.phase == Phase::Playing && run.elapsed < 300, "Survival ended too soon");
+                step(run);
+                check(run.elapsed == 300, "Expected the end on tick 18000");
+            } else { // The sub-boss has two bars, and its fall opens the chest.
+                check(run.bossOf(*run.boss()).phases.size() == 2, "A sub-boss needs two bars");
+                for (int n = 0; n < roomTicks && run.phase == Phase::Playing; ++n) {
+                    orbit(run, n);
+                    for (auto &e : run.enemies)
+                        if (e.kind == Kind::Boss && n > 600) e.hp -= e.maxHp / 1800;
+                }
+            }
+            check(run.phase == Phase::Chest && run.progress.points == points + 1, "Expected one reward for the room");
+            const float ended = run.elapsed;
             step(run);
-            check(run.phase == Phase::Chest && run.elapsed == 300 && run.progress.points == points + 1,
-                  "Expected one reward on tick 18000");
-            step(run);
-            check(run.phase == Phase::Chest && run.elapsed == 300 && run.progress.points == points + 1,
+            check(run.phase == Phase::Chest && run.elapsed == ended && run.progress.points == points + 1,
                   "Chest did not pause combat and rewards");
             if (room == 1 && stage == 1) {
                 Run repeat(data, 2026);
@@ -937,10 +949,11 @@ void campaign(const Path &data) {
                       !resumed.resume(run.cards, room + 2) && !resumed.resume(run.cards, 0),
                   "Accepted invalid checkpoint");
             check(resumed.resume(run.cards, room + 1) && resumed.room == room + 1 && resumed.cards == run.cards &&
-                      resumed.allies.size() == run.allies.size() && resumed.bossRoom() == (room == Run::lastRoom - 1),
+                      resumed.allies.size() == run.allies.size() && resumed.bossRoom() && resumed.finalRoom() == (room == Run::lastRoom - 1),
                   "Could not resume saved deck and room");
         }
-        check(run.bossRoom() && run.boss() && run.phase == Phase::Playing, "Missing boss after the survival rooms");
+        check(run.finalRoom() && run.boss() && run.bossOf(*run.boss()).phases.size() == 5 && run.phase == Phase::Playing,
+              "Missing main boss with five bars after the sub-boss");
         const auto deck = run.cards;
         const auto bossHealth = run.boss()->maxHp;
         // The stone heart may take a blow and an evolved spring may revive once.

@@ -58,7 +58,7 @@ void eclipse(const Path &data) {
                 (run.elapsed < 60 ? earlyHp : lateHp) = e.maxHp;
     }
     check(last > .99f && lateHp > earlyHp * 1.04f, "Late enemies should be tougher");
-    check(elites == 2 && affixes != 0, "Expected two elites in a survival room");
+    check(elites == 3 && affixes != 0, "Expected three elites in a survival room");
     check(peak <= 112, "Enemy cap exceeded");
     check(run.drops.empty() && run.journal.shards > 0, "Leftover loot should be collected at the end");
     std::cout << "Room peak " << peak << " enemies, " << run.journal.shards << " shards\n";
@@ -179,7 +179,7 @@ void levels(const Path &data) {
         run.enemies.push_back(e); // No health left, so the next tick removes it.
     }
     step(run);
-    check(run.kills == 40 && held() == 40 && run.journal.level == 1, "Kills did not leave experience");
+    check(run.kills == 40 && held() == 40 * 2 && run.journal.level == 1, "Kills did not leave experience");
     for (int i = 0; i < 400; ++i) {
         Enemy e;
         e.x = run.player.x + 300 + 40 * (i % 40);
@@ -187,7 +187,7 @@ void levels(const Path &data) {
         run.enemies.push_back(e);
     }
     step(run);
-    check(run.gems.size() <= 120 && held() == 440, "Gem limit lost experience");
+    check(run.gems.size() <= 120 && held() == 440 * 2, "Gem limit lost experience");
 
     // One gem in reach flies in and lifts the hero, soldiers and blessings untouched.
     run.gems = {{run.player.x + 120, run.player.y, run.xpNeeded()}};
