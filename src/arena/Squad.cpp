@@ -169,7 +169,7 @@ void Views::cardExtras(Pick pick, Rectangle scene) {
 void Views::heroes() {
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .9f));
     text("CHỌN ANH HÙNG", 640, 52, 38, gold);
-    text("Bạn điều khiển một anh hùng. Lính trong rương sẽ đi theo, tối đa " + num(r.maxSoldiers) + ".",
+    text("Bạn điều khiển một anh hùng. Lính nhận khi lên cấp sẽ đi theo, tối đa " + num(r.maxSoldiers) + ".",
          640, 94, 20, soft);
     static constexpr std::array<const char *, 3> style{"Bắn tên rất nhanh, chạy nhanh, máu mỏng.",
                                                        "Chém xoay cận chiến, máu dày.",
