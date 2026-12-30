@@ -9,7 +9,20 @@
 namespace arena {
 using Json = nlohmann::json;
 
-bool Records::read(Run &run, std::size_t deck, Phase waiting) try {
+void keepCopy(const std::filesystem::path &file) {
+    auto copy = file;
+    copy += ".bak";
+    std::error_code failed;
+    std::filesystem::copy_file(file, copy, std::filesystem::copy_options::overwrite_existing, failed);
+}
+
+bool Records::read(Run &run, std::size_t deck, Phase waiting) {
+    if (parse(run, deck, waiting)) return true;
+    keepCopy(file);
+    return false;
+}
+
+bool Records::parse(Run &run, std::size_t deck, Phase waiting) try {
     if (file.empty() || !std::filesystem::exists(file)) return true;
     std::ifstream in(file);
     const auto j = Json::parse(in);
@@ -33,14 +46,20 @@ bool Records::read(Run &run, std::size_t deck, Phase waiting) try {
     log.rolls = r.value("rolls", 0);
     if (log.rolls < 0 || log.rolls > run.maxLevel || log.level < 1 || log.level > run.maxLevel || log.xp < 0) return false;
     auto bad = [](auto n) { return n < 0; };
-    if (log.shards < 0 || log.kills < 0 || std::any_of(log.boons.begin(), log.boons.end(), [](int n) {
+    if (log.shards < 0 || log.kills < 0 || log.elites < 0 || log.secrets < 0 || next.kills < 0 || next.elites < 0 || std::any_of(log.boons.begin(), log.boons.end(), [](int n) {
             return n < 0 || n > 99;
         }) || std::any_of(log.damage.begin(), log.damage.end(), bad))
         return false;
     const bool same = r.at("stage") == run.progress.stage && r.at("deck") == deck &&
                       r.at("phase") == int(waiting);
     *this = std::move(next);
-    if (same) run.journal = run.entry = std::move(log);
+    if (same) {
+        log.shards = std::min(log.shards, maxShards);
+        run.journal = std::move(log);
+        // Below the next level, also when arena.json has changed since.
+        run.journal.xp = run.journal.level < run.maxLevel ? std::min(run.journal.xp, run.xpNeeded() - 1) : 0;
+        run.entry = run.journal;
+    }
     return true;
 } catch (const std::exception &) {
     return false;
