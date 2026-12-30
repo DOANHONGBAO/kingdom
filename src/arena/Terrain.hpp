@@ -29,7 +29,7 @@ struct Prop {
     float scale{}; // Screen pixels per sprite pixel. 0 leaves the cell empty.
     bool shadow{};
 };
-// Decoration for a grid cell of the maps from Swamp on, chosen by its hash.
+// Decoration for a grid cell, chosen by its hash. The sprites come from tools/draw_maps.py.
 Prop decorate(Map map, unsigned cell, bool pool);
 
 // Most prop sheets hold variants (season, shade, damage), not an animation.

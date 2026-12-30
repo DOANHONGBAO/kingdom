@@ -1,4 +1,4 @@
-"""Original scenery for the swamp, heaven and hell maps. Run with Python and Pillow.
+"""Original scenery for every map. The later and the opening maps have their own files. Run with Python and Pillow.
 
 Every sprite is drawn from scratch here, so the PNG files may be committed and shipped.
 Light falls from the upper left and each silhouette gets the dark outline of the cast.
@@ -472,17 +472,21 @@ SPRITES = {
 
 if __name__ == "__main__":
     from draw_frontier import SPRITES as FRONTIER
+    from draw_opening import ANIMATED, SPRITES as OPENING
 
     OUT.mkdir(parents=True, exist_ok=True)
-    SPRITES |= FRONTIER
+    SPRITES |= FRONTIER | OPENING
     frames = {}
     for name, draw in SPRITES.items():
         draw().save(OUT / f"{name}.png")
         frames[name] = 1
-    strip = Image.new("RGBA", (24 * 4, 44))
-    for i in range(4):
-        strip.paste(hell_brazier(i), (24 * i, 0))
-    strip.save(OUT / "hellbrazier.png")
-    frames["hellbrazier"] = 4
+    for name, draw in {"hellbrazier": hell_brazier, **ANIMATED}.items():
+        cells = [draw(i) for i in range(4)]
+        w, h = cells[0].size
+        strip = Image.new("RGBA", (w * 4, h))
+        for i, cell in enumerate(cells):
+            strip.paste(cell, (w * i, 0))
+        strip.save(OUT / f"{name}.png")
+        frames[name] = 4
     (OUT / "frames.json").write_text(json.dumps(frames, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"Drew {len(frames)} sprites in {OUT}")

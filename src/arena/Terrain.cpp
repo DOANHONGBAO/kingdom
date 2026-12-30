@@ -107,6 +107,27 @@ Prop decorate(Map map, unsigned h, bool pool) {
     const float scale = 2 + (h >> 5) % 3 * .25f;
     const unsigned pick = (h >> 12) % 100;
     const bool landmark = h % 127 == 4, tall = h % 11 == 1, middle = h % 6 == 0;
+    if (map == Map::Meadow) {
+        if (pool) return {};
+        if (landmark) return {(h >> 8) % 2 ? "meadowmill" : "meadowhouse", 2, true};
+        if (tall) return {pick < 58 ? "meadowoak" : "meadowpine", scale, true};
+        if (middle) return {pick < 68 ? "meadowbush" : "meadowrock", 2, true};
+        return pick < 26 ? Prop{"meadowgrass", 2} : pick < 44 ? Prop{"meadowflowers", 2} : Prop{};
+    }
+    if (map == Map::Graveyard) {
+        if (pool) return {};
+        if (landmark) return {"gravecrypt", 2, true};
+        if (tall) return {pick < 74 ? "gravetree" : "gravelamp", pick < 74 ? scale : 2, true};
+        if (middle) return {pick < 48 ? "gravestone" : pick < 76 ? "gravecross" : "gravefence", 2, true};
+        return pick < 36 ? Prop{"gravetuft", 2} : Prop{};
+    }
+    if (map == Map::Ash) {
+        if (pool) return {};
+        if (landmark) return {"ashidol", 2, true};
+        if (tall) return {pick < 64 ? "ashtree" : "ashrock", scale, true};
+        if (middle) return {pick < 52 ? "ashstump" : "ashrock", pick < 52 ? 2 : 1.5f, true};
+        return pick < 34 ? Prop{"ashgrass", 2} : Prop{};
+    }
     if (map == Map::Swamp) {
         if (pool) return pick < 34 ? Prop{"swamplily", 2} : pick < 50 ? Prop{"swampreeds", 2} : Prop{};
         if (landmark) return {"swamphut", 2.5f, true};
@@ -150,10 +171,8 @@ Prop decorate(Map map, unsigned h, bool pool) {
 }
 
 int propFrame(std::string_view key, unsigned cell, float time) {
-    // Windmill sails, blinking stump, glowing buds, weeping idol and the brazier flame.
-    if (key == "mill" || key == "thorns" || key == "eye" || key == "idol") return int(time * 4 + cell % 7);
     if (key == "hellbrazier") return int(time * 7 + cell % 7);
-    if (key == "house") return 0; // The other two frames are its burnt and collapsed states.
+    if (key == "meadowmill" || key == "gravelamp") return int(time * 5 + cell % 7);
     return int((cell >> 16) % 60);
 }
 } // namespace arena

@@ -179,44 +179,19 @@ void Art::field(const Run &r, float t) {
             if (px < r.left || py < r.top || px > r.right || py > r.bottom) continue;
             if (r.fort.state != FortState::Absent && std::abs(px - r.fort.x) < 260 &&
                 std::abs(py - r.fort.y) < 215) continue;
-            if (map >= Map::Swamp) {
-                // The base decides whether a prop stands on land or in a pool.
-                auto cell = std::size_t((py - r.top) / 4) * columns + std::size_t((px - r.left) / 4);
-                const Prop prop = decorate(map, h, cell < pools.size() && pools[cell]);
-                auto it = prop.key ? images.find(prop.key) : images.end();
-                if (it == images.end()) continue;
-                const float sz = it->second.tex.height * prop.scale,
-                            wide = sz * it->second.tex.width / it->second.frames / it->second.tex.height;
-                if (sz > 38 && std::abs(px - 640) < 118 && std::abs(py - 400) < 90) continue;
-                if (prop.shadow)
-                    DrawEllipse(int(px), int(py), wide * .46f, wide * .13f, Fade(BLACK, .21f));
-                const bool near = sz > 38 && std::abs(px - r.player.x) < wide * .5f + 15 &&
-                                  std::abs(py - sz * .45f - r.player.y) < sz * .5f + 15;
-                draw(prop.key, {px, py - sz * .47f}, sz, propFrame(prop.key, h, t), false,
-                     Fade(WHITE, near ? .4f : 1));
-                continue;
-            }
-            const char *key = stage == 0 ? (h % 3 ? "tuft" : "grass") : stage == 1 ? "broken" : "rubble";
-            float sz = 6 + h % 9;
-            if (h % 6 == 0) {
-                key = stage == 0 ? "shrub" : stage == 1 ? "grave" : "basalt";
-                sz = 22 + h % 23;
-            }
-            if (h % 11 == 1) {
-                key = stage == 0   ? (h % 7 < 3 ? "oak" : "pine")
-                      : stage == 1 ? (h % 5 ? "thorns" : "ruin")
-                                   : (h % 4 ? "eye" : "deadwood");
-                sz = 60 + h % 58;
-            }
-            if (h % 127 == 4) {
-                key = stage == 0 ? (h % 2 ? "mill" : "house") : stage == 1 ? "snowpine" : "idol";
-                sz = 96 + h % 44;
-            }
+            // The base decides whether a prop stands on land or in a pool.
+            auto cell = std::size_t((py - r.top) / 4) * columns + std::size_t((px - r.left) / 4);
+            const Prop prop = decorate(map, h, cell < pools.size() && pools[cell]);
+            auto it = prop.key ? images.find(prop.key) : images.end();
+            if (it == images.end()) continue;
+            const float sz = it->second.tex.height * prop.scale,
+                        wide = sz * it->second.tex.width / it->second.frames / it->second.tex.height;
             if (sz > 38 && std::abs(px - 640) < 118 && std::abs(py - 400) < 90) continue;
-            if (sz > 20) DrawEllipse(int(px), int(py), sz * .34f, sz * .095f, Fade(BLACK, .21f));
-            bool near = std::abs(px - r.player.x) < sz * .69f &&
-                        std::abs(py - sz * .4f - r.player.y) < sz * .71f;
-            draw(key, {px, py - sz * .43f}, sz, propFrame(key, h, t), false, Fade(WHITE, near ? .4f : 1));
+            if (prop.shadow) DrawEllipse(int(px), int(py), wide * .46f, wide * .13f, Fade(BLACK, .21f));
+            const bool near = sz > 38 && std::abs(px - r.player.x) < wide * .5f + 15 &&
+                              std::abs(py - sz * .45f - r.player.y) < sz * .5f + 15;
+            draw(prop.key, {px, py - sz * .47f}, sz, propFrame(prop.key, h, t), false,
+                 Fade(WHITE, near ? .4f : 1));
         }
     DrawRectangleLinesEx({r.left, r.top, r.right - r.left, r.bottom - r.top}, 7, Fade(GOLD, .85f));
     if (map >= Map::Swamp) { // Fireflies, drifting feathers and embers, each in its own land.

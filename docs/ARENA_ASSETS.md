@@ -11,6 +11,7 @@ Hai thư mục tham khảo do người dùng cung cấp được mở chỉ đ�
 - **Dạng tiến hóa của anh hùng** và ba vật phẩm đổi hình dạng nằm trong `assets_custom/heroes`, do `tools/draw_heroes.py` và `tools/draw_late_heroes.py` tự vẽ từ đầu (cần Pillow và NumPy), nên phân phối được cùng game. Mỗi tấm có 8 cột, 3 hàng: đứng, đi, đánh. Ô 72×60, chân ở điểm (34, 52), mặt sang phải.
 - **Hiệu ứng chiến đấu** nằm trong `assets_custom/fx/fx.png`, do `tools/draw_effects.py` tự vẽ từ nhiễu và hình cơ bản nên phân phối được cùng game. Vị trí khung khai báo lại ở `src/arena/Fx.cpp`.
 - **Đấu trường** dùng lưới nhiễu và đường mòn thay đổi theo ải và phòng trong `src/arena/Art.cpp`. Kích thước vùng đi lại và giới hạn camera đọc từ `data/arena.json`.
+- **Đồng cỏ, nghĩa địa, đất tro** (phòng 1 và 2 của ải 1, 2, 3) dùng 20 hình do `tools/draw_opening.py` tự vẽ. Chạy `tools/draw_maps.py` để tạo lại.
 - **Đầm lầy, thiên đàng, địa ngục** dùng 21 hình trong `assets_custom/maps`, do `tools/draw_maps.py` tự vẽ từ đầu. Các hình này được đưa lên Git và đóng gói cùng game. Màu nền và mật độ vật trang trí nằm trong `src/arena/Terrain.cpp`. Giữ dung nham tối hơn đạn địch và vòng báo đòn.
 - **Quái, trùm phụ và Rồng băng của các ải** nằm trong `assets_custom/foes`, do `tools/import_foes.py` tạo từ [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) của Pixel-boy và AAA, giấy phép CC0 (kèm `LICENSE.txt`), nên được đưa lên Git và đóng gói. Công cụ chỉ lấy cột nhìn sang phải, bốn khung là một chuyển động. Bọ cạp hoàng kim và Mặt trời đen được tự vẽ trong cùng công cụ.
 - **Sa mạc, băng nguyên, cung nhật thực** dùng 16 hình do `tools/draw_frontier.py` tự vẽ. Chạy `tools/draw_maps.py` để tạo lại.
@@ -45,6 +46,6 @@ Tờ `hero0` đến `hero6` và bản đuôi `e` có ô 72 × 60, 8 cột, 3 hà
 
 ## Hoạt ảnh hay biến thể
 
-Số khung trong `frames.json` không cho biết các khung có phải một chuyển động hay không. `oak`, `pine`, `shrub`, `basalt` chứa các màu khác nhau của cùng một vật. `house` và `ruin` chứa nhà nguyên, nhà cháy, nhà sập. `propFrame` trong `src/arena/Terrain.cpp` chỉ phát khung cho `mill`, `thorns`, `eye`, `idol`, `hellbrazier`. Vật khác giữ một khung cố định theo vị trí. Khi thêm vật có chuyển động thật, thêm khóa vào hàm đó.
+Số khung trong `frames.json` không cho biết các khung có phải một chuyển động hay không. `propFrame` trong `src/arena/Terrain.cpp` chỉ phát khung cho `meadowmill`, `gravelamp`, `hellbrazier`. Vật khác giữ một khung cố định theo vị trí. Khi thêm vật có chuyển động thật, thêm khóa vào hàm đó.
 
 Sprite quái, boss và lính đều vẽ mặt sang phải. `Enemy::faceLeft` quyết định khi nào lật hình. Cỡ quái đặt theo số điểm màn hình trên mỗi điểm ảnh trong `Art::foeHeight`.
