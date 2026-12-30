@@ -760,6 +760,8 @@ void Run::updateSquad() {
         ally.guard = std::max(0.f, ally.guard - dt);
         if ((ally.cooldown -= dt) > 0) continue;
         const bool evo = ally.evolved();
+        const Card &card = catalog[ally.card];
+        const float unit = player.damage * card.amount * std::pow(worth[ally.star - 1], card.growth);
         float power, period;
         Shot shot;
         shot.radius = shotRadius_;
@@ -773,11 +775,12 @@ void Run::updateSquad() {
             period = 1.13f;
             shot.blast = std::array{36.f, 48.f, 72.f, 95.f}[ally.star - 1] * (active(5) ? 1.5f : 1.f);
         } else {
-            power = .65f;
-            period = evo ? .55f : .65f;
+            // Guards carry swords, so they strike only what comes near them.
+            if (slash(ally.x, ally.y, evo ? 78.f : 62.f, .95f * unit, 5, evo))
+                ally.cooldown = evo ? .55f : .65f;
+            continue;
         }
-        const Card &card = catalog[ally.card];
-        shot.damage = player.damage * power * card.amount * std::pow(worth[ally.star - 1], card.growth);
+        shot.damage = power * unit;
         if (fire(ally.x, ally.y, shot, false)) ally.cooldown = period;
     }
 }
@@ -859,33 +862,32 @@ void Run::dashSkill() {
         explode(player.x, player.y, evo ? 210.f : 150.f, player.damage * power, false, card, hero == 2);
 }
 
-// The knight only fights up close. He turns on the spot and cuts everyone within reach,
-// and holds the blow while nobody is near.
-bool Run::slash() {
-    const float reach = heroes_[1].radius * (evolved(1) ? 1.3f : 1.f);
+// One full turn of a blade. Cuts everyone around the point once somebody comes within reach.
+bool Run::slash(float x, float y, float reach, float power, int card, bool gold) {
     const Enemy *target = nullptr;
     float best = reach * reach;
     for (const auto &e : enemies) {
-        const float d = squared(e.x - player.x, e.y - player.y);
+        const float d = squared(e.x - x, e.y - y);
         if (e.hp > 0 && d <= best) {
             best = d;
             target = &e;
         }
     }
     if (!target) return false;
-    const Vec dir = unit(target->x - player.x, target->y - player.y);
-    if (player.swing == 0) player.swing = .24f;
-    if (dir.x != 0 || dir.y != 0) {
-        player.aimX = dir.x;
-        player.aimY = dir.y;
+    const Vec dir = unit(target->x - x, target->y - y);
+    if (card == 1) {
+        if (player.swing == 0) player.swing = .24f;
+        if (dir.x != 0 || dir.y != 0) {
+            player.aimX = dir.x;
+            player.aimY = dir.y;
+        }
     }
-    cue({Cue::Slash, player.x, player.y, player.aimX, player.aimY, reach, 1, false, evolved(1)});
-    const float power = player.damage * (count(14) ? 2 : 1); // The twin shot relic cuts twice.
+    cue({Cue::Slash, x, y, dir.x, dir.y, reach, card, false, gold});
     for (auto &e : enemies)
-        if (e.hp > 0 && touches(e.x - player.x, e.y - player.y, reach + e.radius)) {
-            strike(e, power, 1);
-            const Vec away = unit(e.x - player.x, e.y - player.y);
-            cue({Cue::Hit, e.x, e.y, away.x, away.y, e.radius, 1});
+        if (e.hp > 0 && touches(e.x - x, e.y - y, reach + e.radius)) {
+            strike(e, power, card);
+            const Vec away = unit(e.x - x, e.y - y);
+            cue({Cue::Hit, e.x, e.y, away.x, away.y, e.radius, card});
         }
     return true;
 }
@@ -893,7 +895,11 @@ bool Run::slash() {
 void Run::shoot() {
     shotClock_ = std::max(0.f, shotClock_ - dt);
     if (shotClock_ == 0 && hero == 1) {
-        if (slash()) shotClock_ = player.firePeriod;
+        // The knight only fights up close and holds the blow while nobody is near.
+        // The twin shot relic makes him cut twice as hard.
+        if (slash(player.x, player.y, heroes_[1].radius * (evolved(1) ? 1.3f : 1.f),
+                  player.damage * (count(14) ? 2 : 1), 1, evolved(1)))
+            shotClock_ = player.firePeriod;
     } else if (shotClock_ == 0) {
         Shot shot;
         shot.radius = shotRadius_;

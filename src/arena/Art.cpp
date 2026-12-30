@@ -310,11 +310,18 @@ void Art::actors(const Run &r, float t) const {
         }
     }
     for (auto &a : r.allies) {
-        DrawEllipse(int(a.x), int(a.y + 14), a.evolved ? 17 : 14, 5,
-                    Fade(a.evolved ? GOLD : SKYBLUE, .66f));
-        draw((a.evolved ? "evo" : "ally") + std::to_string(a.card), {a.x, a.y - (a.evolved ? 3.f : 0.f)},
-             a.evolved ? 34 : 30, int(t * 7), p.aimX < 0);
-        if (a.card == 5 && a.evolved && a.guard > .75f)
+        static const std::array metal{rgb(0xd08a56), rgb(0xc9d5ea), rgb(0xffcc67), rgb(0x9df3ea)};
+        const bool evo = a.evolved();
+        const Color rank = metal[a.star - 1];
+        DrawEllipse(int(a.x), int(a.y + 14), evo ? 17 : 14, 5, Fade(rank, .7f));
+        for (int i = 0; i < a.star; ++i) {
+            const int px = int(a.x) - a.star * 4 + i * 8 + 1, py = int(a.y) - (evo ? 27 : 22);
+            DrawRectangle(px - 1, py - 1, 7, 7, rgb(0x100f1f));
+            DrawRectangle(px, py, 5, 5, rank);
+        }
+        draw((evo ? "evo" : "ally") + std::to_string(a.card), {a.x, a.y - (evo ? 3.f : 0.f)},
+             evo ? 34 : 30, int(t * 7), p.aimX < 0);
+        if (a.card == 5 && evo && a.guard > .75f)
             DrawRing({a.x, a.y}, 18, 21, 0, 360, 24, Fade(SKYBLUE, (a.guard - .75f) * 4));
     }
     DrawCircleGradient(int(p.x), int(p.y), 45, Fade(GOLD, .36f), BLANK);
@@ -331,7 +338,7 @@ void Art::actors(const Run &r, float t) const {
     for (auto &s : r.shots) {
         if (!s.hostile && s.card >= 0) {
             Shot look = s;
-            if (look.card == 14) look.card = r.hero; // The mirror copies the hero's weapon.
+            if (look.card >= 14) look.card = r.hero; // The mirror and hero skills copy the hero's weapon.
             shot(look, t);
             continue;
         }
