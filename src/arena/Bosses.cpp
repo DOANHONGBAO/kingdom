@@ -100,7 +100,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         cue({Cue::Cast, e.x, e.y, 1, 0, e.radius, -1, true});
         mark(e.x, e.y, 170, 1.5f, b.damage);
         if (chief(e)) return 0;
-        later(1.5f, [](Run &r, Enemy &self) { r.ring({self.x, self.y}, 22, r.roll(0, 1), 250, r.bossOf(self).damage * .5f); });
+        later(1.5f, [](Run &r, Enemy &self) { r.ring({self.x, self.y}, 22, r.roll(0, 1), 250, std::max(1.f, std::floor(r.bossOf(self).damage / 2))); });
         return 0;
     }
     if (e.tired > 0) {
@@ -128,7 +128,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
     if (e.cast > 0 || e.charge > 0) {
         const bool rushing = e.cast <= 0;
         if (rushing) {
-            if (b.pool && ticks_ % 12 == 0) spill(b.pool, e.x, e.y, 52, b.damage * .2f);
+            if (b.pool && ticks_ % 12 == 0) spill(b.pool, e.x, e.y, 52, 1);
             if ((e.charge -= dt) <= 0 && rushes_ > 0) { // Turns and comes again.
                 --rushes_;
                 e.cast = roll(.4f, .75f);
@@ -194,7 +194,7 @@ void Run::pickCast(Enemy &e) {
 float Run::perform(Skill skill, Enemy &e) {
     const Boss &b = bossOf(e);
     const int wrath = fury(e);
-    const float fast = hostileSpeed_ * (1 + .08f * float(wrath)), hit = b.damage, half = b.damage * .55f;
+    const float fast = hostileSpeed_ * (1 + .08f * float(wrath)), hit = b.damage, half = std::max(1.f, std::floor(b.damage / 2)); // Shots cost less than blows.
     // Half of all blows go where the hero is heading.
     const Vec at = roll(0, 1) < .5f ? Vec{player.x, player.y} : ahead(warningTime_ * roll(.5f, .9f));
     const float dx = at.x - e.x, dy = at.y - e.y, gap = length(dx, dy), aim = std::atan2(dy, dx), turn = roll(0, circle);
@@ -206,7 +206,7 @@ float Run::perform(Skill skill, Enemy &e) {
             for (int i = 1; i <= 5; ++i) {
                 const float a = aim + .5f * float(arm), x = e.x + std::cos(a) * float(i) * 100, y = e.y + std::sin(a) * float(i) * 100;
                 warn(x, y, 55, .08f * float(i) - .35f);
-                if (b.pool && i % 2) later(warningTime_, [x, y](Run &r, Enemy &self) { r.spill(r.bossOf(self).pool, x, y, 55, r.bossOf(self).damage * .2f); });
+                if (b.pool && i % 2) later(warningTime_, [x, y](Run &r, Enemy &self) { r.spill(r.bossOf(self).pool, x, y, 55, 1); });
             }
         return .9f;
     case Skill::Ring:
@@ -267,7 +267,7 @@ float Run::perform(Skill skill, Enemy &e) {
         return 1.6f;
     case Skill::Homing: // Slower than the player, and they give up after a while.
         for (int i = 0; i < 5 + wrath; ++i)
-            if (Shot *s = cast(me, aim + .5f * (float(i) - .5f * float(4 + wrath)), 205, b.damage * .65f, 10)) {
+            if (Shot *s = cast(me, aim + .5f * (float(i) - .5f * float(4 + wrath)), 205, half, 10)) {
                 s->chase = 4.5f;
                 s->life = 5.5f;
             }
@@ -301,7 +301,7 @@ float Run::perform(Skill skill, Enemy &e) {
         for (int i = 0; i < (wrath ? 1 : 2); ++i) {
             const float a = turn + circle * .5f * float(i);
             const Vec p = inside({player.x + 270 * std::cos(a), player.y + 270 * std::sin(a)}, 110);
-            havens.push_back({p.x, p.y, 100, 2.6f, 2.6f, b.damage * 1.8f});
+            havens.push_back({p.x, p.y, 100, 2.6f, 2.6f, b.damage + 1});
         }
         announce("Chạy vào vòng sáng!");
         return 2.2f;
@@ -317,7 +317,7 @@ float Run::perform(Skill skill, Enemy &e) {
                 const float t = r.roll(0, 1);
                 r.later(.72f, [=](Run &w, Enemy &me2) {
                     w.ring({me2.x, me2.y}, n, t, fast, half);
-                    w.spill(w.bossOf(me2).pool, me2.x, me2.y, 100, w.bossOf(me2).damage * .2f);
+                    w.spill(w.bossOf(me2).pool, me2.x, me2.y, 100, 1);
                 });
             });
         return 1.05f * float(jumps);
@@ -364,7 +364,7 @@ float Run::perform(Skill skill, Enemy &e) {
         for (int k = 0; k < n; ++k)
             later(.3f * float(k), [k, hit](Run &r, Enemy &self) {
                 const Vec to = k % 2 ? r.ahead(.55f) : Vec{r.player.x, r.player.y};
-                r.beams.push_back({self.x, self.y, std::atan2(to.y - self.y, to.x - self.x), 0, .6f, .16f, hit * .8f, 13, true});
+                r.beams.push_back({self.x, self.y, std::atan2(to.y - self.y, to.x - self.x), 0, .6f, .16f, hit, 13, true});
             });
         return .3f * float(n) + .5f;
     }
@@ -397,7 +397,7 @@ float Run::perform(Skill skill, Enemy &e) {
     }
     case Skill::Shatter:
         for (int i = 0; i < 4 + wrath; ++i)
-            if (Shot *s = cast(me, aim + .38f * (float(i) - .5f * float(3 + wrath)), fast * .8f, hit * .8f, 15)) {
+            if (Shot *s = cast(me, aim + .38f * (float(i) - .5f * float(3 + wrath)), fast * .8f, hit, 15)) {
                 s->life = roll(.8f, 1.6f);
                 s->split = 10;
             }
@@ -444,14 +444,14 @@ float Run::perform(Skill skill, Enemy &e) {
                     const Vec to = r.ahead(.35f * float(i));
                     const float x = to.x + r.roll(-40, 40), y = to.y + r.roll(-40, 40), time = .75f + .1f * float(i);
                     r.mark(x, y, 66, time, hit);
-                    r.later(time, [x, y](Run &w, Enemy &me2) { w.spill(w.bossOf(me2).pool, x, y, 60, w.bossOf(me2).damage * .2f); });
+                    r.later(time, [x, y](Run &w, Enemy &me2) { w.spill(w.bossOf(me2).pool, x, y, 60, 1); });
                 }
             });
         return 1.1f + .55f * float(wrath / 2);
     case Skill::Quake:
         for (int k = 0; k < 2 + wrath; ++k)
             later(.55f * float(k), [hit](Run &r, Enemy &self) {
-                r.waves.push_back({self.x, self.y, self.radius, 300, hit * .7f,
+                r.waves.push_back({self.x, self.y, self.radius, 300, hit,
                                    std::atan2(r.player.y - self.y, r.player.x - self.x) + r.roll(-1.1f, 1.1f), .42f});
             });
         return .55f * float(2 + wrath) + .4f;
@@ -582,7 +582,7 @@ float Run::perform(Skill skill, Enemy &e) {
                     w.leap(me2, {from.x + 1200 * std::cos(a), from.y + 1200 * std::sin(a)}, .3f);
                     for (int i = 1; i <= 5; ++i) {
                         const Vec p = w.inside({from.x + 170 * float(i) * std::cos(a), from.y + 170 * float(i) * std::sin(a)}, 40);
-                        w.spill(w.bossOf(me2).pool, p.x, p.y, 62, w.bossOf(me2).damage * .2f);
+                        w.spill(w.bossOf(me2).pool, p.x, p.y, 62, 1);
                     }
                 });
             });
@@ -594,7 +594,7 @@ float Run::perform(Skill skill, Enemy &e) {
                 const float a = turn + circle * .25f * float(k), c = std::cos(a), s = std::sin(a), shift = r.roll(-90, 90);
                 for (int i = -3; i <= 3; ++i) {
                     const float off = 185 * float(i) + shift;
-                    r.beams.push_back({at.x - 650 * c - off * s, at.y - 650 * s + off * c, a, 0, .85f, .2f, hit * .8f, 14, true});
+                    r.beams.push_back({at.x - 650 * c - off * s, at.y - 650 * s + off * c, a, 0, .85f, .2f, hit, 14, true});
                 }
             });
         return .95f * float(2 + wrath) + .3f;
@@ -603,14 +603,14 @@ float Run::perform(Skill skill, Enemy &e) {
             later(.11f * float(k), [hit](Run &r, Enemy &) {
                 const Vec to = r.ahead(r.roll(.1f, .9f));
                 const float a = r.roll(0, circle);
-                r.beams.push_back({to.x - 480 * std::cos(a), to.y - 480 * std::sin(a), a, 0, .7f, .12f, hit * .7f, 9, true});
+                r.beams.push_back({to.x - 480 * std::cos(a), to.y - 480 * std::sin(a), a, 0, .7f, .12f, hit, 9, true});
             });
         return .11f * float(10 + 2 * wrath) + .5f;
     case Skill::Eclipse: {
         if (!havens.empty()) return 0;
         const Vec p = inside({player.x + 200 * std::cos(turn), player.y + 200 * std::sin(turn)}, 130);
         const float to = roll(0, circle);
-        havens.push_back({p.x, p.y, 105, 3.4f, 3.4f, b.damage * 1.8f, 75 * std::cos(to), 75 * std::sin(to)});
+        havens.push_back({p.x, p.y, 105, 3.4f, 3.4f, b.damage + 1, 75 * std::cos(to), 75 * std::sin(to)});
         announce("Đi theo vòng sáng!");
         return 3.5f;
     }
@@ -663,14 +663,14 @@ void Run::driveHelper(Enemy &e) {
             e.hp = 0;
         } else
             walk(x, y, 105 * (1 - e.slow));
-        touch(hit * .4f);
+        touch(1);
         break;
     }
     case Enemy::Block:
         if ((e.cooldown -= dt) <= 0) {
-            ring({e.x, e.y}, 10, aim, hostileSpeed_, hit * .5f);
+            ring({e.x, e.y}, 10, aim, hostileSpeed_, 1);
             cue({Cue::Blast, e.x, e.y, 1, 0, 60, -1, true});
-            spill(bossOf(*lord).pool, e.x, e.y, 60, hit * .2f);
+            spill(bossOf(*lord).pool, e.x, e.y, 60, 1);
             frosted_ = false;
             e.hp = 0;
         }
@@ -687,7 +687,7 @@ void Run::driveHelper(Enemy &e) {
         if (e.charge > 0) {
             e.charge -= dt;
             walk(e.heading.x, e.heading.y, chargeSpeed(e));
-            touch(hit * .8f);
+            touch(hit);
             break;
         }
         if ((e.cooldown -= dt) <= 0) {
@@ -698,7 +698,7 @@ void Run::driveHelper(Enemy &e) {
                 e.heading = {(to.x - e.x) / len, (to.y - e.y) / len};
                 e.cast = chargeCast;
             } else
-                for (int i = -3; i <= 3; ++i) cast({e.x, e.y}, aim + .19f * float(i), hostileSpeed_ * 1.15f, hit * .5f, 8);
+                for (int i = -3; i <= 3; ++i) cast({e.x, e.y}, aim + .19f * float(i), hostileSpeed_ * 1.15f, 1, 8);
             break;
         }
         const float x = 2 * player.x - lord->x - e.x, y = 2 * player.y - lord->y - e.y;
@@ -748,7 +748,7 @@ void Run::tickHazards() {
             } else if ((rite_ -= dt) <= 0)
                 for (int k = 0; k < 4; ++k)
                     later(.35f * float(k), [k](Run &r, Enemy &self) {
-                        r.ring({self.x, self.y}, 24, .13f * float(k), r.hostileSpeed_ * 1.2f, r.bossOf(self).damage * .55f);
+                        r.ring({self.x, self.y}, 24, .13f * float(k), r.hostileSpeed_ * 1.2f, std::max(1.f, std::floor(r.bossOf(self).damage / 2)));
                     });
         }
     }

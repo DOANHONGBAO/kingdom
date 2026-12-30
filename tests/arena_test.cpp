@@ -1,7 +1,9 @@
 #include "arena/Run.hpp"
+#include "arena/Save.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <iostream>
 #include <stdexcept>
 
@@ -51,7 +53,7 @@ void checkMenu(const Path &data) {
     Run base(data, 1);
     check(base.start() && run.start() && !run.start() && !run.restore(save),
           "Start or restore bypassed an active room");
-    check(run.player.damage > base.player.damage && run.player.maxHp > base.player.maxHp &&
+    check(run.player.damage > base.player.damage && run.player.maxShield == base.player.maxShield &&
               run.player.speed > base.player.speed,
           "Skills did not change player stats");
     run.menu();
@@ -61,7 +63,7 @@ void checkMenu(const Path &data) {
     save.skills.fill(0);
     save.artifacts = {9, 10, 11, 12};
     check(relic.restore(save) && relic.start() && !relic.upgrade(0), "Changed skills mid-fight");
-    check(relic.player.maxHp > base.player.maxHp && relic.player.damage > base.player.damage &&
+    check(relic.player.maxShield == base.player.maxShield && relic.player.damage > base.player.damage &&
               relic.player.firePeriod < base.player.firePeriod && relic.dashPeriod < base.dashPeriod,
           "Restored artifacts did not affect combat");
 }
@@ -101,10 +103,24 @@ void upgrades(const Path &data) {
     check(stone.restore(relic), "Could not hold an artifact");
     relic.perks[Refining - 3] = 3;
     check(refined.restore(relic) && stone.start() && refined.start(), "Could not refine an artifact");
-    check(std::abs(refined.player.maxHp - stone.player.maxHp - 90 * refined.bonus(Refining)) < .01f,
+    auto blocked = [](Run &r) { // Blows that the stone heart stops in one minute.
+        int n = 0;
+        for (int i = 0; i < 3600; ++i) {
+            r.enemies.clear();
+            r.warnings.clear();
+            r.portal = {};
+            r.player.hp = r.player.maxHp = 1000;
+            r.player.shield = r.player.invulnerable = 0;
+            r.shots = {{r.player.x, r.player.y, 0, 0, 5, 9, 1, true}};
+            r.tick();
+            n += r.player.hp == 1000;
+        }
+        return n;
+    };
+    check(blocked(stone) == 3 && blocked(refined) == 4,
           "Refining did not strengthen the artifact");
 
-    // Armor softens a blow by its exact share.
+    // Armor stops its exact share, summed up over many blows of whole points.
     Progress plated;
     plated.perks[Plating - 3] = 3;
     Run armored(data, 3), bare(data, 3);
@@ -112,11 +128,18 @@ void upgrades(const Path &data) {
     std::array<float, 2> lost{};
     for (int i = 0; i < 2; ++i) {
         Run &r = i ? armored : bare;
-        r.shots.push_back({r.player.x, r.player.y, 0, 0, 5, 50, 1, true});
-        r.tick();
-        lost[i] = r.player.maxHp - r.player.hp;
+        r.player.hp = r.player.maxHp = 1000;
+        r.player.shield = 0;
+        for (int n = 0; n < 100; ++n) {
+            r.enemies.clear();
+            r.player.invulnerable = r.player.calm = 0;
+            r.shots = {{r.player.x, r.player.y, 0, 0, 5, 1, 1, true}};
+            r.tick();
+            check(r.player.hp == std::floor(r.player.hp), "Health is not a whole number");
+        }
+        lost[i] = 1000 - r.player.hp;
     }
-    check(lost[0] > 0 && std::abs(lost[1] / lost[0] - (1 - armored.bonus(Plating))) < .01f,
+    check(lost[0] > 0 && std::abs(lost[1] / lost[0] - (1 - armored.bonus(Plating))) < .011f,
           "Armor share is wrong");
 
     run.menu();
@@ -250,9 +273,10 @@ void effect(Run &run, Pick pick) {
     check(run.allies.empty(), "Spell summoned an ally");
     const int kind = Run::kindOf(card);
     if (kind == 0) return;
-    run.player.hp -= 10;
+    run.player.hp -= 2;
     const auto injured = run.player.hp;
-    for (int n = 0; n < 300; ++n) {
+    for (int n = 0; n < (card == 8 ? 1900 : 300); ++n) {
+        if (card == 8) run.enemies.clear();
         if (card == 26 && n % 120 == 60) { // The first enemies are still far away.
             Enemy e;
             e.id = 900;
@@ -389,7 +413,7 @@ void squads(const Path &data) {
           "Card granted mid-room was not applied");
 }
 
-// The knight cuts every enemy around him at once, and only the knight does so.
+// Melee heroes cut everyone around them at once. The knight cuts only where he looks.
 void blades(const Path &data) {
     for (int hero = 0; hero < Run::heroCount; ++hero) {
         Run run = chest(data, hero, {});
@@ -406,7 +430,7 @@ void blades(const Path &data) {
         }
         step(run);
         const bool both = run.enemies[0].hp < 500 && run.enemies[1].hp < 500;
-        check(both == Run::melee(hero) && (hero == 6 || run.enemies[2].hp == 500), "Spinning slash hit the wrong enemies");
+        check((hero == 1 ? (run.enemies[0].hp < 500) != (run.enemies[1].hp < 500) : both == Run::melee(hero)) && (hero == 6 || run.enemies[2].hp == 500), "Spinning slash hit the wrong enemies");
         check(std::any_of(run.cues.begin(), run.cues.end(),
                           [](auto &c) { return c.type == Cue::Slash; }) == Run::melee(hero),
               "Slash effect cue missing");
@@ -421,7 +445,99 @@ void blades(const Path &data) {
     }
 }
 
-Enemy dummy(const Run &run, int id, float dx, float dy = 0, float hp = 1e6f) {
+Enemy dummy(const Run &run, int id, float dx, float dy = 0, float hp = 1e6f);
+
+// The knight: half of 45 degrees to each side of the nearest foe, out to the reach of the blade.
+void arcs(const Path &data) {
+    Run run = chest(data, 1, {});
+    run.phase = Phase::Playing;
+    auto at = [&](int id, float degrees, float far) {
+        const float a = degrees * 3.14159265f / 180;
+        return dummy(run, id, far * std::cos(a), far * std::sin(a));
+    };
+    run.enemies = {at(1, 0, 60), at(2, 18, 100), at(3, -18, 100), at(4, 60, 100), at(5, -90, 80), at(6, 180, 70)};
+    step(run);
+    for (int i = 0; i < 6; ++i)
+        check((run.enemies[i].hp < 1e6f) == (i < 3), "The knight did not cut 45 degrees to the front");
+    check(run.player.aimX > .9f && std::any_of(run.cues.begin(), run.cues.end(), [](auto &c) {
+              return c.type == Cue::Slash && std::abs(c.arc - 3.14159265f / 8) < .001f;
+          }), "The cut does not show its arc");
+}
+
+// Rays of one cast: a large body at point blank takes one and a half of them, not the whole ring.
+void volleys(const Path &data) {
+    Run run = chest(data, 3, {{7, 3}});
+    run.phase = Phase::Playing;
+    run.enemies = {dummy(run, 900, 70, 0, 1e7f)};
+    run.enemies[0].radius = 60;
+    int casts = 0;
+    for (int n = 0; n < 1200; ++n) {
+        run.enemies.resize(1);
+        run.player.hp = run.player.maxHp;
+        const auto before = run.shots.size();
+        step(run);
+        casts += run.shots.size() >= before + 12;
+    }
+    const float each = run.player.damage * run.catalog[7].amount * std::pow(11.f, run.catalog[7].growth), taken = run.journal.damage[8];
+    check(casts > 3 && taken > 0 && taken <= 1.51f * each * float(casts), "One cast of the stars struck a boss too often");
+}
+
+// Whole points of health, a shield before them, and a push from every shot.
+void shields(const Path &data) {
+    Run run = chest(data, 1, {});
+    check(run.player.maxHp == 6 && run.player.maxShield == 5 && run.player.shield == run.player.maxShield, "Wrong health at level 1");
+    run.phase = Phase::Playing;
+    auto quiet = [&](int ticks) {
+        for (int n = 0; n < ticks; ++n) {
+            run.enemies.clear();
+            run.portal = {};
+            step(run);
+        }
+    };
+    run.enemies = {dummy(run, 900, 0)};
+    const float full = run.player.maxShield;
+    step(run);
+    check(run.player.shield == full - 1 && run.player.hp == 6, "An ordinary foe must cost one point of shield");
+    run.enemies = {dummy(run, 901, 0)};
+    step(run);
+    check(run.player.shield == full - 1, "A second blow came at once");
+    quiet(290);
+    check(run.player.shield == full - 1, "The shield came back too early");
+    quiet(15);
+    check(run.player.shield == full, "The shield did not come back");
+    const float x = run.player.x;
+    run.shots.push_back({x, run.player.y, 200, 0, 5, full + 2, 1, true});
+    step(run);
+    check(run.player.shield == 0 && run.player.hp == 4, "A strong blow must go through the shield");
+    quiet(30);
+    check(run.player.x > x + 30 && run.player.x < x + 90, "The shot did not push the hero back");
+    quiet(2000);
+    check(run.player.hp == 4 && run.player.shield == full, "Health came back by itself");
+    Run last(data, 3);
+    last.journal.level = last.maxLevel;
+    check(last.start() && last.player.maxHp == 10, "The knight must end with ten points of health");
+}
+
+// One hero goes through the whole campaign. His level stays after a stage and after a reload.
+void loyalty(const Path &data) {
+    Run run(data, 3);
+    Save save;
+    save.file = std::filesystem::temp_directory_path() / "kingdom-loyalty.json";
+    run.progress.heroes = {3, 4, 5, 6};
+    check(save.setHero(run, 0) && save.setHero(run, 1), "A new campaign must let the player choose");
+    run.start();
+    run.journal.level = 40;
+    run.phase = Phase::Artifacts;
+    run.choices = {9, 10, 11};
+    check(run.choose(0) && run.phase == Phase::Menu && run.progress.stage == 2, "Could not finish the stage");
+    check(save.write(run) && !save.setHero(run, 2) && run.hero == 1 && run.journal.level == 40, "The hero changed during a campaign");
+    Run later(data, 4);
+    check(save.read(later) && !save.setHero(later, 2), "The hero changed after a reload");
+    check(save.setHero(run, 2, true) && run.hero == 2, "A new campaign must allow another hero");
+    std::filesystem::remove(save.file);
+}
+
+Enemy dummy(const Run &run, int id, float dx, float dy, float hp) {
     Enemy e;
     e.id = id;
     e.x = run.player.x + dx;
@@ -451,7 +567,7 @@ void traits(const Path &data) {
 
     // Assassin: half of the health, and every fourth cut lands far harder.
     Run knight = arena(1), thin = arena(3);
-    check(thin.player.maxHp < knight.player.maxHp * .55f, "The assassin is not fragile");
+    check(thin.player.maxHp <= knight.player.maxHp * .5f && thin.player.maxShield < knight.player.maxShield, "The assassin is not fragile");
     thin.enemies = {dummy(thin, 900, 60)};
     std::vector<float> cuts;
     for (int n = 0; n < 200 && cuts.size() < 8; ++n) {
@@ -514,11 +630,18 @@ void traits(const Path &data) {
         count.portal = {};
         step(count);
     }
-    check(count.player.hp < full * .4f && count.player.hp > full * .3f, "Bleeding ignored its floor");
+    check(count.player.hp <= full * .4f && count.player.hp > full * .3f, "Bleeding ignored its floor");
     count.enemies = {dummy(count, 900, 80)};
     const float low = count.player.hp;
     step(count);
     const float wounded = 1e6f - count.enemies[0].hp;
+    for (int n = 0; n < 3000 && count.player.hp <= low; ++n) {
+        count.enemies.clear();
+        for (int i = 0; i < 5; ++i)
+            count.enemies.push_back(dummy(count, 900 + i, 80, 6.f * float(i)));
+        count.player.invulnerable = 1;
+        step(count);
+    }
     check(count.player.hp > low, "The scythe did not heal");
     Run fresh = arena(5);
     fresh.enemies = {dummy(fresh, 900, 80)};
@@ -818,8 +941,8 @@ void campaign(const Path &data) {
         check(run.bossRoom() && run.boss() && run.phase == Phase::Playing, "Missing boss after the survival rooms");
         const auto deck = run.cards;
         const auto bossHealth = run.boss()->maxHp;
-        // Armor may soften the blow and an evolved spring may revive once.
-        for (int blow = 0; blow < 2 && run.phase == Phase::Playing; ++blow) {
+        // The stone heart may take a blow and an evolved spring may revive once.
+        for (int blow = 0; blow < 4 && run.phase == Phase::Playing; ++blow) {
             run.player.invulnerable = 0;
             run.shots.push_back({run.player.x, run.player.y, 0, 0, 5, run.player.maxHp * 5, 1, true});
             step(run);
@@ -873,6 +996,10 @@ int main(int argc, char **argv) try {
     dice(data);
     squads(data);
     blades(data);
+    arcs(data);
+    volleys(data);
+    shields(data);
+    loyalty(data);
     traits(data);
     guards(data);
     formation(data);

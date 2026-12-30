@@ -101,7 +101,7 @@ install(FILES "${json_SOURCE_DIR}/LICENSE.MIT" DESTINATION licenses RENAME nlohm
 
 include(CTest)
 if(BUILD_TESTING)
-    add_executable(arena_tests tests/arena_test.cpp)
+    add_executable(arena_tests tests/arena_test.cpp src/arena/Save.cpp)
     target_link_libraries(arena_tests PRIVATE arena_sim)
     add_test(NAME campaign COMMAND arena_tests "${CMAKE_SOURCE_DIR}/data")
     add_executable(balance_tests tests/balance_test.cpp)

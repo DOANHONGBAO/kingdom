@@ -19,6 +19,8 @@ struct Save {
     [[nodiscard]] bool untouched(const Progress &p) const; // No campaign under way yet.
     [[nodiscard]] bool finished(const Progress &p) const;  // The last boss fell and was rewarded.
     void restart(Run &run, int eclipse = 0); // In the lobby. Drops the deck and the position, keeps upgrades.
-    void setHero(Run &run, int id); // In the lobby. Carries collected hero copies over.
+    // One hero per campaign: refused while one is under way, unless a new campaign is being set up.
+    bool setHero(Run &run, int id, bool anew = false);
+    [[nodiscard]] bool underway(const Progress &p) const { return !untouched(p) && !finished(p); }
 };
 } // namespace arena

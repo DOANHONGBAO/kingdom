@@ -44,6 +44,7 @@ void Run::evolve() {
     evolveTime = evolveSpan;
     player.invulnerable = std::max(player.invulnerable, evolveSpan);
     player.hp = player.maxHp;
+    player.shield = player.maxShield;
     explode(player.x, player.y, evolution_.burst, player.damage * evolution_.blow, false, heroCard(hero));
 }
 
@@ -68,11 +69,21 @@ void Run::foxfire(Shot shot) {
     }
 }
 
-// Shape of the knight: the cut sets everyone burning, and every third one is a breath of fire.
+// Shape of the knight: the cut sets everyone in front burning, and every third one breathes fire farther out.
 void Run::dragonCut(float reach) {
     for (auto &e : enemies)
-        if (e.hp > 0 && std::hypot(e.x - player.x, e.y - player.y) <= reach + e.radius) ignite(e, 1);
-    if (++cuts_ % 3 == 0) explode(player.x, player.y, reach * 1.15f, player.damage * .7f, false, 1, true);
+        if (faced(e, reach, sweep_[1])) ignite(e, 1);
+    if (++cuts_ % 3) return;
+    const float far = reach * 1.6f, half = sweep_[1] * 1.3f;
+    for (auto &e : enemies)
+        if (faced(e, far, half)) {
+            wound(e, player.damage * .9f, 1);
+            ignite(e, 1);
+        }
+    Cue breath{Cue::Slash, player.x, player.y, player.aimX, player.aimY, far, 1, false, true};
+    breath.arc = half;
+    breath.minor = true; // Fire follows the blade.
+    cue(breath);
 }
 
 // Shape of the mage: every blast leaves a well that drags the pack together.

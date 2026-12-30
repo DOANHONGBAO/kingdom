@@ -197,8 +197,8 @@ void levels(const Path &data) {
         step(run);
     }
     check(run.journal.level == 2 && run.levelTime > 0 && run.allies.size() == soldiers, "Gem gave no level");
-    check(run.player.maxHp > hp && run.player.damage > damage && run.dashPeriod < dash,
-          "Level did not raise health, damage and energy");
+    check(run.player.maxHp == hp && run.player.damage > damage && run.dashPeriod < dash,
+          "Level did not raise damage and energy, or raised health between two forms");
     const float grownHp = run.player.maxHp, grownDamage = run.player.damage, grownDash = run.dashPeriod;
     run.addCard(4); // Rebuilding stats must agree with raising them in place.
     check(std::abs(run.player.maxHp - grownHp) < .01f && std::abs(run.player.damage - grownDamage) < .01f &&

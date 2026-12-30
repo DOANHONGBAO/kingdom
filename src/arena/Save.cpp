@@ -188,8 +188,9 @@ void Save::restart(Run &r, int eclipse) {
     next.file = file;
     *this = std::move(next);
 }
-void Save::setHero(Run &r, int id) {
-    if (!r.setHero(id)) return;
+bool Save::setHero(Run &r, int id, bool anew) {
+    if (!anew && id != hero && underway(r.progress)) return false;
+    if (!r.setHero(id)) return false;
     hero = id;
     for (Pick &p : picks)
         p.card = Run::skillOf(p.card, id);
@@ -197,6 +198,7 @@ void Save::setHero(Run &r, int id) {
         for (int &c : offers)
             c = Run::skillOf(c, id);
     if (locked >= 0) locked = Run::skillOf(locked, id);
+    return true;
 }
 bool Save::write(const Run &r) try {
     if (r.trial()) return true; // The campaign waits untouched.

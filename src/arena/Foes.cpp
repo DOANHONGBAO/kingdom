@@ -87,7 +87,7 @@ int Run::pickBreed(Kind kind) {
 
 float Run::menace(const Enemy &e) const {
     if (e.kind == Kind::Boss) return bossOf(e).damage;
-    return stats_[int(e.kind)].damage * e.power * (1 + stageDamage_ * float(progress.stage - 1));
+    return e.affix == Affix::None ? 1.f : 2.f; // Ordinary foes cost one point, elites two.
 }
 
 void Run::spawnChief() {
@@ -117,7 +117,7 @@ void Run::lastBreath(const Enemy &e, std::vector<Enemy> &young) {
     if (e.breed < 0 || e.affix != Affix::None || e.small) return;
     const Trait trait = breeds[e.breed].trait;
     if (trait == Trait::Burst && warnings.size() < maxWarnings)
-        warnings.push_back({e.x, e.y, 58, .8f, .8f, menace(e) * 1.2f});
+        warnings.push_back({e.x, e.y, 58, .8f, .8f, menace(e)});
     if (trait != Trait::Split) return;
     for (int side : {-1, 1}) {
         if (int(enemies.size() + young.size()) >= maxEnemies_) return;
@@ -224,11 +224,11 @@ void Run::driveFoe(Enemy &e, float gap, float power, float &forward, float &stra
         for (int i = 0; i < 8; ++i) cast(me, aim + circle * float(i) / 8, speed * .9f, power, 6);
         break;
     case Trait::Sniper:
-        beams.push_back({e.x, e.y, aim, 0, .75f, .12f, power * 1.3f, 7, true});
+        beams.push_back({e.x, e.y, aim, 0, .75f, .12f, power, 7, true});
         break;
     case Trait::Bomb: {
         const Vec at = ahead(.8f);
-        mark(at.x, at.y, 62, 1, power * 1.2f);
+        mark(at.x, at.y, 62, 1, power);
         break;
     }
     default: // Two in a row.
