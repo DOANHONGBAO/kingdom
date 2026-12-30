@@ -101,6 +101,16 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     check(view.speed() == usual);
     press(KEY_TAB);
     check(view.speed() == usual % 3 + 1);
+    while (view.speed() != 3)
+        press(KEY_TAB);
+    float passed = 0;
+    const float from = r.elapsed;
+    for (int i = 0; i < 20; ++i) {
+        view.showPause(false);
+        passed += std::min(GetFrameTime(), .2f);
+        draw(view, true);
+    }
+    check(std::abs(r.elapsed - from - 3 * passed) < .06f);
     view.showPause(false);
     r = before;
     save.picks.clear();
@@ -185,6 +195,11 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         for (int j = 0; j < 3300; ++j) {
             settle(r);
             r.tick(std::cos(j * .01f), std::sin(j * .01f));
+        }
+        if (hero == 1) r.placeSquad(r.player.x + 200, r.player.y); // The flag of the chosen post.
+        for (int j = 0; hero == 1 && j < 90; ++j) {
+            settle(r);
+            r.tick();
         }
         settle(r);
         r.player.hp = r.player.maxHp;
