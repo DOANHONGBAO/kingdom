@@ -52,6 +52,8 @@ endif()
 # A local launch can use the sibling assets_local directory. Never bundle extracted images.
 install(TARGETS Kingdom RUNTIME DESTINATION . COMPONENT Game)
 install(FILES data/arena.json DESTINATION data COMPONENT Game)
+# VT323 is under the SIL Open Font License, which travels with it.
+install(DIRECTORY assets_custom/fonts DESTINATION assets_custom COMPONENT Game)
 install(FILES "${raylib_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME raylib.txt COMPONENT Game)
 install(FILES "${json_SOURCE_DIR}/LICENSE.MIT" DESTINATION licenses RENAME nlohmann-json.txt COMPONENT Game)
 

@@ -16,7 +16,7 @@ class Art {
     void load(const std::filesystem::path &file, int frames);
 
   public:
-    Font font{}, title{};
+    Font font{}, title{}, pixel{}; // pixel is empty when its file is missing.
     explicit Art(const std::filesystem::path &dir);
     Art(const Art &) = delete;
     Art &operator=(const Art &) = delete;

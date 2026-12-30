@@ -7,6 +7,7 @@ Hai thư mục tham khảo do người dùng cung cấp được mở chỉ đ�
 - **[Tiny RPG Character Asset Pack 01 của Zerie](https://zerie.itch.io/tiny-rpg-character-asset-pack)** cung cấp chuyển động Soldier từ gói miễn phí trong `asset/`. Mã `Art::champion` thêm chùm lông mũ và áo choàng đỏ hoặc xanh theo khung chuyển động. Bản thử sử dụng khung 100×100.
 - **Đấu trường** dùng lưới nhiễu và đường mòn thay đổi theo ải và phòng trong `src/arena/Art.cpp`. Kích thước vùng đi lại và giới hạn camera đọc từ `data/arena.json`.
 - **Khung, thanh máu, nút, chữ số** của giao diện do mã trong `src/arena/Skin.hpp` tự vẽ trên lưới 2 px, không cần tệp ảnh. Kiểu viền chạm và hoa văn góc tham khảo phong cách của [Tiny RPG Mana Soul GUI](https://opengameart.org/content/tiny-rpg-mana-soul-gui) (CC0), không sao chép hình của bộ này. Khi thêm màn mới, dùng `frameBox`, `gauge` và `button` trong `Views.cpp` để giữ cùng chất liệu.
+- **Phông VT323** của Peter Hull trong `assets_custom/fonts`, tải từ [kho Google Fonts](https://github.com/google/fonts/tree/main/ofl/vt323), theo giấy phép SIL Open Font License. Giữ `OFL.txt` cạnh tệp phông khi phân phối. Chữ từ cỡ 22 trở lên dùng phông này, chữ nhỏ dùng Segoe UI để dấu tiếng Việt dễ đọc.
 
 ## Tạo lại trên máy phát triển
 

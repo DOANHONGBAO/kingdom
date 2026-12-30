@@ -98,13 +98,27 @@ void Views::slots(const std::vector<int> &owned, float x, float y, float size, b
             skin::diamond(mid.x, mid.y, 2, rgb(0x4a465f));
     }
 }
+// Large text uses the pixel face, snapped to steps of its 16 px grid. Small text keeps the system
+// face because stacked Vietnamese marks blur together there.
+Views::Type Views::type(float size, bool heading) const {
+    if (art.pixel.texture.id && size >= 22)
+        return {art.pixel, size < 27 ? 24.f : size < 36 ? 32.f : size < 50 ? 48.f : 96.f, 0};
+    return heading ? Type{art.title, size, 1.3f} : Type{art.font, size, .35f};
+}
+float Views::measure(const std::string &s, float size) const {
+    auto [face, px, spacing] = type(size);
+    return MeasureTextEx(face, s.c_str(), px, spacing).x;
+}
 void Views::text(const std::string &s, float x, float y, float size, Color tint, int align,
                  bool heading) {
-    auto face = heading ? art.title : art.font;
-    float spacing = heading ? 1.3f : .35f;
-    float w = MeasureTextEx(face, s.c_str(), size, spacing).x;
-    DrawTextEx(face, s.c_str(), {std::round(x - w * align * .5f), std::round(y - size * .53f)}, size,
-               spacing, tint);
+    auto [face, px, spacing] = type(size, heading);
+    std::string line = s;
+    if (face.texture.id == art.pixel.texture.id) // Its spaces are as wide as letters.
+        for (std::size_t i; (i = line.find("  ")) != std::string::npos;)
+            line.erase(i, 1);
+    float w = MeasureTextEx(face, line.c_str(), px, spacing).x;
+    DrawTextEx(face, line.c_str(), {std::round(x - w * align * .5f), std::round(y - px * .53f)}, px, spacing,
+               tint);
 }
 void Views::panel(Rectangle b, Color line, Color fill) {
     if (b.height > 100)
@@ -395,7 +409,7 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
     const Rectangle foot{b.x + 42, y + b.height - 62, b.width - 84, 40};
     frameBox(foot, accent, over ? accent : rgb(0x29273d), over ? ColorBrightness(accent, -.2f) : ink, 2);
     keycap(num(slot + 1), x - 32, foot.y + 20);
-    text("Chọn", x + 18, foot.y + 20, 20, over ? ink : accent);
+    text("Chọn", x + 18, foot.y + 20, 22, over ? ink : accent);
 
     if (!relic && slot == 0) { // Run::deal puts the card promised by the die first.
         skin::slab({x - 86, y - 18, 172, 28}, accent, accent);
@@ -407,7 +421,7 @@ void Views::choices() {
     DrawRectangleGradientV(0, 0, 1280, 720, Fade(shadow, .95f), Fade(rgb(0x1a1730), .86f));
     const std::string heading = relic ? "CỔ VẬT CỦA BOSS" : "RƯƠNG CHIẾN LỢI PHẨM";
     text(heading, 640, 43, 38, gold);
-    const float half = MeasureTextEx(art.font, heading.c_str(), 38, .35f).x / 2 + 26;
+    const float half = measure(heading, 38) / 2 + 26;
     for (float side : {-1.f, 1.f}) {
         const int end = int(640 + side * (half + 130)), start = int(640 + side * half);
         skin::rail(std::min(start, end), 41, 130);
@@ -433,7 +447,7 @@ void Views::choices() {
             frameBox(b, on ? accent : rgb(0x45415a), on ? ColorLerp(ink, accent, .42f) : ink,
                      on ? ColorLerp(ink, accent, .2f) : ink, 2);
             icon(*emblems[kind], b.x + 28, b.y + 26, 3, on ? accent : rgb(0x77728c));
-            text(std::array{"Lính", "Phép thuật", "Anh hùng"}[i], b.x + 54, b.y + (on ? 18 : 26), 20,
+            text(std::array{"Lính", "Phép thuật", "Anh hùng"}[i], b.x + 54, b.y + (on ? 18 : 26), 22,
                  on ? paper : soft, 0);
             if (on) text(ready ? "Bảo đảm một thẻ" : "Đang tung", b.x + 54, b.y + 38, 15, accent, 0);
             text(std::array{"1–2", "3–4", "5–6"}[i], b.x + 202, b.y + (on ? 18 : 26), 18,
@@ -470,7 +484,7 @@ void Views::choices() {
     const auto &owned = relic ? r.progress.artifacts : r.cards;
     const float left = relic ? 490 : 140;
     frameBox({left, 584, 300, 54}, rgb(0x4a465f), rgb(0x242237), ink, 2);
-    text(relic ? "Đang có" : "Đội hình", left + 20, 611, 20, paper, 0);
+    text(relic ? "Đang có" : "Đội hình", left + 20, 611, 22, paper, 0);
     slots(owned, left + 132, 589, 44, true);
     if (!relic) {
         const bool can = ready && r.canReroll;
