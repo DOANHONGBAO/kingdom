@@ -62,7 +62,7 @@ void Views::bag() {
     art.shard({left - 48 - measure(purse + " vàng", 19), 64}, 2);
 
     // Six columns, with a wider gap in the middle.
-    constexpr float cell = 92;
+    static constexpr float cell = 92;
     auto slot = [&](int col, float y) {
         return Rectangle{72 + col * 104.f + (col > 2 ? 28 : 0), y, cell, cell};
     };
@@ -71,7 +71,7 @@ void Views::bag() {
         const float x = slot(col, y).x;
         skin::stud(x + 6, y - 15, 2, c);
         text(name, x + 20, y - 15, 17, c, 0);
-        text(count, x + (col ? 300 : 300), y - 15, 16, soft, 2);
+        text(count, x + 300, y - 15, 16, soft, 2);
     };
     // Held cards come first, then empty sockets.
     auto row = [&](const std::vector<int> &all, int col, int sockets, float y) {
@@ -84,33 +84,41 @@ void Views::bag() {
             skin::diamond(b.x + cell / 2, b.y + cell / 2, 2, dim);
         }
     };
-    auto kinds = [&](std::initializer_list<int> all) {
+    auto kinds = [&](const std::vector<int> &all) {
         int n = 0;
         for (int c : all)
             n += r.count(c) > 0;
         return num(n) + "/" + num(int(all.size()));
     };
-    const int skill = 15 + 2 * r.hero;
-    std::array<int, 3> fighting{};
+    // Read the cards from the catalog, so new heroes and cards appear without changes here.
+    const int self = Run::skillOf(0, r.hero);
+    const std::vector<int> skillCards{Run::skillOf(15, r.hero), Run::skillOf(16, r.hero)};
+    auto of = [&](Category kind) {
+        std::vector<int> all;
+        for (int c = 0; c < int(r.catalog.size()); ++c)
+            if (r.catalog[c].category == kind) all.push_back(c);
+        return all;
+    };
+    const auto troops = of(Category::Troop), spells = of(Category::Spell), relics = of(Category::Artifact);
+    auto copies = [&](int c) {
+        const Stock held = r.stock(c);
+        return held[0] + held[1] + held[2] + held[3];
+    };
     int owned = 0;
-    for (int i = 0; i < 3; ++i) {
-        const Stock held = r.stock(3 + i);
-        for (int n : held)
-            owned += n;
-        fighting[i] = int(std::count_if(r.allies.begin(), r.allies.end(), [&](auto &a) { return a.card == 3 + i; }));
-    }
+    for (int c : troops)
+        owned += copies(c);
     constexpr std::array<float, 4> rows{136, 266, 396, 526};
     heading("ANH HÙNG", "", 0, rows[0], mint);
-    entries.push_back({r.hero, false, {72, rows[0], 300, cell}});
-    heading("KỸ NĂNG", kinds({skill, skill + 1}), 3, rows[0], mint);
-    row({skill, skill + 1}, 3, 2, rows[0]);
+    entries.push_back({self, false, {72, rows[0], 300, cell}});
+    heading("KỸ NĂNG", kinds(skillCards), 3, rows[0], mint);
+    row(skillCards, 3, 2, rows[0]);
     heading("LÍNH", num(std::min(owned, r.maxSoldiers)) + "/" + num(r.maxSoldiers) + " ra trận", 0, rows[1], accents[1]);
-    row({3, 4, 5}, 0, 3, rows[1]);
-    heading("PHÉP", kinds({6, 7, 8}), 3, rows[1], accents[2]);
-    row({6, 7, 8}, 3, 3, rows[1]);
+    row(troops, 0, 3, rows[1]);
+    heading("PHÉP", kinds(spells), 3, rows[1], accents[2]);
+    row(spells, 3, 3, rows[1]);
     heading("CỔ VẬT", "", 0, rows[2], gold);
-    text(num(int(r.progress.artifacts.size())) + "/6", slot(5, 0).x + cell, rows[2] - 15, 16, soft, 2);
-    row({9, 10, 11, 12, 13, 14}, 0, 6, rows[2]);
+    text(num(int(r.progress.artifacts.size())) + "/" + num(int(relics.size())), slot(5, 0).x + cell, rows[2] - 15, 16, soft, 2);
+    row(relics, 0, 6, rows[2]);
     heading("PHƯỚC LÀNH", "", 0, rows[3], rgb(0xb48cff));
     float at = 72;
     for (int i = 0; i < boonCount; ++i)
@@ -158,28 +166,24 @@ void Views::bag() {
         }
         const Card &card = r.catalog[e.id];
         const int star = r.star(e.id);
-        const Color rank = card.category == Category::Artifact ? gold : star && e.id > 2 ? starColors[star - 1] : mint;
+        const Color rank = card.category == Category::Artifact ? gold : star && e.id != self ? starColors[star - 1] : mint;
         skin::frame(b, on ? paper : rank, star >= 3 ? rgb(0x57421f) : rgb(0x37334f), rgb(0x232136), false);
         const auto tag = elementOf(r, e.id);
-        if (e.id < 3) {
+        if (e.id == self) {
             skin::glow(b.x + 48, b.y + 46, 40, Fade(gold, .4f));
-            art.hero(e.id, r.evolved(e.id), {b.x + 48, b.y + 48}, 3, 0, int(time * 6) % 6, false);
+            art.hero(r.hero, r.evolved(e.id), {b.x + 48, b.y + 48}, r.evolved(e.id) ? 2.f : 3.f, 0, int(time * 6) % 6, false);
             text(r.evolved(e.id) ? card.evolvedName : card.name, b.x + 98, b.y + 32, 19, paper, 0);
             if (tag) {
                 jewel(*tag, {b.x + 106, b.y + 60}, 2);
-                text("Hệ " + tag->name, b.x + 122, b.y + 60, 16, tag->color, 0);
+                text("Hệ " + tag->name + "   ·   Cấp " + num(r.journal.level), b.x + 122, b.y + 60, 16, tag->color, 0);
             } else
-                text(r.evolved(e.id) ? "Đã tiến hóa" : "Đang chiến đấu", b.x + 98, b.y + 60, 16, soft, 0);
+                text("Cấp " + num(r.journal.level), b.x + 98, b.y + 60, 16, soft, 0);
             continue;
         }
         portrait(e.id, {b.x + cell / 2, b.y + 42}, 66, on, star);
         medals(star, b.x + cell / 2, b.y + cell - 11);
-        if (e.id < 6) {
-            int copies = 0;
-            for (int n : r.stock(e.id))
-                copies += n;
-            text("×" + num(copies), b.x + cell - 8, b.y + 15, 17, paper, 2);
-        }
+        if (card.category == Category::Troop)
+            text("×" + num(copies(e.id)), b.x + cell - 8, b.y + 15, 17, paper, 2);
         if (tag) jewel(*tag, {b.x + 15, b.y + 15}, 2);
     }
 
@@ -196,12 +200,12 @@ void Views::bag() {
     skin::glow(x, 190, 64, Fade(accent, .42f));
     if (e.boon)
         art.boon(e.id, {x, 190}, 12);
-    else if (e.id < 3)
-        art.hero(e.id, grown, {x, 196}, 4, 0, int(time * 7) % 6, false);
+    else if (e.id == self)
+        art.hero(r.hero, grown, {x, 196}, 4, 0, int(time * 7) % 6, false);
     else
         portrait(e.id, {x, 190}, 120, true, star);
     static constexpr std::array<const char *, 4> names{"Anh hùng", "Lính", "Phép", "Cổ vật"};
-    text(e.boon ? "Phước lành" : e.id > 14 ? "Kỹ năng" : names[int(card->category)], scene.x + 14, 138, 17, accent, 0);
+    text(e.boon ? "Phước lành" : card->category == Category::Hero && e.id != self ? "Kỹ năng" : names[int(card->category)], scene.x + 14, 138, 17, accent, 0);
     const auto tag = e.boon ? std::nullopt : elementOf(r, e.id);
     if (tag) {
         const std::string label = "Hệ " + tag->name;
@@ -223,11 +227,12 @@ void Views::bag() {
         line("Đang có", "×" + num(r.journal.boons[e.id]), paper);
         line("Thời hạn", "Hết lượt chơi", paper);
     } else {
+        const bool troop = card->category == Category::Troop;
         describe(r.holding(e.id), x, y, 380, 18);
         y += 78;
-        if (e.id > 2 && star) {
+        if (e.id != self && star) {
             // Copies that wait to be merged, best star first.
-            text(e.id < 6 ? "Đang giữ" : "Số bản", x - 190, y, 17, soft, 0);
+            text(troop ? "Đang giữ" : "Số bản", x - 190, y, 17, soft, 0);
             const Stock held = r.stock(e.id);
             float right = x + 190;
             for (int i = 0; i < 4; ++i)
@@ -239,10 +244,14 @@ void Views::bag() {
                     right -= 20;
                 }
             y += 25;
-            if (e.id < 6 && !hall) line("Ra trận", num(fighting[e.id - 3]) + " lính", paper);
+            if (troop && !hall)
+                line("Ra trận", num(int(std::count_if(r.allies.begin(), r.allies.end(), [&](auto &a) { return a.card == e.id; }))) + " lính", paper);
         }
         if (card->category == Category::Artifact) line("Thời hạn", "Vĩnh viễn", paper);
-        if (e.id < 3) line("Tiến hóa", grown ? "Đã đạt" : "Cần một kỹ năng sao Vàng", grown ? mint : paper);
+        if (e.id == self) {
+            line("Cấp", num(r.journal.level) + "/" + num(r.maxLevel), paper);
+            line("Tiến hóa", grown ? "Đã đạt" : "Cần một kỹ năng sao Vàng", grown ? mint : paper);
+        }
         if (tag && !tag->effect.empty()) line("Hệ " + tag->name, tag->effect, tag->color);
         bool first = true;
         for (int i = 0; i < int(r.pairs.size()); ++i) {
@@ -250,7 +259,7 @@ void Views::bag() {
             if (pair.cards[0] != e.id && pair.cards[1] != e.id) continue;
             const int other = pair.cards[pair.cards[0] == e.id];
             // Other heroes cannot join this campaign.
-            if (other < 3 && other != r.hero) continue;
+            if (r.catalog[other].category == Category::Hero && other != self) continue;
             if (first) {
                 DrawRectangleRec({x - 190, y - 6, 380, 2}, dim);
                 y += 16;

@@ -99,6 +99,7 @@ class Views {
         bagCard = card;
         bagBoon = false;
     }
+    [[nodiscard]] int bagEntry() const { return bagOpen ? bagCard : -1; }
     void showTree(bool on) { skills = on; }
     void showSettings(bool on) { options = on; }
     void showConfirm(bool on) { confirming = on; }
