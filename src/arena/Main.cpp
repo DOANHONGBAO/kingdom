@@ -370,7 +370,8 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             if (j > 60) draw(view, false);
             seen = std::max(seen, art.fx.count());
         }
-        check(seen > 20 && seen <= Fx::maxMotes + Fx::maxBursts + Fx::maxMarks + Fx::maxArcs + Fx::maxRings + Fx::maxGhosts);
+        check(seen > 20 && seen <= Fx::maxMotes + Fx::maxBursts + Fx::maxMarks + Fx::maxArcs + Fx::maxRings + Fx::maxGhosts +
+                               Fx::maxFallen + Fx::maxNumbers + Fx::maxCuts);
         screenshot(TextFormat("boss%d.png", i));
         if (i == 1) {
             for (auto &enemy : r.enemies)
@@ -481,6 +482,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
                 e.hp = e.maxHp = 1e6f;
                 e.x = r.player.x + (i / 3 % 2 ? 1 : -1) * (150.f + i % 3 * 130);
                 e.y = r.player.y + (i < 6 ? -60.f : 130.f);
+                e.age = 1;
                 r.enemies.push_back(e);
             }
             r.tick();
@@ -501,6 +503,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
                 e.y = r.player.y - 40;
                 e.heading = {i ? -1.f : 1.f, .1f};
                 e.cast = i ? 0 : .4f;
+                e.age = 1;
                 r.enemies.push_back(e);
             }
             r.tick();

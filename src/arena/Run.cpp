@@ -1610,7 +1610,7 @@ void Run::tick(float dx, float dy, bool dash) {
         defeated(e);
         lastBreath(e, young);
         effects.push_back({e.x, e.y, e.radius * 1.35f, .18f, .18f, false});
-        cue({Cue::Kill, e.x, e.y, 1, 0, e.radius});
+        cue({Cue::Kill, e.x, e.y, e.faceLeft ? -1.f : 1.f, 0, e.radius, e.kind == Kind::Boss || e.ward ? -1 : e.breed >= 0 ? e.breed : -2 - int(e.kind)});
         return true;
     });
     enemies.insert(enemies.end(), young.begin(), young.end());

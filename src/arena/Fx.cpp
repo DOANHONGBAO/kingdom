@@ -50,6 +50,9 @@ Fx::Fx() {
     arcs.reserve(maxArcs);
     rings.reserve(maxRings);
     ghosts.reserve(maxGhosts);
+    corpses.reserve(maxFallen);
+    digits.reserve(maxNumbers);
+    cuts.reserve(maxCuts);
 }
 Fx::~Fx() {
     if (sheet.id) UnloadTexture(sheet);
@@ -130,6 +133,14 @@ void Fx::react(const Cue &c, const Run &r) {
         break;
     }
     case Cue::Kill:
+        if (c.card != -1 && int(corpses.size()) < maxFallen)
+            corpses.push_back({c.card, c.x, c.y, c.x < r.player.x ? -1.f : 1.f, c.size, .55f, .55f, c.dx < 0});
+        if (c.size > 40) // A boss goes down in a chain of explosions.
+            for (int i = 0; i < 6; ++i) {
+                const float a = circle * i / 6 + roll(-.4f, .4f), d = c.size * roll(.6f, 1.7f);
+                blast(c.x + d * std::cos(a), c.y + d * std::sin(a), c.size * roll(.8f, 1.3f), i % 2 ? int(fire) : theme, false);
+                ring(c.x, c.y, c.size * (3 + 1.6f * i), .5f + .12f * i, i % 2 ? WHITE : rgb(hues[theme][0]));
+            }
         burst(smoke, c.x, c.y - 4, c.size * 3.2f, .45f);
         burst(spark + theme, c.x, c.y, c.size * 3.4f, .22f, roll(0, 90));
         spray(c.x, c.y, 9, 210, .45f, 6, theme, 150);
@@ -164,6 +175,26 @@ void Fx::react(const Cue &c, const Run &r) {
         }
         break;
     case Cue::Slash:
+        if (c.arc > 0) {
+            if (c.minor && c.burning) { // A cone of fire that rolls outwards.
+                for (int row = 1; row <= 3; ++row)
+                    for (int i = -row; i <= row; ++i) {
+                        const float a = turn + c.arc * .85f * float(i) / float(row), d = c.size * .28f * float(row);
+                        burst(int(boom) + int(fire), c.x + d * std::cos(a), c.y + d * std::sin(a), 46.f + 14 * row, .26f + .1f * row);
+                    }
+                for (int i = 0, n = int(26 * detail); i < n; ++i)
+                    mote(c.x, c.y, turn + roll(-c.arc, c.arc), roll(.8f, 3.2f) * c.size, roll(.3f, .6f), 7, rgb(hues[fire][i % 3]), -60);
+                break;
+            }
+            const Color hue = c.burning ? rgb(0xffc83c) : leads(c.card) ? glowOf(r.hero) : rgb(0xa4ecff);
+            if (int(cuts.size()) < maxCuts) cuts.push_back({c.x, c.y, turn, c.arc, c.size, .24f, .24f, lead, hue});
+            for (int i = 0, n = int((lead ? 14 : 5) * detail); i < n; ++i) {
+                const float a = turn + roll(-c.arc, c.arc), reach = c.size * roll(.7f, 1);
+                mote(c.x + reach * std::cos(a), c.y + reach * std::sin(a), a + .5f, roll(120, 300), roll(.18f, .36f), 6, i % 3 ? hue : WHITE);
+            }
+            if (lead) trauma = std::max(trauma, .24f);
+            break;
+        }
         burst(c.burning || Run::ownerOf(c.card) == 4 ? spinGold : spin, c.x, c.y, c.size * 128 / 58, .34f, turn * RAD2DEG + 40, lead,
               c.burning || Run::ownerOf(c.card) == 4 ? WHITE : bladeTint(c.card));
         if (!lead) break; // Soldiers get the blade alone, without sparks or shaking.
@@ -251,6 +282,24 @@ void Fx::ambient(const Run &r, float dt) {
         mote(r.player.x + roll(-12, 12), r.player.y + roll(-16, 18), 0, 0, .32f, 8,
              rgb(hues[holy][int(roll(0, 3))]));
 }
+// Damage is read from the health a foe lost since the last frame.
+void Fx::count(const Run &r) {
+    std::unordered_map<int, float> now;
+    now.reserve(r.enemies.size());
+    for (auto &e : r.enemies) {
+        now.emplace(e.id, e.hp);
+        const auto was = health.find(e.id);
+        const float lost = was == health.end() ? 0 : was->second - e.hp;
+        if (lost < 1 || !visible(r, e.x, e.y, 0)) continue;
+        const auto open = std::find_if(digits.begin(), digits.end(), [&](const Number &n) { return n.id == e.id && n.life > n.span * .6f; });
+        if (open != digits.end()) {
+            open->amount += lost;
+            open->x = e.x;
+        } else if (int(digits.size()) < maxNumbers)
+            digits.push_back({e.id, e.x, e.y - e.radius - 12, lost, .7f, .7f});
+    }
+    health = std::move(now);
+}
 void Fx::update(Run &r) {
     float dt = r.elapsed - clock;
     clock = r.elapsed;
@@ -261,6 +310,10 @@ void Fx::update(Run &r) {
         arcs.clear();
         rings.clear();
         ghosts.clear();
+        corpses.clear();
+        digits.clear();
+        cuts.clear();
+        health.clear();
         trauma = 0;
         if (dt < 0 || r.phase != Phase::Playing) {
             r.cues.clear();
@@ -274,7 +327,17 @@ void Fx::update(Run &r) {
         react(c, r);
     r.cues.clear();
     if (dt <= 0) return;
+    count(r);
     ambient(r, dt);
+    std::erase_if(cuts, [&](Cut &c) { return (c.life -= dt) <= 0; });
+    std::erase_if(corpses, [&](Fallen &f) {
+        f.x += f.push * 130 * dt * f.life / f.span;
+        return (f.life -= dt) <= 0;
+    });
+    std::erase_if(digits, [&](Number &n) {
+        n.y -= 60 * dt * n.life / n.span;
+        return (n.life -= dt) <= 0;
+    });
     trauma = std::max(0.f, trauma - dt * 1.9f);
     std::erase_if(motes, [&](Mote &m) {
         const float drag = std::exp(-3.2f * dt);
@@ -371,6 +434,8 @@ void Fx::air(const Run &r) const {
         stamp({s.x + s.w * frame, s.y, s.w, s.h}, at, {b.size, b.size * s.h / s.w}, b.turn, Fade(b.tint, veil),
               {.5f, column ? .9f : .5f});
     }
+    for (auto &c : cuts)
+        crescent(c, r);
     for (auto &a : arcs) {
         // A bolt in five straight pieces that jumps to a new shape halfway through.
         const float k = a.life / a.span, len = std::max(1.f, std::hypot(a.dx, a.dy));
@@ -393,11 +458,36 @@ void Fx::air(const Run &r) const {
                          Fade(m.color, std::min(1.f, k * 2.2f)));
     }
 }
+// Built from blocks on the pixel grid: a white edge, the color of the blade and a fading tail.
+void Fx::crescent(const Cut &c, const Run &r) const {
+    const float age = 1 - c.life / c.span, sweep = std::min(1.f, age * 2.4f), fade = std::min(1.f, 2.2f * (1 - age));
+    const float x = c.follow ? r.player.x : c.x, y = c.follow ? r.player.y : c.y;
+    const float from = c.turn - c.half, span = 2 * c.half * sweep;
+    const int steps = std::max(3, int(span * c.reach / 3.5f));
+    for (int i = 0; i <= steps; ++i) {
+        const float k = float(i) / steps, a = from + span * k; // k is 1 at the tip of the blade.
+        const float thick = c.reach * .36f * std::sin(std::numbers::pi_v<float> * std::min(1.f, .12f + .8f * k)) * (1 - .5f * age);
+        for (float d = 0; d < thick; d += 4) {
+            const float reach = c.reach - d, share = d / thick;
+            const Color tone = share < .3f ? WHITE : share < .7f ? c.color : ColorBrightness(c.color, -.35f);
+            DrawRectangle(int(std::floor((x + reach * std::cos(a)) / 2)) * 2 - 2, int(std::floor((y + reach * std::sin(a)) / 2)) * 2 - 2, 5, 5,
+                          Fade(tone, fade * (.25f + .75f * k) * (share < .7f ? 1.f : .6f)));
+        }
+    }
+}
+// A round bullet with a dark rim, a loud color and a white core, readable on every map.
 void Fx::missile(const Shot &s, int stage, float t) const {
-    // A red rim marks danger in every palette.
-    DrawCircleGradient(int(s.x), int(s.y), s.radius * 3.4f, Fade(rgb(0xff3b37), .62f), Fade(rgb(0xff3b37), 0));
-    const float w = s.radius * 7.2f;
-    stamp({256.f * stage + 64 * (int(t * 14 + s.y) & 3), 448, 64, 32}, {s.x, s.y}, {w, w / 2},
-          std::atan2(s.vy, s.vx) * RAD2DEG, WHITE, {.75f, .5f});
+    static constexpr unsigned tones[][2]{{0xff4a30, 0xffb84a}, {0xff2f92, 0xffa8d8}, {0xff5a1e, 0xffe25c}};
+    const Color deep = rgb(tones[stage][0]), light = rgb(tones[stage][1]);
+    const float size = s.radius * (1.25f + .08f * std::sin(t * 18 + s.y)), len = std::max(1.f, std::hypot(s.vx, s.vy));
+    for (int i = 3; i > 0; --i) {
+        const float back = size * .62f * float(i);
+        DrawCircleSector({s.x - s.vx / len * back, s.y - s.vy / len * back}, size * (1 - .2f * float(i)), 0, 360, 12, Fade(deep, .42f - .1f * float(i)));
+    }
+    DrawCircleSector({s.x, s.y}, size + 5, 0, 360, 16, Fade(deep, .28f));
+    DrawCircleSector({s.x, s.y}, size + 2, 0, 360, 16, rgb(0x2a0f22));
+    DrawCircleSector({s.x, s.y}, size, 0, 360, 16, deep);
+    DrawCircleSector({s.x, s.y}, size * .72f, 0, 360, 12, light);
+    DrawCircleSector({s.x - size * .1f, s.y - size * .1f}, size * .42f, 0, 360, 10, WHITE);
 }
 } // namespace arena
