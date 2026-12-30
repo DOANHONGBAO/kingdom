@@ -33,9 +33,9 @@
     { "name": "Tử thần nhật thực", "hp": 32000, "speed": 92, "radius": 55, "damage": 26, "period": 3.1 }
   ],
   "heroes": [
-    { "hp": 0.92, "speed": 1.06, "damage": 1.05, "period": 0.85 },
+    { "hp": 0.92, "speed": 1.06, "damage": 1.0, "period": 0.85 },
     { "hp": 1.0, "speed": 1.0, "damage": 1.0, "period": 1.0 },
-    { "hp": 0.95, "speed": 1.0, "damage": 1.0, "period": 1.45, "blast": 62 }
+    { "hp": 1.0, "speed": 1.0, "damage": 1.0, "period": 1.3, "blast": 62 }
   ],
   "squad": { "max_soldiers": 10, "max_banished": 3 },
   "synergies": [
