@@ -126,6 +126,13 @@ float Run::driveElite(Enemy &e, Vec toward) {
 }
 
 float Run::strike(Enemy &e, float power, int card) {
+    if (e.kind == Kind::Boss && e.hp > 0) {
+        if (e.shift > 0) power = 0;
+        if (warded()) power *= .1f;
+        // One blow cannot skip a phase.
+        const int phases = int(bossOf(e).phases.size());
+        if (e.wrath + 1 < phases) power = std::min(power, std::max(0.f, e.hp - e.maxHp * (1 - float(e.wrath + 1) / float(phases))));
+    }
     const float dealt = std::clamp(power, 0.f, std::max(0.f, e.hp));
     const auto slot = std::size_t(card + 1);
     if (slot < journal.damage.size()) journal.damage[slot] += dealt;

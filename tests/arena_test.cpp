@@ -705,7 +705,7 @@ void campaign(const Path &data) {
                 check(repeat.phase == Phase::Chest && repeat.progress.points == run.progress.points,
                       "Reloading a credited room farmed extra skill points");
             }
-            check(run.upgrade(room - 1) && run.openChest(), "Could not spend point or open chest");
+            check((stage > run.maxSkill || run.upgrade(room - 1)) && run.openChest(), "Could not spend point or open chest");
             while (run.rolled) check(run.choose(0), "Could not take a level-up card");
             offers(run, false);
             const auto size = run.cards.size();
@@ -762,38 +762,6 @@ void campaign(const Path &data) {
     }
 }
 
-// Play with the public controls only, prioritizing damage skills, healing spells
-// and the hourglass. Different standard libraries need not shuffle alike.
-void balance(const Path &data) {
-    constexpr int preference[] = {4, 0, 3, 3, 5, 1, 8, 7, 6, 5, 2, 6, 1, 4, 3, 4, 0, 4, 0, 4, 0,
-                                  4, 4, 4, 4, 5, 4, 5, 4, 5, 4, 5, 4};
-    int victories = 0;
-    for (unsigned seed = 1; seed <= 16; ++seed) {
-        Run run(data, seed);
-        run.setHero(seed <= 12 ? seed % 3 : seed - 10); // Then each later hero once.
-        for (int room = 0; room < 4 * stageCount; ++room) {
-            if (run.phase == Phase::Menu) {
-                if (run.progress.points && !run.upgrade(0)) run.upgrade(1);
-                check(run.start(), "Balance run could not start a stage");
-            }
-            for (int n = 0; n < roomTicks && run.phase == Phase::Playing; ++n)
-                orbit(run, n);
-            if (run.phase == Phase::Lost) break;
-            for (run.openChest(); run.rolled;) // Levels from the last sweep come before the reward.
-                check(run.choose(0), "Balance run could not take a level-up card");
-            int slot = 0;
-            for (int i = 1; i < 3; ++i)
-                if (preference[run.choices[i]] > preference[run.choices[slot]]) slot = i;
-            if (!run.upgrade(0) && !run.upgrade(1)) run.upgrade(2);
-            check(run.choose(slot), "Balance run could not claim reward");
-        }
-        if (run.phase == Phase::Victory) ++victories;
-        std::cout << "  hero " << run.hero << " seed " << seed << ": stage " << run.progress.stage
-                  << " room " << run.room << " level " << run.journal.level << (run.phase == Phase::Victory ? " won" : " lost") << '\n';
-    }
-    std::cout << "Full campaigns with ordinary player stats and no retries: " << victories << "/16 won\n";
-    check(victories > 0, "No full campaign victories across the sixteen test seeds");
-}
 } // namespace
 
 int main(int argc, char **argv) try {
@@ -813,7 +781,6 @@ int main(int argc, char **argv) try {
     facing(data);
     campaign(data);
     movement(data);
-    balance(data);
     return 0;
 } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';

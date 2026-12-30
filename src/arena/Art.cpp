@@ -302,6 +302,7 @@ void Art::shot(const Shot &s, float t) const {
 float Art::foeHeight(const Run &r, const Enemy &e) const {
     static constexpr float zoom[]{2.5f, 3, 3, 3, 3, 4, 2, 2, 3};
     const std::string key = foeKey(r, e);
+    if (e.ward) return 1.5f * size(key).y;
     if (e.kind == Kind::Boss) {
         const float scale = r.bossOf(e).zoom;
         return scale > 0 ? size(key).y * scale : e.radius * 3.7f;
@@ -311,6 +312,7 @@ float Art::foeHeight(const Run &r, const Enemy &e) const {
 }
 std::string Art::foeKey(const Run &r, const Enemy &e) const {
     if (e.kind == Kind::Boss) return r.bossOf(e).sprite;
+    if (e.ward) return "voidobelisk";
     if (e.breed >= 0) return r.breeds[e.breed].sprite;
     return "enemy" + std::to_string(3 * ((r.progress.stage - 1) % 3) + int(e.kind));
 }
@@ -321,6 +323,20 @@ void Art::actors(const Run &r, float t) const {
         DrawCircleV({w.x, w.y}, w.radius, Fade(rgb(0xff3b37), .18f + amount * .23f));
         DrawRing({w.x, w.y}, w.radius - 3, w.radius, 0, 360, 48, rgb(0xff6650));
         DrawRing({w.x, w.y}, w.radius * amount, w.radius * amount + 2, 0, 360, 48, rgb(0xffde7a));
+    }
+    if (!r.havens.empty()) {
+        const float k = 1 - r.havens.front().remaining / r.havens.front().duration;
+        const Vec c = r.cameraCenter();
+        DrawRectangle(int(c.x) - 660, int(c.y) - 380, 1320, 760, Fade(rgb(0xc01830), .1f + .3f * k * (.8f + .2f * std::sin(t * 18))));
+        for (auto &h : r.havens) {
+            DrawCircleV({h.x, h.y}, h.radius, Fade(rgb(0x6ff2c8), .4f));
+            DrawRing({h.x, h.y}, h.radius - 5, h.radius, 0, 360, 56, rgb(0xd9fff2));
+            DrawRing({h.x, h.y}, h.radius * (1 - k), h.radius * (1 - k) + 3, 0, 360, 56, rgb(0x6ff2c8));
+            // A far haven is pointed out from the player.
+            const float dx = h.x - r.player.x, dy = h.y - r.player.y, far = std::hypot(dx, dy);
+            if (far > h.radius)
+                DrawPoly({r.player.x + dx / far * 52, r.player.y + dy / far * 52}, 3, 12, std::atan2(dy, dx) * RAD2DEG, rgb(0x6ff2c8));
+        }
     }
     for (auto &e : r.enemies) // The lane of a rush, marked while the body winds up.
         if (e.cast > 0 && e.affix == Affix::None && e.hp > 0) {
@@ -339,8 +355,26 @@ void Art::actors(const Run &r, float t) const {
         DrawEllipse(int(b.x), int(b.y + 12), 17, 6, Fade(BLACK, .35f * fade));
         draw("turret", {b.x + (b.kick > 0 ? (b.faceLeft ? 2.f : -2.f) : 0.f), b.y}, 26, 0, b.faceLeft, Fade(WHITE, fade));
     }
+    for (auto &b : r.beams) {
+        const bool live = b.warn <= 0;
+        const float turn = b.angle * RAD2DEG, flick = 1 + .12f * std::sin(t * 40);
+        auto ray = [&](float wide, Color c) { DrawRectanglePro({b.x, b.y, Beam::length, wide}, {0, wide / 2}, turn, c); };
+        if (!live) {
+            ray(Beam::width * 2, Fade(rgb(0xff3b37), .22f));
+            ray(3, rgb(0xff6650));
+            continue;
+        }
+        ray(Beam::width * 3 * flick, Fade(rgb(0xff3b37), .35f));
+        ray(Beam::width * 2 * flick, rgb(0xff6a3a));
+        ray(Beam::width * .9f, rgb(0xfff3d8));
+    }
     for (auto &e : r.enemies) {
         bool big = e.kind == Kind::Boss;
+        if (e.ward) {
+            if (const Enemy *lord = r.boss())
+                DrawLineEx({e.x, e.y - 30}, {lord->x, lord->y}, 3 + std::sin(t * 9), Fade(rgb(0xe58aff), .55f));
+            DrawCircleGradient(int(e.x), int(e.y), 62, Fade(rgb(0xc27bff), .55f), Fade(rgb(0xc27bff), 0));
+        }
         const auto key = foeKey(r, e);
         float h = foeHeight(r, e);
         const float y = e.y - (big ? h * .14f : 0); // A boss towers over its unchanged hit circle.
@@ -359,6 +393,10 @@ void Art::actors(const Run &r, float t) const {
             for (int k = 0; k < (big ? 5 : 2); ++k)
                 draw("flame", {e.x + (k - (big ? 2.f : .5f)) * h * .24f, e.y + h * (k % 2 ? .02f : .2f)},
                      big ? 32.f : 20.f, int(t * 10) + k + e.id, k % 2, Fade(WHITE, .9f));
+        if (big && r.shielded(e))
+            for (int k = 0; k < 2; ++k)
+                DrawRing({e.x, y}, h * .56f + 5 * k, h * .56f + 3 + 5 * k, t * 90 * (k ? -1 : 1), t * 90 * (k ? -1 : 1) + 290, 48,
+                         Fade(e.shift > 0 ? rgb(0xffe07a) : rgb(0xe58aff), .85f));
         if (e.daze > 0) // Stars circle over a stunned head.
             for (int k = 0; k < 3; ++k) {
                 const float turn = t * 6 + k * 2 * PI / 3;

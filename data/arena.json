@@ -91,26 +91,26 @@
     { "sprite": "greytrex", "stage": 6, "room": 2, "kind": "walker", "hp": 1.6, "speed": 0.9, "radius": 1.25, "damage": 1.3, "trait": "charge", "zoom": 4 }
   ],
   "bosses": [
-    { "name": "Lãnh chúa tro tàn", "sprite": "boss0", "hp": 40000, "speed": 70, "radius": 47, "damage": 28, "period": 3.9, "casts": [["fissure"], ["fissure", "nova"]] },
-    { "name": "Nữ vương vực sâu", "sprite": "boss1", "hp": 150000, "speed": 84, "radius": 50, "damage": 45, "period": 3.5, "casts": [["ring"], ["ring", "nova"]] },
-    { "name": "Tử thần nhật thực", "sprite": "boss2", "hp": 320000, "speed": 92, "radius": 55, "damage": 60, "period": 3.1, "casts": [["cross"], ["cross", "nova"]] },
-    { "name": "Bọ cạp hoàng kim", "sprite": "scorpion", "hp": 560000, "speed": 96, "radius": 52, "damage": 75, "period": 3.3, "zoom": 2, "casts": [["rush"], ["fan", "pincer"], ["summon", "fissure"], ["rush", "nova"]] },
-    { "name": "Rồng băng vĩnh cửu", "sprite": "icedragon", "hp": 850000, "speed": 98, "radius": 50, "damage": 90, "period": 3.2, "zoom": 2, "casts": [["spiral"], ["rain"], ["rush", "ring"], ["fan", "pincer"]] },
-    { "name": "Mặt trời đen", "sprite": "blacksun", "hp": 1300000, "speed": 90, "radius": 56, "damage": 105, "period": 3.0, "zoom": 2, "casts": [["vortex"], ["spiral", "rain"], ["summon", "cross"], ["nova", "pincer"], ["rush"]] }
+    { "name": "Lãnh chúa tro tàn", "sprite": "boss0", "hp": 110000, "speed": 80, "radius": 47, "damage": 75, "period": 3.0, "phases": [[["fissure"], ["fissure", "nova"], ["rush"]], [["rush", "nova"], ["fissure", "rain"], ["beam"]], [["rush"], ["fissure", "nova"], ["beam", "rain"], ["vortex"]]] },
+    { "name": "Nữ vương vực sâu", "sprite": "boss1", "hp": 230000, "speed": 92, "radius": 50, "damage": 125, "period": 2.9, "phases": [[["ring"], ["homing"], ["ring", "nova"]], [["ward", "ring"], ["homing", "nova"], ["doom"]], [["homing", "ring"], ["doom"], ["spiral", "ring"], ["ward", "nova"]]] },
+    { "name": "Tử thần nhật thực", "sprite": "boss2", "hp": 850000, "speed": 100, "radius": 55, "damage": 165, "period": 2.7, "phases": [[["cross"], ["rush"], ["cross", "nova"]], [["beam"], ["cross", "homing"], ["ward", "rush"]], [["doom"], ["beam", "cross"], ["rush", "nova"], ["vortex", "homing"]]] },
+    { "name": "Bọ cạp hoàng kim", "sprite": "scorpion", "hp": 1400000, "speed": 104, "radius": 52, "damage": 195, "period": 2.7, "zoom": 2, "phases": [[["rush"], ["fan", "pincer"], ["homing"]], [["ward", "fan"], ["rush", "nova"], ["pincer", "rain"]], [["rush", "homing"], ["vortex"], ["beam", "fan"], ["doom"]]] },
+    { "name": "Rồng băng vĩnh cửu", "sprite": "icedragon", "hp": 2300000, "speed": 104, "radius": 50, "damage": 230, "period": 2.6, "zoom": 2, "phases": [[["spiral"], ["rain", "fan"], ["rush", "ring"]], [["beam", "rain"], ["doom"], ["homing", "pincer"]], [["spiral", "rain"], ["ward", "ring"], ["doom", "nova"], ["beam", "homing"], ["rush"]]] },
+    { "name": "Mặt trời đen", "sprite": "blacksun", "hp": 2900000, "speed": 100, "radius": 56, "damage": 260, "period": 2.5, "zoom": 2, "phases": [[["vortex"], ["spiral", "rain"], ["beam"]], [["ward", "cross"], ["doom", "nova"], ["homing", "pincer"], ["rush"]], [["beam", "rain"], ["vortex", "homing"], ["doom", "spiral"], ["rush", "cross"], ["ward", "nova"]]] }
   ],
   "chiefs": [
-    { "name": "Ếch chúa đầm lầy", "sprite": "frog", "hp": 5000, "speed": 80, "radius": 36, "damage": 18, "period": 4.2, "zoom": 4, "casts": [["nova"], ["rush"]] },
-    { "name": "Tre tinh trăm tay", "sprite": "bamboo", "hp": 12000, "speed": 70, "radius": 38, "damage": 20, "period": 4, "zoom": 3, "casts": [["ring"], ["fan"]] },
-    { "name": "Ma trơi khổng lồ", "sprite": "wisp", "hp": 30000, "speed": 88, "radius": 36, "damage": 30, "period": 4, "zoom": 3, "casts": [["spiral"], ["rain"]] },
-    { "name": "Thiên cẩu lam", "sprite": "bluetengu", "hp": 50000, "speed": 96, "radius": 38, "damage": 32, "period": 3.8, "zoom": 3, "casts": [["rush"], ["fan"], ["ring"]] },
-    { "name": "Hỏa linh", "sprite": "blaze", "hp": 90000, "speed": 90, "radius": 36, "damage": 42, "period": 3.8, "zoom": 3, "casts": [["rain"], ["nova", "fissure"]] },
-    { "name": "Hồng giáp võ sĩ", "sprite": "redsamurai", "hp": 130000, "speed": 96, "radius": 40, "damage": 45, "period": 3.6, "zoom": 3, "casts": [["rush"], ["cross"]] },
-    { "name": "Hùng miêu vàng", "sprite": "goldracoon", "hp": 190000, "speed": 90, "radius": 42, "damage": 55, "period": 3.8, "zoom": 3, "casts": [["rush"], ["pincer"], ["summon"]] },
-    { "name": "Cua độc nhãn", "sprite": "crab", "hp": 240000, "speed": 92, "radius": 38, "damage": 58, "period": 3.6, "zoom": 3, "casts": [["fan"], ["ring", "nova"]] },
-    { "name": "Nhớt băng cổ đại", "sprite": "bigslime", "hp": 310000, "speed": 86, "radius": 42, "damage": 66, "period": 3.8, "zoom": 4, "casts": [["summon", "ring"], ["nova"], ["rush"]] },
-    { "name": "Lam giáp võ sĩ", "sprite": "bluesamurai", "hp": 380000, "speed": 98, "radius": 40, "damage": 70, "period": 3.5, "zoom": 3, "casts": [["rush"], ["cross"], ["fan"]] },
-    { "name": "Hắc thiên cẩu", "sprite": "redtengu", "hp": 470000, "speed": 100, "radius": 38, "damage": 78, "period": 3.5, "zoom": 3, "casts": [["rush", "fan"], ["rain"]] },
-    { "name": "Bạch tuộc huyết hải", "sprite": "kraken", "hp": 560000, "speed": 88, "radius": 44, "damage": 82, "period": 3.5, "zoom": 3, "casts": [["spiral"], ["vortex"], ["summon", "nova"]] }
+    { "name": "Ếch chúa đầm lầy", "sprite": "frog", "hp": 5000, "speed": 80, "radius": 36, "damage": 28, "period": 4.2, "zoom": 4, "phases": [[["nova"], ["rush"]]] },
+    { "name": "Tre tinh trăm tay", "sprite": "bamboo", "hp": 12000, "speed": 70, "radius": 38, "damage": 32, "period": 4, "zoom": 3, "phases": [[["ring"], ["fan"]]] },
+    { "name": "Ma trơi khổng lồ", "sprite": "wisp", "hp": 30000, "speed": 88, "radius": 36, "damage": 45, "period": 4, "zoom": 3, "phases": [[["spiral"], ["rain"]]] },
+    { "name": "Thiên cẩu lam", "sprite": "bluetengu", "hp": 50000, "speed": 96, "radius": 38, "damage": 52, "period": 3.8, "zoom": 3, "phases": [[["rush"], ["fan"], ["ring"]]] },
+    { "name": "Hỏa linh", "sprite": "blaze", "hp": 90000, "speed": 90, "radius": 36, "damage": 65, "period": 3.8, "zoom": 3, "phases": [[["rain"], ["nova", "fissure"], ["homing"]]] },
+    { "name": "Hồng giáp võ sĩ", "sprite": "redsamurai", "hp": 130000, "speed": 96, "radius": 40, "damage": 75, "period": 3.6, "zoom": 3, "phases": [[["rush"], ["cross"]]] },
+    { "name": "Hùng miêu vàng", "sprite": "goldracoon", "hp": 190000, "speed": 90, "radius": 42, "damage": 85, "period": 3.8, "zoom": 3, "phases": [[["rush"], ["pincer"], ["summon"]]] },
+    { "name": "Cua độc nhãn", "sprite": "crab", "hp": 240000, "speed": 92, "radius": 38, "damage": 95, "period": 3.6, "zoom": 3, "phases": [[["fan"], ["ring", "nova"], ["homing"]]] },
+    { "name": "Nhớt băng cổ đại", "sprite": "bigslime", "hp": 310000, "speed": 86, "radius": 42, "damage": 105, "period": 3.8, "zoom": 4, "phases": [[["summon", "ring"], ["nova"], ["rush"]]] },
+    { "name": "Lam giáp võ sĩ", "sprite": "bluesamurai", "hp": 380000, "speed": 98, "radius": 40, "damage": 115, "period": 3.5, "zoom": 3, "phases": [[["rush"], ["cross"], ["fan", "pincer"]]] },
+    { "name": "Hắc thiên cẩu", "sprite": "redtengu", "hp": 470000, "speed": 100, "radius": 38, "damage": 125, "period": 3.5, "zoom": 3, "phases": [[["rush", "fan"], ["rain"], ["homing"]]] },
+    { "name": "Bạch tuộc huyết hải", "sprite": "kraken", "hp": 560000, "speed": 88, "radius": 44, "damage": 135, "period": 3.5, "zoom": 3, "phases": [[["spiral"], ["vortex"], ["homing", "nova"]]] }
   ],
   "heroes": [
     { "hp": 1.0, "speed": 1.06, "damage": 1.0, "period": 0.85, "element": "storm" },

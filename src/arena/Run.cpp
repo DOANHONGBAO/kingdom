@@ -245,6 +245,8 @@ void Run::menu() {
     enemies.clear();
     shots.clear();
     warnings.clear();
+    beams.clear();
+    havens.clear();
     effects.clear();
     cues.clear();
     allies.clear();
@@ -477,7 +479,7 @@ void Run::beginRoom() {
     elapsed = 0;
     ticks_ = 0;
     nextId_ = 1;
-    bossPattern_ = spiral_ = 0;
+    bossPattern_ = spiral_ = rushes_ = 0;
     shotClock_ = spawnClock_ = 0;
     spellClock_ = spellPeriod_;
     skillClock_ = spellPeriod_ * .5f;
@@ -486,6 +488,8 @@ void Run::beginRoom() {
     enemies.clear();
     shots.clear();
     warnings.clear();
+    beams.clear();
+    havens.clear();
     effects.clear();
     cues.clear();
     allies.clear();
@@ -498,6 +502,7 @@ void Run::beginRoom() {
     beat_ = 0;
     grazed_.clear();
     revived_ = false;
+    stones_.clear();
     refresh();
     beginOmens();
     if (bossRoom()) spawn(Kind::Boss);
@@ -870,6 +875,7 @@ void Run::updateEnemies() {
             continue;
         }
         e.age += dt;
+        if (e.ward) continue;
         e.cooldown -= dt;
         const float stride = dt * (1 - e.slow);
         if (e.kind != Kind::Boss && !touches(camera.x - e.x, camera.y - e.y, recycleRange_))
@@ -1279,6 +1285,13 @@ void Run::updateShots() {
         if (shot.life <= 0 || shot.x < left || shot.x > right || shot.y < top || shot.y > bottom)
             return true;
         if (shot.hostile) {
+            if ((shot.chase -= dt) > 0) {
+                const float speed = std::hypot(shot.vx, shot.vy), now = std::atan2(shot.vy, shot.vx);
+                const float off = std::remainder(std::atan2(player.y - shot.y, player.x - shot.x) - now, circle);
+                const float to = now + std::clamp(off, -1.5f * dt, 1.5f * dt);
+                shot.vx = speed * std::cos(to);
+                shot.vy = speed * std::sin(to);
+            }
             for (auto &a : allies)
                 if (a.card == 5 && a.evolved() && a.guard == 0 &&
                     touches(a.x - shot.x, a.y - shot.y, 18 + shot.radius)) {
@@ -1324,6 +1337,7 @@ void Run::tick(float dx, float dy, bool dash) {
         explode(w.x, w.y, w.radius, w.damage, true);
         return true;
     });
+    tickHazards();
     // A fresh pack converges from the margins. Allow a short lull before new singles.
     if (!bossRoom() && ticks_ % (surgePeriod * 60) == 0 && ticks_ < limit_) {
         for (int i = 0; i < surgeSize; ++i)

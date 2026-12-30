@@ -288,6 +288,10 @@ void Views::hud() {
         text(r.bossOf(*boss).name, 394, 669, 19, paper, 0);
         text(num(int(std::ceil(life * 100))) + "%", 926, 669, 17, soft, 2);
         gauge({392, 681, 536, 19}, life, bossTrail, rgb(0xff7a45));
+        const int phases = int(r.bossOf(*boss).phases.size());
+        for (int i = 1; i < phases; ++i)
+            DrawRectangle(392 + 536 * i / phases - 1, 683, 3, 15, paper);
+        if (r.shielded(*boss)) text("Đang có khiên", 660, 669, 17, rgb(0xe58aff));
         if (r.bossRoom()) return;
     }
     const bool surge = std::fmod(r.elapsed, float(r.surgePeriod)) > r.surgePeriod - 3 &&

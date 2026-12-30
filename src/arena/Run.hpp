@@ -25,11 +25,12 @@ struct Breed {
     float hp{}, speed{}, radius{}, damage{}, zoom{}; // Multipliers over its kind, then screen pixels per sprite pixel.
     Trait trait{};
 };
-enum class Skill { Fissure, Ring, Cross, Nova, Fan, Spiral, Rain, Rush, Pincer, Summon, Vortex };
+enum class Skill { Fissure, Ring, Cross, Nova, Fan, Spiral, Rain, Rush, Pincer, Summon, Vortex, Homing, Beam, Ward, Doom };
+using Cast = std::vector<Skill>; // Skills used together.
 struct Boss {
     std::string name, sprite;
     float hp{}, speed{}, radius{}, damage{}, period{}, zoom{}; // Zoom 0 scales with the radius.
-    std::vector<std::vector<Skill>> casts;                     // Used in turn.
+    std::vector<std::vector<Cast>> phases; // Each phase uses its casts in turn. Health is split evenly.
 };
 // Heroes, their skills and soldiers each belong to one element. Spells and artifacts have none.
 enum class Element { None, Fire, Ice, Storm };
@@ -64,7 +65,10 @@ struct Enemy {
     bool faceLeft{};
     int breed{-1}; // Index into Run::breeds. -1 is the plain body of its kind.
     int chief{-1}; // Index into Run::bosses, or -1 for the boss of the stage.
-    bool small{};  // Half of a split foe. Leaves nothing behind.
+    bool small{};  // Half of a split foe or a ward. Leaves nothing behind.
+    bool ward{};   // A standing stone. Its boss takes a tenth of all damage while one stands.
+    int wrath{};   // Phase of a boss.
+    float shift{}; // Seconds a boss stays untouchable while it changes phase.
 };
 struct Shot {
     float x{}, y{}, vx{}, vy{}, radius{}, damage{}, life{};
@@ -75,8 +79,18 @@ struct Shot {
     bool burning{};
     int hit{}; // Last enemy id, so a piercing shot strikes each body once.
     bool minor{}; // From a turret. Shown without the weight of the hero's own attack.
+    float chase{}; // Seconds a hostile shot still bends towards the player.
 };
 struct Warning {
+    float x{}, y{}, radius{}, remaining{}, duration{}, damage{};
+};
+// A ray from the boss that turns around it. It only marks its line until warn runs out.
+struct Beam {
+    float x{}, y{}, angle{}, spin{}, warn{}, life{}, damage{};
+    static constexpr float length = 900, width = 15;
+};
+// When it closes, everybody outside all of them is struck.
+struct Haven {
     float x{}, y{}, radius{}, remaining{}, duration{}, damage{};
 };
 struct Ally {
@@ -163,6 +177,8 @@ class Run {
     std::vector<Enemy> enemies;
     std::vector<Shot> shots;
     std::vector<Warning> warnings;
+    std::vector<Beam> beams;
+    std::vector<Haven> havens;
     std::vector<Ally> allies;
     std::vector<Turret> turrets;
     std::vector<Mine> mines;
@@ -214,7 +230,9 @@ class Run {
     }
     [[nodiscard]] Deck kept() const { return midRoom() ? entryDeck_ : deck(); }
     [[nodiscard]] bool bossRoom() const { return room == 4; }
+    [[nodiscard]] bool warded() const;
     [[nodiscard]] const Enemy *boss() const; // Also a chief on the field.
+    [[nodiscard]] bool shielded(const Enemy &enemy) const { return enemy.shift > 0 || (enemy.kind == Kind::Boss && warded()); }
     [[nodiscard]] const Boss &bossOf(const Enemy &enemy) const {
         return bosses.at(std::size_t(enemy.chief < 0 ? progress.stage - 1 : enemy.chief));
     }
@@ -308,7 +326,9 @@ class Run {
     std::mt19937 fate_; // Separate stream, so events do not shift spawns or card offers.
     std::mt19937 herd_; // Picks breeds, apart from both.
     std::vector<Vec> summons_;
+    std::vector<Enemy> stones_; // Wards wait for the next tick, because the caller iterates enemies.
     int spiral_{}; // Volleys left in a boss spiral.
+    int rushes_{}; // Rushes that still follow this one.
     float spiralTurn_{};
     int portalTick_{-1};
     std::array<float, 3> skills_{};
@@ -356,6 +376,8 @@ class Run {
     void readFoes(const std::filesystem::path &dataDir);
     [[nodiscard]] int pickBreed(Kind kind);
     void spawnChief();
+    void tickHazards(); // Beams and havens.
+
     [[nodiscard]] float menace(const Enemy &enemy) const; // Damage of its touch and its shots.
     void lastBreath(const Enemy &enemy, std::vector<Enemy> &young);
     void hurt(float amount);
