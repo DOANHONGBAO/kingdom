@@ -58,15 +58,15 @@
     { "hp": 1.0, "speed": 1.06, "damage": 1.0, "period": 0.85,
       "forms": ["Thợ săn rừng sâu", "Phong tiễn sứ", "Nguyệt ảnh xạ thần", "Nữ thần Nguyệt Thực"],
       "shape": { "name": "Linh hồ xạ thủ", "item": "Mặt nạ Linh Hồ",
-        "text": "Nữ xạ thủ hóa Linh hồ: mỗi lần bắn 3 lửa hồ ly vào 3 quái khác nhau, thiêu cháy, sát thương mỗi tia ×0,7." } },
+        "text": "Hóa Linh hồ: bắn 3 lửa hồ ly ×0,7 vào 3 quái, thiêu cháy." } },
     { "hp": 1.0, "speed": 1.0, "damage": 1.35, "period": 0.9, "slash": 125,
       "forms": ["Kỵ sĩ thép", "Hiệp sĩ sư tử", "Thánh kỵ hoàng kim", "Chiến thần Nhật Thực"],
       "shape": { "name": "Long kỵ sĩ", "item": "Ngọc Rồng Cổ",
-        "text": "Kỵ sĩ hóa Long kỵ sĩ: chém rộng thêm 25% và thiêu cháy, nhát thứ 3 phun lửa quanh mình. Chém chậm hơn 12%." } },
+        "text": "Hóa Long kỵ sĩ: chém rộng 25%, thiêu cháy, chậm hơn 12%." } },
     { "hp": 1.0, "speed": 1.0, "damage": 1.0, "period": 1.3, "blast": 62,
       "forms": ["Hỏa thuật sư", "Phượng hoàng pháp sư", "Đại hiền giả", "Hỏa thần Nhật Thực"],
       "shape": { "name": "Ma vương hắc ám", "item": "Cổ thư Bóng Đêm",
-        "text": "Pháp sư hóa Ma vương: cầu bóng tối nổ xong hút quái xung quanh lại một chỗ." } }
+        "text": "Hóa Ma vương: cầu bóng tối nổ rồi hút quái lại một chỗ." } }
   ],
   "squad": { "max_soldiers": 10, "max_banished": 3 },
   "synergies": [

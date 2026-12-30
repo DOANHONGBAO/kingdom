@@ -32,6 +32,9 @@ void Art::loadSet(const fs::path &dir) {
 Art::Art(const fs::path &dir, const fs::path &maps) {
     loadSet(dir);
     loadSet(maps);
+    if (const auto forms = maps.parent_path() / "heroes"; fs::is_directory(forms)) // Drawn by tools/draw_heroes.py.
+        for (auto &file : fs::directory_iterator(forms))
+            if (file.path().extension() == ".png") load(file.path(), 1);
     if (fs::is_directory(dir / "ui"))
         for (auto &file : fs::directory_iterator(dir / "ui"))
             if (file.path().extension() == ".png") load(file.path(), 1);
@@ -333,15 +336,17 @@ void Art::actors(const Run &r, float t) const {
     DrawCircleGradient(int(p.x), int(p.y), 45, Fade(GOLD, .36f), BLANK);
     DrawEllipse(int(p.x), int(p.y + 18), 21, 7, rgb(0xf6c859));
     DrawEllipse(int(p.x), int(p.y + 18), 18, 5, rgb(0x624737));
-    const bool blink = p.invulnerable > 0 && int(t * 14) % 2;
+    const bool blink = p.invulnerable > 0 && r.evolveTime <= 0 && int(t * 14) % 2;
     const int row = p.swing > 0 ? 2 : p.moving ? 1 : 0;
     const int frame = row == 2   ? std::clamp(int((.24f - p.swing) * 25), 0, 5)
                       : row == 1 ? int(t * 12) % 8
                                  : int(t * 6) % 6;
-    hero(r.hero, r.evolved(r.hero), {p.x, p.y}, 2, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
+    aura(r, t);
+    figure(r.hero, look(r), r.evolved(r.hero), {p.x, p.y}, 2, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
     if (p.dash > 0) DrawRing({p.x, p.y}, 26, 29, 0, 360, 40, SKYBLUE);
     fx.beams(r);
     for (auto &s : r.shots) {
+        if (shapeShot(r, s, t)) continue;
         if (!s.hostile && s.card >= 0) {
             Shot look = s;
             if (look.card >= 14) look.card = r.hero; // The mirror and hero skills copy the hero's weapon.

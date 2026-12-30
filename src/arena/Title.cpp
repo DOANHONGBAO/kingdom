@@ -77,7 +77,7 @@ void Views::backdrop() {
     for (auto [id, x, y, size] : {std::tuple{left, 770.f, 556.f, 5.f}, std::tuple{right, 1040.f, 556.f, 5.f},
                                   std::tuple{r.hero, 905.f, 574.f, 7.f}}) {
         skin::disc(x, y + 10 * size, 15 * size, 3 * size, Fade(shadow, .75f));
-        art.hero(id, false, {x, y}, size, 0, (step + id) % 6, x > 1000);
+        art.figure(id, id == r.hero ? art.look(r) : 0, false, {x, y}, size, 0, (step + id) % 6, x > 1000);
     }
     DrawRectangleGradientH(0, 0, 700, 720, Fade(shadow, .82f), Fade(shadow, 0));
 }
@@ -222,7 +222,7 @@ void Views::settingsScreen() {
     }
     DrawRectangle(360, 494, 560, 2, dim);
     text("Di chuyển: WASD hoặc phím mũi tên    ·    Lướt: Space", 640, 520, 17, soft);
-    text("Tạm dừng: P hoặc Esc    ·    Nâng cấp: K    ·    Đổi anh hùng: H", 640, 546, 17, soft);
+    text("Tạm dừng: P hoặc Esc    ·    Túi đồ: B    ·    Nâng cấp: K    ·    Đổi anh hùng: H", 640, 546, 17, soft);
     if (button({522, 584, 236, 50}, "Xong", true) || IsKeyPressed(KEY_ESCAPE)) options = false;
 }
 } // namespace arena

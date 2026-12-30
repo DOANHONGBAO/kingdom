@@ -196,6 +196,7 @@ class Run {
     [[nodiscard]] int merges(Pick pick) const; // Best star this pick would forge, or 0.
     [[nodiscard]] bool evolved(int card) const; // Gold or better. A hero needs one such skill.
     [[nodiscard]] std::string blurb(Pick pick) const; // Description with its numbers filled in.
+    [[nodiscard]] std::string holding(int card) const; // The same, for everything held of a card.
     [[nodiscard]] bool canTake(int card) const; // May come out of a chest.
     [[nodiscard]] bool active(int synergy) const;
     [[nodiscard]] int completes(int card) const; // Synergy this card would open, or -1.
@@ -215,6 +216,8 @@ class Run {
     bool trade();             // Chest: spend tradeCost() shards on a random boon.
     [[nodiscard]] int xpNeeded() const; // For the next level.
     [[nodiscard]] float levelBonus(int stat) const; // Health, then damage and energy as fractions.
+    // Level whose dice are on the table, while a roll is being chosen.
+    [[nodiscard]] int rollLevel() const { return (journal.level / rollEvery - journal.rolls) * rollEvery; }
     [[nodiscard]] int form() const;                 // 0 at first, then one more per evolution.
     [[nodiscard]] const std::string &title() const; // Name of the hero's present form.
     [[nodiscard]] int shapeCard(int id) const { return firstShape_ + id; } // Special item of a hero.
@@ -273,6 +276,7 @@ class Run {
     void heroSkill();
     void dashSkill();
     void volley(int count, float arc, float power, int card);
+    [[nodiscard]] std::string filled(int card, bool evolved, float value) const;
     [[nodiscard]] float might(int card) const; // Effect of all copies of a card together.
     void spawn(Kind kind);
     void placeOutsideView(Enemy &enemy);

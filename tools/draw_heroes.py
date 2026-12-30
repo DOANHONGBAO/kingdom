@@ -681,6 +681,37 @@ def sheet(name):
     return image
 
 
+# Icons of the special items, 24 by 24, drawn on the same canvas and cut out.
+def item(name):
+    c, x, y = Canvas(), 30, 30
+    if name == "0":  # Fox mask.
+        for s in (-1, 1):
+            c.put(shape([(x + 2 * s, y - 4), (x + 8 * s, y - 11), (x + 8 * s, y - 1)]), "white", light=0.1 * -s)
+            c.put(shape([(x + 5 * s, y - 5), (x + 7 * s, y - 8), (x + 7 * s, y - 3)]), "fox", line=None)
+        c.put(shape([(x - 8, y - 3), (x, y - 6), (x + 8, y - 3), (x + 6, y + 4), (x, y + 10), (x - 6, y + 4)]), "white", light=0.1)
+        for s in (-1, 1):
+            c.put(curve((x + 2 * s, y + 2), (x + 4 * s, y - 1), (x + 7 * s, y - 2), 0.8, 0.5), "black", line=None)
+            c.put(stroke((x + 3 * s, y + 4), (x + 6 * s, y + 3), 0.6), "red", line=None, light=0.1)
+        c.put(shape([(x, y - 6), (x + 2, y - 3), (x, y), (x - 2, y - 3)]), "red", line=None, light=0.1)
+        c.dots([(x, y + 7), (x - 1, y + 6), (x + 1, y + 6)], "2a2140")
+    elif name == "1":  # Dragon orb held by a claw.
+        c.put(disc(x, y - 1, 8), "ember", light=0.05)
+        c.put(curve((x - 3, y + 3), (x + 1, y - 9), (x + 3, y + 2), 1.4, 0.7), "flame", line=None, light=0.05)
+        c.dots([(x - 4, y - 5), (x - 3, y - 6), (x - 4, y - 4), (x - 5, y - 4)], "ffffff")
+        for s in (-1, 0, 1):
+            c.put(curve((x + 2 * s, y + 9), (x + 9 * s, y + 9), (x + 7 * s, y + 1 + 2 * (s == 0)), 1.7, 0.5), "gold", light=0.1 - 0.1 * s)
+    else:  # Book of shadows.
+        c.put(shape([(x - 8, y - 9), (x + 7, y - 9), (x + 9, y - 7), (x + 9, y + 10), (x - 6, y + 10), (x - 8, y + 8)]), "bone")
+        c.put(shape([(x - 8, y - 9), (x + 7, y - 9), (x + 7, y + 8), (x - 8, y + 8)]), "void", light=0.1)
+        c.put(shape([(x - 8, y - 9), (x - 6, y - 9), (x - 6, y + 8), (x - 8, y + 8)]), "violet", line=None)
+        for px, py in ((-5, -8), (6, -8), (6, 7), (-5, 7)):
+            c.put(disc(x + px, y + py, 1.4), "silver", line=None, light=0.2)
+        c.put(disc(x + 0.5, y - 0.5, 5, 3.4), "dark", light=0.1)
+        c.put(disc(x + 0.5, y - 0.5, 1, 2.6), "black", line=None, light=-0.4)
+        c.dots([(x - 1, y - 2)], "ffffff")
+    return Image.fromarray(c.px, "RGBA").crop((x - 12, y - 12, x + 12, y + 12))
+
+
 def preview(path, names, frames, zoom):
     image = Image.new("RGBA", (W * len(names), H * len(frames)), "#5b9a57")
     for i, name in enumerate(names):
@@ -698,3 +729,5 @@ if __name__ == "__main__":
         OUT.mkdir(parents=True, exist_ok=True)
         for key in FORMS:
             sheet(key).save(OUT / f"hero{key}.png", optimize=True)
+        for key in "012":
+            item(key).save(OUT / f"item{key}.png", optimize=True)

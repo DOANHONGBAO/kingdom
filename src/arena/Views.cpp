@@ -66,6 +66,14 @@ float Views::keycap(const std::string &key, float x, float y, bool active) {
 void Views::portrait(int c, Vector2 at, float box, bool moving, int star) {
     const bool evolved = star >= 3;
     int step = moving ? int(time * 7) : 0;
+    if (const int owner = r.shapeOf(c); owner >= 0 && art.has("item" + num(owner))) {
+        art.draw("item" + num(owner), at, 24 * std::max(1.f, std::floor(box / 24)));
+        return;
+    }
+    if (c == r.hero && !art.sheet(c, art.look(r)).empty()) {
+        art.figureIn(c, art.look(r), evolved, {at.x - box / 2, at.y - box / 2, box, box}, std::max(1.f, std::floor(box / 40)), step % 6);
+        return;
+    }
     if (c < 3) {
         art.hero(c, evolved, {at.x, at.y + box * .06f}, std::max(1.f, std::floor(box / 22)), 0, step % 6,
                  false);
@@ -183,8 +191,8 @@ void Views::menu() {
                                              : "Tiếp tục   /   Phòng " + num(save.room);
     const bool fresh = save.waiting == Phase::Menu && save.picks.empty() && save.room == 1;
     const bool swap = button({211, 551, 252, 59}, "") || IsKeyPressed(KEY_H);
-    art.hero(r.hero, false, {246, 578}, 2, 0, int(time * 6) % 6, false);
-    text(r.catalog[r.hero].name, 278, 571, 18, paper, 0);
+    art.figureIn(r.hero, art.look(r), false, {216, 553, 60, 54}, art.look(r) ? 1.f : 1.f, int(time * 6) % 6);
+    text(r.title(), 278, 571, 18, paper, 0);
     text("Đổi anh hùng   ·   H", 278, 594, 14, soft, 0);
     if (button({476, 551, 304, 59}, label, true) || IsKeyPressed(KEY_ENTER)) {
         choosing = launching = fresh;
@@ -195,6 +203,7 @@ void Views::menu() {
     } else if (button({793, 551, 276, 59}, "Nâng cấp   ·   " + num(p.points) + " xu") ||
                IsKeyPressed(KEY_K))
         skills = true;
+    bagButton({1040, 26, 210, 46});
     if (button({30, 26, 210, 46}, "Màn hình chính") || IsKeyPressed(KEY_ESCAPE)) showTitle(true);
     text("3 phòng sinh tồn   ·   5 phút mỗi phòng   ·   1 trận boss", 640, 649, 21, paper);
     text("WASD hoặc phím mũi tên để di chuyển     /     Space để lướt     /     Tự động tấn công", 640,
@@ -223,7 +232,7 @@ void Views::hud() {
     // Hero and health
     frameBox({10, 5, 86, 86}, danger ? ColorLerp(gold, blood, pulse) : gold, rgb(0x4d4668), ink);
     skin::glow(53, 48, 36, Fade(gold, .5f));
-    art.hero(r.hero, false, {53, 50}, 3, 0, int(time * 6) % 6, false);
+    art.figureIn(r.hero, art.look(r), false, {14, 9, 78, 74}, 2, int(time * 6) % 6);
     ribbon("Cấp " + num(r.journal.level), 53, 86, gold);
     icon(heartIcon, 121, 24, danger && pulse > .5f ? 4 : 3, blood);
     gauge({150, 9, 272, 30}, hp, hpTrail, blood, 25 / p.maxHp);
@@ -279,6 +288,7 @@ void Views::hud() {
     for (int x : {1227, 1239})
         DrawRectangle(x, 22, 7, 20, paper);
 
+    bagButton({1204, 190, 66, 44});
     if (auto boss = r.boss()) {
         const float life = boss->hp / boss->maxHp;
         bossTrail = r.elapsed < .1f ? life : std::max(life, bossTrail - delta * .25f);
@@ -392,7 +402,9 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
         frameBox({x - 68, scene.y + 6, 136, 136}, accent, deep, deep, 2);
         portrait(c, {x, scene.y + 74}, 128, false);
     }
-    if (relic && r.count(c)) ribbon("Đã có, đổi " + num(r.spareCoins) + " xu", x, scene.y + 16, gold);
+    if (r.shapeOf(c) >= 0)
+        ribbon("Vật phẩm đặc biệt", x, scene.y + 16, rgb(0x6fd9ff));
+    else if (relic && r.count(c)) ribbon("Đã có, đổi " + num(r.spareCoins) + " xu", x, scene.y + 16, gold);
     if (!relic) {
         cardExtras({c, star}, scene);
         cardTools(slot, b);
@@ -419,7 +431,7 @@ void Views::choices() {
     int focus = -1;
     hint.clear();
     DrawRectangleGradientV(0, 0, 1280, 720, Fade(shadow, .95f), Fade(rgb(0x1a1730), .86f));
-    const std::string heading = relic ? "RƯƠNG CỔ VẬT CỦA BOSS" : r.rolled ? "LÊN CẤP " + num(r.journal.level - r.journal.rolls) : "THƯỞNG VƯỢT PHÒNG";
+    const std::string heading = relic ? "RƯƠNG CỔ VẬT CỦA BOSS" : r.rolled ? "LÊN CẤP " + num(r.rollLevel()) : "THƯỞNG VƯỢT PHÒNG";
     text(heading, 640, 43, 38, gold);
     const float half = measure(heading, 38) / 2 + 26;
     for (float side : {-1.f, 1.f}) {
@@ -430,6 +442,7 @@ void Views::choices() {
         skin::stud(float(start), 43, 5, gold);
     }
 
+    if (ready) bagButton({1090, 22, 156, 44});
     if (relic)
         text("Chọn một cổ vật để giữ mãi, kể cả ở chiến dịch mới.", 640, 118, 23, paper);
     else if (!r.rolled)
@@ -557,7 +570,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
 #ifdef KINGDOM_DEV
     if (IsKeyPressed(KEY_F1)) debug = !debug;
 #endif
-    if (r.phase == Phase::Playing && interactive && !options) {
+    if (interactive && IsKeyPressed(KEY_B) && (bagOpen || bagAllowed())) bagOpen = !bagOpen;
+    if (r.phase == Phase::Playing && interactive && !options && !bagOpen) {
         if (IsKeyPressed(KEY_P) || IsKeyPressed(KEY_ESCAPE)) paused = !paused;
         if (settings.autoPause && !IsWindowFocused()) paused = true;
         if (!paused) {
@@ -604,11 +618,14 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         art.actors(r, r.elapsed);
         art.eclipse(r, r.elapsed);
         art.levelUp(r);
+        art.evolution(r, time);
     }
     EndMode2D();
     BeginMode2D({offset, {}, 0, scale});
     if (options)
         settingsScreen();
+    else if (bagOpen)
+        bag();
     else if (skills)
         abilities();
     else if (choosing && r.phase == Phase::Menu)
@@ -624,7 +641,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         omenHud();
     } else {
         DrawRectangle(0, 0, 1280, 720, Fade(shadow, .82f));
-        panel({331, 127, 618, 400}, gold, ink);
+        panel({331, 127, 618, 412}, gold, ink);
         squad(12, squadTop(), 46);
         text("Cấp " + num(r.journal.level) + ":   +" + num(int(std::lround(r.levelBonus(0)))) + " máu   ·   +" +
                  num(int(std::lround(r.levelBonus(1) * 100))) + "% sát thương   ·   +" +
@@ -635,9 +652,10 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         text("TẠM DỪNG", 640, 196, 34, gold);
         text("WASD / mũi tên   ·   Space lướt   ·   F11 toàn màn hình", 640, 257, 20, paper);
         text("Về sảnh sẽ lưu đội hình và bắt đầu lại phòng này.", 640, 300, 19, soft);
-        if (button({466, 349, 348, 60}, "Tiếp tục   ·   P", true)) paused = false;
-        if (button({649, 435, 165, 60}, "Cài đặt")) options = true;
-        if (button({466, 435, 173, 60}, "Về đại sảnh")) {
+        if (button({466, 349, 348, 48}, "Tiếp tục   ·   P", true)) paused = false;
+        bagButton({466, 408, 348, 48});
+        if (button({649, 467, 165, 48}, "Cài đặt")) options = true;
+        if (button({466, 467, 173, 48}, "Về đại sảnh")) {
             saveNow();
             r.menu();
             paused = false;

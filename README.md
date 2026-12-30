@@ -19,6 +19,7 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 | Ctrl + 1 / 2 / 3 | Loại thẻ đó đến hết chiến dịch (hoặc bấm dấu X trên thẻ) |
 | H | Đổi anh hùng ở đại sảnh |
 | R | Tung lại một lần khi mở thẻ |
+| B | Mở hoặc đóng túi đồ trong trận, ở đại sảnh và lúc nhận thưởng |
 | K | Mở cây nâng cấp ở màn hình khởi đầu, đại sảnh hoặc lúc chọn thẻ |
 | P hoặc Esc | Tạm dừng hoặc tiếp tục trận |
 | F11 | Bật hoặc tắt toàn màn hình |
@@ -54,6 +55,10 @@ Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 
 Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh dưới HUD cho biết còn bao xa tới cấp sau. Lính thường cho 1–2 điểm, quái tinh anh 25, boss 80. Hết phòng thì mọi ngọc còn trên sân được gom hộ. Mỗi cấp tăng 5 máu tối đa và hồi 5 máu, thêm 2% sát thương và 2% năng lượng, tức là lướt và phép hồi nhanh hơn. Tối đa cấp 30.
 
 Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước lành. Thử lại phòng thì cấp và thẻ trở về lúc vào phòng. Điểm kỹ năng vẫn nhận riêng khi vượt phòng. Chỉ số nằm ở mục `levels` của [cấu hình](data/arena.json).
+
+### Túi đồ
+
+Nhấn B hoặc nút hình túi để xem anh hùng, kỹ năng, lính, phép, cổ vật và phước lành đang có. Trận đấu dừng lại khi túi mở. Rê chuột hoặc dùng phím mũi tên để xem hiệu ứng, số bản theo từng sao và các cộng hưởng của từng món. Phép và kỹ năng hiện sức mạnh gộp của mọi bản, còn lính hiện sức mạnh của người nhiều sao nhất.
 
 ### Thẻ, cổ vật và điểm kỹ năng
 

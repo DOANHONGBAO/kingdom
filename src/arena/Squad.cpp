@@ -150,7 +150,7 @@ void Views::cardExtras(Pick pick, Rectangle scene) {
 void Views::heroes() {
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .9f));
     text("CHỌN ANH HÙNG", 640, 52, 38, gold);
-    text("Bạn điều khiển một anh hùng. Lính trong rương sẽ đi theo, tối đa " + num(r.maxSoldiers) + ".",
+    text("Bạn điều khiển một anh hùng. Lính nhận khi lên cấp sẽ đi theo, tối đa " + num(r.maxSoldiers) + ". Phím T: dùng hoặc cất vật phẩm đặc biệt.",
          640, 94, 20, soft);
     static constexpr std::array<const char *, 3> style{"Bắn tên rất nhanh, chạy nhanh, máu mỏng.",
                                                        "Chém xoay cận chiến, máu dày.",
@@ -167,7 +167,11 @@ void Views::heroes() {
         skin::frame({b.x + 14, 142, 282, 148}, ColorLerp(ink, glow, .5f), ink, ColorLerp(ink, glow, .28f), false);
         skin::glow(x, 214, 72, Fade(glow, .5f));
         skin::disc(x, 270, 72, 10, Fade(shadow, .8f), 2);
-        art.hero(i, false, {x, 226}, 4, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
+        const bool shaped = r.ownsShape(i) && (r.progress.worn >> i & 1);
+        if (shaped)
+            art.figure(i, Art::shapeLook, false, {x, 226}, 3, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
+        else
+            art.hero(i, false, {x, 226}, 4, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
         if (on) ribbon("Đang chọn", x, 144, gold);
         text(card.name, x, 316, 27, paper);
         describe(style[i], x, 347, 280, 18);
@@ -178,14 +182,31 @@ void Views::heroes() {
                 DrawRectangleRec({x - 18 + j * 30, y - 5, 26, 10}, j < rating[i][k] ? glow : dim);
         }
         DrawRectangle(int(x) - 130, 474, 260, 2, dim);
-        art.hero(i, true, {x - 104, 506}, 1.5f, 0, 0, false);
-        text("Khi có kỹ năng sao Vàng", x - 62, 495, 15, soft, 0);
-        text(card.evolvedName, x - 62, 516, 17, gold, 0);
+        // The forms to come, with the level of each. An owned item can be put on or away here.
+        const int forms = int(r.evolveAt.size());
+        for (int k = 0; k < forms; ++k) {
+            const float at = x + (float(k) - float(forms - 1) / 2) * 66;
+            art.figureIn(i, k + 1, false, {at - 36, 478, 72, 52}, 1, int(time * 6) % 6);
+            text("Cấp " + num(r.evolveAt[k]), at, 537, 15, soft);
+        }
+        const int item = r.shapeCard(i);
+        const bool can = r.shapeOf(item) >= 0, owns = can && r.ownsShape(i);
+        const Rectangle tag{x - 130, 581, 260, 26};
+        const bool overTag = owns && CheckCollisionPointRec(mouse, tag);
+        if (can) {
+            tile(tag, !owns ? dim : overTag ? paper : shaped ? sky : soft, shaped ? rgb(0x24405c) : ink);
+            text(!owns ? r.catalog[item].name + ": tìm ở rương boss" : r.catalog[item].name + (shaped ? ": đang dùng" : ": đang cất"), x, 594, 15,
+                 !owns ? soft : shaped ? sky : paper);
+        }
+        if ((overTag && click) || (on && owns && IsKeyPressed(KEY_T))) {
+            r.wear(i, !shaped);
+            if (overTag) continue; // The click was for the item, not for the hero.
+        }
         int row = 0;
         for (auto &pair : r.pairs)
             if (pair.cards[0] == i) {
-                text(r.catalog[pair.cards[1]].name, x - 130, 556 + 24 * row, 16, soft, 0);
-                text(pair.name, x + 130, 556 + 24 * row++, 16, sky, 2);
+                text(r.catalog[pair.cards[1]].name, x - 130, 555 + 17 * row, 14, soft, 0);
+                text(pair.name, x + 130, 555 + 17 * row++, 14, sky, 2);
             }
         if ((over && click) || IsKeyPressed(KEY_ONE + i)) save.setHero(r, i);
     }

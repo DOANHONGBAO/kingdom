@@ -36,6 +36,16 @@ class Art {
                   Color tint = WHITE) const; // Cloak: 0 red, 1 blue, 2 gold.
     void hero(int id, bool evolved, Vector2 at, float size, int row, int frame, bool flip,
               Color tint = WHITE) const;
+    // FormArt.cpp. A look is 0 for the base sprite, a form from 1 on, or the special shape.
+    static constexpr int shapeLook = 99;
+    [[nodiscard]] int look(const Run &r) const;
+    [[nodiscard]] std::string sheet(int id, int look) const;
+    void figure(int id, int look, bool evolved, Vector2 at, float size, int row, int frame, bool flip,
+                Color tint = WHITE) const;
+    void figureIn(int id, int look, bool evolved, Rectangle box, float size, int frame) const;
+    void aura(const Run &r, float t) const;
+    void evolution(const Run &r, float t) const;
+    bool shapeShot(const Run &r, const Shot &s, float t) const;
     void shot(const Shot &s, float t) const;
     void actors(const Run &r, float t) const;
     float foeHeight(int stage, const Enemy &e) const; // Every enemy but bosses.
