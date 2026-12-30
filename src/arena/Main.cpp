@@ -60,6 +60,42 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     view.showTree(false);
     view.showTitle(false);
     screenshot("lobby.png");
+    // In the hall the bag borrows the saved deck and must hand it back.
+    save.picks = {3, {6, 2}};
+    view.showBag(true, 3);
+    screenshot("bag-hall.png");
+    view.showBag(false);
+    check(r.cards.empty() && save.picks.size() == 2);
+    // B opens the bag, the arrows walk over what is held, and the fight waits meanwhile.
+    auto press = [&](int key) {
+        for (unsigned type : {2u, 1u}) { // Key down, then up, as raylib records them.
+            AutomationEvent event{0, type, {key}};
+            PlayAutomationEvent(event);
+            draw(view, true);
+        }
+    };
+    press(KEY_B);
+    check(view.bagEntry() == r.hero);
+    press(KEY_DOWN);
+    check(view.bagEntry() == 3);
+    press(KEY_RIGHT);
+    check(view.bagEntry() == 6);
+    press(KEY_UP);
+    check(view.bagEntry() == r.hero);
+    press(KEY_ESCAPE);
+    check(view.bagEntry() == -1 && r.phase == Phase::Menu);
+    Run before = r;
+    check(r.start());
+    press(KEY_B);
+    const float stopped = r.elapsed;
+    for (int i = 0; i < 20; ++i)
+        draw(view, true);
+    check(view.bagEntry() == r.hero && r.elapsed == stopped);
+    press(KEY_B);
+    check(view.bagEntry() == -1);
+    view.showPause(false);
+    r = before;
+    save.picks.clear();
     view.showHeroes(true);
     for (int hero = Run::heroCount - 1; hero >= 0; --hero) {
         save.setHero(r, hero);
@@ -136,6 +172,13 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         view.showPause(true);
         screenshot(TextFormat("pause%d.png", hero));
         view.showPause(false);
+        if (hero == 0) r.progress.artifacts = {9, 11, 14};
+        if (hero == 2) r.journal.boons = {2, 0, 1, 0, 3};
+        view.showBag(true, hero < 3 ? std::array{4, 7, 2}[hero] : Run::heroCard(hero, 1 + hero % 2));
+        screenshot(TextFormat("bag%d.png", hero));
+        view.showBag(false);
+        r.progress.artifacts.clear();
+        r.journal.boons = {};
         r.phase = Phase::Chest;
         r.journal.level = 8;
         r.journal.rolls = 1;
@@ -172,7 +215,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.enemies.push_back(e);
         }
         if (hero == 5) r.player.hp = r.player.maxHp * .4f;
-        r.cues.clear();
+        draw(view, false); // Starts the effects clock of this room.
         for (int j = 0; j < 8; ++j) {
             r.tick();
             draw(view, false);

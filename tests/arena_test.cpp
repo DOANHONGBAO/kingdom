@@ -372,6 +372,11 @@ void squads(const Path &data) {
         const auto text = other.blurb({c, 1}), best = other.blurb({c, 4});
         check((text + best).find('{') == std::string::npos && !text.empty(), "Card text kept a placeholder");
     }
+    // The bag shows all copies of a spell together, and a soldier at the strength of the best one.
+    Run bag = chest(data, 1, {{6, 1}, {6, 1}, {3, 1}, {3, 2}});
+    check(bag.holding(6) != bag.blurb({6, 1}) && bag.holding(6).find('{') == std::string::npos &&
+              bag.holding(3) == bag.blurb({3, 2}) && bag.holding(9) == bag.catalog[9].description,
+          "The bag shows a wrong strength");
     const float before = other.player.maxHp;
     other.phase = Phase::Playing;
     check(other.addCard(4) && other.allies.size() == 2 && other.player.maxHp == before && !other.addCard(9),

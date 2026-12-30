@@ -222,7 +222,7 @@ void Views::settingsScreen() {
     }
     DrawRectangle(360, 494, 560, 2, dim);
     text("Di chuyển: WASD hoặc phím mũi tên    ·    Lướt: Space", 640, 520, 17, soft);
-    text("Tạm dừng: P hoặc Esc    ·    Nâng cấp: K    ·    Đổi anh hùng: H", 640, 546, 17, soft);
+    text("Tạm dừng: P hoặc Esc    ·    Túi đồ: B    ·    Nâng cấp: K    ·    Đổi anh hùng: H", 640, 546, 17, soft);
     if (button({522, 584, 236, 50}, "Xong", true) || IsKeyPressed(KEY_ESCAPE)) options = false;
 }
 } // namespace arena
