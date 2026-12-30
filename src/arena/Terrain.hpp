@@ -7,11 +7,11 @@ namespace arena {
 // Scenery only. A map changes the picture and never the rules of a room.
 enum class Map { Meadow, Graveyard, Ash, Swamp, Heaven, Hell, Desert, Snow, Eclipse };
 
-// Stages 1..3 open on their first map and move to their second one for room 3 and the boss.
+// Stages 1..3 open on their first map and move to their second one for room 2 and the boss.
 // The later stages keep one map.
 constexpr Map mapFor(int stage, int room) {
     if (stage > 3) return Map(std::min(stage, 6) + 2);
-    return Map((room < 3 ? 0 : 3) + (stage < 1 ? 0 : stage - 1));
+    return Map((room < 2 ? 0 : 3) + (stage < 1 ? 0 : stage - 1));
 }
 
 unsigned hash(int x, int y);

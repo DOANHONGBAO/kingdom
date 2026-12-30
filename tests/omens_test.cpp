@@ -64,8 +64,8 @@ void eclipse(const Path &data) {
     std::cout << "Room peak " << peak << " enemies, " << run.journal.shards << " shards\n";
 
     Run boss(data, 3);
-    boss.progress.bestRoom = 3;
-    check(boss.resume({3, 6}, 4), "Could not enter boss room");
+    boss.progress.bestRoom = 2;
+    check(boss.resume({3, 6}, 3), "Could not enter boss room");
     for (int i = 0; i < 6000; ++i) {
         boss.player.hp = boss.player.maxHp = 100000;
         step(boss);
@@ -216,11 +216,11 @@ void levels(const Path &data) {
 
 void totals(const Path &data) {
     Run run(data, 5);
-    run.progress.bestRoom = 3;
+    run.progress.bestRoom = 2;
     run.journal.shards = 7;
     run.journal.level = 6;
     run.journal.xp = 9;
-    check(run.resume({4, 7}, 4) && run.entry.shards == 7, "Entrance snapshot missing");
+    check(run.resume({4, 7}, 3) && run.entry.shards == 7, "Entrance snapshot missing");
     double before = run.boss()->hp;
     for (int i = 0; i < 300 && run.boss(); ++i) {
         run.player.hp = run.player.maxHp = 100000;

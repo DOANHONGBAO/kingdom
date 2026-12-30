@@ -4,8 +4,10 @@
 
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <future>
 #include <iostream>
+#include <map>
 #include <sstream>
 #include <stdexcept>
 
@@ -25,6 +27,8 @@ void settle(Run &r) {
 struct Tally {
     std::array<int, stageCount> tries{}; // Of the win, or 0 without one.
     int falls{}, chiefs{};               // Survival rooms lost, chiefs beaten.
+    std::array<float, stageCount> pain{}, hits{}; // Health bars lost and hits taken per survival room.
+    std::array<std::array<float, 3>, 2 * stageCount> reach{}; // Foes that came close, all of them, seconds lived. Elites after.
     std::string log;
 };
 
@@ -44,19 +48,39 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
         while (!run.bossRoom()) {
             int falls = 0;
             bool chief = false;
+            Move move;
+            int tick = 0;
+            std::map<int, std::array<float, 3>> seen; // Nearest gap, age, elite.
             while (run.phase == Phase::Playing || run.phase == Phase::Event) {
                 if (run.phase == Phase::Event) run.decide(2);
                 settle(run);
                 // After two honest defeats the room is walked with extra health, to reach the boss at all.
                 if (falls > 1) run.player.hp = run.player.maxHp;
-                const float a = run.elapsed * .55f;
-                run.tick(std::cos(a), std::sin(a));
+                if (tick++ % (lag ? 8 : 4) == 0) move = dodge(run);
+                const float before = run.player.hp;
+                run.tick(move.dx, move.dy, move.dash);
+                for (const auto &e : run.enemies)
+                    if (e.kind != Kind::Boss && !e.small) {
+                        auto &s = seen.try_emplace(e.id, std::array{1e9f, 0.f, float(e.affix != Affix::None)}).first->second;
+                        s[0] = std::min(s[0], std::hypot(e.x - run.player.x, e.y - run.player.y) - e.radius - run.player.radius);
+                        s[1] = e.age;
+                    }
+                if (run.player.hp < before - 1) {
+                    result.pain[stage - 1] += (before - run.player.hp) / run.player.maxHp / 3;
+                    result.hits[stage - 1] += 1.f / 3;
+                }
                 chief |= run.boss() != nullptr;
                 settle(run);
                 if (run.phase == Phase::Lost) {
                     ++falls;
                     run.start();
                 }
+            }
+            for (const auto &[id, s] : seen) {
+                auto &row = result.reach[stage - 1 + (s[2] > 0 ? stageCount : 0)];
+                row[0] += s[0] < 8;
+                ++row[1];
+                row[2] += s[1];
             }
             result.falls += falls;
             result.chiefs += chief && !run.boss();
@@ -97,6 +121,13 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
         run.choose(0);
     }
     check(run.phase == Phase::Victory, "The campaign did not end");
+    for (int s = 0; s < stageCount; ++s) {
+        char part[128];
+        const auto &foe = result.reach[s], &elite = result.reach[s + stageCount];
+        std::snprintf(part, sizeof part, " | r%d %.1f bars %.0f hits, %.0f%% of %.0f foes came close in %.1f s, elites %.0f%% in %.1f s", s + 1,
+                      result.pain[s], result.hits[s], 100 * foe[0] / foe[1], foe[1], foe[2] / foe[1], 100 * elite[0] / elite[1], elite[2] / elite[1]);
+        log << part;
+    }
     log << "  rooms lost " << result.falls << ", chiefs " << result.chiefs << "/12";
     result.log = log.str();
     return result;

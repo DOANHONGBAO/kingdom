@@ -72,8 +72,8 @@ void eclipse() {
     rule(!run.newCampaign(1), "E1 a locked level cannot be started");
     // Win the last boss and take an artifact.
     run.progress.stage = run.stages();
-    run.progress.bestRoom = 3;
-    run.resume({}, 4);
+    run.progress.bestRoom = 2;
+    run.resume({}, 3);
     fell(run);
     const int paid = run.progress.points;
     rule(run.phase == Phase::Artifacts && run.choose(0) && run.phase == Phase::Victory && run.progress.eclipseOpen == 1,
@@ -93,9 +93,9 @@ void eclipse() {
     Run rich = level(0);
     rich.menu();
     rich.progress.eclipse = rich.progress.eclipseOpen = 3;
-    rich.progress.bestRoom = 3;
+    rich.progress.bestRoom = 2;
     rich.progress.points = 0;
-    rich.resume({}, 4);
+    rich.resume({}, 3);
     fell(rich);
     rule(rich.progress.points == rich.bossCoins[0] + 3 && paid == run.bossCoins[run.stages() - 1], "E4 a boss pays one more coin per level");
     Run bad(data, 1);
@@ -189,7 +189,7 @@ void lawEffects() {
     }
     rule(falling == 4, "E3 meteors fall");
 
-    Run twice = level(8, 4);
+    Run twice = level(8, Run::lastRoom);
     auto strike = [&] {
         for (auto &e : twice.enemies)
             if (e.kind == Kind::Boss) e.hp = 0;
@@ -290,15 +290,15 @@ void trials() {
     Run endless = home;
     endless.enter(Mode::Endless, 1);
     endless.player.hp = endless.player.maxHp;
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < 2; ++i)
         pass(endless);
-    const bool bossNight = endless.bossRoom() && endless.wave == 3 && endless.boss() && !endless.laws;
+    const bool bossNight = endless.bossRoom() && endless.wave == 2 && endless.boss() && !endless.laws;
     const float first = endless.boss() ? endless.boss()->maxHp : 0;
     fell(endless);
-    rule(bossNight && endless.wave == 4 && endless.room == 1 && endless.progress.stage == 2 && endless.laws == 1,
-         "R3 three nights, a boss, then a new law and the next stage");
+    rule(bossNight && endless.wave == 3 && endless.room == 1 && endless.progress.stage == 2 && endless.laws == 1,
+         "R3 two nights, a boss, then a new law and the next stage");
     const float night = endless.survived();
-    rule(night > 3 * endless.duration && night < 3 * endless.duration + 5, "R3 the time adds up over the nights");
+    rule(night > 2 * endless.duration && night < 2 * endless.duration + 5, "R3 the time adds up over the nights");
     // Jump to the end of the last stage twice.
     float later = 0, later2 = 0;
     for (float *hp : {&later, &later2}) {

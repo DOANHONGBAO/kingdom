@@ -84,7 +84,7 @@ void Run::beginTrial() {
     clock = 0;
     progress.stage = 1;
     progress.bestRoom = 0;
-    room = mode == Mode::Rush ? 4 : 1;
+    room = mode == Mode::Rush ? lastRoom : 1;
     if (mode == Mode::Rush) {
         journal.level = std::min(maxLevel, trial_.level);
         journal.rolls = trial_.rolls;
@@ -96,6 +96,7 @@ void Run::beginTrial() {
         fate_.seed(unsigned(plan.date) ^ 0x9e3779b9u);
         mapRng_.seed(unsigned(plan.date) ^ 0x51f15eedu);
         herd_.seed(unsigned(plan.date) ^ 0xbcb1cd5du);
+        brawl_.seed(unsigned(plan.date) ^ 0x2545f491u);
     }
     beginRoom();
 }
@@ -119,7 +120,7 @@ void Run::unpark() {
 // A trial has no chests between its rooms. Health and cards go straight on.
 void Run::nextWave() {
     sweep();
-    const bool fell = bossRoom();
+    const bool fell = finalRoom();
     if (mode == Mode::Rush && progress.stage == stages()) {
         ++wave;
         phase = Phase::Victory;
@@ -156,7 +157,7 @@ void Run::beginLaws() {
     const bool night = mode == Mode::Endless || mode == Mode::Daily;
     limit_ = night && !bossRoom() ? trial_.seconds * 60 : roomTicks_;
     duration = limit_ / 60.f;
-    const int known = night ? std::min(lawCount, wave / 4) : mode == Mode::Campaign ? progress.eclipse : 0;
+    const int known = night ? std::min(lawCount, wave / lastRoom) : mode == Mode::Campaign ? progress.eclipse : 0;
     laws = ((1u << known) - 1) | (mode == Mode::Daily ? plan.laws : 0);
     // Nights compound, so every deck meets its match in the end.
     toughness_ = night ? std::pow(1 + trial_.waveHp, float(wave)) : 1 + trial_.hp * float(progress.eclipse);
@@ -216,7 +217,7 @@ void Run::leaveCorpse(const Enemy &e) {
 }
 
 int Run::score() const {
-    const int bosses = mode == Mode::Rush ? wave : wave / 4;
+    const int bosses = mode == Mode::Rush ? wave : wave / lastRoom;
     return journal.kills * 10 + journal.elites * 150 + bosses * 2000 + int(survived()) * 5;
 }
 

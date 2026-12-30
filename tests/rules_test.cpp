@@ -44,8 +44,8 @@ void take(Run &run, int hero) {
 }
 Run atBoss() {
     Run run(data, 2);
-    run.progress.bestRoom = 3;
-    if (!run.resume({}, 4)) throw std::runtime_error("Could not enter the boss room");
+    run.progress.bestRoom = 2;
+    if (!run.resume({}, 3)) throw std::runtime_error("Could not enter the boss room");
     return run;
 }
 void settle(Run &run) {
@@ -443,13 +443,13 @@ void meetings() {
     }
     Run fast(data, 1);
     fast.progress.stage = 3;
-    fast.progress.bestRoom = 2;
+    fast.progress.bestRoom = 1;
     fast.progress.curses = 4;
     fast.progress.artifacts = {12};
     for (int i = 3; i < upgradeCount; ++i)
         fast.progress.perks[i - 3] = fast.tree[i].levels;
     fast.journal.level = 100;
-    fast.resume({}, 3);
+    fast.resume({}, 2);
     fast.gems = {{fast.player.x, fast.player.y, 5000}};
     fast.tick();
     const float leveled = fast.dashPeriod;
@@ -837,12 +837,12 @@ void crowd() {
         run.progress.heroes = {3, 4, 5, 6};
         run.setHero(hero);
         run.progress.stage = 3;
-        run.progress.bestRoom = 3;
+        run.progress.bestRoom = 2;
         run.journal.level = std::min(29, run.maxLevel - 1);
         std::vector<Pick> deck{{Run::heroCard(hero), 4}, {Run::heroCard(hero, 1), 4}, {Run::heroCard(hero, 2), 4}, {6, 4}, {7, 4}, {8, 4}};
         for (int i = 0; i < 12; ++i)
             deck.push_back({3 + i % 3, 4});
-        if (!run.resume(deck, 3)) throw std::runtime_error("Could not enter the crowded room");
+        if (!run.resume(deck, 2)) throw std::runtime_error("Could not enter the crowded room");
         std::size_t shots = 0, foes = 0;
         bool sound = true;
         for (int i = 0; i < 40000 && run.elapsed < 299; ++i) {
@@ -919,7 +919,7 @@ void evolution() {
     Run boss = atBoss();
     boss.phase = Phase::Menu;
     boss.setHero(0);
-    boss.resume({}, 4);
+    boss.resume({}, 3);
     felled(boss);
     boss.tick();
     settle(boss);
@@ -952,8 +952,8 @@ void foes(const std::filesystem::path &data) {
     Run run(data, 4);
     Progress p;
     p.stage = 6;
-    p.bestRoom = 3;
-    rule(run.restore(p) && run.resume({}, 4) && run.boss(), "T1 the sixth stage has a boss room");
+    p.bestRoom = 2;
+    rule(run.restore(p) && run.resume({}, 3) && run.boss(), "T1 the sixth stage has a boss room");
     auto lord = [&]() -> Enemy & { return *std::find_if(run.enemies.begin(), run.enemies.end(), [](auto &e) { return e.kind == Kind::Boss; }); };
     const float full = lord().maxHp;
     auto blow = [&] { // A shot far stronger than the whole boss.
@@ -987,7 +987,7 @@ void foes(const std::filesystem::path &data) {
              std::none_of(run.enemies.begin(), run.enemies.end(), [](auto &e) { return e.ward; }),
          "S1 a retry starts the boss afresh");
 
-    // A chief comes halfway through rooms 2 and 3, and the room ends whether it lives or not.
+    // A chief comes halfway through the survival rooms, and the room ends whether it lives or not.
     run.menu();
     p.stage = 1;
     rule(run.restore(p) && run.resume({}, 2), "a room 2 starts");
@@ -1027,7 +1027,8 @@ int main(int argc, char **argv) try {
     evolution();
     foes(data);
     Progress old; // A campaign won while there were only three stages.
-    old.stage = old.bestRoom = 3;
+    old.stage = 3;
+    old.bestRoom = 2;
     rule(Save{}.finished(old), "S4 an old victory stays a victory");
     for (const char *name : {"save.json", "save.json.bak", "records.json", "records.json.bak", "play.json", "play-records.json"})
         fs::remove(folder / name);

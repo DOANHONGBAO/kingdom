@@ -116,7 +116,7 @@ void Art::draw(const std::string &key, Vector2 at, float height, int frame, bool
                    tint);
 }
 void Art::prepare(const Run &r) {
-    int stage = r.progress.stage - 1, id = 4 * stage + r.room - 1;
+    int stage = r.progress.stage - 1, id = Run::lastRoom * stage + r.room - 1;
     if (id == terrainId) return;
     terrainId = id;
     if (ground.id) UnloadTexture(ground);
@@ -362,7 +362,7 @@ void Art::actors(const Run &r, float t) const {
     for (auto &e : r.enemies) // The lane of a rush, marked while the body winds up.
         if (e.cast > 0 && e.affix == Affix::None && e.hp > 0) {
             const bool big = e.kind == Kind::Boss;
-            const float length = big ? Run::rushSpeed * Run::rushTime : e.speed * Run::chargeRate * Run::chargeTime;
+            const float length = big ? Run::rushSpeed * Run::rushTime : r.chargeSpeed(e) * Run::chargeTime;
             const float k = 1 - e.cast / (big ? Run::rushCast : Run::chargeCast), wide = 2 * e.radius;
             const float turn = std::atan2(e.heading.y, e.heading.x) * RAD2DEG;
             DrawRectanglePro({e.x, e.y, length + e.radius, wide}, {0, e.radius}, turn, Fade(rgb(0xff3b37), .24f));
@@ -381,13 +381,13 @@ void Art::actors(const Run &r, float t) const {
         const float turn = b.angle * RAD2DEG, flick = 1 + .12f * std::sin(t * 40);
         auto ray = [&](float wide, Color c) { DrawRectanglePro({b.x, b.y, Beam::length, wide}, {0, wide / 2}, turn, c); };
         if (!live) {
-            ray(Beam::width * 2, Fade(rgb(0xff3b37), .22f));
+            ray(b.half * 2, Fade(rgb(0xff3b37), .22f));
             ray(3, rgb(0xff6650));
             continue;
         }
-        ray(Beam::width * 3 * flick, Fade(rgb(0xff3b37), .35f));
-        ray(Beam::width * 2 * flick, rgb(0xff6a3a));
-        ray(Beam::width * .9f, rgb(0xfff3d8));
+        ray(b.half * 3 * flick, Fade(rgb(0xff3b37), .35f));
+        ray(b.half * 2 * flick, rgb(0xff6a3a));
+        ray(b.half * .9f, rgb(0xfff3d8));
     }
     for (auto &e : r.enemies) {
         bool big = e.kind == Kind::Boss;

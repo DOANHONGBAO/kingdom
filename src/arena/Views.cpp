@@ -215,7 +215,7 @@ void Views::menu() {
     bagButton({1040, 26, 210, 46});
     if (button({820, 26, 208, 46}, "Thử thách   ·   C") || IsKeyPressed(KEY_C)) showTrials(true);
     if (button({30, 26, 210, 46}, "Màn hình chính") || IsKeyPressed(KEY_ESCAPE)) showTitle(true);
-    text("3 phòng sinh tồn   ·   5 phút mỗi phòng   ·   1 trận boss", 640, 649, 21, paper);
+    text("Mỗi ải 3 vòng:   quái và tinh anh   ·   boss phụ 2 thanh máu   ·   boss chính 5 thanh máu", 640, 649, 21, paper);
     text("WASD hoặc phím mũi tên để di chuyển     /     Space để lướt     /     Tự động tấn công", 640,
          683, 18, soft);
 }
@@ -266,12 +266,12 @@ void Views::hud() {
     Color clock = left >= 30 ? gold : r.bossRoom() ? ColorLerp(ORANGE, blood, pulse) : mint;
     skin::digits(TextFormat("%02d:%02d", left / 60, left % 60), 640, 43, 4, clock);
     DrawRectangle(586, 73, 100, 2, rgb(0x5a546f));
-    for (int i = 1; i <= 4; ++i) {
-        float x = 550.f + 36 * i;
+    for (int i = 1; i <= Run::lastRoom; ++i) {
+        float x = 640.f + 36 * (i - 2);
         Color c = i < r.room ? rgb(0xb98645) : i == r.room ? paper : rgb(0x5a546f);
         if (i == r.room) skin::glow(x, 74, 15, Fade(gold, .8f));
-        if (i == 4)
-            icon(skullIcon, x, 74, 2, c);
+        if (i > 1)
+            icon(skullIcon, x, 74, i == Run::lastRoom ? 3 : 2, c);
         else
             skin::stud(x, 74, i == r.room ? 3 : 2, c);
     }

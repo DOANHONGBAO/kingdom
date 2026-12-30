@@ -11,7 +11,7 @@ void Run::recordGoals() {
     add(1, journal.elites - entry.elites);
     add(2, fort.state == FortState::Cleared);
     add(3, journal.secrets - entry.secrets);
-    if (bossRoom()) {
+    if (finalRoom()) {
         add(4, journal.bossTime[progress.stage - 1] > 0 && journal.bossTime[progress.stage - 1] <= 120);
         add(5, progress.curses != 0);
         add(6, progress.stage == 1);

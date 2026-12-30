@@ -334,9 +334,9 @@ void dice(const Path &data) {
 Run chest(const Path &data, int hero, const std::vector<Pick> &deck, unsigned seed = 5) {
     Run run(data, seed);
     Progress save;
-    save.bestRoom = 2;
+    save.bestRoom = 1;
     save.heroes = {3, 4, 5, 6};
-    check(run.restore(save) && run.setHero(hero) && run.resume(deck, 3) && !run.setHero(0),
+    check(run.restore(save) && run.setHero(hero) && run.resume(deck, 2) && !run.setHero(0),
           "Could not set up squad fixture");
     run.phase = Phase::Chest;
     return run;
@@ -777,7 +777,7 @@ void campaign(const Path &data) {
         check(run.progress.stage == stage && run.start() && run.room == 1 &&
                   (stage == 1 ? run.cards.empty() : run.cards == deckBefore),
               "Deck did not carry over to the next stage");
-        for (int room = 1; room <= 3; ++room) {
+        for (int room = 1; room < Run::lastRoom; ++room) {
             check(run.room == room && run.elapsed == 0 && !run.bossRoom() && !run.boss(),
                   "Wrong survival room after transition");
             const int points = run.progress.points;
@@ -812,10 +812,10 @@ void campaign(const Path &data) {
                       !resumed.resume(run.cards, room + 2) && !resumed.resume(run.cards, 0),
                   "Accepted invalid checkpoint");
             check(resumed.resume(run.cards, room + 1) && resumed.room == room + 1 && resumed.cards == run.cards &&
-                      resumed.allies.size() == run.allies.size() && resumed.bossRoom() == (room == 3),
+                      resumed.allies.size() == run.allies.size() && resumed.bossRoom() == (room == Run::lastRoom - 1),
                   "Could not resume saved deck and room");
         }
-        check(run.bossRoom() && run.boss() && run.phase == Phase::Playing, "Missing boss after room 3");
+        check(run.bossRoom() && run.boss() && run.phase == Phase::Playing, "Missing boss after the survival rooms");
         const auto deck = run.cards;
         const auto bossHealth = run.boss()->maxHp;
         // Armor may soften the blow and an evolved spring may revive once.
