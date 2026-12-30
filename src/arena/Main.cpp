@@ -228,13 +228,13 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         check(r.openChest() && r.rolled);
         r.choices = {4, 6, Run::heroCard(hero, 1 + hero % 2)};
         const int face = std::array{6, 5, 4}[hero % 3];
-        r.dice = {face, hero % 3 == 2 ? 5 : face};
-        r.stars.fill(Run::quality(r.dice[0], r.dice[1]));
+        r.dice = {face, hero % 3 == 2 ? 6 : face, hero % 3 == 1 ? 2 : hero % 3 == 2 ? 5 : face}; // Gold, bronze, silver.
+        r.stars.fill(Run::quality(r.dice));
         r.locked = 6;
         r.lockedStar = r.stars[1] = 2;
         // The throw must end on the numbers that were rolled, and leave the draft alone.
         for (int f = 1; f <= 6; ++f)
-            for (int die = 0; die < 2; ++die)
+            for (int die = 0; die < dice::count; ++die)
                 check(dice::top(dice::pose(die, f, dice::toss, unsigned(hero * 6 + f)).turn) == f);
         if (hero < 3) {
             const auto offered = r.choices;

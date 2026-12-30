@@ -102,14 +102,15 @@ Nhấn B hoặc nút hình túi để xem anh hùng, kỹ năng, lính, phép, c
 
 ### Thẻ, cổ vật và điểm kỹ năng
 
-Mỗi lần lên cấp, trận đấu dừng lại để tung hai xúc xắc rồi chọn một trong ba thẻ: một lính, một phép và một kỹ năng của anh hùng đang chơi. Tổ hợp quyết định số sao của cả ba thẻ. Mỗi lượt được tung lại một lần. Nhấp chuột hoặc nhấn Enter để bỏ qua hoạt ảnh lắc.
+Mỗi lần lên cấp, trận đấu dừng lại để tung ba xúc xắc rồi chọn một trong ba thẻ: một lính, một phép và một kỹ năng của anh hùng đang chơi. Tổ hợp quyết định số sao của cả ba thẻ. Mỗi lượt được tung lại một lần. Nhấp chuột hoặc nhấn Enter để bỏ qua hoạt ảnh lắc.
 
 | Tổ hợp | Sao | Tỷ lệ |
 |---|---|---|
-| Tổng dưới 8 | 1, Đồng | 18/36 |
-| Tổng từ 8 | 2, Bạc | 12/36 |
-| Hai mặt giống nhau | 3, Vàng | 5/36 |
-| Đôi sáu | 4, Bạch kim | 1/36 |
+| Ba mặt giống nhau, như 6 6 6 | 3, Vàng | 6/216, khoảng 3% |
+| Ba số liền nhau, như 1 2 3, thứ tự nào cũng được | 2, Bạc | 24/216, khoảng 11% |
+| Còn lại | 1, Đồng | 186/216, khoảng 86% |
+
+Sao Bạch kim chỉ có khi ghép ba bản Vàng.
 
 Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, không cần tung xúc xắc.
 

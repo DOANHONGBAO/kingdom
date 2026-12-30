@@ -72,7 +72,10 @@ bool Save::parse(Run &r) try {
             if (c < 3 || c >= 9 || std::count(tmp.banned.begin(), tmp.banned.end(), c) != 1) return false;
     }
     if (version >= 3) {
-        j.at("dice").get_to(tmp.dice);
+        // Two dice until the rule of three. Such an offer keeps its cards and stars, and a reroll throws three.
+        const auto dice = j.at("dice").get<std::vector<int>>();
+        if (dice.size() != 2 && dice.size() != 3) return false;
+        std::copy(dice.begin(), dice.end(), tmp.dice.begin());
         // The first v3 builds had no such field. Their open offer goes back to the chest.
         if (j.contains("rolled"))
             j.at("rolled").get_to(tmp.rolled);
@@ -96,7 +99,7 @@ bool Save::parse(Run &r) try {
     // Only a cleared room pays, and clearing it is what raises bestRoom.
     if ((tmp.waiting == Phase::Cards || tmp.waiting == Phase::Chest) && tmp.room > p.bestRoom) return false;
     if (tmp.waiting == Phase::Cards && tmp.rolled &&
-        (std::min(tmp.dice[0], tmp.dice[1]) < 1 || std::max(tmp.dice[0], tmp.dice[1]) > 6)) return false;
+        (std::min(tmp.dice[0], tmp.dice[1]) < 1 || tmp.dice[2] < 0 || std::ranges::max(tmp.dice) > 6)) return false;
     if (artifacts || tmp.waiting == Phase::Cards)
         for (int i = 0; i < 3; ++i) {
             const int c = tmp.offers[i];

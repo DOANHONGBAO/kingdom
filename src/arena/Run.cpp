@@ -307,7 +307,12 @@ void Run::await(Phase reward) {
     cleared_ = true;
 }
 
-int Run::quality(int a, int b) { return a == b ? (a == 6 ? 4 : 3) : a + b >= 8 ? 2 : 1; }
+int Run::quality(std::array<int, 3> roll) {
+    std::sort(roll.begin(), roll.end());
+    const auto [a, b, c] = roll;
+    if (a == 0) return b == c ? (b == 6 ? 4 : 3) : b + c >= 8 ? 2 : 1; // An offer saved under the two-dice rule.
+    return a == c ? 3 : b == a + 1 && c == b + 1 ? 2 : 1;
+}
 
 int Run::skillOf(int card, int hero) {
     return heroic(card) ? heroCard(hero, kindOf(card)) : card;
@@ -420,7 +425,7 @@ bool Run::unlockHero(int id) {
     return true;
 }
 
-int Run::rollStar() const { return rolled ? quality(dice[0], dice[1]) : 2; }
+int Run::rollStar() const { return rolled ? quality(dice) : 2; }
 
 bool Run::canTake(int card) const {
     return draftable(card) && skillOf(card, hero) == card && !owns(banned, card);

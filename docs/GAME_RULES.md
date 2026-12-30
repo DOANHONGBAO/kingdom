@@ -21,8 +21,8 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| X1 | Cứ vài cấp hero được tung hai xúc xắc một lần, rồi chọn một trong ba thẻ: lính, phép, kỹ năng hero. Số cấp giữa hai lượt tung do phần tiến hóa hero chốt. | Trang |
-| X2 | Tổ hợp càng đẹp thì thẻ càng xịn. Đôi 6 ra bạch kim, đôi khác ra vàng, tổng từ 8 trở lên ra bạc, còn lại ra đồng. Tỉ lệ lần lượt là 1/36, 5/36, 12/36 và 18/36. | Trang, mức chia do Claude chọn |
+| X1 | Cứ vài cấp hero được tung ba xúc xắc một lần, rồi chọn một trong ba thẻ: lính, phép, kỹ năng hero. Số cấp giữa hai lượt tung do phần tiến hóa hero chốt. | Trang |
+| X2 | Ba mặt giống nhau ra 3 sao (vàng). Ba số liền nhau, thứ tự nào cũng được, ra 2 sao (bạc). Còn lại ra 1 sao (đồng). Tỉ lệ lần lượt là 6/216, 24/216 và 186/216. Bạch kim chỉ có khi ghép. | Trang |
 | X3 | Lên nhiều cấp cùng lúc thì được đủ mọi lượt tung đã kiếm, lần lượt từng lượt. Không lượt nào bị mất, kể cả khi lên cấp đúng lúc hết phòng hoặc hạ boss. | Đề xuất |
 | X4 | Mỗi lượt chọn được tung lại một lần. | Đang có |
 | X5 | Tối đa cấp 120 trong một chiến dịch. Chiến dịch mới bắt đầu lại từ cấp 1. Ở cấp tối đa không nhận thêm kinh nghiệm hay lượt tung. | Trang |

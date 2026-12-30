@@ -220,6 +220,26 @@ bool totals(Run &run, const char *elites, const char *xp, const char *shards) {
 void files() {
     rule(loads(reward("1")), "S3 a waiting reward loads");
     rule(!loads(reward("0")), "S5 the reward of a room never cleared is refused");
+    // An offer of the two-dice days: a double six was worth four stars.
+    auto pair = [&](const char *dice) {
+        std::string text = reward("1");
+        text.replace(text.find("[0,0]"), 5, dice);
+        text.replace(text.find("false"), 5, "true");
+        text.replace(text.find("[6,1,7]"), 7, "[3,6,1]");
+        text.replace(text.find("[2,2,2]"), 7, "[4,4,4]");
+        return text;
+    };
+    rule(loads(pair("[6,6]")) && !loads(pair("[6,7]")) && !loads(pair("[6]")), "S3 an offer with two dice loads");
+    Run rolling(data, 1), resumed(data, 1);
+    Save offer;
+    offer.file = folder / "save.json";
+    std::ofstream(offer.file) << pair("[6,6]");
+    offer.read(rolling);
+    offer.enter(rolling);
+    rule(rolling.phase == Phase::Cards && rolling.stars[0] == 4 && offer.write(rolling) && offer.read(resumed),
+         "S3 such an offer keeps its stars and can be saved again");
+    rolling.reroll();
+    rule(std::ranges::min(rolling.dice) > 0 && rolling.stars[0] == Run::quality(rolling.dice), "X2 its reroll throws three dice");
     rule(!loads("{broken") && !loads("[]") && !loads(""), "S5 broken files are refused");
     // Bought heroes are saved. A save from before the locks keeps the hero it was played with.
     Run bought(data, 1), again(data, 1);

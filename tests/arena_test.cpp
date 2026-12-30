@@ -227,11 +227,11 @@ void offers(const Run &run, bool artifacts) {
     const auto kind = [&](int slot) { return run.catalog[run.choices[slot]].category; };
     int star = 2;
     if (run.rolled) {
-        const auto [a, b] = run.dice;
-        check(a >= 1 && a <= 6 && b >= 1 && b <= 6, "Not two d6");
-        star = a == b ? (a == 6 ? 4 : 3) : a + b >= 8 ? 2 : 1;
+        for (int d : run.dice)
+            check(d >= 1 && d <= 6, "Not three d6");
+        star = Run::quality(run.dice);
     } else
-        check(run.dice == std::array<int, 2>{} && kind(0) == Category::Spell && kind(1) == Category::Hero &&
+        check(run.dice == std::array<int, 3>{} && kind(0) == Category::Spell && kind(1) == Category::Hero &&
                   kind(2) != Category::Troop,
               "A cleared room must pay a spell or a hero skill");
     for (int i = 0; i < 3; ++i)
@@ -284,11 +284,15 @@ void dice(const Path &data) {
     int rolls[4]{};
     for (int a = 1; a <= 6; ++a)
         for (int b = 1; b <= 6; ++b)
-            ++rolls[Run::quality(a, b) - 1];
-    check(rolls[0] == 18 && rolls[1] == 12 && rolls[2] == 5 && rolls[3] == 1, "Wrong odds for the stars");
+            for (int c = 1; c <= 6; ++c)
+                ++rolls[Run::quality({a, b, c}) - 1];
+    check(rolls[0] == 186 && rolls[1] == 24 && rolls[2] == 6 && rolls[3] == 0, "Wrong odds for the stars");
+    check(Run::quality({6, 6, 6}) == 3 && Run::quality({3, 1, 2}) == 2 && Run::quality({6, 5, 4}) == 2 &&
+              Run::quality({5, 6, 1}) == 1 && Run::quality({6, 6, 5}) == 1,
+          "Wrong star for a roll");
     std::array<bool, 33> cards{};
     std::fill(cards.begin() + 9, cards.begin() + 15, true); // Artifacts come from bosses.
-    std::array<bool, 4> stars{};
+    std::array<bool, 3> stars{}; // Platinum comes from merging only.
     for (int hero = 0; hero < Run::heroCount; ++hero) {
         Run source(data, 7 + hero);
         source.progress.heroes = {3, 4, 5, 6};
@@ -302,7 +306,7 @@ void dice(const Path &data) {
             offers(source, false);
             for (int slot = 0; slot < 3; ++slot) {
                 const Pick pick{source.choices[slot], source.stars[slot]};
-                stars[pick.star - 1] = true;
+                stars.at(pick.star - 1) = true;
                 if (cards.at(pick.card)) continue;
                 Run branch = source;
                 check(branch.choose(slot) && branch.room == 1 && branch.phase == Phase::Cards && !branch.rolled &&

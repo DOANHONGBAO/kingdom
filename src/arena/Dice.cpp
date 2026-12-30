@@ -13,7 +13,7 @@ namespace arena::dice {
 namespace {
 constexpr float pitch = 1.02f; // The camera looks down steeply, so the upper face reads first.
 constexpr int px = 2;
-constexpr float spread = 92, corner = .26f;
+constexpr float spread = 134, corner = .26f;
 constexpr std::array<Vector3, 6> normals{{{0, 1, 0}, {0, 0, 1}, {1, 0, 0}, {-1, 0, 0}, {0, 0, -1}, {0, -1, 0}}};
 constexpr std::array<float, 3> landings{.34f, .68f, .88f}; // Shares of the throw at which the die hits.
 
@@ -26,16 +26,17 @@ float noise(unsigned n) {
     return float(n % 1000) / 999;
 }
 Quaternion about(Vector3 axis, float angle) { return QuaternionFromAxisAngle(axis, angle); }
-float late(int die) { return .07f * die; } // The second die trails the first.
+float late(int die) { return .06f * die; } // Each die trails the one before.
+float nearer(int die) { return die == 1 ? 20.f : 0; } // The middle one lies closer to the camera.
 
-bool pip(int face, float u, float v) {
+bool pip(int face, float u, float v, float r) {
     constexpr float d = .46f;
-    auto at = [&](float x, float y, float size = .19f) { return (u - x) * (u - x) + (v - y) * (v - y) < size * size; };
-    if (face == 1) return at(0, 0, .29f);
-    if (face % 2 && at(0, 0)) return true;
-    if (at(-d, -d) || at(d, d)) return true;
-    if (face >= 4 && (at(-d, d) || at(d, -d))) return true;
-    return face == 6 && (at(-d, 0) || at(d, 0));
+    auto at = [&](float x, float y, float size) { return (u - x) * (u - x) + (v - y) * (v - y) < size * size; };
+    if (face == 1) return at(0, 0, r * 1.5f);
+    if (face % 2 && at(0, 0, r)) return true;
+    if (at(-d, -d, r) || at(d, d, r)) return true;
+    if (face >= 4 && (at(-d, d, r) || at(d, -d, r))) return true;
+    return face == 6 && (at(-d, 0, r) || at(d, 0, r));
 }
 float box(Vector3 p) { // Distance to a cube of half size 1 with rounded edges.
     const Vector3 q{std::abs(p.x) - (1 - corner), std::abs(p.y) - (1 - corner), std::abs(p.z) - (1 - corner)};
@@ -55,25 +56,25 @@ Pose pose(int die, int face, float age, unsigned seed) {
     const std::array upright{QuaternionIdentity(), about({1, 0, 0}, -PI / 2), about({0, 0, 1}, PI / 2),
                              about({0, 0, 1}, -PI / 2), about({1, 0, 0}, PI / 2), about({1, 0, 0}, PI)};
     const unsigned key = seed * 16 + die * 7;
-    const float side = die ? 1.f : -1.f, start = shake + late(die), end = land + late(die);
-    const float yaw = side * -.2f + (noise(key) - .5f) * .24f;
+    const float side = float(die - 1), start = shake + late(die), end = land + late(die);
+    const float yaw = side * -.2f + (noise(key) - .5f) * .26f;
     const Quaternion still = QuaternionMultiply(about({0, 1, 0}, yaw), upright[std::clamp(face, 1, 6) - 1]);
 
     // Both spins run out at the landing. The slow end of the first tips the cube over its last edge.
     const float left = std::clamp((end - age) / end, 0.f, 1.f);
     const float loose = std::clamp((start + .34f - age) / start, 0.f, 2.f);
     const float lean = (noise(key + 1) - .5f) * .8f;
-    const Quaternion roll = about(Vector3Normalize({lean, 0, -side}), (3.2f + noise(key + 2)) * 2 * PI * std::pow(left, 1.9f));
+    const Quaternion roll = about(Vector3Normalize({die == 1 ? 1.f : lean, 0, die == 1 ? lean : -side}), (3.2f + noise(key + 2)) * 2 * PI * std::pow(left, 1.9f));
     const Quaternion wild = about(Vector3Normalize({1, .7f * side, .3f}), 5.5f * loose * loose);
     Pose p{QuaternionMultiply(roll, QuaternionMultiply(wild, still)), side * spread, 0};
 
     if (age < start) { // Rattled together, as in closed hands.
         const float beat = age * 34 + die * PI, in = std::min(1.f, age / .1f);
-        p.x = side * (56 + 16 * std::sin(beat)) + 7 * std::sin(age * 47 + die);
+        p.x = side * (84 + 18 * std::sin(beat)) + 7 * std::sin(age * 47 + die);
         p.height = in * (50 + 28 * std::sin(beat * .8f + 1));
     } else if (age < end) {
         const float u = (age - start) / (end - start), out = 1 - (1 - u) * (1 - u);
-        const float x0 = side * (56 + 16 * std::sin(start * 34 + die * PI)) + 7 * std::sin(start * 47 + die);
+        const float x0 = side * (84 + 18 * std::sin(start * 34 + die * PI)) + 7 * std::sin(start * 47 + die);
         const float h0 = 50 + 28 * std::sin((start * 34 + die * PI) * .8f + 1);
         p.x = Lerp(x0, side * spread, out);
         if (u < landings[0]) { // Up a little, then down to the table.
@@ -91,7 +92,7 @@ Pose pose(int die, int face, float age, unsigned seed) {
 
 void draw(Vector2 at, float half, Quaternion turn, Color edge) {
     const int n = int(half / px * 1.78f) + 2, w = 2 * n + 1;
-    const float unit = half / px;
+    const float unit = half / px, spot = half < 30 ? .15f : .19f; // Small pips must not run together.
     const Quaternion back = QuaternionInvert(turn);
     const float s = std::sin(pitch), c = std::cos(pitch);
     const Vector3 right = Vector3RotateByQuaternion({1, 0, 0}, back), up = Vector3RotateByQuaternion({0, c, -s}, back),
@@ -121,7 +122,7 @@ void draw(Vector2 at, float half, Quaternion turn, Color edge) {
             const bool onY = ay >= ax && ay >= az, onZ = !onY && az >= ax;
             const int face = onY ? (p.y > 0 ? 1 : 6) : onZ ? (p.z > 0 ? 2 : 5) : p.x > 0 ? 3 : 4;
             const float u = onY || onZ ? p.x : p.y, v = onY ? p.z : onZ ? p.y : p.z;
-            if (pip(face, u, v)) tone = (face == 1 || face == 4 ? 8 : 6) + (lit > .72f && !pip(face, u - .07f, v - .07f));
+            if (pip(face, u, v, spot)) tone = (face == 1 || face == 4 ? 8 : 6) + (lit > .72f && !pip(face, u - .07f, v - .07f, spot));
             cells[std::size_t(j + n) * w + i + n] = tone;
         }
     const int x0 = int(std::round(at.x / px)) * px - n * px, y0 = int(std::round(at.y / px)) * px - n * px;
@@ -154,11 +155,11 @@ float stand(Quaternion turn) {
 } // namespace
 
 Vector2 rest(int die, Vector2 middle, float half) {
-    return {middle.x + (die ? spread : -spread), middle.y - half * std::cos(pitch)};
+    return {middle.x + (die - 1) * spread, middle.y + nearer(die) - half * std::cos(pitch)};
 }
 
-void tumble(Vector2 middle, float half, std::array<int, 2> faces, float age, unsigned seed, Color metal, int tier) {
-    const float done = age - land - late(1);
+void tumble(Vector2 middle, float half, std::array<int, 3> faces, float age, unsigned seed, Color metal, int tier) {
+    const float done = age - still;
     if (done > 0) { // The result bursts out from behind the dice, brighter for a better roll.
         const float grow = std::min(1.f, done / .12f);
         skin::glow(middle.x, middle.y - 18, (110 + 22 * tier) * grow, Fade(metal, .5f));
@@ -170,12 +171,13 @@ void tumble(Vector2 middle, float half, std::array<int, 2> faces, float age, uns
                           int(std::max(0.f, size * (1 - done / .5f))), i % 3 ? metal : rgb(0xfff6cf));
         }
     }
-    std::array<Pose, 2> poses{pose(0, faces[0], age, seed), pose(1, faces[1], age, seed)};
-    for (const Pose &p : poses) {
+    std::array<Pose, count> poses;
+    for (int i = 0; i < count; ++i) {
+        const Pose &p = poses[i] = pose(i, faces[i], age, seed);
         const float k = 1 / (1 + p.height / 90);
-        skin::disc(middle.x + p.x, middle.y + 6, half * 1.35f * k, half * .8f * k, Fade(skin::outline, .55f * k), 2);
+        skin::disc(middle.x + p.x, middle.y + nearer(i) + 6, half * 1.35f * k, half * .8f * k, Fade(skin::outline, .55f * k), 2);
     }
-    for (int i = 0; i < 2; ++i) { // Dust from every bounce.
+    for (int i = 0; i < count; ++i) { // Dust from every bounce.
         const float start = shake + late(i), span = land - shake;
         for (int hit = 0; hit < 3; ++hit) {
             const float t = age - start - span * landings[hit], life = .3f;
@@ -184,14 +186,14 @@ void tumble(Vector2 middle, float half, std::array<int, 2> faces, float age, uns
             const int puffs = 9 - 2 * hit;
             for (int j = 0; j < puffs; ++j) {
                 const float side = 2 * noise(seed + 17 * j + hit) - 1, t1 = t / life;
-                skin::diamond(x + side * (half * .8f + 70 * t1), middle.y + 14 - 26 * noise(j + 40) * t1 * (2 - t1),
+                skin::diamond(x + side * (half * .8f + 70 * t1), middle.y + nearer(i) + 14 - 26 * noise(j + 40) * t1 * (2 - t1),
                               int((4 - hit) * (1 - t1)), Fade(rgb(0xcbb8a0), .85f));
             }
         }
     }
-    for (int i = 0; i < 2; ++i) {
+    for (int i : {0, 2, 1}) {
         const Pose &p = poses[i];
-        const Vector2 at{middle.x + p.x, middle.y - (half * stand(p.turn) + p.height) * std::cos(pitch)};
+        const Vector2 at{middle.x + p.x, middle.y + nearer(i) - (half * stand(p.turn) + p.height) * std::cos(pitch)};
         const bool lit = done > 0 && done < .09f;
         draw(at, half, p.turn, lit ? rgb(0xffffff) : done > 0 ? metal : skin::outline);
     }

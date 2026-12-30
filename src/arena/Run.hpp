@@ -157,7 +157,7 @@ class Run {
     Phase phase{Phase::Menu};
     Progress progress;
     int room{1}, kills{}, maxSkill{};
-    std::array<int, 2> dice{}; // Zero outside a draft.
+    std::array<int, 3> dice{}; // Zero outside a draft. Offers from older saves have no third die.
     float elapsed{}, duration{}, dashPeriod{};
     int surgePeriod{}, surgeSize{};
     float left{}, top{}, right{}, bottom{};
@@ -234,7 +234,7 @@ class Run {
     bool banish(int slot);  // Cards only. Removes a troop or spell and deals another of its kind.
     bool addCard(Pick pick); // Grants a card at any time and refreshes stats and soldiers.
     [[nodiscard]] int count(int card) const;
-    static int quality(int a, int b); // Star of a roll: double six, any double, 8 or more, the rest.
+    static int quality(std::array<int, 3> roll); // Three alike give 3 stars, a run such as 1-2-3 gives 2, the rest 1.
     static constexpr int heroCard(int hero, int kind = 0) { // Kind 0 is the hero, 1 its timed skill, 2 its dash skill.
         return kind == 0 ? (hero < 3 ? hero : 18 + hero) : (hero < 3 ? 14 : 18) + 2 * hero + kind;
     }

@@ -9,7 +9,7 @@ struct Save {
     int locked = -1, lockedStar = 1;
     Phase waiting = Phase::Menu;
     std::array<int, 3> offers{}, stars{1, 1, 1};
-    std::array<int, 2> dice{};
+    std::array<int, 3> dice{};
     bool reroll = false, rolled = false;
     std::filesystem::path file;
     bool read(Run &run); // False for an unusable file, which is then copied to .bak.

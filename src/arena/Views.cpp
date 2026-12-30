@@ -431,8 +431,8 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
 void Views::choices() {
     const bool relic = r.phase == Phase::Artifacts, ready = relic || !r.rolled || rolling <= 0;
     const bool settled = ready && dealt >= dice::fly; // The dice lie in their two slots.
-    const std::array<float, 2> slot{291, 351};
-    const int result = r.rolled ? Run::quality(r.dice[0], r.dice[1]) : 1;
+    const std::array<float, dice::count> slot{281, 334, 387};
+    const int result = r.rolled ? Run::quality(r.dice) : 1;
     int focus = -1;
     hint.clear();
     DrawRectangleGradientV(0, 0, 1280, 720, Fade(shadow, .95f), Fade(rgb(0x1a1730), .86f));
@@ -454,23 +454,23 @@ void Views::choices() {
         text("Chọn một kỹ năng hoặc phép sao Bạc.", 640, 118, 24, paper);
     else {
         frameBox({250, 77, 780, 74}, rim, rgb(0x2b2940), ink, 2);
-        for (float x : slot) skin::disc(x, 134, 22, 7, shadow, 2);
+        for (float x : slot) skin::disc(x, 134, 20, 7, shadow, 2);
         if (settled)
-            for (int i = 0; i < 2; ++i)
-                dice::draw({slot[i], 114}, 20, dice::pose(i, r.dice[i], 9, throws).turn, skin::outline);
-        // The lights run along the row until both dice lie still.
+            for (int i = 0; i < dice::count; ++i)
+                if (r.dice[i]) dice::draw({slot[i], 114}, 20, dice::pose(i, r.dice[i], 9, throws).turn, skin::outline);
+        // The lights run along the row until all dice lie still.
         const float age = dice::toss - rolling;
-        const bool known = ready || age > dice::land + .07f;
-        const int tier = known ? result : 1 + int(age * 15) % 4;
-        for (int i = 0; i < 4; ++i) {
+        const bool known = ready || age > dice::still;
+        const int tier = known ? result : 1 + int(age * 15) % 3;
+        for (int i = 0; i < 3; ++i) { // Platinum comes from merging only.
             const bool on = tier == i + 1;
             const Color metal = known ? starColors[i] : ColorLerp(ink, starColors[i], .55f);
-            Rectangle b{388.f + 158 * i, 88, 152, 52};
+            Rectangle b{421.f + 200 * i, 88, 194, 52};
             frameBox(b, on ? metal : rgb(0x45415a), on ? ColorLerp(ink, metal, .42f) : ink,
                      on ? ColorLerp(ink, metal, .2f) : ink, 2);
             text(starNames[i], b.x + 12, b.y + 17, 22, on ? paper : soft, 0);
-            medals(i + 1, b.x + 143 - 4 * (i + 1), b.y + 18, 1);
-            text(std::array{"Tổng dưới 8", "Tổng từ 8", "Hai mặt giống nhau", "Đôi sáu"}[i], b.x + 12, b.y + 38, 15,
+            medals(i + 1, b.x + 185 - 4 * (i + 1), b.y + 18, 1);
+            text(std::array{"Các tổ hợp còn lại", "Ba số liền nhau", "Ba mặt giống nhau"}[i], b.x + 12, b.y + 38, 15,
                  on ? metal : rgb(0x8d88a3), 0);
         }
     }
@@ -555,17 +555,17 @@ void Views::choices() {
         const float age = dice::toss - rolling;
         DrawRectangle(0, 156, 1280, 564, Fade(shadow, .72f * std::min(1.f, age / .12f)));
         dice::tumble(middle, big, r.dice, age, throws, metal, result);
-        if (const float shown = age - dice::land - .07f; shown > 0) {
+        if (const float shown = age - dice::still; shown > 0) {
             const std::string name = starNames[result - 1];
             const float pop = 40 + 14 * std::max(0.f, 1 - shown / .1f);
-            text(name, 642, 484, pop, shadow);
-            text(name, 640, 482, pop, metal);
-            medals(result, 640, 520, 3);
+            text(name, 642, 504, pop, shadow);
+            text(name, 640, 502, pop, metal);
+            medals(result, 640, 538, 3);
         }
         return;
     }
     const float t = dealt / dice::fly, k = t * t * (3 - 2 * t);
-    for (int i = 0; i < 2; ++i) {
+    for (int i : {0, 2, 1}) {
         const Vector2 from = dice::rest(i, middle, big);
         dice::draw({from.x + (slot[i] - from.x) * k, from.y + (114 - from.y) * k - 26 * std::sin(PI * k)},
                    big + (20 - big) * k, dice::pose(i, r.dice[i], 9, throws).turn, metal);
