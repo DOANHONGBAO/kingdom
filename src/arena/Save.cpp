@@ -55,6 +55,16 @@ bool Save::parse(Run &r) try {
     p.style = j.value("style", 0);
     p.eclipse = j.value("eclipse", 0); // Added later, as is the next one.
     p.eclipseOpen = j.value("eclipseOpen", 0);
+    if (j.contains("trees")) {
+        const auto &saved = j.at("trees");
+        if (!saved.is_array() || saved.size() != arenaHeroCount) return false;
+        for (const auto &row : saved) {
+            if (!row.is_array() || row.size() != heroUpgradeCount) return false;
+            for (const auto &rank : row)
+                if (!rank.is_number_integer() || rank < 0 || rank > 255) return false;
+        }
+        p.trees = saved.get<HeroTrees>();
+    }
     const bool priced = j.contains("heroes"); // Added with the locked heroes.
     if (priced) j.at("heroes").get_to(p.heroes);
     Save tmp;
@@ -237,6 +247,7 @@ bool Save::write(const Run &r) try {
         {"goals", p.milestones}, {"claimed", p.claimed}, {"style", p.style}, {"curses", p.curses},
         {"perks", p.perks},   {"heroes", p.heroes},      {"shapes", p.shapes},   {"worn", p.worn},
         {"eclipse", p.eclipse}, {"eclipseOpen", p.eclipseOpen}};
+    if (p.trees) state["trees"] = *p.trees;
     auto temp = file;
     temp += ".tmp";
     std::ofstream out(temp);

@@ -1,133 +1,104 @@
-// The tree of lasting upgrades, bought with the coins that bosses and cleared rooms pay.
+// The portrait is the root. Every line joins a skill to its prerequisite.
 #include "Views.hpp"
 #include "Skin.hpp"
-#include <cmath>
+
 namespace arena {
 namespace {
-const Color gold = rgb(0xffcc67), paper = rgb(0xfff3d8), ink = rgb(0x181827), soft = rgb(0xc4c2d8),
-            dim = rgb(0x4a465f), shadow = rgb(0x100f1f);
-std::string num(int n) { return std::to_string(n); }
-struct Column {
-    const char *name;
-    Color tint;
-    std::array<int, 3> nodes;
-};
-const std::array<Column, 4> columns{{{"CHIẾN ĐẤU", rgb(0xff8a6b), {Power, Drill, Sorcery}},
-                                     {"SINH TỒN", rgb(0x74ebce), {Vitality, Mending, Plating}},
-                                     {"TỐC ĐỘ", rgb(0x97c8ff), {Agility, Tempo, Gale}},
-                                     {"KHO BÁU", rgb(0xffcc67), {Purse, Greed, Refining}}}};
-const std::vector<const char *> shield{"#########", "#lllSSSs#", "#lSSSSSs#", "#lSSwSSs#", "#lSwwwSs#",
-                                       "#lSSwSSs#", ".#lSSSs#.", "..#lSs#..", "...###..."},
-    wind{".....##..", "....#CC#.", ".##..#CC#", "#CC####C#", "#CCCCCC#.", ".#######.", "#CCCCCC#.", ".####cC#.",
-         "...#cc#..", "....##..."};
-// "+{}% sát thương" becomes "+30% sát thương", or "+15% → +30% sát thương" between two levels.
-std::string total(const Node &node, int level, int next = 0) {
-    const auto at = node.text.find("{}");
-    const bool share = node.text.compare(at + 2, 1, "%") == 0;
-    auto amount = [&](int n) {
-        std::string value = TextFormat("%.1f", node.value * n * (share ? 100 : 1));
-        if (value.ends_with(".0"))
-            value.resize(value.size() - 2);
-        else
-            value[value.find('.')] = ',';
-        return node.text.substr(0, at) + value + (share ? "%" : "");
-    };
-    return amount(level) + (next ? " → " + amount(next) : "") + node.text.substr(at + (share ? 3 : 2));
+const Color gold = rgb(0xffcc67), paper = rgb(0xfff3d8), ink = rgb(0x181827),
+            soft = rgb(0xc4c2d8), dim = rgb(0x4a465f), shadow = rgb(0x100f1f);
+constexpr Vector2 root{640, 133};
+constexpr std::array<Vector2, heroUpgradeCount> positions{{
+    {150, 249}, {335, 249}, {520, 249}, {150, 354}, {150, 459}, {335, 354},
+    {335, 459}, {520, 354}, {520, 459}, {705, 249}, {705, 354}, {705, 459},
+    {1034, 249}, {920, 354}, {1072, 354}, {920, 459}, {1072, 459}, {1198, 354}
+}};
+constexpr std::array<int, heroUpgradeCount> walk{Power, Drill, Sorcery, Vitality, Mending, Plating, Agility,
+    Tempo, Gale, Purse, Greed, Refining, 12, 13, 15, 14, 16, 17};
+Rectangle tile(int id) {
+    const auto p = positions[id];
+    const float width = id < upgradeCount ? 164 : id == 17 ? 100 : 140;
+    return {p.x - width / 2, p.y - 33, width, 66};
+}
+std::string effect(const Node &up, int rank) {
+    std::string out = up.text;
+    const auto at = out.find("{}");
+    const bool share = out.compare(at + 2, 1, "%") == 0;
+    std::string value = TextFormat("%.1f", up.value * rank * (share ? 100 : 1));
+    if (value.ends_with(".0")) value.resize(value.size() - 2);
+    else if (const auto dot = value.find('.'); dot != std::string::npos) value[dot] = ',';
+    out.replace(at, 2, value);
+    return out;
 }
 } // namespace
 
 void Views::abilities() {
-    DrawRectangle(0, 0, 1280, 720, Fade(shadow, .92f));
-    panel({40, 20, 1200, 680}, gold, ink);
-    text("CÂY NÂNG CẤP", 640, 62, 38, gold);
-    const std::string purse = num(r.progress.points) + " xu";
-    art.coin({640 - measure(purse, 24) / 2 - 16, 98}, 3);
-    text(purse, 648, 98, 24, paper);
-    text("Hạ boss và vượt phòng để nhận xu. Nâng cấp giữ mãi qua mọi chiến dịch.", 640, 128, 17, soft);
+    DrawRectangle(0, 0, 1280, 720, Fade(shadow, .95f));
+    panel({22, 18, 1252, 684}, gold, ink);
+    text("CÂY KỸ NĂNG", 640, 52, 32, gold);
+    text(std::to_string(r.progress.points) + " xu", 1218, 56, 22, gold, 2);
+    const bool next = IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_DOWN);
+    const bool prev = IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_UP);
+    if (next || prev)
+        node = (node + (next ? 1 : heroUpgradeCount - 1)) % heroUpgradeCount;
 
-    int col = node % 4, row = node / 4;
-    if (IsKeyPressed(KEY_LEFT)) col = (col + 3) % 4;
-    if (IsKeyPressed(KEY_RIGHT)) col = (col + 1) % 4;
-    if (IsKeyPressed(KEY_UP)) row = (row + 2) % 3;
-    if (IsKeyPressed(KEY_DOWN)) row = (row + 1) % 3;
-    node = row * 4 + col;
-
-    for (int i = 0; i < 4; ++i) {
-        const auto &[name, tint, nodes] = columns[i];
-        const float x = 205.f + 290 * i;
-        text(name, x, 160, 18, tint);
-        for (int j = 0; j < 3; ++j) {
-            const int id = nodes[j], have = r.level(id);
-            const Node &up = r.tree[id];
-            const bool open = r.unlocked(id), full = have >= up.levels,
-                       can = open && !full && r.progress.points >= up.cost;
-            const Rectangle b{x - 133, 178.f + 118 * j, 266, 100};
-            if (j) DrawRectangleRec({x - 3, b.y - 16, 6, 14}, open ? tint : dim);
-            if (CheckCollisionPointRec(mouse, b)) node = j * 4 + i;
-            const bool chosen = node == j * 4 + i;
-            if (chosen) DrawRectangleRec({b.x - 5, b.y - 5, b.width + 10, b.height + 10}, Fade(tint, .45f));
-            skin::frame(b, chosen ? paper : have ? tint : dim, open ? rgb(0x34304a) : rgb(0x201e30),
-                        open ? rgb(0x282539) : rgb(0x1a1929), false);
-            const Rectangle slot{b.x + 9, b.y + 10, 52, 52};
-            skin::frame(slot, open ? tint : dim, ColorLerp(ink, tint, open ? .28f : .08f), ink, false);
-            const Vector2 mid{slot.x + 26, slot.y + 26};
-            switch (id) {
-            case Power: art.boon(0, mid, 5); break;
-            case Vitality: art.boon(2, mid, 5); break;
-            case Agility: art.boon(3, mid, 5); break;
-            case Tempo: art.boon(1, mid, 5); break;
-            case Mending: art.boon(4, mid, 5); break;
-            case Drill: portrait(3, mid, 44, false); break;
-            case Sorcery: portrait(7, mid, 44, false); break;
-            case Refining: portrait(9, mid, 44, false); break;
-            case Plating: Art::stamp(shield, mid, 4); break;
-            case Gale: Art::stamp(wind, mid, 4); break;
-            case Purse: art.shard(mid, 4); break;
-            case Greed: art.chest(mid, 2.5f); break;
-            }
-            if (!open) DrawRectangleRec(slot, Fade(ink, .6f));
-            text(up.name, b.x + 70, b.y + 22, 19, open ? paper : soft, 0);
-            for (int k = 0; k < up.levels; ++k)
-                DrawRectangleRec({b.x + 70 + 26 * k, b.y + 42, 22, 9}, k < have ? tint : dim);
-            text(full ? total(up, have) : have ? total(up, have, have + 1) : total(up, 1), b.x + 12, b.y + 79, 16, open ? soft : rgb(0x8d88a3), 0);
-            if (full)
-                text("Tối đa", b.x + b.width - 12, b.y + 46, 15, tint, 2);
-            else {
-                text(num(up.cost), b.x + b.width - 34, b.y + 46, 18, can ? gold : soft, 2);
-                art.coin({b.x + b.width - 20, b.y + 46}, 2);
-            }
-            if (chosen && (click ? CheckCollisionPointRec(mouse, b) : IsKeyPressed(KEY_ENTER)) && r.upgrade(id))
-                saveNow();
+    for (int id : walk) {
+        const auto &up = r.upgradeNode(id);
+        const auto to = positions[id];
+        const auto from = up.parent < 0 ? root : positions[up.parent];
+        const Color color = r.unlocked(id) ? rgb(id < upgradeCount ? 0x619caa : 0xa67be1) : dim;
+        const float mid = 198.f + (up.parent < 0 ? 0.f : (from.y - 249.f) + 110.f);
+        const Vector2 a{from.x, from.y + 30}, b{to.x, to.y - 32};
+        if (up.parent >= 0 && from.y >= to.y) {
+            DrawLineEx(a, b, 3, color);
+        } else {
+            DrawLineEx(a, {a.x, mid}, 3, color);
+            DrawLineEx({a.x, mid}, {b.x, mid}, 3, color);
+            DrawLineEx({b.x, mid}, b, 3, color);
         }
     }
+    skin::glow(root.x, root.y - 8, 60, Fade(gold, .28f));
+    portrait(Run::heroCard(r.hero), {root.x, root.y - 10}, 69, false);
+    text(r.catalog[Run::heroCard(r.hero)].name, root.x, 173, 19, paper);
 
-    const int id = columns[node % 4].nodes[node / 4], have = r.level(id);
-    const Node &up = r.tree[id];
-    std::string note = up.name + ":  ";
+    for (int i = 0; i < heroUpgradeCount; ++i) {
+        const int id = walk[i], have = r.level(id);
+        const auto &up = r.upgradeNode(id);
+        const auto box = tile(id);
+        const bool over = CheckCollisionPointRec(mouse, box);
+        if (over && click) node = i;
+        const bool chosen = node == i, open = r.unlocked(id);
+        const auto hue = rgb(id < upgradeCount ? 0x89ced9 : 0xca9df8);
+        skin::frame(box, chosen ? gold : open ? hue : dim, open ? rgb(0x33304b) : rgb(0x262235), ink, false);
+        const float x = positions[id].x;
+        text(up.name, x, box.y + 22, id == 17 ? 14 : 16, open ? paper : soft);
+        text(std::to_string(have) + "/" + std::to_string(up.levels), x, box.y + 44, 16, open ? hue : soft);
+    }
+    const int id = walk[node];
+    const auto &up = r.upgradeNode(id);
+    const auto box = tile(id);
+    if (((click && CheckCollisionPointRec(mouse, box)) || IsKeyPressed(KEY_ENTER)) && r.upgrade(id))
+        saveNow();
+    const int have = r.level(id);
+    text(up.name, 640, 530, 21, gold);
+    const std::string stats = effect(up, have) + (have < up.levels ? " → " + effect(up, have + 1) : "");
+    text(stats, 640, 559, 18, paper);
+    std::string note;
     if (!r.unlocked(id))
-        note += "cần " + r.tree[up.parent].name + " bậc " + num(r.unlockLevel);
-    else if (have >= up.levels)
-        note += total(up, have) + ", đã tối đa";
-    else
-        note += (have ? total(up, have, have + 1) : total(up, 1)) +
-                (r.progress.points < up.cost ? ", còn thiếu " + num(up.cost - r.progress.points) + " xu"
-                                             : ", giá " + num(up.cost) + " xu");
-    text(note, 640, 543, 19, paper);
-
-    DrawRectangle(90, 564, 1100, 2, dim);
-    text("Cổ vật", 90, 598, 21, gold, 0);
-    if (r.progress.artifacts.empty()) text("Mỗi boss rơi một rương cổ vật.", 180, 598, 18, soft, 0);
-    int shown = -1;
+        note = "Cần " + r.upgradeNode(up.parent).name + " bậc " + std::to_string(id < upgradeCount ? r.unlockLevel : 2);
+    else if (have == up.levels) note = "Đã tối đa";
+    else note = "Giá " + std::to_string(up.cost) + " xu   ·   Enter để mua";
+    text(note, 640, 587, 17, soft);
+    text("Cổ vật", 67, 623, 16, gold, 0);
+    int inspected = -1;
     for (std::size_t i = 0; i < r.progress.artifacts.size(); ++i) {
         const int c = r.progress.artifacts[i];
-        const Vector2 at{204 + 56.f * float(i), 598};
-        portrait(c, at, 42, false);
-        if (CheckCollisionPointCircle(mouse, at, 26)) shown = c;
+        const Vector2 at{155 + 39.f * float(i), 623};
+        portrait(c, at, 31, false);
+        if (CheckCollisionPointCircle(mouse, at, 16)) inspected = c;
     }
-    if (shown >= 0)
-        text(r.catalog[shown].name + ":  " + r.catalog[shown].description, 1190, 598, 18, paper, 2);
-    else if (!r.progress.artifacts.empty())
-        text("Rê chuột để xem hiệu ứng.", 1190, 598, 17, soft, 2);
-    if (button({522, 630, 236, 48}, "Trở lại") || IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_K)) skills = false;
+    if (inspected >= 0)
+        text(r.catalog[inspected].name + "   ·   " + r.catalog[inspected].description, 401, 623, 16, paper, 0);
+    text("← → ↑ ↓ chọn   ·   Nâng cấp riêng cho tướng đang chọn", 67, 653, 17, soft, 0);
+    if (button({1016, 628, 204, 49}, "Trở lại   ·   Esc") || IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_K)) skills = false;
 }
 } // namespace arena

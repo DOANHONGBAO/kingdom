@@ -475,12 +475,13 @@ void randomPlay() {
         std::array<float, 5> stats{};
         std::array<int, 3> skills{};
         std::array<int, upgradeCount - 3> perks{};
+        std::optional<HeroTrees> trees;
         int stage{}, room{}, worn{};
         std::size_t soldiers{};
     };
     auto entrance = [](const Run &r) {
         return Entrance{{r.player.maxHp, r.player.damage, r.player.speed, r.player.firePeriod, r.dashPeriod},
-                        r.progress.skills, r.progress.perks, r.progress.stage, r.room, r.progress.worn, r.allies.size()};
+                        r.progress.skills, r.progress.perks, r.progress.trees, r.progress.stage, r.room, r.progress.worn, r.allies.size()};
     };
     auto expect = [&](bool ok, const char *what) {
         if (!ok && ++broken < 6) std::cout << "      random play: " << what << '\n';
@@ -505,7 +506,7 @@ void randomPlay() {
         Entrance door = entrance(run);
         auto same = [&](const Run &r) {
             const Entrance now = entrance(r);
-            if (now.stage != door.stage || now.room != door.room || now.skills != door.skills || now.perks != door.perks || now.worn != door.worn) return;
+            if (now.stage != door.stage || now.room != door.room || now.skills != door.skills || now.perks != door.perks || now.trees != door.trees || now.worn != door.worn) return;
             ++repeats;
             bool equal = now.soldiers == door.soldiers;
             for (int i = 0; i < 5; ++i) equal &= std::abs(now.stats[i] - door.stats[i]) <= .001f * door.stats[i];
@@ -605,7 +606,7 @@ void randomPlay() {
                        "totals changed by a reload");
                 expect(run.room == copy.room && run.hero == copy.hero && run.progress.stage == copy.progress.stage &&
                            run.progress.points == copy.progress.points && run.progress.skills == copy.progress.skills &&
-                           run.progress.perks == copy.progress.perks && run.progress.curses == copy.progress.curses &&
+                           run.progress.perks == copy.progress.perks && run.progress.trees == copy.progress.trees && run.progress.curses == copy.progress.curses &&
                            run.progress.milestones == copy.progress.milestones && run.progress.claimed == copy.progress.claimed && run.progress.heroes == copy.progress.heroes && run.progress.artifacts == copy.progress.artifacts,
                        "progress changed by a reload");
                 expect(run.progress.shapes == copy.progress.shapes && run.progress.worn == copy.progress.worn && run.weapon == copy.weapon &&
@@ -679,6 +680,226 @@ void milestones() {
     auto bad = reward("1");
     bad.insert(1, R"("style":2,)");
     rule(!loads(bad) && loads(reward("1")), "N4 reject unearned styles, accept legacy saves");
+}
+
+void terrainHazards() {
+    // Find representative interior texels from the same sampler used by the art.
+    const auto findSpot = [](Run &r, Hazard type) {
+        for (float y = r.top + 96; y < r.bottom - 96; y += 12)
+            for (float x = r.left + 96; x < r.right - 96; x += 12)
+                if (r.hazardAt(x, y) == type && r.hazardAt(x + 16, y) == type &&
+                    r.hazardAt(x - 16, y) == type && r.hazardAt(x, y + 12) == type)
+                    return Vec{x, y};
+        throw std::runtime_error("Could not find a hazard");
+    };
+    bool acrossMaps = true;
+    auto bare = [](Run &r, float hp) { // Health alone, without the shield.
+        r.player.maxHp = 100;
+        r.player.hp = hp;
+        r.player.shield = r.player.maxShield = 0;
+    };
+    for (int stage = 1; stage <= 6; ++stage) {
+        for (int room : {1, 3}) {
+            bool all = true;
+            Run r(data, 202);
+            r.progress.stage = stage;
+            r.progress.bestRoom = room - 1;
+            all &= r.resume({}, room);
+            const auto type = hazardFor(mapFor(stage, room));
+            const auto spot = findSpot(r, type);
+            if (type == Hazard::Ash) {
+                r.menu();
+                r.progress.artifacts = {13}; // Passive regeneration provides a measurable comparison.
+                all &= r.resume({}, room);
+            }
+            all &= r.hazardAt(640, 400) == Hazard::None && r.hazardAt(r.left - 1, r.top) == Hazard::None;
+            const int x = int((spot.x - r.left) / 4), y = int((spot.y - r.top) / 4);
+            const auto tile = sampleTerrain(mapFor(stage, room), stage, room, int((r.right - r.left) / 4),
+                                           int((r.bottom - r.top) / 4), x, y);
+            all &= tile.hazard == type;
+            r.player.x = spot.x;
+            r.player.y = spot.y;
+            r.player.dashCooldown = 1.f;
+            bare(r, 80);
+            const float hp = r.player.hp;
+            r.tick(1, 0);
+            const float moved = r.player.x - spot.x, nominal = r.player.speed / 60.f;
+            switch (type) {
+            case Hazard::Brambles: {
+                all &= r.player.hp == hp && std::abs(moved / nominal - .85f) < .002f;
+                // Stay in the patch longer than a damage interval. Also compare a dash with safe ground.
+                for (int i = 0; i < 85; ++i) {
+                    r.enemies.clear();
+                    r.tick();
+                }
+                all &= r.player.hp == hp;
+                Run safe = r;
+                safe.player.x = 640;
+                safe.player.y = 400;
+                safe.player.dashCooldown = r.player.dashCooldown = 0;
+                const float before = r.player.x;
+                safe.tick(1, 0, true);
+                r.tick(1, 0, true);
+                all &= std::abs(r.player.x - before - (safe.player.x - 640)) < .002f;
+                break;
+            }
+            case Hazard::Graves: all &= r.player.dashCooldown > .99f; break;
+            case Hazard::Bog: all &= std::abs(moved / nominal - .65f) < .002f; break;
+            case Hazard::Wind: all &= moved > nominal + .7f; break;
+            case Hazard::Ice: all &= moved < nominal * .1f; break;
+            case Hazard::Ash: { // Three points a minute on safe ground, about one here.
+                int first = 0;
+                for (int i = 0; i < 4000 && !first; ++i) {
+                    r.enemies.clear();
+                    r.warnings.clear();
+                    r.shots.clear();
+                    r.portal = {};
+                    r.player.x = spot.x;
+                    r.player.y = spot.y;
+                    r.tick();
+                    if (r.player.hp > hp) first = i;
+                }
+                all &= first > 3300 && first < 3550;
+                break;
+            }
+            case Hazard::Heat: {
+                Run safe = r;
+                safe.player.x = 640;
+                safe.player.y = 400;
+                safe.player.dashCooldown = r.player.dashCooldown = 0;
+                const float before = r.player.x;
+                safe.tick(1, 0, true);
+                r.tick(1, 0, true);
+                all &= std::abs((r.player.x - before) / (safe.player.x - 640.f) - .72f) < .002f;
+                break;
+            }
+            case Hazard::Rift: {
+                Run safe = r;
+                safe.player.x = 640;
+                safe.player.y = 400;
+                const float before = r.player.hp;
+                for (Run *test : {&safe, &r}) {
+                    const auto &p = test->player;
+                    test->shots.push_back({p.x, p.y, 0, 0, 5, 10, 1, true});
+                    test->tick();
+                }
+                const float ordinary = before - safe.player.hp;
+                all &= ordinary > 0 && before - r.player.hp > ordinary && before - r.player.hp <= ordinary * 1.15f + 1;
+                break;
+            }
+            case Hazard::Lava: {
+                all &= std::abs(hp - r.player.hp - 1.f) < .001f && r.terrainBurn > 2 &&
+                    r.player.invulnerable == 0;
+                auto atLava = [&] {
+                    Run attempt = r;
+                    attempt.menu();
+                    if (!attempt.resume({}, room)) throw std::runtime_error("Could not reenter lava map");
+                    attempt.player.x = spot.x;
+                    attempt.player.y = spot.y;
+                    bare(attempt, 80);
+                    return attempt;
+                };
+                Run shielded = atLava();
+                shielded.player.invulnerable = 2;
+                const float shieldedHp = shielded.player.hp;
+                shielded.tick(1, 0, true);
+                all &= shielded.player.dash > 0 && std::abs(shieldedHp - shielded.player.hp - 1) < .001f &&
+                    shielded.player.invulnerable < 2;
+                Run exposed = r;
+                exposed.enemies.clear();
+                const auto &p = exposed.player;
+                exposed.shots.push_back({p.x, p.y, 0, 0, 5, 10, 1, true});
+                const float beforeHit = p.hp;
+                exposed.tick();
+                all &= beforeHit - p.hp >= 9 && p.invulnerable > 0;
+                Run revived = atLava();
+                revived.cards.emplace_back(8, 3);
+                revived.player.hp = .01f;
+                revived.tick();
+                rule(revived.phase == Phase::Playing &&
+                         std::abs(revived.player.hp - std::ceil(revived.player.maxHp * .5f)) < .001f &&
+                         revived.player.invulnerable == 0,
+                     "DH3 lethal lava revives Suoi bat tu once without hit immunity");
+                revived.player.hp = .01f;
+                for (int i = 0; i < 75; ++i) revived.tick();
+                rule(revived.phase == Phase::Lost && revived.player.hp == 0,
+                     "DH3 lethal lava ends the room after revival has been used");
+
+                r.player.x = 640;
+                r.player.y = 400;
+                const float burning = r.player.hp;
+                for (int i = 0; i < 45; ++i) r.tick();
+                all &= r.player.hp == burning;
+                for (int i = 0; i < 30; ++i) r.tick();
+                all &= std::abs(burning - r.player.hp - 1.f) < .001f;
+                r.player.hp = 0;
+                r.tick();
+                all &= r.start() && r.terrainBurn == 0;
+                break;
+            }
+            default: break;
+            }
+            if (!all)
+                std::cout << "      terrain stage " << stage << ", room " << room << ", hazard " << int(type)
+                          << ", moved " << moved << " instead of " << nominal << ", health " << hp << " -> "
+                          << r.player.hp << ", cooldown " << r.player.dashCooldown << '\n';
+            acrossMaps &= all;
+        }
+    }
+    rule(acrossMaps, "DH1-DH3 each map has matching texels, a safe spawn and its terrain mechanics");
+}
+
+void heroTrees() {
+    auto raw = reward("1");
+    raw.replace(raw.find("[0,0,0]"), 7, "[2,1,0]");
+    const auto file = folder / "save.json";
+    std::ofstream(file) << raw;
+    Run r(data, 75);
+    Save save;
+    save.file = file;
+    const bool legacy = save.read(r);
+    r.progress.points = 25;
+    const bool seeded = r.level(Power) == 2 && r.setHero(0) && r.level(Power) == 2 &&
+                        r.upgrade(Power) && r.level(Power) == 3 && r.setHero(1) && r.level(Power) == 2;
+    rule(legacy && seeded, "U1 legacy ranks seed every hero, then purchases stay independent");
+    const bool branches = !r.upgrade(13) && r.upgrade(12) && r.upgrade(12) && r.unlocked(13) &&
+                          !r.unlocked(15) && r.upgrade(17);
+    Save next;
+    next.file = file;
+    Run loaded(data, 75);
+    const bool roundTrip = save.write(r) && next.read(loaded) && loaded.level(17) == 1 && loaded.setHero(0) &&
+                           loaded.level(Power) == 3 && loaded.level(17) == 0;
+    rule(branches && roundTrip, "U2 branches follow prerequisites and round trip in v4");
+    Run knight(data, 75);
+    r.setHero(1);
+    auto immunity = [](Run &run) {
+        run.enemies.clear();
+        run.shots = {{run.player.x, run.player.y, 0, 0, 5, 1, 1, true}};
+        run.tick();
+        return run.player.invulnerable;
+    };
+    const bool begun = r.start() && knight.start();
+    rule(begun && r.player.maxHp == 6 && r.player.maxShield == 5 && immunity(r) > 1.1f * immunity(knight),
+         "U3 a health rank lengthens the pause after a blow and leaves health and shield alone");
+    Run recovery(data, 77);
+    recovery.progress.perks[Mending - 3] = 1;
+    recovery.start();
+    recovery.player.hp -= 3;
+    const float wounded = recovery.player.hp;
+    for (int i = 0; i < 3590; ++i) {
+        recovery.enemies.clear();
+        recovery.portal = {};
+        recovery.tick();
+    }
+    const bool noDrip = recovery.player.hp == wounded;
+    for (int i = 0; i < 20; ++i) { // A minute, up to the rounding of the clock.
+        recovery.enemies.clear();
+        recovery.tick();
+    }
+    rule(noDrip && recovery.player.hp == wounded + 1.f, "U4 recovery heals one whole point on its configured cadence");
+    auto malformed = reward("1");
+    malformed.insert(1, R"("trees":[[]],)");
+    rule(!loads(malformed), "U1 corrupt tree dimensions are refused");
 }
 
 void pacts() {
@@ -1109,6 +1330,8 @@ int main(int argc, char **argv) try {
     meetings();
     randomPlay();
     milestones();
+    terrainHazards();
+    heroTrees();
     pacts();
     exploration();
     crowd();

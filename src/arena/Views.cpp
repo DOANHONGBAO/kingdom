@@ -765,6 +765,13 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     else if (!paused) {
         hud();
         omenHud();
+        const auto type = hazardFor(mapFor(r.progress.stage, r.room));
+        const auto underfoot = r.hazardAt(r.player.x, r.player.y);
+        const Color status = underfoot != Hazard::None || r.terrainBurn > 0 ? rgb(0xffb064) : soft;
+        const std::string label = r.terrainBurn > 0 && underfoot != Hazard::Lava
+                                    ? "Đang cháy" : hazardHint(type);
+        DrawRectangle(16, 663, 335, 31, Fade(ink, .86f));
+        text(label, 26, 678, 17, status, 0);
         curseList();
         if (interactive && IsKeyPressed(KEY_M)) showMap = !showMap;
         if (showMap) {

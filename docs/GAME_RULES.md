@@ -153,6 +153,23 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | N3 | Nếu đã có hero hoặc cổ vật, nhận 2 xu. Nếu không còn chỗ cho 2 xu thì giữ quyền nhận. | Đề xuất |
 | N4 | Nhiệm vụ, thành tựu, quyền nhận quà và ngoại hình được giữ qua chiến dịch mới. Nhận ngoại hình sẽ trang bị ngay, chọn lại để tháo. Ngoại hình chỉ đổi hình vẽ. | Đề xuất |
 
+## Cây kỹ năng từng tướng
+
+| Mã | Quy định |
+|---|---|
+| U1 | Bảy tướng dùng chung xu nhưng có bậc nâng cấp riêng. Bản lưu cũ cấp toàn bộ bậc đã mua cho cả bảy tướng, giữ nguyên xu. |
+| U2 | Chân dung là gốc miễn phí. Bốn nhánh giữ 12 nâng cấp cũ. Nhánh riêng có sáu nút, mở nút con khi nút cha đạt bậc 2. |
+| U3 | Kỹ năng riêng tăng chỉ số theo vai trò. Nút cuối có một bậc, giá 5 xu. Nút sinh lực và giáp tăng máu cho 1 máu tối đa mỗi bậc. |
+| U4 | Nút hồi phục cộng 1 máu mỗi bậc cho một lần hồi mỗi 15 giây khi thiếu máu. Tro nóng làm chậm nhịp hồi. |
+
+## Hiểm họa địa hình
+
+| Mã | Quy định |
+|---|---|
+| DH1 | Mỗi kiểu bản đồ xác định hiểm họa. Vùng tác dụng chính là các ô có vân màu trên nền. Đường mòn và vùng quanh điểm bắt đầu an toàn. |
+| DH2 | Bụi gai đồng cỏ giảm 15% tốc đi bộ. Lướt qua bình thường và không mất máu. Nghĩa địa có âm khí làm hồi lướt chậm một nửa. Tro nóng giảm 65% lượng hồi máu thụ động. Bùn lầy giảm 35% tốc đi bộ. Thiên giới có gió đẩy sang phải. |
+| DH3 | Dung nham trừ 1 máu mỗi nhịp 1,25 giây, cháy thêm tối đa 2,5 giây sau khi rời vùng. Bước ra rồi quay lại dung nham không rút ngắn nhịp trừ máu. Cát nóng rút ngắn lướt 28%. Băng khiến tướng trượt khi đổi hướng. Khe hư không tăng 15% sát thương nhận từ địch. Cháy vẫn gây sát thương trong lúc bất tử, không cấp bất tử và dùng đúng số lần hồi sinh của Suối bất tử. Hiệu ứng địa hình đặt lại khi vào phòng. |
+
 ## 5. Thua, thoát và chơi tiếp
 
 | Mã | Quy định | Nguồn |

@@ -78,13 +78,24 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     limit_ = integer(cfg, "room_seconds", 3600) * 60;
     duration = limit_ / 60.f;
     maxSkill = integer(k, "max_level", 100);
+    const auto &health = cfg.at("health_tuning");
+    healthTuning_ = {integer(health, "tree_heal_per_rank", 10),
+                     integer(health, "terrain_damage_per_tick", 10), positive(health, "tree_heal_interval_seconds"),
+                     positive(health, "terrain_tick_interval_seconds"), positive(health, "lava_burn_seconds"),
+                     positive(health, "bramble_walk_multiplier")};
+    if (healthTuning_.brambleWalk > 1.f)
+        throw std::runtime_error("Bramble walking speed cannot exceed normal walking speed");
+    if (healthTuning_.healInterval < dt || healthTuning_.terrainInterval < dt || healthTuning_.burnSeconds < dt)
+        throw std::runtime_error("Health intervals must span at least one simulation tick");
     skills_ = {positive(k, "damage_bonus"), positive(k, "hp_bonus"), positive(k, "speed_bonus")};
     tree = {{"Sức mạnh", "+{}% sát thương", skills_[0], maxSkill, 1, -1},
-            {"Sinh lực", "+{}% thời gian bất tử sau khi trúng đòn", skills_[1], maxSkill, 1, -1},
+            {"Sinh lực", "+{}% bất tử sau khi trúng đòn", skills_[1], maxSkill, 1, -1},
             {"Nhanh nhẹn", "+{}% tốc chạy", skills_[2], maxSkill, 1, -1}};
     unlockLevel = integer(cfg.at("tree"), "unlock_level", maxSkill);
     for (const auto &row : cfg.at("tree").at("nodes")) {
-        Node node{row.at("name"), row.at("text"), positive(row, "value"), integer(row, "levels", 10),
+        const bool recovery = tree.size() == Mending;
+        Node node{row.at("name"), recovery ? "+{} máu mỗi phút" : row.at("text").get<std::string>(),
+                  recovery ? float(healthTuning_.healPerRank) : positive(row, "value"), integer(row, "levels", 10),
                   integer(row, "cost", 10), row.at("parent")};
         // A parent always comes first, so the tree cannot contain a loop.
         if (node.name.empty() || node.text.find("{}") == std::string::npos || node.parent < -1 ||
@@ -97,6 +108,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         bossCoins[i] = cfg.at("tree").at("boss_coins").at(i);
         if (bossCoins[i] < 1 || bossCoins[i] > 20) throw std::runtime_error("Invalid boss coins");
     }
+    initHeroTrees();
     if (tree.size() != upgradeCount) throw std::runtime_error("Arena requires 12 upgrades");
     if (tree[Plating].value * tree[Plating].levels >= .9f || tree[Gale].value * tree[Gale].levels >= .5f ||
         tree[Refining].value * tree[Refining].levels >= .8f)
@@ -285,6 +297,7 @@ bool Run::restore(const Progress &saved) {
         if (g.prize == Prize::Style && saved.style == g.item) wearable = true;
     }
     if (!wearable) return false;
+    if (!validHeroTrees(saved)) return false;
     progress = saved;
     return true;
 }
@@ -317,6 +330,8 @@ void Run::menu() {
     cues.clear();
     weaponCooldown = 0;
     weaponFx.clear();
+    terrainBurn = terrainDamageClock_ = treeRecoveryClock_ = 0;
+    terrainVelocity_ = {};
     allies.clear();
     turrets.clear();
     mines.clear();
@@ -601,6 +616,8 @@ void Run::beginRoom() {
     turrets.clear();
     mines.clear();
     player = {};
+    terrainBurn = terrainDamageClock_ = treeRecoveryClock_ = 0;
+    terrainVelocity_ = {};
     player.radius = base_.radius;
     aftershock_ = decoy_ = heart_ = mend_ = 0;
     chip_ = .5f;
@@ -634,21 +651,23 @@ void Run::refresh() {
     // Only the form of the hero raises his health, and nothing raises the shield. The rest softens blows.
     player.maxHp = base_.hp * h.hp + levelBonus(0);
     player.maxShield = shields_[hero];
-    immune_ = immunity_ * (1 + skills_[1] * progress.skills[1]);
+    immune_ = immunity_ * (1 + bonus(Vitality));
     player.shield += std::max(0.f, player.maxShield - guarded);
     player.speed = base_.speed * h.speed *
-                   (1 + skills_[2] * progress.skills[2] + (count(5) ? .1f : 0) + .2f * relic * count(12));
+                   (1 + bonus(Agility) + (count(5) ? .1f : 0) + .2f * relic * count(12));
     player.damage =
-        base_.damage * h.damage * (1 + skills_[0] * progress.skills[0] + own(2) + .55f * relic * count(9)) *
+        base_.damage * h.damage * (1 + bonus(Power) + own(2) + .55f * relic * count(9)) *
         (1 + levelBonus(1));
-    player.hp += std::max(0.f, player.maxHp - before);
     player.firePeriod = base_.period * h.period / (1 + own(0) + .55f * relic * count(11)) / (1 + bonus(Tempo));
     dashPeriod = dashBase_ * (1 - .45f * relic * count(12)) * (1 - bonus(Gale)) / (1 + levelBonus(2));
     dashPeriod = std::max(dashPeriod, shortestDash());
     knack_ = hero < 3 ? 0 : own(heroCard(hero));
-    regen_ = (might(8) + 3 * relic * count(13) + bonus(Mending)) / 60; // The cards count per minute.
+    regen_ = (might(8) + 3 * relic * count(13)) / 60; // The cards count per minute.
+    treeRecovery_ = bonus(Mending);
     armor_ = (1 - std::min(.5f, own(1))) * (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f) * (1 - bonus(Plating));
 
+    applyHeroTree();
+    player.hp += std::max(0.f, player.maxHp - before);
     if (progress.curses & 1) armor_ *= 1.20f;
     if (progress.curses & 2) player.speed *= .88f;
     dashPeriod *= dashCurse();
@@ -677,24 +696,6 @@ void Run::refresh() {
         }
     if (active(8))
         regen_ += .5f / 60 * std::count_if(allies.begin(), allies.end(), [](auto &a) { return a.card == 5; });
-}
-
-int Run::level(int node) const {
-    return node < 3 ? progress.skills.at(node) : progress.perks.at(node - 3);
-}
-
-bool Run::unlocked(int node) const {
-    const int parent = tree.at(node).parent;
-    return parent < 0 || level(parent) >= unlockLevel;
-}
-
-bool Run::upgrade(int node) {
-    if (trial() || node < 0 || node >= upgradeCount || phase == Phase::Playing || phase == Phase::Victory ||
-        !unlocked(node) || level(node) >= tree[node].levels || progress.points < tree[node].cost)
-        return false;
-    ++(node < 3 ? progress.skills[node] : progress.perks[node - 3]);
-    progress.points -= tree[node].cost;
-    return true;
 }
 
 float Run::random(float min, float max) { return std::uniform_real_distribution<float>(min, max)(rng_); }
@@ -901,7 +902,8 @@ void Run::spawn(Kind kind) {
 
 void Run::move(float dx, float dy, bool dash) {
     auto &p = player;
-    p.dashCooldown = std::max(0.f, p.dashCooldown - dt);
+    const auto ground = hazardAt(p.x, p.y);
+    p.dashCooldown = std::max(0.f, p.dashCooldown - dt * (ground == Hazard::Graves ? .5f : 1.f));
     p.invulnerable = std::max(0.f, p.invulnerable - dt);
     const bool dashing = p.dash > 0;
     p.dash = std::max(0.f, p.dash - dt);
@@ -917,9 +919,9 @@ void Run::move(float dx, float dy, bool dash) {
         dashSkill();
     }
     const auto dir = p.dash > 0 ? direction_ : movement;
-    const float step = dt * (p.dash > 0 ? dashSpeed_ : p.speed);
-    p.x = std::clamp(p.x + dir.x * step + p.pushX * dt, left + p.radius, right - p.radius);
-    p.y = std::clamp(p.y + dir.y * step + p.pushY * dt, top + p.radius, bottom - p.radius);
+    const Vec step = terrainMotion(dir, ground, p.dash > 0);
+    p.x = std::clamp(p.x + step.x + p.pushX * dt, left + p.radius, right - p.radius);
+    p.y = std::clamp(p.y + step.y + p.pushY * dt, top + p.radius, bottom - p.radius);
     p.pushX *= .86f;
     p.pushY *= .86f;
     p.calm += dt;
@@ -927,7 +929,10 @@ void Run::move(float dx, float dy, bool dash) {
         p.shield = std::min(p.maxShield, p.shield + 1);
         p.calm = shieldDelay_ - shieldPeriod_;
     }
-    heal(regen_ * dt);
+    const float recoveryPace = ground == Hazard::Ash ? .35f : 1.f;
+    heal(regen_ * dt * recoveryPace);
+    tickTreeRecovery(recoveryPace);
+    tickTerrain();
     decoy_ = std::max(0.f, decoy_ - dt);
     heart_ = std::max(0.f, heart_ - dt);
     // The count bleeds by himself, but never below a third of his health.
@@ -960,24 +965,30 @@ void Run::hurt(float points, Vec push) {
         return;
     }
     // Percentages act over several blows: with 20% armor every fifth point is stopped.
-    chip_ += points * menace_ * armor_;
-    const float loss = std::floor(chip_ + 1e-4f), stopped = std::min(player.shield, loss);
+    const float exposure = hazardAt(player.x, player.y) == Hazard::Rift ? 1.15f : 1.f;
+    chip_ += points * menace_ * armor_ * exposure;
+    const float loss = std::floor(chip_ + 1e-4f);
     chip_ -= loss;
-    player.shield -= stopped;
-    player.hp = std::max(0.f, player.hp - (loss - stopped));
-    player.calm = 0;
     player.pushX = push.x * push_;
     player.pushY = push.y * push_;
-    player.invulnerable = immune_;
-    if (player.hp <= 0 && (!evolved(8) || revived_)) {
+    player.invulnerable = loseHealth(loss) ? 2.f : immune_;
+}
+
+bool Run::loseHealth(float points) {
+    const float stopped = std::min(player.shield, points);
+    player.calm = 0;
+    player.shield -= stopped;
+    player.hp = std::max(0.f, player.hp - (points - stopped));
+    if (player.hp > 0 || fallen_) return false;
+    if (revived_ || !evolved(8)) {
         fallen_ = true; // Final, whatever still heals during this tick.
-    } else if (player.hp <= 0) {
-        revived_ = true;
-        player.hp = std::ceil(player.maxHp * .5f);
-        player.shield = player.maxShield;
-        player.invulnerable = 2;
-        effects.push_back({player.x, player.y, 160, .5f, .5f, false});
+        return false;
     }
+    revived_ = true;
+    player.hp = std::ceil(player.maxHp * .5f);
+    player.shield = player.maxShield;
+    effects.push_back({player.x, player.y, 160, .5f, .5f, false});
+    return true;
 }
 
 void Run::cue(const Cue &c) {

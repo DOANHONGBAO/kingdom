@@ -36,7 +36,7 @@ else()
 endif()
 set_property(TARGET raylib PROPERTY COMPILE_DEFINITIONS "${raylib_defs}")
 
-add_library(arena_sim src/arena/Goals.cpp src/arena/Weapons.cpp src/arena/Exploration.cpp src/arena/Run.cpp src/arena/Foes.cpp src/arena/Omens.cpp
+add_library(arena_sim src/arena/Hazards.cpp src/arena/Terrain.cpp src/arena/HeroTrees.cpp src/arena/Goals.cpp src/arena/Weapons.cpp src/arena/Exploration.cpp src/arena/Run.cpp src/arena/Foes.cpp src/arena/Omens.cpp
     src/arena/Levels.cpp src/arena/Evolution.cpp src/arena/Records.cpp src/arena/History.cpp src/arena/Score.cpp src/arena/Modes.cpp src/arena/Web.cpp)
 target_include_directories(arena_sim PUBLIC src)
 target_link_libraries(arena_sim PUBLIC nlohmann_json::nlohmann_json)
@@ -48,7 +48,7 @@ if(MSVC)
 else()
     target_compile_options(arena_sim PUBLIC -Wall -Wextra -Wpedantic)
 endif()
-add_executable(Kingdom src/arena/GoalBoard.cpp src/arena/Pacts.cpp src/arena/WeaponArt.cpp src/arena/Armory.cpp src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp src/arena/Terrain.cpp
+add_executable(Kingdom src/arena/GoalBoard.cpp src/arena/Pacts.cpp src/arena/WeaponArt.cpp src/arena/Armory.cpp src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp
     src/arena/Fx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
     src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/Morph.cpp src/arena/OmenViews.cpp
     src/arena/ModeViews.cpp src/arena/HistoryViews.cpp src/arena/Jukebox.cpp)

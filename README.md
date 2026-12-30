@@ -109,6 +109,14 @@ Chọn **Thử thách** ở màn hình đầu, hoặc nhấn C ở đại sảnh
 
 Ba thử thách sau không ảnh hưởng tới chiến dịch đang chơi.
 
+### Hiểm họa địa hình
+
+Vùng có vân màu trên nền là vùng nguy hiểm. Dòng ở góc dưới hiển thị hiệu ứng của bản đồ, sáng lên khi bước vào vùng. Đi theo đường mòn để tránh hiểm họa.
+
+- Đồng cỏ có bụi gai làm chậm nhẹ khi đi bộ, nghĩa địa có âm khí làm hồi lướt chậm và vùng tro nóng giảm hồi máu thụ động.
+- Đầm lầy cản bước, thiên giới có luồng gió đẩy và dung nham trừ 1 máu mỗi 1,25 giây. Cháy kéo dài tối đa 2,5 giây sau khi rời dung nham.
+- Cát nóng rút ngắn lướt, hồ băng làm trượt và khe hư không tăng sát thương nhận vào.
+
 ### Nhật thực, quái tinh anh và phòng bí mật
 
 - **Nhật thực** bắt đầu từ khoảng 30% thời gian của phòng sinh tồn rồi tối dần. Quái có thêm máu, tốc độ và sát thương, đồng thời dễ rơi vàng hơn. Phòng boss không có nhật thực.
@@ -197,6 +205,8 @@ Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, 
 - **Giữ và loại:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thẻ lính đang giữ chờ tới lần tung xúc xắc kế tiếp. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
 
 Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật để giữ mãi, kể cả khi bắt đầu chiến dịch mới. Chọn cổ vật đã có sẽ đổi thành 2 xu.
+
+**Cây kỹ năng từng tướng** mở bằng K. Chân dung nối bốn nhánh chung và một nhánh riêng theo lối chơi của tướng. Mỗi tướng giữ bậc riêng và dùng chung xu. Bản lưu cũ giữ toàn bộ bậc đã mua trên cả bảy tướng.
 
 **Cây nâng cấp** có hiệu lực mãi và mua bằng xu. Xu cũng dùng để mở khóa anh hùng. Boss ải 1, 2, 3 trả 3, 4, 5 xu, mỗi phòng vượt lần đầu trong chiến dịch trả 1 xu. Vàng thì khác: chỉ tiêu trong chiến dịch, ở phòng bí mật và lúc đổi phước lành. Ô bên dưới mở khi ô bên trên đạt bậc 2.
 

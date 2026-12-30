@@ -48,7 +48,7 @@ void checkMenu(const Path &data) {
     save.points = 3;
     check(run.restore(save) && !run.upgrade(-1) && !run.upgrade(3), "Invalid skill branch accepted");
     for (int branch = 0; branch < 3; ++branch)
-        check(run.upgrade(branch) && run.progress.skills[branch] == 1, "Skill did not advance");
+        check(run.upgrade(branch) && run.level(branch) == 1, "Skill did not advance");
     check(run.progress.points == 0 && !run.upgrade(0), "Spent skill points twice");
     Run base(data, 1);
     check(base.start() && run.start() && !run.start() && !run.restore(save),
@@ -57,7 +57,7 @@ void checkMenu(const Path &data) {
               run.player.speed > base.player.speed,
           "Skills did not change player stats");
     run.menu();
-    check(run.phase == Phase::Menu && run.progress.skills[2] == 1, "Returning to menu lost skills");
+    check(run.phase == Phase::Menu && run.level(2) == 1, "Returning to menu lost skills");
 
     Run relic(data, 1);
     save.skills.fill(0);
@@ -72,7 +72,7 @@ void upgrades(const Path &data) {
     Run plain(data, 3), run(data, 3);
     Progress save;
     save.points = 60;
-    check(run.restore(save) && !run.upgrade(upgradeCount) && !run.upgrade(Drill), "Opened a locked upgrade");
+    check(run.restore(save) && !run.upgrade(heroUpgradeCount) && !run.upgrade(Drill), "Opened a locked upgrade");
     check(run.upgrade(Power) && !run.unlocked(Drill) && run.upgrade(Power) && run.unlocked(Drill),
           "Parent level did not open its child");
     int spent = 2;
