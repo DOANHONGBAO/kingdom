@@ -62,7 +62,7 @@ class Views {
     void settingsScreen();
     // ModeViews.cpp
     bool trialsOpen{};
-    int trialTab{}, trialHero{}, eclipseLevel{}, newEclipse{}; // newEclipse: for the campaign about to begin.
+    int trialTab{}, trialHero{}, trialWeapon{1}, eclipseLevel{}, newEclipse{}; // newEclipse: for the campaign about to begin.
     Board board;
     static int today(); // 20261230 for 30/12/2026, by the clock of this computer.
     void trials();
@@ -84,6 +84,10 @@ class Views {
     void abilities();
     void reward();
     void choices();
+    bool showMap{true};
+    bool armoryOpen{}, fromHeroes{};
+    int weaponChoice{1};
+    void armory();
     void toss(); // Throws the dice of a new draft, if it has any.
     unsigned throws{};
     void hud();
@@ -126,6 +130,12 @@ class Views {
         bagBoon = false;
     }
     [[nodiscard]] int bagEntry() const { return bagOpen ? bagCard : -1; }
+    void showArmory(bool on, bool forLaunch = false, bool heroStep = false) {
+        armoryOpen = on;
+        launching = forLaunch;
+        fromHeroes = heroStep;
+        weaponChoice = r.weapon == Weapon::None ? 1 : int(r.weapon);
+    }
     void showTree(bool on) { skills = on; }
     void showSettings(bool on) { options = on; }
     void showConfirm(bool on) { confirming = on; }

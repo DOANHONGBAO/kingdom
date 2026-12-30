@@ -30,6 +30,7 @@ struct DailyPlan {
     std::array<int, 2> cards{};
     int artifact{};
     unsigned laws{}; // One bit per Law.
+    int weapon{};    // A Weapon other than None.
 };
 
 // Best results of the trials on this computer, in their own file beside the save.

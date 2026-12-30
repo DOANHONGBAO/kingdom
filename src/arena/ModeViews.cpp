@@ -34,11 +34,13 @@ void Views::showTrials(bool on, int tab) {
     trialsOpen = on;
     trialTab = tab;
     trialHero = r.hero;
+    trialWeapon = std::max(1, int(r.weapon));
     eclipseLevel = r.progress.eclipseOpen;
 }
 
 void Views::startTrial(Mode mode) {
     if (!r.enter(mode, trialHero, today())) return;
+    if (mode != Mode::Daily) r.weapon = Weapon(trialWeapon); // The campaign gets its own back.
     trialsOpen = false;
     intro = 3;
     toast = 0;
@@ -136,12 +138,16 @@ void Views::trials() {
         skin::disc(502, 356, 70, 10, Fade(shadow, .8f), 2);
         art.hero(who, false, {502, 296}, 5, 0, int(time * 6) % 6, false);
         text(r.catalog[Run::heroCard(who)].name, 502, 396, 18, paper);
+        const int arm = fixed ? day.weapon : trialWeapon;
+        Art::weaponIcon(Weapon(arm), {412, 544}, 40);
+        text(std::array{"Nguyệt Luân", "Thương Sấm", "Đèn Hồn", "Ấn Băng"}[arm - 1], 440, 544, 18, paper, 0);
+        if (!fixed && (button({558, 524, 62, 40}, "V") || IsKeyPressed(KEY_V))) trialWeapon = trialWeapon % 4 + 1;
         if (!fixed) {
             if (button({384, 434, 112, 44}, "Trước")) change(-1);
             if (button({508, 434, 112, 44}, "Sau")) change(1);
             text("Phím trái, phải để đổi anh hùng", 502, 500, 15, soft);
         } else if (!r.heroOpen(who))
-            text("Cho mượn trong thử thách", 502, 440, 16, tint);
+            text("Cho mượn trong thử thách", 502, 446, 16, tint);
         const float left = 652;
         float y = 188;
         auto line = [&](const std::string &s, Color c = soft) {

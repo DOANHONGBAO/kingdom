@@ -148,7 +148,10 @@ void Views::title() {
     mouse = pointer;
     text("↑ ↓ chọn    ·    Enter xác nhận    ·    F11 toàn màn hình", 330, 676, 16, soft);
 
-    if (pressed == 0) enterRun();
+    if (pressed == 0) {
+        if (r.weapon == Weapon::None && save.waiting == Phase::Menu) showArmory(true, true);
+        else enterRun();
+    }
     if (pressed == 1) {
         if (p.eclipseOpen)
             showTrials(true); // Pick a level, which also warns about the campaign under way.

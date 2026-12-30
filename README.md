@@ -19,6 +19,8 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 | Shift + 1 / 2 / 3 | Giữ thẻ đó cho lượt sau (hoặc bấm ổ khóa trên thẻ) |
 | Ctrl + 1 / 2 / 3 | Loại thẻ đó đến hết chiến dịch (hoặc bấm dấu X trên thẻ) |
 | H | Đổi anh hùng ở đại sảnh |
+| V | Mở kho vũ khí phụ ở đại sảnh, dùng 1–4 hoặc ← → rồi Enter để trang bị |
+| M | Bật hoặc tắt bản đồ nhỏ trong trận |
 | R | Tung lại một lần khi mở thẻ |
 | B | Mở hoặc đóng túi đồ trong trận, ở đại sảnh và lúc nhận thưởng |
 | K | Mở cây nâng cấp ở màn hình khởi đầu, đại sảnh hoặc lúc chọn thẻ |
@@ -30,7 +32,7 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 
 ### Màn hình khởi đầu
 
-- **Tiếp tục** vào thẳng phòng hoặc rương đang chờ. **Bắt đầu mới** chọn anh hùng rồi chơi lại từ ải 1. Bộ thẻ cũ mất khi trận mới bắt đầu, còn xu, cây nâng cấp và cổ vật được giữ.
+- **Tiếp tục** trở về phòng hoặc rương đang chờ. Với bản lưu cũ chưa trang bị vũ khí, game cho chọn trước khi vào phòng. **Bắt đầu mới** chọn anh hùng và vũ khí rồi chơi lại từ ải 1. Bộ thẻ cũ mất khi trận mới bắt đầu, còn xu, cây nâng cấp và cổ vật được giữ.
 - **Cài đặt** gồm toàn màn hình, kích thước cửa sổ, giới hạn khung hình, rung màn hình, tự dừng khi rời cửa sổ và hiện FPS. Có thể mở lúc tạm dừng. Lựa chọn lưu ở `saves/arena-settings.json`.
 
 ### Luật chơi
@@ -44,6 +46,25 @@ Mỗi ải gồm ba phòng sinh tồn, sau đó là một phòng boss. Đấu tr
 | Khe Nứt Hư Không | Tử thần nhật thực | Tránh hai trục giao nhau, canh thời điểm lướt |
 
 Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 12 con xuất hiện cùng lúc. Tránh đứng lâu ở góc. Khi boss còn dưới 45% máu, nhịp ra chiêu nhanh hơn.
+
+### Bản đồ và pháo đài
+
+Nhấn **M** để ẩn hoặc hiện bản đồ nhỏ. Chấm xanh trắng là bạn, khung trắng là vùng nhìn thấy. Chấm đỏ là quái, vòng tím là cổng. Biểu tượng thành đỏ đánh dấu nơi có kho báu.
+
+- Phòng 2 và 3 mỗi ải có một pháo đài. Bước vào vòng đỏ để đánh thức ba hộ vệ. Rút khỏi vòng lớn khi chưa thắng sẽ đặt lại trận đánh. Hạ cả ba rồi chạm rương giữa sân để nhận 30 vàng và một phước lành. Có thể bỏ qua pháo đài.
+- Mỗi phòng sinh tồn có 60% cơ hội sinh **một** rương gỗ vào thời điểm ngẫu nhiên từ giây 60 đến 255. Chạm rương hình tim để hồi 25% máu tối đa. Nếu đầy máu, rương vẫn còn. Rương nam châm hút toàn bộ ngọc và vàng rời, để nguyên rương tinh anh.
+- Phần thưởng khám phá phải nhặt trước khi hết giờ. Phòng boss không có pháo đài hay rương gỗ.
+
+### Cấp độ Nhật thực và các thử thách
+
+Chọn **Thử thách** ở màn hình đầu, hoặc nhấn C ở đại sảnh.
+
+- **Cấp độ Nhật thực:** thắng cả chiến dịch để mở bậc kế tiếp. Có tám bậc, mỗi bậc giữ các luật cũ và thêm một luật mới. Boss trả thêm xu theo bậc.
+- **Đấu boss liên tiếp:** hạ mọi boss nối nhau, tính thời gian đánh.
+- **Vô tận:** cứ ba đêm lại có một boss. Quái mạnh dần mãi.
+- **Thử thách hôm nay:** anh hùng, vũ khí, thẻ, cổ vật và luật giống nhau trong cả ngày. Điểm và kỷ lục lưu trên máy này.
+
+Ba thử thách sau không ảnh hưởng tới chiến dịch đang chơi.
 
 ### Nhật thực, quái tinh anh và phòng bí mật
 
@@ -75,6 +96,17 @@ Ba anh hùng đầu có sẵn. Mở khóa bốn anh hùng còn lại bằng xu �
 
 Quái choáng đứng yên và không gây sát thương. Mỗi con có một khoảng nghỉ trước khi bị choáng tiếp, boss choáng ngắn hơn. Bá tước tự mất máu tới khoảng một phần ba máu thì dừng, nên không chết vì mất máu. Chỉ số nằm ở mục `heroes` và `traits` của [cấu hình](data/arena.json).
 
+### Vũ khí phụ
+
+Sau khi chọn anh hùng, chọn một vũ khí phụ. Mỗi loại tự tấn công khi có mục tiêu và có thêm một chiêu khi nhấn Space để lướt. Chiêu lướt được kích hoạt cả khi đòn tự động đang hồi. Biểu tượng cạnh nút túi đồ hiển thị thời gian hồi. Đổi vũ khí tại đại sảnh bằng **V**.
+
+| Vũ khí | Tự động | Khi lướt |
+|---|---|---|
+| Nguyệt Luân | Quét quanh người mỗi 1,5 giây | Hất lùi quái, trừ boss |
+| Thương Sấm | Đâm xuyên hàng địch mỗi 2 giây | Phóng xa theo hướng lướt |
+| Đèn Hồn | Đốt cụm địch mỗi 2,5 giây | Bùng lửa quanh người |
+| Ấn Băng | Làm chậm cụm địch mỗi 2 giây | Đóng băng địch ở gần |
+
 ### Túi đồ
 
 Nhấn B hoặc nút hình túi để xem anh hùng, kỹ năng, lính, phép, cổ vật và phước lành đang có. Trận đấu dừng lại khi túi mở. Rê chuột hoặc dùng phím mũi tên để xem hiệu ứng, số bản theo từng sao và các cộng hưởng của từng món. Phép và kỹ năng hiện sức mạnh gộp của mọi bản, còn lính hiện sức mạnh của người nhiều sao nhất.
@@ -92,7 +124,7 @@ Mỗi lần lên cấp, trận đấu dừng lại để tung hai xúc xắc r�
 
 Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, không cần tung xúc xắc.
 
-- **Ghép sao:** ba bản giống nhau, cùng số sao tự ghép thành một bản cao hơn một sao, tối đa Bạch kim. Quy tắc này dùng cho lính, phép và kỹ năng. Mỗi thẻ lính gọi hai lính, từng lính tính riêng khi ghép.
+- **Ghép sao:** ba bản giống nhau, cùng số sao tự ghép thành một bản cao hơn một sao, tối đa Bạch kim. Quy tắc này dùng cho lính, phép và kỹ năng. Mỗi thẻ lính gọi đúng một lính.
 - **Anh hùng và lính:** người chơi điều khiển một trong bảy anh hùng, chọn ở đại sảnh. Mỗi anh hùng có ba kỹ năng, gồm một tăng chỉ số, một tự kích hoạt và một kích hoạt khi lướt. Đổi anh hùng ở đại sảnh sẽ chuyển kỹ năng sang loại tương ứng. Tối đa 10 lính đi theo, ưu tiên lính nhiều sao. Lính còn lại chờ ghép.
 - **Lính di chuyển:** lính tự chạy theo anh hùng rồi đứng vào chỗ. Xạ thủ và pháo chỉ bắn khi đứng, vệ binh chạy ra chém quái tới gần rồi quay về.
 - **Tiến hóa:** thẻ từ sao Vàng trở lên đổi tên, đổi hình và có thêm hiệu ứng. Anh hùng tiến hóa khi có một kỹ năng sao Vàng.
@@ -103,7 +135,7 @@ Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, 
   |---|---|---|
   | Hỏa | Pháp sư lửa, Bá tước máu, Lính pháo | Đốt cháy 3 giây, mỗi giây 12% sát thương của đòn |
   | Băng | Kỵ sĩ bình minh, Sát thủ bóng đêm, Vệ binh | Làm chậm 25% trong 1,5 giây, boss chỉ chịu 40% mức đó |
-  | Lôi | Nữ xạ thủ, Chiến tướng búa sấm, Thợ máy, Đội xạ thủ | Sét lan sang một quái gần nhất trong 140 điểm ảnh, gây 30% sát thương của đòn |
+  | Lôi | Nữ xạ thủ, Chiến tướng búa sấm, Thợ máy, Xạ thủ | Sét lan sang một quái gần nhất trong 140 điểm ảnh, gây 30% sát thương của đòn |
 - **Giữ và loại:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thẻ lính đang giữ chờ tới lần lên cấp kế tiếp. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
 
 Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật để giữ mãi, kể cả khi bắt đầu chiến dịch mới. Chọn cổ vật đã có sẽ đổi thành 2 xu.
@@ -119,7 +151,7 @@ Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật đ�
 
 Xem chi tiết trong [cấu hình chiến dịch](data/arena.json).
 
-Tệp `saves/arena.json` nằm cạnh file thực thi. Trò chơi lưu đầu phòng, thẻ, kỹ năng, cổ vật và phần thưởng đang chờ chọn. Thoát giữa trận hoặc về sảnh sẽ bắt đầu lại phòng đang chơi khi trở lại. Thua có thể thử lại phòng đó.
+Tệp `saves/arena.json` v4 nằm cạnh file thực thi và lưu cả vũ khí. Bản cũ v1–v3 vẫn đọc được. Mỗi thẻ lính đã lưu nay gọi một lính nên số quân và sao có thể thay đổi. Trò chơi lưu đầu phòng, thẻ, kỹ năng, cổ vật và phần thưởng đang chờ chọn. Thoát giữa trận hoặc về sảnh sẽ bắt đầu lại phòng đang chơi khi trở lại. Thua có thể thử lại phòng đó.
 
 ## Build và kiểm tra
 

@@ -34,7 +34,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 |---|---|---|
 | L1 | Ba lính cùng loại, cùng sao ghép thành một lính cao hơn một sao. Bốn bậc: đồng, bạc, vàng, bạch kim. Bạch kim không ghép tiếp. | Trang |
 | L2 | Phép và kỹ năng hero cũng ghép theo quy tắc ba bản giống nhau. | Đang có |
-| L3 | Mỗi thẻ lính cho hai lính. Việc ghép tính theo số lính. | Đang có |
+| L3 | Mỗi thẻ lính cho đúng một lính, kể cả khi nạp lại bộ thẻ cũ. | Trang |
 | L4 | Chỉ có một hero và tối đa 10 lính ra trận. Lính nhiều sao ra trước. Lính dư vẫn được giữ để ghép. | Đề xuất, Trang đã được báo |
 | L5 | Ghép sao không bao giờ làm đội yếu đi. | Đề xuất |
 | L6 | Thẻ kỹ năng luôn thuộc về hero đang chọn. Đổi hero thì kỹ năng đổi theo, giữ nguyên số sao. | Đang có |
@@ -72,7 +72,15 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | A3 | Bá tước tự mất máu nhưng dừng ở khoảng một phần ba máu tối đa. | Đề xuất |
 | A4 | Ụ súng và mìn chỉ tồn tại trong phòng hiện tại. | Đề xuất |
 
-## 3d. Mở khóa anh hùng
+## 3d. Vũ khí phụ
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| V1 | Trang bị một vũ khí phụ khi bắt đầu mới, đổi trong đại sảnh. Lưu v4 giữ lựa chọn. Dữ liệu cũ khởi đầu chưa trang bị. | Đề xuất |
+| V2 | Chỉ bắt đầu hồi khi tìm được mục tiêu. Mỗi lần lướt thành công kích hoạt chiêu riêng, độc lập với hồi đòn tự động. Sát thương tính cho anh hùng. | Đề xuất |
+| V3 | Đổi phòng hoặc thử lại xóa hiệu ứng và thời gian hồi, giữ vũ khí. | Đề xuất |
+
+## 3e. Mở khóa anh hùng
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
@@ -92,6 +100,14 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | P5 | Không cổ vật nào được nhận hai lần. Chọn cổ vật đã có thì đổi thành 2 xu. | Đề xuất |
 | P6 | Không được âm xu, âm vàng, hay mua khi chưa đủ. Xu tối đa 99. Vàng trong tệp lưu được cắt về tối đa 99.999. | Đề xuất |
 
+## 4b. Khám phá
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| K1 | Phòng 2 và 3 có pháo đài tùy chọn. Tới gần đánh thức ba hộ vệ. Rời xa khi chưa thắng thì pháo đài đặt lại. | Đề xuất |
+| K2 | Hạ hết hộ vệ rồi chạm rương giữa sân để nhận vàng và một phước lành. Hộ vệ không rơi đồ riêng. | Đề xuất |
+| K3 | Mỗi phòng sinh tồn có 60% cơ hội sinh một rương gỗ từ giây 60 đến 255, hồi 25% máu tối đa hoặc hút ngọc và vàng rời. Rương khám phá chưa mở không được tự thu khi hết giờ. | Đề xuất |
+
 ## 5. Thua, thoát và chơi tiếp
 
 | Mã | Quy định | Nguồn |
@@ -103,11 +119,31 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | S5 | Tệp lưu hỏng, bị sửa sai hoặc của bản game mới hơn thì không được nạp. Game chép ngay tệp đó sang một bản có đuôi `.bak` trước khi có thể ghi đè. | Đề xuất |
 | S6 | Ghi tệp lưu theo hai bước, ghi tệp tạm rồi mới thay tệp chính, để mất điện không làm hỏng bản lưu. | Đang có |
 
+## 5b. Cấp độ Nhật thực
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| N1 | Thắng boss cuối của chiến dịch thì mở bậc kế tiếp. Có tám bậc. Bậc đã mở không bao giờ mất. | Trang, số bậc là đề xuất |
+| N2 | Bậc được chọn lúc bắt đầu chiến dịch và giữ nguyên tới hết chiến dịch đó. Bậc n bật n luật đầu trong danh sách. | Trang, danh sách là đề xuất |
+| N3 | Tám luật theo thứ tự: Đêm dài, Bão quái, Song sát, Boss cuồng nộ, Vết thương sâu, Xác nổ, Mưa thiên thạch, Hai mạng. Mô tả nằm ở `lawInfo` trong `src/arena/Modes.hpp`. | Đề xuất |
+| N4 | Mỗi bậc tăng 10% máu quái và boss, 6% sát thương. Mỗi boss trả thêm một xu cho mỗi bậc. | Đề xuất |
+
+## 5c. Thử thách ngoài chiến dịch
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| C1 | Đấu boss, vô tận và thử thách ngày không đụng tới chiến dịch đang chơi, và không trả xu hay cổ vật. Thoát giữa chừng thì lượt đó kết thúc. | Đề xuất |
+| C2 | Đấu boss liên tiếp là mọi boss theo thứ tự. Tung thẻ trước mỗi boss, giữa hai boss hồi 35% máu. Chỉ tính thời gian đánh, phải hạ đủ boss mới có kỷ lục. Hết giờ của một boss là thua. | Trang, cách chia là đề xuất |
+| C3 | Vô tận: ba đêm 90 giây rồi một boss, lặp mãi. Sau mỗi phòng quái thêm 12% máu cộng dồn và 8% sát thương. Hạ một boss thì thêm một luật Nhật thực. Đêm mới hồi 20% máu. | Trang, con số là đề xuất |
+| C4 | Thử thách ngày lấy đề từ ngày trên máy: anh hùng, vũ khí, hai thẻ, cổ vật, hai luật và mọi lượt tung thẻ. Không tính nâng cấp vĩnh viễn. Anh hùng chưa mở khóa được cho mượn riêng ở chế độ này. Phần còn lại chơi như vô tận. | Trang, chi tiết là đề xuất |
+| C5 | Kỷ lục lưu ở máy này: năm lượt nhanh nhất, năm lượt trụ lâu nhất, và điểm cao nhất của từng ngày. Lượt bắt đầu trước nửa đêm tính cho ngày bắt đầu. Về sảnh giữa lượt vô tận hoặc thử thách ngày vẫn được tính. | Trang, chi tiết là đề xuất |
+| C6 | Điểm ngày: quái 10, tinh anh 150, boss 2.000, mỗi giây trụ được 5. | Đề xuất |
+
 ## 6. Giới hạn để máy không quá tải
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| G1 | Tối đa 110 quái do game tự thả. Quái tinh anh có thể vượt thêm vài con. | Đang có |
+| G1 | Tối đa 110 quái do game tự thả. Quái tinh anh và ba hộ vệ pháo đài có thể vượt thêm vài con. | Đang có |
 | G2 | Tối đa 120 ngọc kinh nghiệm và 80 vật phẩm trên sân. Vượt mức thì ngọc được gộp, không mất điểm. | Đang có |
 | G3 | Hiệu ứng hình ảnh có trần riêng và không ảnh hưởng tới luật chơi. | Đang có |
 | G4 | Mọi vị trí nằm trong bản đồ và mọi chỉ số là số hữu hạn. | Đang có |

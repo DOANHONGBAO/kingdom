@@ -208,7 +208,7 @@ bool same(const Run &a, const Run &b) {
     return a.progress.stage == b.progress.stage && a.progress.points == b.progress.points && a.progress.artifacts == b.progress.artifacts &&
            a.progress.bestRoom == b.progress.bestRoom && a.progress.skills == b.progress.skills && a.progress.eclipse == b.progress.eclipse &&
            a.journal.level == b.journal.level && a.journal.shards == b.journal.shards && a.journal.kills == b.journal.kills &&
-           a.hero == b.hero && a.cards == b.cards && a.banned == b.banned && a.locked == b.locked;
+           a.hero == b.hero && a.weapon == b.weapon && a.cards == b.cards && a.banned == b.banned && a.locked == b.locked;
 }
 
 void trials() {
@@ -222,6 +222,7 @@ void trials() {
     home.journal.level = 9;
     home.journal.shards = 33;
     home.setHero(2);
+    home.weapon = Weapon::Spear;
     home.cards = {3, {6, 2}};
     home.locked = 7;
     for (Mode mode : {Mode::Rush, Mode::Endless, Mode::Daily}) {
@@ -308,7 +309,7 @@ void trials() {
     Run a = home, b(data, 99);
     a.enter(Mode::Daily, 0, 20261230);
     b.enter(Mode::Daily, 3, 20261230);
-    bool equal = a.hero == b.hero && a.cards == b.cards && a.laws == b.laws && a.progress.artifacts == b.progress.artifacts &&
+    bool equal = a.hero == b.hero && a.weapon == b.weapon && a.weapon != Weapon::None && a.cards == b.cards && a.laws == b.laws && a.progress.artifacts == b.progress.artifacts &&
                  a.player.maxHp == b.player.maxHp && std::popcount(a.laws) == 2;
     int offers = 0;
     for (int i = 0; i < 4000 && offers < 6; ++i) {
@@ -338,7 +339,7 @@ void trials() {
     // Pinned, so an accidental change of the draw is noticed. Update it when the cast changes.
     const auto pin = a.daily(20261230);
     std::cout << "      30/12/2026: hero " << pin.hero << ", cards " << pin.cards[0] << ' ' << pin.cards[1] << ", artifact "
-              << pin.artifact << ", laws " << pin.laws << '\n';
+              << pin.artifact << ", laws " << pin.laws << ", weapon " << pin.weapon << '\n';
 
     a.journal.kills = 100;
     board.submit(a, 20261231);

@@ -50,19 +50,21 @@ DailyPlan Run::daily(int date) const {
     p.artifact = 9 + deal.below(6);
     while (std::popcount(p.laws) < 2)
         p.laws |= 1u << deal.below(lawCount);
+    p.weapon = 1 + deal.below(int(Weapon::Frost));
     return p;
 }
 
 bool Run::enter(Mode next, int who, int date) {
     if (phase != Phase::Menu || mode != Mode::Campaign || next == Mode::Campaign || (next != Mode::Daily && !heroOpen(who)))
         return false;
-    parked_ = {progress, journal, entry, deck(), hero};
+    parked_ = {progress, journal, entry, deck(), hero, weapon};
     mode = next;
     plan = next == Mode::Daily ? daily(date) : DailyPlan{};
     hero = next == Mode::Daily ? plan.hero : who;
     if (next == Mode::Daily) { // Nobody brings upgrades, so scores compare.
         progress = {};
         progress.artifacts = {plan.artifact};
+        weapon = Weapon(plan.weapon);
     }
     progress.eclipse = 0;
     beginTrial();
@@ -89,6 +91,7 @@ void Run::beginTrial() {
         cards.assign(plan.cards.begin(), plan.cards.end());
         rng_.seed(unsigned(plan.date));
         fate_.seed(unsigned(plan.date) ^ 0x9e3779b9u);
+        mapRng_.seed(unsigned(plan.date) ^ 0x51f15eedu);
     }
     beginRoom();
 }
@@ -106,6 +109,7 @@ void Run::unpark() {
     locked = parked_.deck.locked;
     lockedStar = parked_.deck.lockedStar;
     hero = parked_.hero;
+    weapon = parked_.weapon;
 }
 
 // A trial has no chests between its rooms. Health and cards go straight on.
