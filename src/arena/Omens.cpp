@@ -143,6 +143,13 @@ float Run::strike(Enemy &e, float power, int card) {
 
 void Run::defeated(const Enemy &e) {
     ++journal.kills;
+    if (e.sentinel) {
+        if (--fort.guards == 0) {
+            fort.state = FortState::Unlocked;
+            announce("Đã hạ hộ vệ! Chạm rương vàng giữa pháo đài");
+        }
+        return;
+    }
     if (e.small) return;
     dropGem(e);
     if (e.kind == Kind::Boss && !bossRoom()) {

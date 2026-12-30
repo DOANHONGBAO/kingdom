@@ -45,6 +45,13 @@ inline constexpr std::array<ElementInfo, 4> elementInfo{{{"", ""},
 struct Vec {
     float x{}, y{};
 };
+enum class Weapon { None, Chakram, Spear, Lantern, Frost };
+struct WeaponFx {
+    Weapon type{};
+    Vec from{}, to{};
+    float radius{}, remaining{}, duration{};
+    bool dash{};
+};
 struct Player {
     float x{640}, y{400}, radius{}, hp{}, maxHp{}, invulnerable{}, dash{}, dashCooldown{};
     bool moving{};
@@ -69,6 +76,18 @@ struct Enemy {
     bool ward{};   // A standing stone. Its boss takes a tenth of all damage while one stands.
     int wrath{};   // Phase of a boss.
     float shift{}; // Seconds a boss stays untouchable while it changes phase.
+    bool sentinel{}; // A fort guard, with no individual loot.
+};
+enum class FortState { Absent, Sealed, Fighting, Unlocked, Cleared };
+struct Fort {
+    float x{}, y{};
+    FortState state{};
+    int guards{};
+    static constexpr float trigger = 324, retreat = 590;
+};
+struct Supply {
+    float x{}, y{};
+    bool magnet{};
 };
 struct Shot {
     float x{}, y{}, vx{}, vy{}, radius{}, damage{}, life{};
@@ -177,6 +196,9 @@ class Run {
     float left{}, top{}, right{}, bottom{};
     bool canReroll{};
     Player player;
+    Weapon weapon{};
+    float weaponCooldown{};
+    std::vector<WeaponFx> weaponFx;
     std::vector<Enemy> enemies;
     std::vector<Shot> shots;
     std::vector<Warning> warnings;
@@ -219,6 +241,8 @@ class Run {
     int maxLevel{};
     float levelTime{}; // Counts down after a level-up.
     Portal portal;
+    Fort fort;
+    std::vector<Supply> supplies;
     Secret secret{};
     int boonOffer{};
     Journal journal, entry; // Running totals, and their state at this room's entrance.
@@ -380,6 +404,7 @@ class Run {
     void move(float dx, float dy, bool dash);
     void updateEnemies();
     void shoot();
+    void tickWeapon(bool dashed);
     void updateShots();
     void bossSkill(Enemy &enemy); // Foes.cpp, with the rest of this group.
     float driveBoss(Enemy &enemy, Vec &toward, float &look); // Forward speed.
@@ -399,6 +424,17 @@ class Run {
     int explode(float x, float y, float radius, float power, bool hostile, int card = -1,
                 bool burning = false); // Returns how many enemies it hit.
     bool fire(float x, float y, Shot shot, bool main);
+    struct Exploration {
+        int earliest{}, latest{};
+        float heal{}, hp{}, damage{}, chance{};
+        int gold{};
+    } exploration_;
+    std::mt19937 mapRng_;
+    int supplyTick_{};
+    bool supplyMagnet_{};
+    void beginExploration();
+    void tickExploration();
+    void openSupply(bool magnet);
     void beginOmens();
     void tickOmens();
     void empower(Enemy &enemy);

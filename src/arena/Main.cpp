@@ -27,13 +27,14 @@ void settle(Run &r) {
         check(r.choose(0));
 }
 void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
-    auto screenshot = [&](const char *filename) {
+    // raylib's TextFormat buffers may be reused by the HUD during draw().
+    auto screenshot = [&](std::string filename) {
         for (int i = 0; i < 3; i++)
             draw(view, false);
         Image img = LoadImageFromScreen();
         check(img.data && img.width == 1280 && img.height == 720);
         check(ColorToInt(GetImageColor(img, 600, 38)) != ColorToInt(BLACK));
-        if (capture) check(ExportImage(img, filename));
+        if (capture) check(ExportImage(img, filename.c_str()));
         UnloadImage(img);
     };
     screenshot("title.png");
@@ -134,6 +135,9 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     }
     save.setHero(r, 1);
     view.showHeroes(false);
+    view.showArmory(true, true);
+    screenshot("armory.png");
+    view.showArmory(false);
     check(r.start());
     bool leveled = false;
     for (int i = 0; i < 18000; ++i) {
@@ -154,16 +158,19 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     while (r.rolled) // Levels won while sweeping the field.
         check(r.choose(0));
     screenshot("cards.png");
+    r.weapon = Weapon::Lantern;
     check(save.write(r));
     check(r.lock(1));
     const int kept = r.choices[1];
     check(r.reroll() && save.write(r));
+    r.weapon = Weapon::None;
     Run replay = r;
     replay.menu();
     Save loaded;
     loaded.file = save.file;
     check(loaded.read(replay));
     loaded.enter(replay);
+    check(replay.weapon == Weapon::Lantern);
     check(replay.phase == Phase::Cards && replay.choices == r.choices && replay.dice == r.dice && replay.stars == r.stars);
     check(replay.locked == kept && std::count(replay.choices.begin(), replay.choices.end(), kept) && replay.hero == r.hero);
     check(!replay.canReroll && replay.choose(0) && loaded.write(replay));
@@ -176,7 +183,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         "phase":3,"offers":[3,6,15],"dice":[2,3],"stars":[],"offerStars":[1,1,1],"lockedStar":1,
         "reroll":true,"stage":1,"bestRoom":1,"points":1,"skills":[0,0,0],"artifacts":[]})";
     replay.menu();
-    check(loaded.read(replay) && loaded.waiting == Phase::Chest && replay.progress.points == 1);
+    check(loaded.read(replay) && loaded.waiting == Phase::Chest && replay.progress.points == 1 && replay.weapon == Weapon::None);
     // Version 1 saves had one pick per room and several heroes at once.
     std::ofstream(save.file) << R"({"version":1,"picks":[2,4,0],"phase":0,"offers":[0,0,0],"die":0,
         "reroll":false,"stage":2,"bestRoom":3,"points":1,"skills":[2,1,0],"artifacts":[9]})";
@@ -190,7 +197,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         r.menu();
         r.setHero(hero);
         r.progress.bestRoom = 2;
-        check(r.resume({{Run::heroCard(hero), 3}, {Run::heroCard(hero, 1), 2}, Run::heroCard(hero, 2), {3, 4}, 3, {4, 2}, {4, 3}, {5, 2}, {5, 3}, {5, 1}, {6, 2}, {6, 2}, {7, 3}}, 3));
+        check(r.resume({{Run::heroCard(hero), 3}, {Run::heroCard(hero, 1), 2}, Run::heroCard(hero, 2), {3, 4}, {3, 3}, {3, 2}, {4, 4}, 3, {4, 2}, {4, 3}, {5, 2}, {5, 3}, {5, 1}, {6, 2}, {6, 2}, {7, 3}}, 3));
         check(int(r.allies.size()) == r.maxSoldiers);
         for (int j = 0; j < 3300; ++j) {
             settle(r);
@@ -357,7 +364,17 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             }
             settle(r);
             screenshot(TextFormat("map%d-%d.png", stage, room));
-            if (room > 1) continue;
+            if (room > 1) {
+                check(r.fort.state == FortState::Sealed);
+                r.player.x = r.fort.x + 215;
+                r.player.y = r.fort.y - 10;
+                r.supplies = {{r.fort.x + 400, r.player.y + 80, stage % 2 == 1}};
+                r.tick();
+                check(r.fort.guards == 3);
+                r.newsTime = 0;
+                screenshot(TextFormat("fort%d.png", stage));
+                continue;
+            }
             // Each body on both sides of the player, plain and elite, to check size and facing.
             r.enemies.clear();
             r.shots.clear();
@@ -430,6 +447,26 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.havens.clear();
             r.enemies.clear();
         }
+    for (int i = 1; i <= 4; ++i) {
+        r.menu();
+        r.weapon = Weapon(i);
+        r.progress.stage = 1;
+        r.setHero(0);
+        check(r.start());
+        for (int k = 0; k < 9; ++k) {
+            Enemy e;
+            e.id = 5000 + k;
+            e.x = r.player.x + 108 + k * 28;
+            e.y = r.player.y + (k % 3 - 1) * 24;
+            e.radius = 16;
+            e.hp = e.maxHp = 5000;
+            r.enemies.push_back(e);
+        }
+        for (int n = 0; n < 8; ++n) r.tick(1, 0, n == 4);
+        check(r.weaponFx.size() == 2);
+        screenshot(TextFormat("weapon%d.png", i));
+    }
+    r.weapon = Weapon::None;
     // A tough pack within reach: the mage for fire. Then one that only archers
     // reach, half of it frozen, because the knight's own blows would cover the ice and the bolts.
     for (int hero : {2, 1}) {

@@ -121,9 +121,10 @@ Result play(const std::filesystem::path &data, unsigned seed, int lag) {
     Run run(data, seed);
     run.progress.heroes = {3, 4, 5, 6};
     run.setHero(int(seed) % Run::heroCount);
+    run.weapon = Weapon(seed % 5); // One campaign in five goes without.
     Result result;
     std::ostringstream log;
-    log << (lag ? "slow" : "sharp") << " hero " << run.hero << ':';
+    log << (lag ? "slow" : "sharp") << " hero " << run.hero << " weapon " << int(run.weapon) << ':';
     for (int stage = 1; stage <= stageCount; ++stage) {
         for (int i : {0, 1, 3, 4, 2, 7, 5, 6})
             while (run.upgrade(i)) {}

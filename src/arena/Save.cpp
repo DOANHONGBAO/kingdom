@@ -20,7 +20,7 @@ bool Save::parse(Run &r) try {
     std::ifstream in(file);
     const auto j = Json::parse(in);
     const int version = j.at("version");
-    if (version < 1 || version > 3) return false;
+    if (version < 1 || version > 4) return false;
     Progress p;
     j.at("stage").get_to(p.stage);
     j.at("bestRoom").get_to(p.bestRoom);
@@ -71,7 +71,7 @@ bool Save::parse(Run &r) try {
         for (int c : tmp.banned)
             if (c < 3 || c >= 9 || std::count(tmp.banned.begin(), tmp.banned.end(), c) != 1) return false;
     }
-    if (version == 3) {
+    if (version >= 3) {
         j.at("dice").get_to(tmp.dice);
         // The first v3 builds had no such field. Their open offer goes back to the chest.
         if (j.contains("rolled"))
@@ -104,6 +104,9 @@ bool Save::parse(Run &r) try {
                           : !real(c, tmp.stars[i]) || Run::skillOf(c, tmp.hero) != c)
                 return false;
         }
+    // Picks still represent cards, including troops. Their new recruitment rate applies on resume.
+    const int weapon = version >= 4 ? j.at("weapon").get<int>() : 0;
+    if (weapon < 0 || weapon > int(Weapon::Frost)) return false;
     // Every hero was free before, so an old campaign keeps the one it is played with.
     if (!priced && r.heroCost[tmp.hero]) p.heroes.push_back(tmp.hero);
     const Progress before = r.progress;
@@ -112,6 +115,7 @@ bool Save::parse(Run &r) try {
         r.progress = before;
         return false;
     }
+    r.weapon = Weapon(weapon);
     *this = std::move(tmp);
     return true;
 } catch (const std::exception &) {
@@ -189,7 +193,7 @@ bool Save::write(const Run &r) try {
         levels.push_back(pick.star);
     }
     Json state = {
-        {"version", 3},       {"hero", hero},       {"room", room},            {"banned", banned},
+        {"version", 4}, {"weapon", int(r.weapon)},       {"hero", hero},       {"room", room},            {"banned", banned},
         {"locked", locked},   {"picks", ids},     {"phase", int(waiting)},   {"offers", offers},
         {"dice", dice}, {"rolled", rolled}, {"stars", levels}, {"offerStars", stars}, {"lockedStar", lockedStar},
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},
