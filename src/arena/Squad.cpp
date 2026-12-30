@@ -205,7 +205,7 @@ void Views::heroes() {
                     ColorLerp(ink, glow, on ? .2f : .08f), false);
         skin::glow(x, 196, on ? 62.f : 44.f, Fade(glow, on ? .5f : .28f));
         skin::disc(x, 240, 44, 7, Fade(shadow, .8f), 2);
-        art.hero(i, false, {x, 208}, 3, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
+        art.hero(i, false, {x, 218}, 2, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
         if (!open) {
             DrawRectangleRec({b.x + 4, b.y + 4, b.width - 8, 130}, Fade(ink, .62f));
             DrawRing({x, 180}, 9, 14, 180, 360, 20, soft);
@@ -234,8 +234,9 @@ void Views::heroes() {
     // He shows his attack every other second.
     const float beat = std::fmod(time, 2.4f);
     const bool strike = beat < .36f;
-    art.hero(viewed, false, {176, 462}, 6, strike ? 2 : 0, strike ? int(beat / .06f) : int(time * 6) % 6, false);
-    text(card.name, 176, 578, 19, paper);
+    const bool grown = CheckCollisionPointRec(mouse, {682, 510, 540, 92}); // Pointing at the gold form shows it in full.
+    art.hero(viewed, grown, {176, 482}, grown ? 3 : 4, strike ? 2 : 0, strike ? int(beat / .06f) : int(time * 6) % 6, false);
+    text(grown ? card.evolvedName : card.name, 176, 578, 19, grown ? gold : paper);
     elementTag(base, 70, 336);
 
     describe(who.style, 480, 334, 340, 20);
@@ -264,7 +265,7 @@ void Views::heroes() {
         const Rectangle slot{682, y, 78, 84};
         skin::frame(slot, k == 2 ? gold : glow, ColorLerp(ink, k == 2 ? gold : glow, .28f), ink, false);
         if (k == 2)
-            art.hero(viewed, true, {721, y + 44}, 2, 0, 0, false);
+            art.heroIn(viewed, true, {684, y + 2, 74, 80}, 2, int(time * 6) % 6);
         else
             portrait(c, {721, y + 42}, 64, false);
         text(k == 2 ? card.evolvedName : r.catalog[c].name, 778, y + 15, 19, k == 2 ? gold : paper, 0);

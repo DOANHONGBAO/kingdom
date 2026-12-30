@@ -68,8 +68,9 @@ void Views::portrait(int c, Vector2 at, float box, bool moving, int star) {
     const bool evolved = star >= 3;
     int step = moving ? int(time * 7) : 0;
     if (Run::kindOf(c) == 0) {
-        art.hero(Run::ownerOf(c), evolved, {at.x, at.y + box * .06f}, std::max(1.f, std::floor(box / 22)), 0, step % 6,
-                 false);
+        const float inner = box - 6;
+        art.heroIn(Run::ownerOf(c), evolved, {at.x - inner / 2, at.y - inner / 2, inner, inner},
+                   std::max(1.f, std::floor(box / 32)), step % 6);
         return;
     }
     auto key = (c >= 6 ? "card" : evolved ? "evo" : "ally") + num(c);
@@ -172,7 +173,7 @@ void Views::menu() {
             DrawRectangle(a, b, 2, 2, Fade(colors[i], .7f));
         }
         DrawEllipse(int(x), int(y + 182), 73, 9, Fade(shadow, .65f));
-        art.draw("boss" + num(i), {x, y + 123}, 128, int(time * 7), false,
+        art.draw("boss" + num(i), {x, y + 116}, art.sheeted(0) ? art.size("boss" + num(i)).y : 128, int(time * 7), false,
                  current || done ? WHITE : rgb(0xaba5b8));
         text(areas[i], x, y + 223, 28, paper);
         text(r.bossNames[i], x, y + 252, 19, soft);
@@ -184,7 +185,7 @@ void Views::menu() {
                                              : "Tiếp tục   /   Phòng " + num(save.room);
     const bool fresh = save.waiting == Phase::Menu && save.picks.empty() && save.room == 1;
     const bool swap = button({211, 551, 252, 59}, "") || IsKeyPressed(KEY_H);
-    art.hero(r.hero, false, {246, 578}, 2, 0, int(time * 6) % 6, false);
+    art.heroIn(r.hero, false, {218, 556, 56, 48}, 1, int(time * 6) % 6);
     text(r.catalog[Run::heroCard(r.hero)].name, 278, 571, 18, paper, 0);
     text("Đổi anh hùng   ·   H", 278, 594, 14, soft, 0);
     if (button({476, 551, 304, 59}, label, true) || IsKeyPressed(KEY_ENTER)) {
@@ -227,7 +228,7 @@ void Views::hud() {
     // Hero and health
     frameBox({10, 5, 86, 86}, danger ? ColorLerp(gold, blood, pulse) : gold, rgb(0x4d4668), ink);
     skin::glow(53, 48, 36, Fade(gold, .5f));
-    art.hero(r.hero, false, {53, 50}, 3, 0, int(time * 6) % 6, false);
+    art.heroIn(r.hero, r.evolved(Run::heroCard(r.hero)), {16, 11, 74, 70}, 2, int(time * 6) % 6);
     ribbon("Cấp " + num(r.journal.level), 53, 86, gold);
     icon(heartIcon, 121, 24, danger && pulse > .5f ? 4 : 3, blood);
     gauge({150, 9, 272, 30}, hp, hpTrail, blood, 25 / p.maxHp);
@@ -394,11 +395,11 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
         skin::disc(x, floor - 2, 96, 9, ColorLerp(ink, accent, .5f));
         const int step = int(time * 7);
         if (lead)
-            art.hero(Run::ownerOf(c), evo || r.evolved(c), {x, floor - 40}, 4, 0, step % 6, false);
+            art.hero(Run::ownerOf(c), evo || r.evolved(c), {x, floor - 30}, 3, 0, step % 6, false);
         else {
             auto key = (evo ? "evo" : "ally") + num(c);
             auto size = art.size(key);
-            const float scale = evo ? (c == 4 ? 3 : 4) : c == 4 ? 4 : c == 5 ? 5 : 6;
+            const float scale = art.sheeted(0) ? 4.f : evo ? (c == 4 ? 3 : 4) : c == 4 ? 4 : c == 5 ? 5 : 6;
             art.draw(key, {x, floor - size.y * scale / 2}, size.y * scale, step);
         }
     } else {

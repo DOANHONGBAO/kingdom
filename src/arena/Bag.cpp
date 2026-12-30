@@ -177,7 +177,7 @@ void Views::bag() {
         const auto tag = elementOf(r, e.id);
         if (e.id == self) {
             skin::glow(b.x + 48, b.y + 46, 40, Fade(gold, .4f));
-            art.hero(r.hero, r.evolved(e.id), {b.x + 48, b.y + 48}, r.evolved(e.id) ? 2.f : 3.f, 0, int(time * 6) % 6, false);
+            art.heroIn(r.hero, r.evolved(e.id), {b.x + 6, b.y + 6, 86, 82}, 2, int(time * 6) % 6);
             text(r.evolved(e.id) ? card.evolvedName : card.name, b.x + 98, b.y + 32, 19, paper, 0);
             if (tag) {
                 jewel(*tag, {b.x + 106, b.y + 60}, 2);
@@ -207,7 +207,7 @@ void Views::bag() {
     if (e.boon)
         art.boon(e.id, {x, 190}, 12);
     else if (e.id == self)
-        art.hero(r.hero, grown, {x, 196}, 4, 0, int(time * 7) % 6, false);
+        art.hero(r.hero, grown, {x, 220}, 2, 0, int(time * 7) % 6, false);
     else
         portrait(e.id, {x, 190}, 120, true, star);
     static constexpr std::array<const char *, 4> names{"Anh hùng", "Lính", "Phép", "Cổ vật"};

@@ -7,6 +7,7 @@ Hai thư mục tham khảo do người dùng cung cấp được mở chỉ đ�
 - **[Tiny RPG Character Asset Pack 01 của Zerie](https://zerie.itch.io/tiny-rpg-character-asset-pack)** cung cấp chuyển động Soldier từ gói miễn phí trong `asset/`. Mã `Art::champion` thêm chùm lông mũ và áo choàng đỏ hoặc xanh theo khung chuyển động. Bản thử sử dụng khung 100×100.
 - **Hình tự vẽ** trong `src/arena/Sprites.cpp` gồm Nữ xạ thủ, Pháp sư lửa, dạng tiến hóa của cả ba loại lính, sáu biểu tượng kỹ năng anh hùng, cánh vàng và ngọn lửa. Chúng được viết bằng mã nên có mặt cả khi thiếu bộ hình cục bộ, và phân phối được cùng game.
 - **Sát thủ bóng đêm, Chiến tướng búa sấm, Bá tước máu, Thợ máy** được tự vẽ từ đầu trong `src/arena/HeroSprites.hpp`, gồm thân, chân, vũ khí, dạng tiến hóa, ụ súng, mìn, tên lửa và tám biểu tượng kỹ năng. Khóa sprite là `hero3` đến `hero6`, thêm đuôi `e` cho dạng tiến hóa. Vài cơ chế tham khảo ý tưởng nhân vật của Brotato, không dùng hình của game đó.
+- **Tướng, lính, quái và boss** nằm trong `assets_custom/cast`, do `tools/draw_cast.py` tự vẽ từ đầu, dùng chung khung vẽ, dải màu và bộ phận cơ thể của `tools/draw_heroes.py`. Các hình này được đưa lên Git, đóng gói cùng game và được ưu tiên hơn hình cùng tên trong `assets_local`. Vì vậy hình quái, boss và lính trích từ The King Is Watching, cùng chuyển động Soldier của Tiny RPG, không còn hiện trong game. Hình chữ trong `Sprites.cpp` và `HeroSprites.hpp` chỉ còn là hình dự phòng cho thân tướng.
 - **Hiệu ứng chiến đấu** nằm trong `assets_custom/fx/fx.png`, do `tools/draw_effects.py` tự vẽ từ nhiễu và hình cơ bản nên phân phối được cùng game. Vị trí khung khai báo lại ở `src/arena/Fx.cpp`.
 - **Đấu trường** dùng lưới nhiễu và đường mòn thay đổi theo ải và phòng trong `src/arena/Art.cpp`. Kích thước vùng đi lại và giới hạn camera đọc từ `data/arena.json`.
 - **Đầm lầy, thiên đàng, địa ngục** dùng 21 hình trong `assets_custom/maps`, do `tools/draw_maps.py` tự vẽ từ đầu. Các hình này được đưa lên Git và đóng gói cùng game. Màu nền và mật độ vật trang trí nằm trong `src/arena/Terrain.cpp`. Giữ dung nham tối hơn đạn địch và vòng báo đòn.
@@ -26,6 +27,17 @@ build/art-tools/Scripts/python.exe tools/import_arena_ui.py
 ```
 
 Các lệnh tạo ảnh cục bộ dưới `assets_local/arena` và `assets_local/tiny`. Để thay bộ hình, giữ tên khóa và khai báo số khung nằm ngang ở `frames.json`. Kiểm tra lại màu, tư thế nhân vật, tỷ lệ va chạm và vùng cảnh báo boss trong bản chạy trước khi dùng.
+
+## Vẽ lại tướng, lính, quái, boss
+
+Cần Python có Pillow và NumPy. Lệnh đầu lưu bảng xem trước, lệnh sau ghi lại toàn bộ `assets_custom/cast`.
+
+```powershell
+python tools/draw_cast.py --preview out/cast.png hero1e enemy0
+python tools/draw_cast.py
+```
+
+Tờ `hero0` đến `hero6` và bản đuôi `e` có ô 72 × 60, 8 cột, 3 hàng: đứng (6 khung), đi (8), đánh (6). Các khóa khác có một hàng 8 khung, chân chạm đáy. `boss0c` đến `boss2c` là dáng ra đòn, hiện khi trên sân có vùng cảnh báo. Mỗi điểm ảnh bằng 2 điểm màn hình, tinh anh bằng 3. Mọi nhân vật nhìn sang phải.
 
 ## Hoạt ảnh hay biến thể
 

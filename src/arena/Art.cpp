@@ -30,6 +30,8 @@ void Art::loadSet(const fs::path &dir) {
                 load(dir / (key + ".png"), n.get<int>());
 }
 Art::Art(const fs::path &dir, const fs::path &maps) {
+    // The first sprite of a name wins, so the game's own cast comes before a local set.
+    loadSet(maps.parent_path() / "cast");
     loadSet(dir);
     loadSet(maps);
     if (fs::is_directory(dir / "ui"))
@@ -195,6 +197,25 @@ void Art::field(const Run &r, float t) {
             draw(key, {px, py - sz * .43f}, sz, propFrame(key, h, t), false, Fade(WHITE, near ? .4f : 1));
         }
     DrawRectangleLinesEx({r.left, r.top, r.right - r.left, r.bottom - r.top}, 7, Fade(GOLD, .85f));
+    if (map >= Map::Swamp) { // Fireflies, drifting feathers and embers, each in its own land.
+        for (int i = 0; i < 40; ++i) {
+            const float pace = 14.f + i % 7 * 5, swing = 18 * std::sin(t * (.6f + .1f * (i % 5)) + i);
+            const float fall = map == Map::Heaven ? 1.f : -1.f, travel = std::fmod(i * i * 73.3f + t * pace, 700.f);
+            const int x = int(c.x - 640 + std::fmod(i * 173.57f + t * 7 + swing + 1280, 1280.f)) / 2 * 2;
+            const int y = int(c.y - fall * 350 + fall * travel) / 2 * 2;
+            const float glow = .5f + .4f * std::sin(t * 2.4f + i * 1.7f);
+            if (map == Map::Swamp) {
+                DrawRectangle(x - 2, y - 2, 8, 8, Fade(rgb(0xb8f06a), .22f * glow));
+                DrawRectangle(x, y, 4, 4, Fade(rgb(0xf0ffa0), glow));
+            } else if (map == Map::Heaven) {
+                const int tilt = swing > 0 ? 2 : -2;
+                DrawRectangle(x, y, 6, 2, Fade(WHITE, .9f));
+                DrawRectangle(x + 2 + tilt, y - 2, 6, 2, Fade(rgb(0xffe9a6), .8f));
+            } else
+                DrawRectangle(x, y, i % 3 ? 2 : 4, i % 3 ? 4 : 4, Fade(rgb(i % 2 ? 0xff9a3c : 0xffd95a), glow));
+        }
+        return;
+    }
     for (int i = 0; i < 48; ++i) {
         float x = c.x - 640 + std::fmod(i * 173.57f + t * 9, 1280.f),
               y = c.y + 325 - std::fmod(i * i * 73.3f + t * (10 + i % 8), 643.f);
@@ -303,7 +324,9 @@ void Art::shot(const Shot &s, float t) const {
 float Art::foeHeight(int stage, const Enemy &e) const {
     static constexpr float zoom[]{2.5f, 3, 3, 3, 3, 4, 2, 2, 3};
     const int id = 3 * (stage - 1) + int(e.kind);
-    return size("enemy" + std::to_string(id)).y * zoom[id] * (e.affix == Affix::None ? 1 : 1.7f);
+    const std::string key = "enemy" + std::to_string(id);
+    if (sheeted(0)) return size(key).y * (e.affix == Affix::None ? 2.f : 3.f); // Whole pixels, like the heroes.
+    return size(key).y * zoom[id] * (e.affix == Affix::None ? 1 : 1.7f);
 }
 void Art::actors(const Run &r, float t) const {
     fx.ground(r);
@@ -325,9 +348,12 @@ void Art::actors(const Run &r, float t) const {
         bool big = e.kind == Kind::Boss;
         int i = r.progress.stage - 1;
         auto key = big ? "boss" + std::to_string(i) : "enemy" + std::to_string(3 * i + int(e.kind));
-        float h = big ? e.radius * 3.7f : foeHeight(r.progress.stage, e);
-        const float y = e.y - (big ? h * .14f : 0); // A boss towers over its unchanged hit circle.
-        DrawEllipse(int(e.x), int(y + h * .39f), h * .43f, h * .14f, Fade(BLACK, .35f));
+        if (big && !r.warnings.empty() && has(key + "c")) key += "c"; // The pose while he calls an attack.
+        const bool own = !big || has(key + "c") || key.back() == 'c';
+        float h = big ? (own ? size(key).y * 2 : e.radius * 3.7f) : foeHeight(r.progress.stage, e);
+        const float y = std::round(e.y - (big ? h * .14f : 0)); // A boss towers over its unchanged hit circle.
+        const float wide = std::min(big ? 88.f : 60.f, size(key).x / size(key).y * h * .36f);
+        DrawEllipse(int(e.x), int(y + h * .5f - 3), wide, wide * .3f, Fade(BLACK, .35f));
         draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft,
              e.flash > 0 ? rgb(0xff957c) : e.chill > 0 ? rgb(0x8ccfff) : WHITE);
         if (e.chill > 0) // Ice clings to the feet.
@@ -356,18 +382,25 @@ void Art::actors(const Run &r, float t) const {
                           rgb(0xff9075));
         }
     }
-    for (auto &a : r.allies) {
+    // Soldiers lower on the screen stand in front.
+    std::vector<const Ally *> line;
+    for (auto &a : r.allies)
+        line.push_back(&a);
+    std::stable_sort(line.begin(), line.end(), [](const Ally *a, const Ally *b) { return a->y < b->y; });
+    for (const Ally *soldier : line) {
+        const Ally &a = *soldier;
         static const std::array metal{rgb(0xd08a56), rgb(0xc9d5ea), rgb(0xffcc67), rgb(0x9df3ea)};
         const bool evo = a.evolved();
         const Color rank = metal[a.star - 1];
         DrawEllipse(int(a.x), int(a.y + 14), evo ? 17 : 14, 5, Fade(rank, .7f));
         for (int i = 0; i < a.star; ++i) {
-            const int px = int(a.x) - a.star * 4 + i * 8 + 1, py = int(a.y) - (evo ? 27 : 22);
+            const int px = int(a.x) - a.star * 4 + i * 8 + 1, py = int(a.y) + 23;
             DrawRectangle(px - 1, py - 1, 7, 7, rgb(0x100f1f));
             DrawRectangle(px, py, 5, 5, rank);
         }
-        draw((evo ? "evo" : "ally") + std::to_string(a.card), {a.x, a.y - (evo ? 3.f : 0.f) + (a.moving ? 0.f : float(int(t * 2.5f + a.x) % 2))},
-             evo ? 34 : 30, a.moving ? int(t * 11) : 0, a.faceLeft);
+        const std::string key = (evo ? "evo" : "ally") + std::to_string(a.card);
+        const float tall = sheeted(0) ? size(key).y * 2 : evo ? 34.f : 30.f; // Feet stay on the ring.
+        draw(key, {a.x, a.y + 17 - tall / 2 + (a.moving ? 0.f : float(int(t * 2.5f + a.x) % 2))}, tall, a.moving ? int(t * 11) + a.card : 0, a.faceLeft);
         if (a.card == 5 && evo && a.guard > .75f)
             DrawRing({a.x, a.y}, 18, 21, 0, 360, 24, Fade(SKYBLUE, (a.guard - .75f) * 4));
     }
@@ -381,6 +414,8 @@ void Art::actors(const Run &r, float t) const {
     const int frame = row == 2   ? std::clamp(int((.24f - p.swing) * 25), 0, 5)
                       : row == 1 ? int(t * 12) % 8
                                  : int(t * 6) % 6;
+    for (auto &g : fx.trail())
+        hero(r.hero, r.evolved(Run::heroCard(r.hero)), {g.x, g.y}, 2, 1, 2, g.flip, Fade(Fx::glowOf(r.hero), .55f * g.life / g.span));
     hero(r.hero, r.evolved(Run::heroCard(r.hero)), {p.x, p.y}, 2, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
     if (p.dash > 0) DrawRing({p.x, p.y}, 26, 29, 0, 360, 40, SKYBLUE);
     fx.beams(r);

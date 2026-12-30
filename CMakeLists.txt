@@ -56,6 +56,8 @@ install(TARGETS Kingdom RUNTIME DESTINATION . COMPONENT Game)
 install(FILES data/arena.json DESTINATION data COMPONENT Game)
 # Drawn for this project by tools/draw_maps.py, so these may ship.
 install(DIRECTORY assets_custom/maps DESTINATION assets_custom COMPONENT Game)
+# Drawn for this project by tools/draw_cast.py, so these may ship.
+install(DIRECTORY assets_custom/cast DESTINATION assets_custom COMPONENT Game)
 # VT323 is under the SIL Open Font License, which travels with it.
 install(DIRECTORY assets_custom/fonts DESTINATION assets_custom COMPONENT Game)
 # Drawn for this project by tools/draw_effects.py, so it may ship.
