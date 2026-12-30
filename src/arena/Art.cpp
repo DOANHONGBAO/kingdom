@@ -32,6 +32,7 @@ void Art::loadSet(const fs::path &dir) {
 Art::Art(const fs::path &dir, const fs::path &maps) {
     loadSet(dir);
     loadSet(maps);
+    loadSet(maps.parent_path() / "foes");
     if (fs::is_directory(dir / "ui"))
         for (auto &file : fs::directory_iterator(dir / "ui"))
             if (file.path().extension() == ".png") load(file.path(), 1);
@@ -116,7 +117,7 @@ void Art::prepare(const Run &r) {
             float branch = w * .5f + 108 * std::sin(.011f * y + id) + 36 * std::sin(.023f * y);
             float edge = std::min(std::abs(y - main), std::abs(x - branch) * 1.35f) +
                          14 * (noise(i, j, 17) - .5f) + (q % 5);
-            unsigned color = tones[stage][shade];
+            unsigned color = tones[stage % 3][shade];
             if (map >= Map::Swamp) {
                 auto tile = paint(map, i, j, shade, edge);
                 color = tile.color;
@@ -298,10 +299,20 @@ void Art::shot(const Shot &s, float t) const {
     }
 }
 // Drawn by sprite pixel, because a common height shrinks the tall sprites to half the detail of the rest.
-float Art::foeHeight(int stage, const Enemy &e) const {
+float Art::foeHeight(const Run &r, const Enemy &e) const {
     static constexpr float zoom[]{2.5f, 3, 3, 3, 3, 4, 2, 2, 3};
-    const int id = 3 * (stage - 1) + int(e.kind);
-    return size("enemy" + std::to_string(id)).y * zoom[id] * (e.affix == Affix::None ? 1 : 1.7f);
+    const std::string key = foeKey(r, e);
+    if (e.kind == Kind::Boss) {
+        const float scale = r.bossOf(e).zoom;
+        return scale > 0 ? size(key).y * scale : e.radius * 3.7f;
+    }
+    const float scale = key.starts_with("enemy") ? zoom[key.back() - '0'] : r.breeds[e.breed].zoom;
+    return size(key).y * scale * (e.affix != Affix::None ? 1.7f : e.small ? .67f : 1.f);
+}
+std::string Art::foeKey(const Run &r, const Enemy &e) const {
+    if (e.kind == Kind::Boss) return r.bossOf(e).sprite;
+    if (e.breed >= 0) return r.breeds[e.breed].sprite;
+    return "enemy" + std::to_string(3 * ((r.progress.stage - 1) % 3) + int(e.kind));
 }
 void Art::actors(const Run &r, float t) const {
     fx.ground(r);
@@ -311,6 +322,15 @@ void Art::actors(const Run &r, float t) const {
         DrawRing({w.x, w.y}, w.radius - 3, w.radius, 0, 360, 48, rgb(0xff6650));
         DrawRing({w.x, w.y}, w.radius * amount, w.radius * amount + 2, 0, 360, 48, rgb(0xffde7a));
     }
+    for (auto &e : r.enemies) // The lane of a rush, marked while the body winds up.
+        if (e.cast > 0 && e.affix == Affix::None && e.hp > 0) {
+            const bool big = e.kind == Kind::Boss;
+            const float length = big ? Run::rushSpeed * Run::rushTime : e.speed * Run::chargeRate * Run::chargeTime;
+            const float k = 1 - e.cast / (big ? Run::rushCast : Run::chargeCast), wide = 2 * e.radius;
+            const float turn = std::atan2(e.heading.y, e.heading.x) * RAD2DEG;
+            DrawRectanglePro({e.x, e.y, length + e.radius, wide}, {0, e.radius}, turn, Fade(rgb(0xff3b37), .24f));
+            DrawRectanglePro({e.x, e.y, (length + e.radius) * k, wide}, {0, e.radius}, turn, Fade(rgb(0xff6650), .3f));
+        }
     auto &p = r.player;
     for (auto &m : r.mines)
         draw("mine", {m.x, m.y}, 14, m.age > .35f && int(m.age * 4) % 2, false, Fade(WHITE, std::min(1.f, m.life)));
@@ -321,11 +341,11 @@ void Art::actors(const Run &r, float t) const {
     }
     for (auto &e : r.enemies) {
         bool big = e.kind == Kind::Boss;
-        int i = r.progress.stage - 1;
-        auto key = big ? "boss" + std::to_string(i) : "enemy" + std::to_string(3 * i + int(e.kind));
-        float h = big ? e.radius * 3.7f : foeHeight(r.progress.stage, e);
+        const auto key = foeKey(r, e);
+        float h = foeHeight(r, e);
         const float y = e.y - (big ? h * .14f : 0); // A boss towers over its unchanged hit circle.
-        DrawEllipse(int(e.x), int(y + h * .39f), h * .43f, h * .14f, Fade(BLACK, .35f));
+        const float girth = e.breed < 0 && e.chief < 0 ? h * .43f : std::min(h * .43f, e.radius * 1.25f);
+        DrawEllipse(int(e.x), int(y + h * .39f), girth, h * .14f, Fade(BLACK, .35f));
         draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft,
              e.flash > 0 ? rgb(0xff957c) : e.chill > 0 ? rgb(0x8ccfff) : WHITE);
         if (e.chill > 0) // Ice clings to the feet.
@@ -390,7 +410,7 @@ void Art::actors(const Run &r, float t) const {
             continue;
         }
         if (s.hostile && fx.ready()) {
-            fx.missile(s, r.progress.stage - 1, t);
+            fx.missile(s, (r.progress.stage - 1) % 3, t);
             continue;
         }
         Color c = s.hostile ? rgb(0xff532e) : rgb(0x6cf9ff);

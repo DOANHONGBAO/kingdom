@@ -30,7 +30,7 @@ else()
 endif()
 set_property(TARGET raylib PROPERTY COMPILE_DEFINITIONS "${raylib_defs}")
 
-add_library(arena_sim src/arena/Run.cpp src/arena/Omens.cpp src/arena/Levels.cpp src/arena/Records.cpp)
+add_library(arena_sim src/arena/Run.cpp src/arena/Foes.cpp src/arena/Omens.cpp src/arena/Levels.cpp src/arena/Records.cpp)
 target_include_directories(arena_sim PUBLIC src)
 target_link_libraries(arena_sim PUBLIC nlohmann_json::nlohmann_json)
 if(MINGW)
@@ -56,6 +56,8 @@ install(TARGETS Kingdom RUNTIME DESTINATION . COMPONENT Game)
 install(FILES data/arena.json DESTINATION data COMPONENT Game)
 # Drawn for this project by tools/draw_maps.py, so these may ship.
 install(DIRECTORY assets_custom/maps DESTINATION assets_custom COMPONENT Game)
+# CC0 art and drawings of this project, see tools/import_foes.py.
+install(DIRECTORY assets_custom/foes DESTINATION assets_custom COMPONENT Game)
 # VT323 is under the SIL Open Font License, which travels with it.
 install(DIRECTORY assets_custom/fonts DESTINATION assets_custom COMPONENT Game)
 # Drawn for this project by tools/draw_effects.py, so it may ship.

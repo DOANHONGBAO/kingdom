@@ -471,7 +471,10 @@ SPRITES = {
 }
 
 if __name__ == "__main__":
+    from draw_frontier import SPRITES as FRONTIER
+
     OUT.mkdir(parents=True, exist_ok=True)
+    SPRITES |= FRONTIER
     frames = {}
     for name, draw in SPRITES.items():
         draw().save(OUT / f"{name}.png")

@@ -1,14 +1,17 @@
 #pragma once
+#include <algorithm>
 #include <string_view>
 
 namespace arena {
 
 // Scenery only. A map changes the picture and never the rules of a room.
-enum class Map { Meadow, Graveyard, Ash, Swamp, Heaven, Hell };
+enum class Map { Meadow, Graveyard, Ash, Swamp, Heaven, Hell, Desert, Snow, Eclipse };
 
-// Each stage opens on its first map and moves to its second one for room 3 and the boss.
+// Stages 1..3 open on their first map and move to their second one for room 3 and the boss.
+// The later stages keep one map.
 constexpr Map mapFor(int stage, int room) {
-    return Map((room < 3 ? 0 : 3) + (stage < 1 ? 0 : stage > 3 ? 2 : stage - 1));
+    if (stage > 3) return Map(std::min(stage, 6) + 2);
+    return Map((room < 3 ? 0 : 3) + (stage < 1 ? 0 : stage - 1));
 }
 
 unsigned hash(int x, int y);
@@ -18,7 +21,7 @@ struct Ground {
     unsigned color{};
     bool pool{}; // Bog water, open sky or lava. Purely visual.
 };
-// Ground pixel for the last three maps. trail is the distance to the nearest path.
+// Ground pixel for the maps from Swamp on. trail is the distance to the nearest path.
 Ground paint(Map map, int x, int y, int shade, float trail);
 
 struct Prop {
@@ -26,7 +29,7 @@ struct Prop {
     float scale{}; // Screen pixels per sprite pixel. 0 leaves the cell empty.
     bool shadow{};
 };
-// Decoration for a grid cell of the last three maps, chosen by its hash.
+// Decoration for a grid cell of the maps from Swamp on, chosen by its hash.
 Prop decorate(Map map, unsigned cell, bool pool);
 
 // Most prop sheets hold variants (season, shade, damage), not an animation.

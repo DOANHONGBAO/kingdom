@@ -80,6 +80,7 @@ void Run::spawnElite(Affix affix) {
     e.kind = body;
     e.affix = affix;
     e.id = nextId_++;
+    e.breed = pickBreed(body); // Its looks only. The affix decides how it fights.
     e.radius = 32;
     e.cooldown = 3;
     // Elites share one health pool so the affix, not the body, sets the challenge.
@@ -135,7 +136,13 @@ float Run::strike(Enemy &e, float power, int card) {
 
 void Run::defeated(const Enemy &e) {
     ++journal.kills;
+    if (e.small) return;
     dropGem(e);
+    if (e.kind == Kind::Boss && !bossRoom()) {
+        drops.push_back({e.x, e.y, 0, true});
+        announce("Đã hạ " + bossOf(e).name + ". Nhặt rương!");
+        return;
+    }
     if (e.kind == Kind::Boss) {
         journal.bossTime[progress.stage - 1] = elapsed;
         return;

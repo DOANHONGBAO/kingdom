@@ -32,7 +32,7 @@ void checkMenu(const Path &data) {
     check(!run.choose(0) && !run.upgrade(0) && !run.reroll() && !run.openChest(),
           "Accepted an unavailable menu action");
     Progress save;
-    save.stage = 4;
+    save.stage = stageCount + 1;
     check(!run.restore(save), "Invalid stage restored");
     save.stage = 1;
     save.artifacts = {0};
@@ -178,7 +178,7 @@ void roaming(const Path &data) {
             for (const auto &e : run.enemies) {
                 check(e.x >= run.left && e.x <= run.right && e.y >= run.top && e.y <= run.bottom,
                       "Enemy outside arena");
-                if (e.age > 1.f / 60) continue;
+                if (e.age > 1.f / 60 || e.small) continue; // Halves appear where their parent fell.
                 const auto dx = std::abs(e.x - c.x), dy = std::abs(e.y - c.y);
                 check((dx > 640 || dy > 325) && std::hypot(dx, dy) < 1000,
                       "Enemies should spawn just outside the moving viewport");
@@ -677,7 +677,7 @@ void facing(const Path &data) {
 void campaign(const Path &data) {
     Run run(data, 2026);
     std::vector<Pick> deckBefore;
-    for (int stage = 1; stage <= 3; ++stage) {
+    for (int stage = 1; stage <= stageCount; ++stage) {
         check(run.progress.stage == stage && run.start() && run.room == 1 &&
                   (stage == 1 ? run.cards.empty() : run.cards == deckBefore),
               "Deck did not carry over to the next stage");
@@ -752,7 +752,7 @@ void campaign(const Path &data) {
                   static_cast<int>(run.progress.artifacts.size()) == stage &&
                   run.progress.artifacts.back() == pick,
               "Missing persistent artifact");
-        check(run.phase == (stage == 3 ? Phase::Victory : Phase::Menu), "Incorrect post-boss phase");
+        check(run.phase == (stage == stageCount ? Phase::Victory : Phase::Menu), "Incorrect post-boss phase");
         Run loaded(data, 2026);
         check(loaded.restore(run.progress) && loaded.progress.skills == run.progress.skills &&
                   loaded.progress.points == run.progress.points &&
@@ -771,7 +771,7 @@ void balance(const Path &data) {
     for (unsigned seed = 1; seed <= 16; ++seed) {
         Run run(data, seed);
         run.setHero(seed <= 12 ? seed % 3 : seed - 10); // Then each later hero once.
-        for (int room = 0; room < 12; ++room) {
+        for (int room = 0; room < 4 * stageCount; ++room) {
             if (run.phase == Phase::Menu) {
                 if (run.progress.points && !run.upgrade(0)) run.upgrade(1);
                 check(run.start(), "Balance run could not start a stage");

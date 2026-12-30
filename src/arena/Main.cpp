@@ -226,7 +226,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     }
     r.menu();
     r.setHero(1);
-    for (int i = 1; i <= 3; ++i) {
+    for (int i = 1; i <= stageCount; ++i) {
         r.menu();
         r.progress.stage = i;
         r.progress.bestRoom = 3;
@@ -294,7 +294,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     screenshot("level.png");
     fs::remove(view.recordsFile());
     // Every map once, away from the start so that its scenery fills the frame.
-    for (int stage = 1; stage <= 3; ++stage)
+    for (int stage = 1; stage <= stageCount; ++stage)
         for (int room : {1, 3}) {
             r.menu();
             r.progress.stage = stage;
@@ -303,6 +303,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             check(r.room == room);
             for (int i = 0; i < 420; ++i) {
                 settle(r);
+                r.player.hp = r.player.maxHp;
                 r.tick(1, .35f);
             }
             settle(r);
@@ -311,9 +312,15 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             // Each body on both sides of the player, plain and elite, to check size and facing.
             r.enemies.clear();
             r.shots.clear();
+            std::vector<int> herd;
+            for (int i = 0; i < int(r.breeds.size()); ++i)
+                if (r.breeds[i].stage == stage) herd.push_back(i);
             for (int i = 0; i < 12; ++i) {
                 Enemy e;
-                e.kind = Kind(i % 3);
+                const int breed = herd[i % herd.size()];
+                e.kind = r.breeds[breed].kind;
+                e.breed = i < 9 ? breed : -1;
+                check(!capture || e.breed < 0 || art.has(r.breeds[breed].sprite) || r.breeds[breed].sprite.starts_with("enemy"));
                 e.id = 1000 + i;
                 e.affix = i < 6 ? Affix::None : Affix(1 + i % 3);
                 e.radius = i < 6 ? 17.f : 32.f;
@@ -324,6 +331,27 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             }
             r.tick();
             screenshot(TextFormat("foes%d.png", stage));
+            // Both chiefs, one of them about to rush.
+            r.enemies.clear();
+            r.shots.clear();
+            r.warnings.clear();
+            for (int i = 0; i < 2; ++i) {
+                Enemy e;
+                e.kind = Kind::Boss;
+                e.chief = stageCount + 2 * (stage - 1) + i;
+                check(art.has(r.bosses[e.chief].sprite));
+                e.id = 1100 + i;
+                e.radius = r.bosses[e.chief].radius;
+                e.hp = e.maxHp = 1e6f;
+                e.x = r.player.x + (i ? 260.f : -260.f);
+                e.y = r.player.y - 40;
+                e.heading = {i ? -1.f : 1.f, .1f};
+                e.cast = i ? 0 : .4f;
+                r.enemies.push_back(e);
+            }
+            r.tick();
+            screenshot(TextFormat("chiefs%d.png", stage));
+            r.enemies.clear();
         }
     // A tough pack within reach: the mage for fire. Then one that only archers
     // reach, half of it frozen, because the knight's own blows would cover the ice and the bolts.
@@ -403,18 +431,22 @@ void march(Run &r, Views &view, int stage) {
     r.progress.stage = stage;
     check(r.start());
     int saved = 0, seen = 0;
+    std::vector<int> herd;
+    for (int i = 0; i < int(r.breeds.size()); ++i)
+        if (r.breeds[i].stage == stage) herd.push_back(i);
     for (int part = 0; part < 2; ++part) {
         std::vector<Enemy> pack;
-        for (int i = 0; i < (part ? 2 : 6); ++i) {
+        for (int i = 0; i < 2 * (part ? 1 : int(herd.size())); ++i) {
             Enemy e;
-            e.kind = part ? Kind::Boss : Kind(i / 2);
+            e.kind = part ? Kind::Boss : r.breeds[herd[i / 2]].kind;
+            e.breed = part ? -1 : herd[i / 2];
             e.id = 1000 + i;
             e.radius = part ? 47.f : 17.f;
             e.hp = e.maxHp = 1e6f;
             e.speed = part ? 70.f : 85.f;
             e.cooldown = 2;
             e.x = r.player.x + (i % 2 ? 1 : -1) * (part ? 480.f : 420.f);
-            e.y = r.player.y + (part ? 0.f : (i / 2 - 1) * 110.f);
+            e.y = r.player.y + (part ? 0.f : (float(i / 2) - float(herd.size() - 1) / 2) * 75.f);
             pack.push_back(e);
         }
         r.enemies = pack;
@@ -468,7 +500,7 @@ int main(int argc, char **argv) try {
     auto maps = base / "assets_custom/maps";
     if (!fs::is_directory(maps)) maps = source / "assets_custom/maps";
     Art art(assets, maps);
-    check(!test || (art.has("swamptree") && art.has("heaventree") && art.has("hellbrazier")));
+    check(!test || (art.has("swamptree") && art.has("heaventree") && art.has("hellbrazier") && art.has("voidgate") && art.has("blacksun")));
     auto sheet = base / "assets_custom/fx/fx.png";
     if (!fs::is_regular_file(sheet)) sheet = source / "assets_custom/fx/fx.png";
     art.fx.load(sheet);
@@ -485,7 +517,7 @@ int main(int argc, char **argv) try {
         return 0;
     }
     if (parade) {
-        march(r, view, std::clamp(std::atoi(argv[2]), 1, 3));
+        march(r, view, std::clamp(std::atoi(argv[2]), 1, stageCount));
         return 0;
     }
 #endif
