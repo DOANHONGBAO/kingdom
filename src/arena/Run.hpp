@@ -85,6 +85,12 @@ struct Synergy {
     std::array<int, 2> cards{};
     std::string name, description;
 };
+// What a campaign carries from room to room, besides the journal.
+struct Deck {
+    std::vector<Pick> cards;
+    std::vector<int> banned;
+    int locked{-1}, lockedStar{1}, kills{};
+};
 // Lasting upgrades. The first three are the original skills, the rest come from data/arena.json.
 enum Upgrade { Power, Vitality, Agility, Drill, Sorcery, Mending, Plating, Tempo, Gale, Purse, Greed, Refining };
 constexpr int upgradeCount = 12;
@@ -156,7 +162,7 @@ class Run {
         return phase == Phase::Playing || phase == Phase::Event || phase == Phase::Lost ||
                (phase == Phase::Cards && !cleared_);
     }
-    [[nodiscard]] const std::vector<Pick> &keptCards() const { return midRoom() ? entryCards_ : cards; }
+    [[nodiscard]] Deck kept() const { return midRoom() ? entryDeck_ : deck(); }
     [[nodiscard]] bool bossRoom() const { return room == 4; }
     [[nodiscard]] const Enemy *boss() const;
     [[nodiscard]] Vec cameraCenter() const;
@@ -226,7 +232,9 @@ class Run {
     float recycleRange_{}, spawnMargin_{}, pursuitRange_{};
     float aftershock_{}, skillClock_{}, armor_{1}, stageHealth_{}, stageDamage_{};
     bool revived_{}, cleared_{};
-    std::vector<Pick> entryCards_;
+    Deck entryDeck_; // As it was at this room's entrance.
+    [[nodiscard]] Deck deck() const { return {cards, banned, locked, lockedStar, kills}; }
+    [[nodiscard]] int rollStar() const;
     Vec direction_{1, 0};
     void beginRoom();
     void refresh();
