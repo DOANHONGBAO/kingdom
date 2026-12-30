@@ -71,6 +71,8 @@ class Views {
     void abilities();
     void reward();
     void choices();
+    void toss(); // Throws the dice of a new draft, if it has any.
+    unsigned throws{};
     void hud();
     void speedButtons();
     void setSpeed(int times); // 1..3, kept in the settings.
@@ -114,6 +116,7 @@ class Views {
     }
     [[nodiscard]] int speed() const { return settings.speed; }
     void showPause(bool on) { paused = on; }
+    void showToss(float age); // Freezes nothing: the next frame goes on from there.
     void frame(float dt, float scale, Vector2 offset, bool interactive);
 };
 } // namespace arena
