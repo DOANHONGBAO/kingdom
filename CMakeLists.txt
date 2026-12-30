@@ -30,7 +30,8 @@ else()
 endif()
 set_property(TARGET raylib PROPERTY COMPILE_DEFINITIONS "${raylib_defs}")
 
-add_library(arena_sim src/arena/Weapons.cpp src/arena/Exploration.cpp src/arena/Run.cpp src/arena/Omens.cpp src/arena/Levels.cpp src/arena/Records.cpp)
+add_library(arena_sim src/arena/Weapons.cpp src/arena/Exploration.cpp src/arena/Run.cpp src/arena/Omens.cpp src/arena/Levels.cpp src/arena/Records.cpp
+    src/arena/Score.cpp)
 target_include_directories(arena_sim PUBLIC src)
 target_link_libraries(arena_sim PUBLIC nlohmann_json::nlohmann_json)
 if(MINGW)
@@ -43,7 +44,8 @@ else()
 endif()
 add_executable(Kingdom src/arena/WeaponArt.cpp src/arena/Armory.cpp src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp src/arena/Terrain.cpp
     src/arena/Fx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
-    src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/LevelArt.cpp src/arena/OmenViews.cpp)
+    src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/LevelArt.cpp src/arena/OmenViews.cpp
+    src/arena/Jukebox.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)
 target_compile_definitions(Kingdom PRIVATE KINGDOM_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 option(KINGDOM_DEV "Show diagnostics with F1" OFF)
@@ -53,7 +55,7 @@ endif()
 
 # A local launch can use the sibling assets_local directory. Never bundle extracted images.
 install(TARGETS Kingdom RUNTIME DESTINATION . COMPONENT Game)
-install(FILES data/arena.json DESTINATION data COMPONENT Game)
+install(FILES data/arena.json data/music.json DESTINATION data COMPONENT Game)
 # Drawn for this project by tools/draw_maps.py, so these may ship.
 install(DIRECTORY assets_custom/maps DESTINATION assets_custom COMPONENT Game)
 # Drawn for this project by tools/draw_cast.py, so these may ship.
@@ -62,6 +64,8 @@ install(DIRECTORY assets_custom/cast DESTINATION assets_custom COMPONENT Game)
 install(DIRECTORY assets_custom/fonts DESTINATION assets_custom COMPONENT Game)
 # Drawn for this project by tools/draw_effects.py, so it may ship.
 install(DIRECTORY assets_custom/fx DESTINATION assets_custom COMPONENT Game)
+# Public domain (CC0) music. Its README names the composers and sources.
+install(DIRECTORY assets_cc0/music DESTINATION assets_cc0 COMPONENT Game)
 install(FILES "${raylib_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME raylib.txt COMPONENT Game)
 install(FILES "${json_SOURCE_DIR}/LICENSE.MIT" DESTINATION licenses RENAME nlohmann-json.txt COMPONENT Game)
 
@@ -76,6 +80,9 @@ if(BUILD_TESTING)
     add_executable(elements_tests tests/elements_test.cpp)
     target_link_libraries(elements_tests PRIVATE arena_sim)
     add_test(NAME elements COMMAND elements_tests "${CMAKE_SOURCE_DIR}/data")
+    add_executable(music_tests tests/music_test.cpp)
+    target_link_libraries(music_tests PRIVATE arena_sim)
+    add_test(NAME music COMMAND music_tests "${CMAKE_SOURCE_DIR}")
     add_executable(weapons_tests tests/weapons_test.cpp)
     target_link_libraries(weapons_tests PRIVATE arena_sim)
     add_test(NAME weapons COMMAND weapons_tests "${CMAKE_SOURCE_DIR}/data")

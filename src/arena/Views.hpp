@@ -99,6 +99,8 @@ class Views {
     }
     [[nodiscard]] const std::filesystem::path &recordsFile() const { return records.file; }
     void skipRecap() { recapped = true; }
+    [[nodiscard]] bool onTitle() const { return front; }
+    [[nodiscard]] float loudness() const; // Music volume 0..1, lower while the fight waits.
     [[nodiscard]] bool closing() const { return leaving; }
     void applySettings(); // Window, frame limit, and the file.
     void showTitle(bool on) {

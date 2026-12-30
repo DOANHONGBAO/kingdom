@@ -31,6 +31,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Phím, menu, HUD, chọn thẻ và kỹ năng | [Views.cpp](src/arena/Views.cpp) |
 | Ba xúc xắc: hình khối, lắc, nảy, dừng | [Dice.cpp](src/arena/Dice.cpp), gọi từ `Views::toss` và `Views::choices`. Kết quả có sẵn trong `Run::dice`, hoạt ảnh chỉ tính từ thời gian nên luôn dừng đúng mặt. |
 | Màn hình khởi đầu, cài đặt | [Title.cpp](src/arena/Title.cpp), [Settings.hpp](src/arena/Settings.hpp) |
+| Nhạc | [data/music.json](data/music.json) khai báo bản nhạc và bản dùng cho từng phòng, boss. Ải mới: thêm một mục vào `stages`, nếu chưa có thì mượn nhạc từ ải 1 trở đi. `gain` cân độ to giữa các bản. [Score.cpp](src/arena/Score.cpp) chọn bản nhạc và không cần thiết bị âm thanh, [Jukebox.cpp](src/arena/Jukebox.cpp) phát và chuyển nhạc, `Views::loudness` tính âm lượng. Tệp nhạc và giấy phép ở [assets_cc0/music](assets_cc0/music/README.md). Thiếu loa hoặc tệp nhạc thì game vẫn chạy, không có tiếng. |
 | Cây nâng cấp | Chỉ số ở mục `tree` của `data/arena.json`, thứ tự theo `enum Upgrade`. Hiệu ứng trong `Run::refresh`, màn hình ở [Tree.cpp](src/arena/Tree.cpp) |
 | Chọn anh hùng, cột đội hình, cộng hưởng, giữ và loại thẻ | [Squad.cpp](src/arena/Squad.cpp) |
 | Hình tướng, lính, quái, boss | [draw_cast.py](tools/draw_cast.py) ghi vào `assets_custom/cast`, xem [ghi chú tài nguyên](docs/ARENA_ASSETS.md). Vẽ ở `Art::hero`, `Art::heroIn` (cắt theo khung cho ô nhỏ) và `Art::actors` |
@@ -70,6 +71,7 @@ Chương trình ưu tiên `data/arena.json` và `assets_local/arena/` cạnh t�
 - [Quy định nghiệp vụ](docs/GAME_RULES.md) ghi luật cho xúc xắc, sao, phần thưởng, thua và lưu. Khi đổi luật, sửa tệp này cùng [rules](tests/rules_test.cpp).
 - [campaign](tests/arena_test.cpp) kiểm tra mô phỏng và tiến trình. Một số ca tăng máu để đi hết chiến dịch, nên kết quả không đo độ khó với người chơi thật.
 - [omens](tests/omens_test.cpp) kiểm tra nhật thực, quái tinh anh, phòng bí mật và kỷ lục.
+- [music](tests/music_test.cpp) kiểm tra nhạc cho từng phòng và boss, tệp nhạc, dòng ghi công và âm lượng trong cài đặt.
 - [weapons](tests/weapons_test.cpp) kiểm tra bốn vũ khí, tầm đánh, hiệu ứng, hồi chiêu và thử lại. Chạy `build/dev/arena_tests.exe data --armed` để mô phỏng 16 chiến dịch có vũ khí phụ. Ảnh `armory.png`, `weapon1.png` đến `weapon4.png` và `fort1.png` đến `fort3.png` do `--capture` tạo.
 - [elements](tests/elements_test.cpp) kiểm tra hệ, gồm sức mạnh khi cùng hệ và giới hạn của sét.
 - [arena_ui](src/arena/Main.cpp) chạy `Kingdom.exe --smoke` với OpenGL và tệp lưu tạm. Test mô phỏng một phòng 300 giây, kiểm tra tung lại, nạp thưởng và chuyển ải. Khi sửa hình, chạy `--capture` trong thư mục riêng dưới `out/` rồi xem ảnh khi né đòn và chọn thưởng.

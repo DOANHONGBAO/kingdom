@@ -12,6 +12,7 @@ struct Settings {
     bool fullscreen = false, shake = true, autoPause = true, showFps = false;
     int size = 0, rate = 1; // Indices into the lists above.
     int speed = 1;          // The fight runs 1, 2 or 3 times as fast.
+    int music = 7;          // Music volume, 0..10.
     std::filesystem::path file;
     // A damaged file only costs the preferences, so it falls back to the defaults.
     void read() {
@@ -32,6 +33,7 @@ struct Settings {
         index("rate", rate);
         index("speed", speed);
         speed = std::max(1, speed);
+        if (j.contains("music") && j["music"].is_number_integer() && j["music"] >= 0 && j["music"] <= 10) music = j["music"];
     }
     bool write() const {
         std::error_code failed;
@@ -39,7 +41,7 @@ struct Settings {
         std::ofstream out(file);
         out << nlohmann::json{{"fullscreen", fullscreen}, {"shake", shake}, {"autoPause", autoPause},
                               {"showFps", showFps},       {"size", size},   {"rate", rate},
-                              {"speed", speed}}
+                              {"speed", speed},     {"music", music}}
                    .dump(2);
         out.close();
         return bool(out);
