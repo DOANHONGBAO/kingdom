@@ -24,6 +24,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Vòng chơi, sát thương, đợt quái, boss, phần thưởng, camera | [Run.hpp](src/arena/Run.hpp) và [Run.cpp](src/arena/Run.cpp) thuộc thư viện `arena_sim`. Giữ mô phỏng độc lập với raylib và bước thời gian 1/60 giây. |
 | Chỉnh chỉ số, kích thước đấu trường, mô tả thẻ | [data/arena.json](data/arena.json). Đối chiếu hiệu ứng thực tế trong `Run.cpp` khi sửa mô tả. |
 | Nhật thực, quái tinh anh, rương, phòng bí mật | [Omens.cpp](src/arena/Omens.cpp), chỉ số ở mục `omens` của `data/arena.json`, hình vẽ bằng mã ở [OmenArt.cpp](src/arena/OmenArt.cpp), màn hình ở [OmenViews.cpp](src/arena/OmenViews.cpp) |
+| Kinh nghiệm, ngọc và lên cấp | [Levels.cpp](src/arena/Levels.cpp), chỉ số ở mục `levels` của `data/arena.json`, hình vẽ ở [LevelArt.cpp](src/arena/LevelArt.cpp). Cấp nằm trong `Journal` và lưu ở `saves/arena-records.json`. Tối đa 120 viên ngọc, quá số đó thì gộp giá trị. |
 | Bảng tổng kết và kỷ lục | `Views::recap`, [Records.cpp](src/arena/Records.cpp). Đòn đánh mới cần ghi chỉ mục thẻ vào `Shot::card` hoặc tham số `card` của `explode`. |
 | Phím, menu, HUD, chọn thẻ và kỹ năng | [Views.cpp](src/arena/Views.cpp) |
 | Chọn anh hùng, cột đội hình, cộng hưởng, giữ và loại thẻ | [Squad.cpp](src/arena/Squad.cpp) |

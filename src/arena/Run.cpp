@@ -95,6 +95,15 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
              positive(o, "shard_chance_dark"),
              positive(o, "portal_chance"),
              positive(o, "portal_seconds")};
+    const auto &l = cfg.at("levels");
+    maxLevel = integer(l, "max_level", 99);
+    growth_ = {positive(l, "first"), positive(l, "step"), positive(l, "curve"), positive(l, "magnet"),
+               positive(l, "hp"), positive(l, "damage"), positive(l, "energy"), {}};
+    if (l.at("worth").size() != growth_.worth.size()) throw std::runtime_error("Arena requires 5 gem values");
+    for (std::size_t i = 0; i < growth_.worth.size(); ++i) {
+        growth_.worth[i] = l.at("worth").at(i).get<int>();
+        if (growth_.worth[i] < 1 || growth_.worth[i] > 10000) throw std::runtime_error("Invalid gem value");
+    }
     if (omen_.dusk >= .8f || omen_.elites[0] >= 1 || omen_.elites[1] >= 1)
         throw std::runtime_error("Invalid omen timing");
     if (minSpawnPeriod_ > spawnPeriod_ || dashTime_ >= dashPeriod * 0.55f)
@@ -167,6 +176,7 @@ void Run::menu() {
     else
         journal = entry;
     drops.clear();
+    gems.clear();
     portal = {};
     phase = Phase::Menu;
     room = 1;
@@ -312,14 +322,16 @@ void Run::beginRoom() {
 void Run::refresh() {
     const auto &h = heroes_[hero];
     const float before = player.maxHp;
-    player.maxHp = base_.hp * h.hp + progress.skills[1] * skills_[1] + 35 * count(1) + 90 * count(10);
+    player.maxHp = base_.hp * h.hp + progress.skills[1] * skills_[1] + 35 * count(1) + 90 * count(10) +
+                   levelBonus(0);
     player.speed =
         base_.speed * h.speed * (1 + skills_[2] * progress.skills[2] + .1f * count(5) + .2f * count(12));
     player.damage =
-        base_.damage * h.damage * (1 + skills_[0] * progress.skills[0] + .25f * count(2) + .55f * count(9));
+        base_.damage * h.damage * (1 + skills_[0] * progress.skills[0] + .25f * count(2) + .55f * count(9)) *
+        (1 + levelBonus(1));
     player.hp += std::max(0.f, player.maxHp - before);
     player.firePeriod = base_.period * h.period / (1 + .18f * count(0) + .55f * count(11));
-    dashPeriod = dashBase_ * (1 - .45f * count(12));
+    dashPeriod = dashBase_ * (1 - .45f * count(12)) / (1 + levelBonus(2));
     regen_ = (evolved(8) ? 6.f : 1.5f * count(8)) + 2 * count(13);
     armor_ = (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f);
 
@@ -711,7 +723,7 @@ void Run::castSpells() {
     if (aftershock_ > 0 && (aftershock_ -= dt) <= 0)
         explode(player.x, player.y, quake, force * .5f, false, 6, active(4));
     if ((spellClock_ -= dt) > 0) return;
-    spellClock_ = spellPeriod_;
+    spellClock_ = spellPeriod_ / (1 + levelBonus(2));
     if (count(6)) {
         explode(player.x, player.y, quake, force, false, 6, active(4));
         if (active(7)) aftershock_ = .5f;
@@ -817,6 +829,7 @@ void Run::tick(float dx, float dy, bool dash) {
         spawnClock_ =
             bossRoom() ? 3.f / scale : std::max(minSpawnPeriod_, spawnPeriod_ / (pace * scale));
     }
+    tickGems();
     tickOmens();
     if (phase != Phase::Playing) return;
     updateEnemies();

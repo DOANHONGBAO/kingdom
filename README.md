@@ -43,6 +43,12 @@ Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 
 - **Phòng bí mật** nằm sau cánh cổng tím, có thể mở ra ngoài tầm nhìn trong 55 giây. Mũi tên mờ ở mép màn hình chỉ hướng. Trận đấu dừng lại khi bạn ở trong phòng. Có bốn phòng: thương nhân, bàn thờ máu, hầm kho báu và suối ánh trăng.
 - **Bảng tổng kết** hiện khi vượt phòng, thua hoặc hạ boss, gồm sát thương theo từng thẻ, số hạ gục và kỷ lục. Kỷ lục lưu ở `saves/arena-records.json`. Thử lại phòng sẽ bỏ mảnh và phước lành nhặt được trong lần thua.
 
+### Kinh nghiệm và cấp
+
+Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh dưới HUD cho biết còn bao xa tới cấp sau. Lính thường cho 1–2 điểm, quái tinh anh 25, boss 80. Hết phòng thì mọi ngọc còn trên sân được gom hộ. Mỗi cấp tăng 5 máu tối đa và hồi 5 máu, thêm 2% sát thương và 2% năng lượng, tức là lướt và phép hồi nhanh hơn. Tối đa cấp 30.
+
+Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước lành. Thử lại phòng thì cấp trở về lúc vào phòng. Điểm kỹ năng vẫn nhận riêng khi vượt phòng. Chỉ số nằm ở mục `levels` của [cấu hình](data/arena.json).
+
 ### Thẻ, cổ vật và điểm kỹ năng
 
 Mở rương để tung xúc xắc. Mặt 1–2 đảm bảo có thẻ lính, 3–4 có phép, 5–6 có anh hùng. Hai thẻ còn lại lấy ngẫu nhiên. Chọn một thẻ để giữ đến hết chiến dịch, hoặc tung lại một lần.

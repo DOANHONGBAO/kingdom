@@ -128,6 +128,12 @@ void smoke(Run &r, Views &view, Save &save, bool capture) {
     r.news = "Một cánh cổng lạ vừa hé mở ở đâu đó…";
     r.newsTime = 4;
     screenshot("portal.png");
+    const int level = r.journal.level;
+    r.gems.push_back({r.player.x, r.player.y, r.xpNeeded()});
+    for (int i = 0; i < 14; ++i)
+        r.tick();
+    check(r.journal.level > level && r.levelTime > 0);
+    screenshot("level.png");
     fs::remove(view.recordsFile());
     // Every map once, away from the start so that its scenery fills the frame.
     for (int stage = 1; stage <= 3; ++stage)

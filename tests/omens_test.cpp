@@ -149,10 +149,66 @@ void secrets(const Path &data) {
     std::cout << "Portals in " << portals << "/60 rooms\n";
 }
 
+void levels(const Path &data) {
+    Run run = fresh(data, 4);
+    check(run.journal.level == 1 && run.journal.xp == 0 && run.gems.empty(), "Run should open at level 1");
+    // Every kill leaves its worth on the ground or in the pocket, even past the gem limit.
+    auto held = [&] {
+        int sum = run.journal.xp;
+        for (auto &g : run.gems)
+            sum += g.value;
+        return sum;
+    };
+    const float hp = run.player.maxHp, damage = run.player.damage, dash = run.dashPeriod;
+    for (int i = 0; i < 40; ++i) {
+        Enemy e;
+        e.x = run.player.x + 400 + 40 * (i % 8);
+        e.y = run.player.y + 60 * (i / 8);
+        run.enemies.push_back(e); // No health left, so the next tick removes it.
+    }
+    run.tick();
+    check(run.kills == 40 && held() == 40 && run.journal.level == 1, "Kills did not leave experience");
+    for (int i = 0; i < 400; ++i) {
+        Enemy e;
+        e.x = run.player.x + 300 + 40 * (i % 40);
+        e.y = run.player.y + 300 + 40 * (i / 40);
+        run.enemies.push_back(e);
+    }
+    run.tick();
+    check(run.gems.size() <= 120 && held() == 440, "Gem limit lost experience");
+
+    // One gem in reach flies in and lifts the hero, soldiers and blessings untouched.
+    run.gems = {{run.player.x + 120, run.player.y, run.xpNeeded()}};
+    run.addCard(3);
+    const auto soldiers = run.allies.size();
+    for (int i = 0; i < 60 && !run.gems.empty(); ++i) {
+        run.enemies.clear();
+        run.tick();
+    }
+    check(run.journal.level == 2 && run.levelTime > 0 && run.allies.size() == soldiers, "Gem gave no level");
+    check(run.player.maxHp > hp && run.player.damage > damage && run.dashPeriod < dash,
+          "Level did not raise health, damage and energy");
+    const float grownHp = run.player.maxHp, grownDamage = run.player.damage, grownDash = run.dashPeriod;
+    run.addCard(4); // Rebuilding stats must agree with raising them in place.
+    check(std::abs(run.player.maxHp - grownHp) < .01f && std::abs(run.player.damage - grownDamage) < .01f &&
+              std::abs(run.dashPeriod - grownDash) < .001f,
+          "Card pick changed level bonuses");
+    run.gems = {{run.player.x, run.player.y, 1000000}};
+    run.tick();
+    check(run.journal.level == run.maxLevel && run.journal.xp == 0, "Level cap failed");
+    run.player.hp = 0;
+    run.tick();
+    check(run.phase == Phase::Lost && run.start() && run.journal.level == 1 &&
+              std::abs(run.player.damage - damage) < .01f,
+          "Retry kept levels of the lost attempt");
+}
+
 void totals(const Path &data) {
     Run run(data, 5);
     run.progress.bestRoom = 3;
     run.journal.shards = 7;
+    run.journal.level = 6;
+    run.journal.xp = 9;
     check(run.resume({4, 7}, 4) && run.entry.shards == 7, "Entrance snapshot missing");
     double before = run.boss()->hp;
     for (int i = 0; i < 300 && run.boss(); ++i) {
@@ -183,6 +239,7 @@ void totals(const Path &data) {
     Records again;
     again.file = file;
     check(again.read(loaded, 3, Phase::Menu) && again.kills == 12 && loaded.journal.shards == 7 &&
+              loaded.journal.level == 6 && loaded.journal.xp == 9 &&
               loaded.journal.kills == 0,
           "Records or entrance totals not restored");
     Run other(data, 5);
@@ -207,6 +264,7 @@ int main(int argc, char **argv) try {
     eclipse(data);
     elite(data);
     secrets(data);
+    levels(data);
     totals(data);
     return 0;
 } catch (const std::exception &error) {

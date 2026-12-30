@@ -99,6 +99,9 @@ class Run {
     std::array<int, 3> choices{}; // Catalog indices. Artifacts at 9..14.
     std::array<std::string, 3> bossNames;
     std::vector<Drop> drops;
+    std::vector<Gem> gems;
+    int maxLevel{};
+    float levelTime{}; // Counts down after a level-up.
     Portal portal;
     Secret secret{};
     int boonOffer{};
@@ -131,6 +134,8 @@ class Run {
     bool decide(int slot);    // 0..2. Event -> Playing.
     [[nodiscard]] int tradeCost() const; // Rises with every boon already held.
     bool trade();             // Chest: spend tradeCost() shards on a random boon.
+    [[nodiscard]] int xpNeeded() const; // For the next level.
+    [[nodiscard]] float levelBonus(int stat) const; // Health, then damage and energy as fractions.
     void menu();              // Abandon stage to Menu, preserve permanent progress.
 
   private:
@@ -145,6 +150,10 @@ class Run {
         float eliteHp{}, dusk{}, hp{}, hpRoom{}, speed{}, damage{}, shard{}, shardDark{}, portalChance{},
             portalSeconds{};
     } omen_;
+    struct Growth {
+        float first{}, step{}, curve{}, magnet{}, hp{}, damage{}, energy{};
+        std::array<int, 5> worth{}; // Walker, runner, shooter, elite, boss.
+    } growth_;
     std::mt19937 fate_; // Separate stream, so events do not shift spawns or card offers.
     std::vector<Vec> summons_;
     int portalTick_{-1};
@@ -185,6 +194,9 @@ class Run {
     void defeated(const Enemy &enemy);
     void collect(const Drop &drop);
     void sweep();
+    void dropGem(const Enemy &enemy);
+    void gainXp(int amount);
+    void tickGems();
     void enterSecret();
     void applyBoon(int boon);
     void grant(int boon);

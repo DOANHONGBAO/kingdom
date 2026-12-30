@@ -429,7 +429,7 @@ void balance(const Path &data) {
         }
         if (run.phase == Phase::Victory) ++victories;
         std::cout << "  hero " << run.hero << " seed " << seed << ": stage " << run.progress.stage
-                  << " room " << run.room << (run.phase == Phase::Victory ? " won" : " lost") << '\n';
+                  << " room " << run.room << " level " << run.journal.level << (run.phase == Phase::Victory ? " won" : " lost") << '\n';
     }
     std::cout << "Full campaigns with ordinary player stats and no retries: " << victories << "/12 won\n";
     check(victories > 0, "No full campaign victories across the twelve test seeds");

@@ -188,6 +188,7 @@ void Views::recap() {
     y += 22;
     art.shard({166, y}, 3);
     text(num(log.shards) + " mảnh nhật thực", 186, y, 19, paper, 0);
+    text("Cấp " + num(log.level), 530, y, 22, mint, 2);
     y += 38;
     float x = 162;
     for (int b = 0; b < boonCount; ++b)
