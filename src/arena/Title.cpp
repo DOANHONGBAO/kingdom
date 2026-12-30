@@ -73,7 +73,7 @@ void Views::backdrop() {
         block(std::round(x / 2) * 2, std::round(y / 2) * 2, s, s, Fade(i % 3 ? rgb(0xff9a5a) : gold, .55f));
     }
     // The chosen hero stands in front.
-    const int left = (r.hero + 1) % 3, right = (r.hero + 2) % 3, step = int(time * 6);
+    const int left = (r.hero + 1) % Run::heroCount, right = (r.hero + Run::heroCount - 1) % Run::heroCount, step = int(time * 6);
     for (auto [id, x, y, size] : {std::tuple{left, 770.f, 556.f, 5.f}, std::tuple{right, 1040.f, 556.f, 5.f},
                                   std::tuple{r.hero, 905.f, 574.f, 7.f}}) {
         skin::disc(x, y + 10 * size, 15 * size, 3 * size, Fade(shadow, .75f));

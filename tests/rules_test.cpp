@@ -239,13 +239,13 @@ void files() {
 
 // The richest deck in the last survival room, with enemies that hardly die.
 void crowd() {
-    for (int hero = 0; hero < 3; ++hero) {
+    for (int hero = 0; hero < Run::heroCount; ++hero) {
         Run run(data, 9);
         run.setHero(hero);
         run.progress.stage = 3;
         run.progress.bestRoom = 3;
         run.journal.level = std::min(29, run.maxLevel - 1);
-        std::vector<Pick> deck{{hero, 4}, {15 + 2 * hero, 4}, {16 + 2 * hero, 4}, {6, 4}, {7, 4}, {8, 4}};
+        std::vector<Pick> deck{{Run::heroCard(hero), 4}, {Run::heroCard(hero, 1), 4}, {Run::heroCard(hero, 2), 4}, {6, 4}, {7, 4}, {8, 4}};
         for (int i = 0; i < 12; ++i)
             deck.push_back({3 + i % 3, 4});
         if (!run.resume(deck, 3)) throw std::runtime_error("Could not enter the crowded room");

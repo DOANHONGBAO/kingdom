@@ -23,6 +23,20 @@ constexpr unsigned hues[4][3]{{0xffd65a, 0xffa030, 0xf0681f},
                               {0xf6c0ff, 0xdc86ff, 0xb254f0},
                               {0xffffff, 0xa4ecff, 0x66c8ff}};
 constexpr unsigned gold[3]{0xffffff, 0xffe07a, 0xffa030};
+// Later heroes recolor the shared strips: shadow violet, thunder gold and blood red.
+int toneOf(int card, bool burning) {
+    const int owner = Run::ownerOf(card);
+    return owner == 3 || owner == 5 ? voidfire : burning || card == 2 || card == 4 || owner == 6 ? fire : holy;
+}
+Color tintOf(int card) {
+    const int owner = Run::ownerOf(card);
+    return owner == 4 ? rgb(0xffe88a) : owner == 5 ? rgb(0xff5a6e) : WHITE;
+}
+Color bladeTint(int card) {
+    const int owner = Run::ownerOf(card);
+    return owner == 3 ? rgb(0xc79bff) : owner == 5 ? rgb(0xff6478) : tintOf(card);
+}
+bool leads(int card) { return Run::kindOf(card) == 0; }
 bool visible(const Run &r, float x, float y, float margin) {
     const Vec c = r.cameraCenter();
     return std::abs(x - c.x) < 640 + margin && std::abs(y - c.y) < 360 + margin;
@@ -56,14 +70,14 @@ void Fx::spray(float x, float y, int n, float speed, float span, float size, int
         mote(x, y, roll(0, circle), roll(.25f, 1) * speed, roll(.5f, 1) * span, roll(.6f, 1) * size,
              rgb(hues[palette][i % 3]), lift);
 }
-void Fx::burst(int id, float x, float y, float size, float span, float turn, bool follow) {
-    if (int(bursts.size()) < maxBursts) bursts.push_back({id, x, y, size, span, span, turn, follow});
+void Fx::burst(int id, float x, float y, float size, float span, float turn, bool follow, Color tint) {
+    if (int(bursts.size()) < maxBursts) bursts.push_back({id, x, y, size, span, span, turn, follow, tint});
 }
-void Fx::blast(float x, float y, float radius, int palette, bool hostile) {
+void Fx::blast(float x, float y, float radius, int palette, bool hostile, Color tint) {
     if (int(marks.size()) >= maxMarks) marks.erase(marks.begin());
     marks.push_back({palette, x, y, radius * 2, 2.6f, 2.6f});
     burst(smoke, x + roll(-8, 8), y - radius * .35f, radius * 1.7f, .85f);
-    burst(boom + palette, x, y, radius * 2.25f, .5f);
+    burst(boom + palette, x, y, radius * 2.25f, .5f, 0, false, tint);
     spray(x, y, int(radius * .24f), radius * 4.2f, .6f, 7, palette, 90);
     if (!hostile) return;
     // Fire columns burst out of the ground inside the danger circle.
@@ -79,8 +93,9 @@ void Fx::react(const Cue &c, const Run &r) {
     const int theme = r.progress.stage - 1;
     const float turn = std::atan2(c.dy, c.dx);
     // Shot sources: 0 archer, 1 knight, 2 mage, 3..5 soldiers, 7 stars. -1 is unknown.
-    const int tone = c.burning || c.card == 2 || c.card == 4 ? fire : holy;
-    const bool lead = c.card < 3; // The hero hits harder than the soldiers.
+    const int tone = toneOf(c.card, c.burning);
+    const Color tint = tintOf(c.card);
+    const bool lead = leads(c.card) && !c.minor; // The hero hits harder than the soldiers.
     switch (c.type) {
     case Cue::Shot: {
         const float reach = lead ? 132 : c.card == 4 ? 62 : 34;
@@ -96,11 +111,11 @@ void Fx::react(const Cue &c, const Run &r) {
     case Cue::Hit: {
         // A burst next to the hero would hide the spinning blade.
         if (lead && std::hypot(c.x - r.player.x, c.y - r.player.y) > 75)
-            burst(boom + tone, c.x, c.y, 78, .3f);
-        burst(spark + (tone == fire ? 0 : 3), c.x, c.y, lead ? 104 : 32, .22f, roll(0, 90));
+            burst(boom + tone, c.x, c.y, 78, .3f, 0, false, tint);
+        burst(spark + tone, c.x, c.y, lead ? 104 : 32, .22f, roll(0, 90), false, tint);
         for (int i = 0, n = int((lead ? 12 : 3) * detail); i < n; ++i)
             mote(c.x, c.y, turn + roll(-.8f, .8f), roll(80, lead ? 460 : 180), roll(.15f, .38f),
-                 lead ? 7 : 4, rgb(hues[tone][i % 3]), 60);
+                 lead ? 7 : 4, ColorTint(rgb(hues[tone][i % 3]), tint), 60);
         break;
     }
     case Cue::Kill:
@@ -118,25 +133,25 @@ void Fx::react(const Cue &c, const Run &r) {
             for (int i = 0, n = int(30 * detail); i < n; ++i) {
                 const float a = circle * i / n;
                 mote(c.x + 30 * std::cos(a), c.y + 30 * std::sin(a), a, c.size * 2.9f, .34f, 7,
-                     rgb(hues[c.burning ? fire : holy][i % 3]));
+                     ColorTint(rgb(hues[tone][i % 3]), tint));
                 if (i % 4 == 0)
                     burst(smoke, c.x + c.size * .8f * std::cos(a), c.y + c.size * .8f * std::sin(a), 54, .5f);
             }
             trauma = std::max(trauma, .5f);
         } else {
-            blast(c.x, c.y, c.size, tone, false);
+            blast(c.x, c.y, c.size, tone, false, tint);
             trauma = std::max(trauma, lead ? .32f : .18f);
         }
         break;
     case Cue::Slash:
-        burst(c.burning ? spinGold : spin, c.x, c.y, c.size * 128 / 58, .34f, turn * RAD2DEG + 40,
-              c.card == 1);
-        if (c.card != 1) break; // Soldiers get the blade alone, without sparks or shaking.
+        burst(c.burning || Run::ownerOf(c.card) == 4 ? spinGold : spin, c.x, c.y, c.size * 128 / 58, .34f, turn * RAD2DEG + 40, lead,
+              c.burning || Run::ownerOf(c.card) == 4 ? WHITE : bladeTint(c.card));
+        if (!lead) break; // Soldiers get the blade alone, without sparks or shaking.
         for (int i = 0, n = int(18 * detail); i < n; ++i) {
             // Sparks leave along the direction in which the blade travels.
             const float a = circle * i / 18 + turn, reach = c.size * roll(.8f, 1);
             mote(c.x + reach * std::cos(a), c.y + reach * std::sin(a), a + 1.25f, roll(90, 240),
-                 roll(.2f, .42f), 6, rgb(c.burning ? gold[i % 3] : hues[holy][i % 3]));
+                 roll(.2f, .42f), 6, c.burning ? rgb(gold[i % 3]) : ColorTint(rgb(hues[holy][i % 3]), bladeTint(c.card)));
         }
         trauma = std::max(trauma, .26f);
         break;
@@ -169,10 +184,10 @@ void Fx::ambient(const Run &r, float dt) {
         }
     int trails = 90; // Trailing sparks are the first thing a crowded fight gives up.
     for (auto &s : r.shots) {
-        const bool lead = !s.hostile && s.card < 3;
+        const bool lead = !s.hostile && !s.minor && leads(s.card);
         if ((!lead && !s.hostile) || !visible(r, s.x, s.y, 20)) continue;
         if (--trails < 0) break;
-        const int tone = s.hostile ? theme : s.burning || s.card == 2 ? fire : holy;
+        const int tone = s.hostile ? theme : toneOf(s.card, s.burning);
         if (often(lead ? 60 : 16))
             mote(s.x + roll(-4, 4), s.y + roll(-4, 4), roll(0, circle), roll(5, 45), roll(.15f, .34f),
                  lead ? 6 : 5, rgb(hues[tone][int(roll(0, 3))]));
@@ -240,8 +255,8 @@ void Fx::beams(const Run &r) const {
     if (!ready()) return;
     BeginBlendMode(BLEND_ADDITIVE);
     for (auto &s : r.shots) {
-        if (s.hostile || s.card >= 3) continue;
-        const Color c = rgb(hues[s.burning || s.card == 2 ? fire : holy][2]);
+        if (s.hostile || s.minor || !leads(s.card)) continue;
+        const Color c = rgb(hues[toneOf(s.card, s.burning)][2]);
         const float turn = std::atan2(s.vy, s.vx) * RAD2DEG, len = std::hypot(s.vx, s.vy);
         // The trail never reaches back past the muzzle.
         const float reach = std::min(118.f, std::hypot(s.x - r.player.x, s.y - r.player.y));
@@ -277,7 +292,7 @@ void Fx::air(const Run &r) const {
         const bool dense = b.sheet < smoke || column;
         const float gap = std::hypot(b.x - r.player.x, b.y - (column ? b.size * .5f : 0) - r.player.y);
         const float veil = dense && gap < b.size * .5f + 14 ? .5f : 1.f;
-        stamp({s.x + s.w * frame, s.y, s.w, s.h}, at, {b.size, b.size * s.h / s.w}, b.turn, Fade(WHITE, veil),
+        stamp({s.x + s.w * frame, s.y, s.w, s.h}, at, {b.size, b.size * s.h / s.w}, b.turn, Fade(b.tint, veil),
               {.5f, column ? .9f : .5f});
     }
     for (auto &m : motes) {

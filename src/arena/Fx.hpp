@@ -30,6 +30,7 @@ class Fx {
         int sheet;
         float x, y, size, life, span, turn;
         bool follow; // Stays on the player.
+        Color tint;
     };
     struct Mark {
         int palette;
@@ -44,8 +45,9 @@ class Fx {
     float roll(float min, float max);
     void mote(float x, float y, float angle, float speed, float span, float size, Color c, float lift = 0);
     void spray(float x, float y, int n, float speed, float span, float size, int palette, float lift = 0);
-    void burst(int id, float x, float y, float size, float span, float turn = 0, bool follow = false);
-    void blast(float x, float y, float radius, int palette, bool hostile);
+    void burst(int id, float x, float y, float size, float span, float turn = 0, bool follow = false,
+               Color tint = WHITE);
+    void blast(float x, float y, float radius, int palette, bool hostile, Color tint = WHITE);
     void react(const Cue &c, const Run &r);
     void ambient(const Run &r, float dt);
     void stamp(Rectangle src, Vector2 at, Vector2 size, float turn, Color tint, Vector2 pivot = {.5f, .5f}) const;

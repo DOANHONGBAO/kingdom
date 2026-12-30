@@ -66,8 +66,8 @@ float Views::keycap(const std::string &key, float x, float y, bool active) {
 void Views::portrait(int c, Vector2 at, float box, bool moving, int star) {
     const bool evolved = star >= 3;
     int step = moving ? int(time * 7) : 0;
-    if (c < 3) {
-        art.hero(c, evolved, {at.x, at.y + box * .06f}, std::max(1.f, std::floor(box / 22)), 0, step % 6,
+    if (Run::kindOf(c) == 0) {
+        art.hero(Run::ownerOf(c), evolved, {at.x, at.y + box * .06f}, std::max(1.f, std::floor(box / 22)), 0, step % 6,
                  false);
         return;
     }
@@ -184,7 +184,7 @@ void Views::menu() {
     const bool fresh = save.waiting == Phase::Menu && save.picks.empty() && save.room == 1;
     const bool swap = button({211, 551, 252, 59}, "") || IsKeyPressed(KEY_H);
     art.hero(r.hero, false, {246, 578}, 2, 0, int(time * 6) % 6, false);
-    text(r.catalog[r.hero].name, 278, 571, 18, paper, 0);
+    text(r.catalog[Run::heroCard(r.hero)].name, 278, 571, 18, paper, 0);
     text("Đổi anh hùng   ·   H", 278, 594, 14, soft, 0);
     if (button({476, 551, 304, 59}, label, true) || IsKeyPressed(KEY_ENTER)) {
         choosing = launching = fresh;
@@ -373,13 +373,14 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
         DrawRectangle(int(px) / 2 * 2, int(py) / 2 * 2, 2, k % 3 ? 2 : 4, Fade(accent, .7f));
     }
     const float floor = scene.y + 126;
-    if (c < 6) {
+    const bool lead = Run::kindOf(c) == 0;
+    if (c < 6 || lead) {
         skin::disc(x, floor + 4, 108, 14, shadow);
         skin::disc(x, floor, 104, 13, ColorLerp(ink, accent, .3f));
         skin::disc(x, floor - 2, 96, 9, ColorLerp(ink, accent, .5f));
         const int step = int(time * 7);
-        if (c < 3)
-            art.hero(c, evo || r.evolved(c), {x, floor - 40}, 4, 0, step % 6, false);
+        if (lead)
+            art.hero(Run::ownerOf(c), evo || r.evolved(c), {x, floor - 40}, 4, 0, step % 6, false);
         else {
             auto key = (evo ? "evo" : "ally") + num(c);
             auto size = art.size(key);
