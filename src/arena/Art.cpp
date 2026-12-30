@@ -34,6 +34,7 @@ Art::Art(const fs::path &dir, const fs::path &maps) {
     loadSet(maps.parent_path() / "cast");
     loadSet(dir);
     loadSet(maps);
+    loadSet(maps.parent_path() / "foes");
     if (const auto forms = maps.parent_path() / "heroes"; fs::is_directory(forms)) // Drawn by tools/draw_heroes.py.
         for (auto &file : fs::directory_iterator(forms))
             if (file.path().extension() == ".png") load(file.path(), 1);
@@ -121,7 +122,7 @@ void Art::prepare(const Run &r) {
             float branch = w * .5f + 108 * std::sin(.011f * y + id) + 36 * std::sin(.023f * y);
             float edge = std::min(std::abs(y - main), std::abs(x - branch) * 1.35f) +
                          14 * (noise(i, j, 17) - .5f) + (q % 5);
-            unsigned color = tones[stage][shade];
+            unsigned color = tones[stage % 3][shade];
             if (map >= Map::Swamp) {
                 auto tile = paint(map, i, j, shade, edge);
                 color = tile.color;
@@ -324,12 +325,24 @@ void Art::shot(const Shot &s, float t) const {
     }
 }
 // Drawn by sprite pixel, because a common height shrinks the tall sprites to half the detail of the rest.
-float Art::foeHeight(int stage, const Enemy &e) const {
+float Art::foeHeight(const Run &r, const Enemy &e) const {
     static constexpr float zoom[]{2.5f, 3, 3, 3, 3, 4, 2, 2, 3};
-    const int id = 3 * (stage - 1) + int(e.kind);
-    const std::string key = "enemy" + std::to_string(id);
-    if (sheeted(0)) return size(key).y * (e.affix == Affix::None ? 2.f : 3.f); // Whole pixels, like the heroes.
-    return size(key).y * zoom[id] * (e.affix == Affix::None ? 1 : 1.7f);
+    const std::string key = foeKey(r, e);
+    if (e.ward) return 1.5f * size(key).y;
+    if (e.kind == Kind::Boss) {
+        if (has(key + "c")) return 2 * size(key).y; // The cast is drawn in whole pixels, like the heroes.
+        const float scale = r.bossOf(e).zoom;
+        return scale > 0 ? size(key).y * scale : e.radius * 3.7f;
+    }
+    if (sheeted(0) && key.starts_with("enemy")) return size(key).y * (e.affix == Affix::None ? 2.f : 3.f);
+    const float scale = key.starts_with("enemy") ? zoom[key.back() - '0'] : r.breeds[e.breed].zoom;
+    return size(key).y * scale * (e.affix != Affix::None ? 1.7f : e.small ? .67f : 1.f);
+}
+std::string Art::foeKey(const Run &r, const Enemy &e) const {
+    if (e.kind == Kind::Boss) return r.bossOf(e).sprite;
+    if (e.ward) return "voidobelisk";
+    if (e.breed >= 0) return r.breeds[e.breed].sprite;
+    return "enemy" + std::to_string(3 * ((r.progress.stage - 1) % 3) + int(e.kind));
 }
 void Art::actors(const Run &r, float t) const {
     fx.ground(r);
@@ -339,6 +352,29 @@ void Art::actors(const Run &r, float t) const {
         DrawRing({w.x, w.y}, w.radius - 3, w.radius, 0, 360, 48, rgb(0xff6650));
         DrawRing({w.x, w.y}, w.radius * amount, w.radius * amount + 2, 0, 360, 48, rgb(0xffde7a));
     }
+    if (!r.havens.empty()) {
+        const float k = 1 - r.havens.front().remaining / r.havens.front().duration;
+        const Vec c = r.cameraCenter();
+        DrawRectangle(int(c.x) - 660, int(c.y) - 380, 1320, 760, Fade(rgb(0xc01830), .1f + .3f * k * (.8f + .2f * std::sin(t * 18))));
+        for (auto &h : r.havens) {
+            DrawCircleV({h.x, h.y}, h.radius, Fade(rgb(0x6ff2c8), .4f));
+            DrawRing({h.x, h.y}, h.radius - 5, h.radius, 0, 360, 56, rgb(0xd9fff2));
+            DrawRing({h.x, h.y}, h.radius * (1 - k), h.radius * (1 - k) + 3, 0, 360, 56, rgb(0x6ff2c8));
+            // A far haven is pointed out from the player.
+            const float dx = h.x - r.player.x, dy = h.y - r.player.y, far = std::hypot(dx, dy);
+            if (far > h.radius)
+                DrawPoly({r.player.x + dx / far * 52, r.player.y + dy / far * 52}, 3, 12, std::atan2(dy, dx) * RAD2DEG, rgb(0x6ff2c8));
+        }
+    }
+    for (auto &e : r.enemies) // The lane of a rush, marked while the body winds up.
+        if (e.cast > 0 && e.affix == Affix::None && e.hp > 0) {
+            const bool big = e.kind == Kind::Boss;
+            const float length = big ? Run::rushSpeed * Run::rushTime : e.speed * Run::chargeRate * Run::chargeTime;
+            const float k = 1 - e.cast / (big ? Run::rushCast : Run::chargeCast), wide = 2 * e.radius;
+            const float turn = std::atan2(e.heading.y, e.heading.x) * RAD2DEG;
+            DrawRectanglePro({e.x, e.y, length + e.radius, wide}, {0, e.radius}, turn, Fade(rgb(0xff3b37), .24f));
+            DrawRectanglePro({e.x, e.y, (length + e.radius) * k, wide}, {0, e.radius}, turn, Fade(rgb(0xff6650), .3f));
+        }
     auto &p = r.player;
     for (auto &m : r.mines)
         draw("mine", {m.x, m.y}, 14, m.age > .35f && int(m.age * 4) % 2, false, Fade(WHITE, std::min(1.f, m.life)));
@@ -347,16 +383,37 @@ void Art::actors(const Run &r, float t) const {
         DrawEllipse(int(b.x), int(b.y + 12), 17, 6, Fade(BLACK, .35f * fade));
         draw("turret", {b.x + (b.kick > 0 ? (b.faceLeft ? 2.f : -2.f) : 0.f), b.y}, 26, 0, b.faceLeft, Fade(WHITE, fade));
     }
+    for (auto &b : r.beams) {
+        const bool live = b.warn <= 0;
+        const float turn = b.angle * RAD2DEG, flick = 1 + .12f * std::sin(t * 40);
+        auto ray = [&](float wide, Color c) { DrawRectanglePro({b.x, b.y, Beam::length, wide}, {0, wide / 2}, turn, c); };
+        if (!live) {
+            ray(Beam::width * 2, Fade(rgb(0xff3b37), .22f));
+            ray(3, rgb(0xff6650));
+            continue;
+        }
+        ray(Beam::width * 3 * flick, Fade(rgb(0xff3b37), .35f));
+        ray(Beam::width * 2 * flick, rgb(0xff6a3a));
+        ray(Beam::width * .9f, rgb(0xfff3d8));
+    }
     for (auto &e : r.enemies) {
         bool big = e.kind == Kind::Boss;
-        int i = r.progress.stage - 1;
-        auto key = big ? "boss" + std::to_string(i) : "enemy" + std::to_string(3 * i + int(e.kind));
-        if (big && !r.warnings.empty() && has(key + "c")) key += "c"; // The pose while he calls an attack.
-        const bool own = !big || has(key + "c") || key.back() == 'c';
-        float h = big ? (own ? size(key).y * 2 : e.radius * 3.7f) : foeHeight(r.progress.stage, e);
+        if (e.ward) {
+            if (const Enemy *lord = r.boss())
+                DrawLineEx({e.x, e.y - 30}, {lord->x, lord->y}, 3 + std::sin(t * 9), Fade(rgb(0xe58aff), .55f));
+            DrawCircleGradient(int(e.x), int(e.y), 62, Fade(rgb(0xc27bff), .55f), Fade(rgb(0xc27bff), 0));
+        }
+        auto key = foeKey(r, e);
+        float h = foeHeight(r, e);
+        if (big && !r.warnings.empty() && has(key + "c")) { // The pose while he calls an attack.
+            key += "c";
+            h = 2 * size(key).y;
+        }
         const float y = std::round(e.y - (big ? h * .14f : 0)); // A boss towers over its unchanged hit circle.
-        const float wide = std::min(big ? 88.f : 60.f, size(key).x / size(key).y * h * .36f);
-        DrawEllipse(int(e.x), int(y + h * .5f - 3), wide, wide * .3f, Fade(BLACK, .35f));
+        const bool cast = sheeted(0) && (key.starts_with("enemy") || key.starts_with("boss")); // Cut to the drawing, feet at the edge.
+        const float girth = cast ? std::min(big ? 88.f : 60.f, size(key).x / size(key).y * h * .36f)
+                                 : std::min(h * .43f, e.radius * 1.25f);
+        DrawEllipse(int(e.x), int(y + (cast ? h * .5f - 3 : h * .39f)), girth, cast ? girth * .3f : h * .14f, Fade(BLACK, .35f));
         draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft,
              e.flash > 0 ? rgb(0xff957c) : e.chill > 0 ? rgb(0x8ccfff) : WHITE);
         if (e.chill > 0) // Ice clings to the feet.
@@ -370,6 +427,10 @@ void Art::actors(const Run &r, float t) const {
             for (int k = 0; k < (big ? 5 : 2); ++k)
                 draw("flame", {e.x + (k - (big ? 2.f : .5f)) * h * .24f, e.y + h * (k % 2 ? .02f : .2f)},
                      big ? 32.f : 20.f, int(t * 10) + k + e.id, k % 2, Fade(WHITE, .9f));
+        if (big && r.shielded(e))
+            for (int k = 0; k < 2; ++k)
+                DrawRing({e.x, y}, h * .56f + 5 * k, h * .56f + 3 + 5 * k, t * 90 * (k ? -1 : 1), t * 90 * (k ? -1 : 1) + 290, 48,
+                         Fade(e.shift > 0 ? rgb(0xffe07a) : rgb(0xe58aff), .85f));
         if (e.daze > 0) // Stars circle over a stunned head.
             for (int k = 0; k < 3; ++k) {
                 const float turn = t * 6 + k * 2 * PI / 3;
@@ -432,7 +493,7 @@ void Art::actors(const Run &r, float t) const {
             continue;
         }
         if (s.hostile && fx.ready()) {
-            fx.missile(s, r.progress.stage - 1, t);
+            fx.missile(s, (r.progress.stage - 1) % 3, t);
             continue;
         }
         Color c = s.hostile ? rgb(0xff532e) : rgb(0x6cf9ff);

@@ -6,6 +6,7 @@ namespace arena {
 // fixed size and slow frames spawn fewer particles, so a crowded room stays smooth.
 class Fx {
   public:
+    bool steady{}; // Tests keep every effect however slow the machine is.
     static constexpr int maxMotes = 600, maxBursts = 140, maxMarks = 36, maxArcs = 40, maxRings = 24, maxGhosts = 6;
     Fx();
     Fx(const Fx &) = delete;

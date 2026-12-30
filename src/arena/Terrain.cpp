@@ -44,6 +44,27 @@ constexpr Palette palettes[] = {
      {0x6b2422, 0x82301f, 0x984020},
      {0x1f151d, 0x291b24},
      .67f},
+    // Desert: rippled sand with a few oases.
+    {{0xb98a55, 0xc4965e, 0xcea267, 0xd7ad70, 0xdfb87a, 0xe7c487},
+     {0xa57c55, 0xaf865c},
+     0x8d6646,
+     {0x4fa39a, 0x3d8f92, 0x2f7a86},
+     {0x8fae62, 0xb39a5c},
+     .70f},
+    // Snow: wind-packed snow around frozen lakes.
+    {{0xa9bfdc, 0xb6cae2, 0xc3d5e8, 0xcfdfed, 0xdae7f1, 0xe5eff5},
+     {0x93a0b8, 0x9ca9bf},
+     0x7f8ca8,
+     {0x86b9dc, 0x74a9d2, 0x659bc8},
+     {0xf2f8fb, 0x9db4d2},
+     .62f},
+    // Eclipse: violet slate over a starry void.
+    {{0x2c2746, 0x332d50, 0x3a3359, 0x413962, 0x49406b, 0x524876},
+     {0x6b5f92, 0x75689c},
+     0x241f3b,
+     {0x1a1533, 0x130f28, 0x0d0a1f},
+     {0x7a57a8, 0x3b2c5c},
+     .62f},
 };
 } // namespace
 
@@ -65,12 +86,18 @@ Ground paint(Map map, int x, int y, int shade, float trail) {
         if (map == Map::Swamp && level > .04f && noise(x / 5, y, 3) > .86f) return {0x4a7a71, true};
         if (map == Map::Heaven && noise(x / 4, y, 5) > .83f) return {0x9cc0e8, true};
         if (map == Map::Hell && noise(x, y, 5) > .78f) return {0x5a1f20, true};
+        if (map == Map::Desert && noise(x / 5, y, 3) > .86f) return {0x6cbcae, true};
+        if (map == Map::Snow && std::abs(noise(x, y, 21) - .5f) < .018f) return {0xb8dcf0, true}; // Cracks
+        if (map == Map::Eclipse && q % 97 == 0) return {q % 5 ? 0x8a7ac0u : 0xf0e2ffu, true};     // Stars
         return {p.pool[level < .03f ? 0 : level < .085f ? 1 : 2], true};
     }
     if (level > -.02f) return {p.shore[0]};
     if (level > -.035f) return {p.shore[1]};
     if (map == Map::Hell && std::abs(noise(x, y, 37) - .5f) < .012f && noise(x, y, 83) > .5f)
         return {q % 3 ? 0x6b2a26u : 0x8f3c26u}; // Thin glowing cracks
+    if (map == Map::Desert && std::sin(y * .55f + 5 * noise(x, y, 31)) > .88f) return {p.tones[std::max(0, shade - 1)]};
+    if (map == Map::Eclipse && std::abs(noise(x, y, 41) - .5f) < .01f && noise(x, y, 83) > .5f)
+        return {q % 3 ? 0x5e3f8au : 0x8a5cc0u};
     if (q % 87 == 0) return {p.tones[0]};
     if (q % 79 == 0) return {p.tones[5]};
     return {p.tones[shade]};
@@ -93,6 +120,27 @@ Prop decorate(Map map, unsigned h, bool pool) {
         if (tall) return {pick < 56 ? "heaventree" : "heavencolumn", scale, true};
         if (middle) return pick < 28 ? Prop{"heavenruin", 2, true} : Prop{"heavencloud", 2};
         return pick < 52 ? Prop{"heavenflowers", 2} : Prop{};
+    }
+    if (map == Map::Desert) {
+        if (pool) return {};
+        if (landmark) return {(h >> 8) % 2 ? "desertpyramid" : "desertobelisk", 2.25f, true};
+        if (tall) return {pick < 62 ? "desertcactus" : "desertpalm", scale, true};
+        if (middle) return pick < 55 ? Prop{"desertrock", 2, true} : pick < 70 ? Prop{"hellbones", 2} : Prop{};
+        return pick < 30 ? Prop{"desertgrass", 2} : Prop{};
+    }
+    if (map == Map::Snow) {
+        if (pool) return {};
+        if (landmark) return {(h >> 8) % 2 ? "iceigloo" : "icesnowman", 2.25f, true};
+        if (tall) return {pick < 72 ? "icepine" : "icecrystal", scale, true};
+        if (middle) return pick < 30 ? Prop{"icecrystal", 1.5f, true} : Prop{"icedrift", 2};
+        return pick < 22 ? Prop{"icedrift", 1.5f} : Prop{};
+    }
+    if (map == Map::Eclipse) {
+        if (pool) return pick < 12 ? Prop{"voidshard", 2} : Prop{};
+        if (landmark) return {"voidgate", 2.25f, true};
+        if (tall) return {pick < 60 ? "voidtree" : "voidobelisk", scale, true};
+        if (middle) return {"voidshard", 2, true};
+        return pick < 34 ? Prop{"voidflower", 2} : Prop{};
     }
     if (pool) return {};
     if (landmark) return {"hellgate", 2.25f, true};

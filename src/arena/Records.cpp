@@ -4,10 +4,21 @@
 #include <cmath>
 #include <fstream>
 #include <numeric>
+#include <stdexcept>
 #include <nlohmann/json.hpp>
 
 namespace arena {
 using Json = nlohmann::json;
+namespace {
+// Files from the days of three stages hold three times. The later bosses start unbeaten.
+std::array<float, stageCount> bossTimes(const Json &list) {
+    const auto saved = list.get<std::vector<float>>();
+    std::array<float, stageCount> times{};
+    if (saved.size() > times.size()) throw std::runtime_error("Too many boss times");
+    std::copy(saved.begin(), saved.end(), times.begin());
+    return times;
+}
+} // namespace
 
 void keepCopy(const std::filesystem::path &file) {
     auto copy = file;
@@ -31,7 +42,7 @@ bool Records::parse(Run &run, std::size_t deck, Phase waiting) try {
     j.at("kills").get_to(next.kills);
     j.at("elites").get_to(next.elites);
     j.at("damage").get_to(next.damage);
-    j.at("bossTime").get_to(next.bossTime);
+    next.bossTime = bossTimes(j.at("bossTime"));
     const auto &r = j.at("run");
     Journal log;
     r.at("shards").get_to(log.shards);
@@ -39,7 +50,7 @@ bool Records::parse(Run &run, std::size_t deck, Phase waiting) try {
     r.at("elites").get_to(log.elites);
     r.at("secrets").get_to(log.secrets);
     r.at("boons").get_to(log.boons);
-    r.at("bossTime").get_to(log.bossTime);
+    log.bossTime = bossTimes(r.at("bossTime"));
     r.at("dealt").get_to(log.damage);
     log.level = r.value("level", 1); // Absent in files from before levels existed.
     log.xp = r.value("xp", 0);

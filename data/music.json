@@ -25,6 +25,9 @@
   "stages": [
     { "rooms": ["meadow", "march", "swamp"], "boss": "boss_epic" },
     { "rooms": ["graveyard", "march", "heaven"], "boss": "boss_metal" },
-    { "rooms": ["ash", "march", "hell"], "boss": "boss_final" }
+    { "rooms": ["ash", "march", "hell"], "boss": "boss_final" },
+    { "rooms": ["ash", "march", "graveyard"], "boss": "boss_pursuit" },
+    { "rooms": ["heaven", "march", "swamp"], "boss": "boss_metal" },
+    { "rooms": ["graveyard", "march", "secret"], "boss": "boss_final" }
   ]
 }

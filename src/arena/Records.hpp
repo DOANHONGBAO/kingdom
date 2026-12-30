@@ -10,7 +10,7 @@ struct Records {
     std::filesystem::path file;
     int kills{}, elites{};
     double damage{};
-    std::array<float, 3> bossTime{};
+    std::array<float, stageCount> bossTime{};
     int beaten{}; // Best flags set by the latest submit().
     // deck and waiting identify the save this journal belongs to.
     static constexpr int maxShards = 99999;

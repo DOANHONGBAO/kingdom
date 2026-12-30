@@ -149,7 +149,8 @@ bool Save::untouched(const Progress &p) const {
     return p.stage == 1 && p.bestRoom == 0 && room == 1 && picks.empty() && waiting == Phase::Menu;
 }
 bool Save::finished(const Progress &p) const {
-    return p.stage == 3 && p.bestRoom == 3 && room == 1 && picks.empty() && waiting == Phase::Menu;
+    // Stage 3 was the last one once, and a campaign won back then is still over.
+    return p.stage >= 3 && p.bestRoom == 3 && room == 1 && picks.empty() && waiting == Phase::Menu;
 }
 void Save::restart(Run &r) {
     if (!r.newCampaign()) return;

@@ -60,7 +60,8 @@ class Art {
     bool shapeShot(const Run &r, const Shot &s, float t) const;
     void shot(const Shot &s, float t) const;
     void actors(const Run &r, float t) const;
-    float foeHeight(int stage, const Enemy &e) const; // Every enemy but bosses.
+    std::string foeKey(const Run &r, const Enemy &e) const;
+    float foeHeight(const Run &r, const Enemy &e) const; // Screen pixels, bosses included.
     // OmenArt.cpp
     static void stamp(const std::vector<const char *> &rows, Vector2 at, float size, Color tint = WHITE);
     void chest(Vector2 at, float size) const;

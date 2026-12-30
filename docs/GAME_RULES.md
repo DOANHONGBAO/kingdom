@@ -10,7 +10,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| T1 | Mỗi ải có ba phòng sinh tồn 300 giây rồi tới phòng boss. Có ba ải. | Đang có |
+| T1 | Mỗi ải có ba phòng sinh tồn 300 giây rồi tới phòng boss. Có sáu ải. | Trang, số ải là đề xuất |
 | T2 | Mỗi thao tác chỉ được nhận ở đúng màn của nó. Thao tác sai màn hoặc sai ô bị từ chối và không thay đổi gì. | Đang có |
 | T3 | Hero chết cùng lúc hạ boss hoặc hết giờ thì tính là thua. Đã chết thì mọi nguồn hồi máu, lên cấp, rương hay cổng bí mật trong cùng khoảnh khắc đều không cứu được. Chỉ Suối bất tử hồi sinh được, mỗi phòng một lần. | Đang có, phần sau là đề xuất |
 | T4 | Boss chết đúng lúc hết giờ thì tính là thắng. | Đang có |
@@ -100,6 +100,19 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | M2 | Mở khóa bằng xu ở màn chọn anh hùng: Thợ máy 4, Bá tước máu 5, Chiến tướng búa sấm 6, Sát thủ bóng đêm 8. Đã mở thì giữ mãi, kể cả khi bắt đầu chiến dịch mới. | Đề xuất |
 | M3 | Xem được chỉ số và kỹ năng của anh hùng đang khóa, nhưng không chọn được. | Đề xuất |
 | M4 | Bản lưu có từ trước khi có khóa giữ anh hùng đang chơi dở. Các anh hùng còn lại phải mở khóa. | Đề xuất |
+
+## 3e. Quái, trùm và boss
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| Q1 | Mỗi ải có 7 đến 8 loại quái riêng. Vài loại chỉ gặp từ phòng 2 hoặc 3. Danh sách nằm ở mục `breeds` của `data/arena.json`. | Trang, số lượng là đề xuất |
+| Q2 | Quái tách đôi sinh hai con nhỏ khi chết. Con nhỏ không tách tiếp và không rơi ngọc hay vàng. | Đề xuất |
+| Q3 | Quái nổ để lại một vòng báo đòn 0,8 giây rồi mới nổ. Quái húc dừng 0,6 giây, vạch đường đỏ rồi mới lao. | Đề xuất |
+| B1 | Boss có ba giai đoạn, chia đều theo máu. Khi đổi giai đoạn, boss miễn sát thương 1,5 giây. Một đòn không thể bỏ qua cả giai đoạn. | Trang muốn boss siêu mạnh, cách làm là đề xuất |
+| B2 | Khi còn cột hộ mệnh, boss chỉ nhận 10% sát thương. Phá hết ba cột thì khiên mất. | Đề xuất |
+| B3 | Mọi đòn mạnh đều báo trước: vòng đỏ, đường lao, vạch của tia quét, vòng sáng an toàn. `balance_test` cho một người chơi máy né đòn để chắc boss nào cũng thắng được với máu thường. | Đề xuất |
+| B4 | Trùm phụ xuất hiện ở giữa giờ của phòng 2 và phòng 3. Hạ được thì rơi rương. Hết giờ mà chưa hạ thì vẫn qua phòng. | Đề xuất |
+| B5 | Lượt chơi đã thắng từ thời game có ba ải vẫn tính là đã thắng. Lượt đang chơi dở đi tiếp sang ải 4 sau boss thứ ba. | Đề xuất |
 
 ## 4. Phần thưởng
 

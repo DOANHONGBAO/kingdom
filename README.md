@@ -42,11 +42,24 @@ Mỗi ải gồm ba phòng sinh tồn, sau đó là một phòng boss. Đấu tr
 
 | Ải | Boss | Cách né |
 |---|---|---|
-| Đồng Cỏ Gió | Lãnh chúa tro tàn | Di chuyển ngang khỏi dãy điểm nổ |
-| Nghĩa Địa Sương | Nữ vương vực sâu | Tìm khe giữa các vòng bẫy |
-| Khe Nứt Hư Không | Tử thần nhật thực | Tránh hai trục giao nhau, canh thời điểm lướt |
+| 1. Đồng Cỏ Gió | Lãnh chúa tro tàn | Di chuyển ngang khỏi dãy điểm nổ và đường lao |
+| 2. Nghĩa Địa Sương | Nữ vương vực sâu | Tìm khe giữa các vòng bẫy, phá cột hộ mệnh |
+| 3. Khe Nứt Hư Không | Tử thần nhật thực | Tránh hai trục giao nhau, đi vòng theo tia quét |
+| 4. Sa Mạc Hoàng Kim | Bọ cạp hoàng kim | Né cú lao lặp lại, đi giữa hai bức tường nổ |
+| 5. Băng Nguyên Vĩnh Cửu | Rồng băng vĩnh cửu | Luồn qua đạn xoáy, chạy vào vòng sáng |
+| 6. Cung Nhật Thực | Mặt trời đen | Mọi chiêu ở trên, dùng cùng lúc |
 
-Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 12 con xuất hiện cùng lúc. Tránh đứng lâu ở góc. Khi boss còn dưới 45% máu, nhịp ra chiêu nhanh hơn.
+Boss rất khó và có ba giai đoạn, càng về sau ra chiêu càng nhanh. Mọi đòn đều có dấu hiệu báo trước:
+
+- **Tia quét:** vạch đỏ hiện trước, sau đó tia sáng quay quanh boss. Đi vòng cùng chiều hoặc lướt xuyên qua.
+- **Vùng an toàn:** màn hình đỏ dần. Chạy vào vòng sáng xanh trước khi vòng khép lại, mũi tên chỉ hướng.
+- **Cột hộ mệnh:** ba cột đá nối với boss, làm boss chỉ nhận 10% sát thương. Đứng gần để phá cột trước.
+- **Đạn đuổi:** chậm hơn bạn và chỉ đuổi trong 4 giây.
+- **Lao:** vạch đỏ cho biết đường lao. Ở giai đoạn sau, boss lao thêm một hoặc hai lần.
+
+Giữa giờ của phòng 2 và phòng 3 có một trùm phụ. Hạ được thì nhận rương như khi hạ quái tinh anh.
+
+Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 12 con xuất hiện cùng lúc. Tránh đứng lâu ở góc. Mỗi ải có 7 đến 8 loại quái, có loại tách đôi, nổ khi chết, húc hoặc bắn ba tia.
 
 ### Bản đồ và pháo đài
 

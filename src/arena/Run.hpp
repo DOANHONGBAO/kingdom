@@ -15,6 +15,23 @@ namespace arena {
 enum class Phase { Menu, Playing, Chest, Cards, Artifacts, Lost, Victory, Event };
 enum class Kind { Walker, Runner, Shooter, Boss };
 enum class Category { Hero, Troop, Spell, Artifact };
+// What sets a breed of foes apart. Split: two small ones on death. Burst: a delayed blast on death.
+// Charge: stops, then rushes along a marked lane. Fan: three shots at once.
+enum class Trait { None, Split, Burst, Charge, Fan };
+struct Breed {
+    std::string sprite;
+    int stage{}, room{}; // Joins the packs of this stage from this room on.
+    Kind kind{};
+    float hp{}, speed{}, radius{}, damage{}, zoom{}; // Multipliers over its kind, then screen pixels per sprite pixel.
+    Trait trait{};
+};
+enum class Skill { Fissure, Ring, Cross, Nova, Fan, Spiral, Rain, Rush, Pincer, Summon, Vortex, Homing, Beam, Ward, Doom };
+using Cast = std::vector<Skill>; // Skills used together.
+struct Boss {
+    std::string name, sprite;
+    float hp{}, speed{}, radius{}, damage{}, period{}, zoom{}; // Zoom 0 scales with the radius.
+    std::vector<std::vector<Cast>> phases; // Each phase uses its casts in turn. Health is split evenly.
+};
 // Heroes, their skills and soldiers each belong to one element. Spells and artifacts have none.
 enum class Element { None, Fire, Ice, Storm };
 struct ElementInfo {
@@ -53,6 +70,12 @@ struct Enemy {
     float power{1}, cast{}, charge{}; // Damage multiplier, windup and rush time left.
     Vec heading{};                    // Direction of a rush.
     bool faceLeft{};
+    int breed{-1}; // Index into Run::breeds. -1 is the plain body of its kind.
+    int chief{-1}; // Index into Run::bosses, or -1 for the boss of the stage.
+    bool small{};  // Half of a split foe or a ward. Leaves nothing behind.
+    bool ward{};   // A standing stone. Its boss takes a tenth of all damage while one stands.
+    int wrath{};   // Phase of a boss.
+    float shift{}; // Seconds a boss stays untouchable while it changes phase.
     bool sentinel{}; // A fort guard, with no individual loot.
 };
 enum class FortState { Absent, Sealed, Fighting, Unlocked, Cleared };
@@ -75,8 +98,18 @@ struct Shot {
     bool burning{};
     int hit{}; // Last enemy id, so a piercing shot strikes each body once.
     bool minor{}; // From a turret. Shown without the weight of the hero's own attack.
+    float chase{}; // Seconds a hostile shot still bends towards the player.
 };
 struct Warning {
+    float x{}, y{}, radius{}, remaining{}, duration{}, damage{};
+};
+// A ray from the boss that turns around it. It only marks its line until warn runs out.
+struct Beam {
+    float x{}, y{}, angle{}, spin{}, warn{}, life{}, damage{};
+    static constexpr float length = 900, width = 15;
+};
+// When it closes, everybody outside all of them is struck.
+struct Haven {
     float x{}, y{}, radius{}, remaining{}, duration{}, damage{};
 };
 struct Ally {
@@ -152,7 +185,7 @@ struct Node {
     int levels{}, cost{}, parent{-1};
 };
 struct Progress {
-    int stage{1}, points{};      // Stage 1..3. Points are the coins (xu) that buy upgrades.
+    int stage{1}, points{};      // Stage 1..stageCount. Points are the coins (xu) that buy upgrades.
     std::array<int, 3> skills{}; // Power, Vitality, Agility. Each level costs one point.
     std::vector<int> artifacts;  // Persistent indices into catalog.
     int bestRoom{};              // Normal rooms credited for skill points in this stage.
@@ -179,6 +212,8 @@ class Run {
     std::vector<Enemy> enemies;
     std::vector<Shot> shots;
     std::vector<Warning> warnings;
+    std::vector<Beam> beams;
+    std::vector<Haven> havens;
     std::vector<Ally> allies;
     std::vector<Turret> turrets;
     std::vector<Mine> mines;
@@ -202,11 +237,15 @@ class Run {
     std::vector<Node> tree;       // Indexed by Upgrade.
     int unlockLevel{};            // Levels a parent needs before its child opens.
     int roomCoins{};
-    std::array<int, 3> bossCoins{}; // Paid when the boss falls, beside the artifact chest.
+    std::array<int, stageCount> bossCoins{}; // Paid when the boss falls, beside the artifact chest.
     static constexpr int maxPoints = 99, spareCoins = 2; // Spare: for an artifact already owned.
     std::array<int, 3> choices{}; // A troop, a spell and a hero skill. Or artifacts, at 9..14.
     std::array<int, 3> stars{1, 1, 1};
-    std::array<std::string, 3> bossNames;
+    std::vector<Breed> breeds;
+    // The boss of each stage, then the chiefs of its rooms 2 and 3.
+    std::vector<Boss> bosses;
+    static constexpr float rushCast = .9f, rushTime = .7f, rushSpeed = 620;     // Bosses.
+    static constexpr float chargeCast = .6f, chargeTime = .45f, chargeRate = 3.6f; // Foes, times their speed.
     std::vector<Drop> drops;
     std::vector<Gem> gems;
     int maxLevel{};
@@ -236,7 +275,12 @@ class Run {
     }
     [[nodiscard]] Deck kept() const { return midRoom() ? entryDeck_ : deck(); }
     [[nodiscard]] bool bossRoom() const { return room == 4; }
-    [[nodiscard]] const Enemy *boss() const;
+    [[nodiscard]] bool warded() const;
+    [[nodiscard]] const Enemy *boss() const; // Also a chief on the field.
+    [[nodiscard]] bool shielded(const Enemy &enemy) const { return enemy.shift > 0 || (enemy.kind == Kind::Boss && warded()); }
+    [[nodiscard]] const Boss &bossOf(const Enemy &enemy) const {
+        return bosses.at(std::size_t(enemy.chief < 0 ? progress.stage - 1 : enemy.chief));
+    }
     [[nodiscard]] Vec cameraCenter() const;
     bool restore(const Progress &saved);        // Menu only.
     bool resume(const std::vector<Pick> &picks, int atRoom); // Start a room with the saved deck.
@@ -313,7 +357,7 @@ class Run {
     struct Stats {
         float hp{}, speed{}, radius{}, damage{}, period{};
     };
-    std::array<Stats, 6> stats_{};
+    std::array<Stats, 3> stats_{}; // By kind.
     Stats base_{};
     std::array<Stats, heroCount> heroes_{}; // Multipliers over base_. Radius holds the blast size or reach.
     std::array<float, heroCount> blade_{};  // Multiplies the hero's own attack only, not soldiers or spells.
@@ -343,7 +387,12 @@ class Run {
     } evolution_;
     int firstShape_{}, cuts_{};
     std::mt19937 fate_; // Separate stream, so events do not shift spawns or card offers.
+    std::mt19937 herd_; // Picks breeds, apart from both.
     std::vector<Vec> summons_;
+    std::vector<Enemy> stones_; // Wards wait for the next tick, because the caller iterates enemies.
+    int spiral_{}; // Volleys left in a boss spiral.
+    int rushes_{}; // Rushes that still follow this one.
+    float spiralTurn_{};
     int portalTick_{-1};
     std::array<float, 3> skills_{};
     std::mt19937 rng_;
@@ -387,7 +436,16 @@ class Run {
     void shoot();
     void tickWeapon(bool dashed);
     void updateShots();
-    void bossSkill(Enemy &enemy);
+    void bossSkill(Enemy &enemy); // Foes.cpp, with the rest of this group.
+    float driveBoss(Enemy &enemy, Vec &toward, float &look); // Forward speed.
+    bool driveCharge(Enemy &enemy, Vec &toward, float &forward, float &look);
+    void readFoes(const std::filesystem::path &dataDir);
+    [[nodiscard]] int pickBreed(Kind kind);
+    void spawnChief();
+    void tickHazards(); // Beams and havens.
+
+    [[nodiscard]] float menace(const Enemy &enemy) const; // Damage of its touch and its shots.
+    void lastBreath(const Enemy &enemy, std::vector<Enemy> &young);
     void hurt(float amount);
     bool ended(); // Turns a death into Lost.
     // Leaves a gap after every dash, so that no haste makes the hero immune for good.
