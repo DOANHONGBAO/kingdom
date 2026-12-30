@@ -58,7 +58,7 @@ TerrainSample sampleTerrain(Map map, int stage, int room, int w, int h, int x, i
 
 const char *hazardHint(Hazard hazard) {
     switch (hazard) {
-    case Hazard::Brambles: return "Bụi gai   ·   Mất máu khi giẫm";
+    case Hazard::Brambles: return "Bụi gai   ·   Đi chậm nhẹ";
     case Hazard::Graves: return "Âm khí   ·   Hồi lướt chậm";
     case Hazard::Ash: return "Tro nóng   ·   Hồi máu yếu";
     case Hazard::Bog: return "Bùn lầy   ·   Đi chậm";
@@ -86,7 +86,11 @@ Vec Run::terrainMotion(Vec requested, Hazard ground, bool dashing) {
         velocity.y = std::lerp(terrainVelocity_.y, velocity.y, .075f);
     }
     if (ground == Hazard::Wind) velocity.x += 46;
-    if (ground == Hazard::Bog && !dashing) { velocity.x *= .65f; velocity.y *= .65f; }
+    if (!dashing) {
+        const float walking = ground == Hazard::Bog ? .65f : ground == Hazard::Brambles ? healthTuning_.brambleWalk : 1.f;
+        velocity.x *= walking;
+        velocity.y *= walking;
+    }
     if (ground == Hazard::Heat && dashing) { velocity.x *= .72f; velocity.y *= .72f; }
     terrainVelocity_ = velocity;
     return {velocity.x * step, velocity.y * step};
@@ -97,8 +101,8 @@ void Run::tickTerrain() {
     if (underfoot == Hazard::Lava) terrainBurn = healthTuning_.burnSeconds;
     else terrainBurn = std::max(0.f, terrainBurn - step);
     terrainDamageClock_ = std::max(0.f, terrainDamageClock_ - step);
-    if (terrainDamageClock_ > .0001f || (terrainBurn <= 0 && underfoot != Hazard::Brambles)) return;
-    // A shared cooldown stops repeated entry or crossing between hazards from dealing extra hits.
+    if (terrainDamageClock_ > .0001f || terrainBurn <= 0) return;
+    // A room-wide burn timer prevents leaving and reentering lava to restart the damage cadence.
     terrainDamageClock_ = healthTuning_.terrainInterval;
     loseHealth(float(healthTuning_.terrainDamage));
 

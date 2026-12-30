@@ -81,7 +81,10 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     const auto &health = cfg.at("health_tuning");
     healthTuning_ = {integer(health, "tree_hp_per_rank", 10), integer(health, "tree_heal_per_rank", 10),
                      integer(health, "terrain_damage_per_tick", 10), positive(health, "tree_heal_interval_seconds"),
-                     positive(health, "terrain_tick_interval_seconds"), positive(health, "lava_burn_seconds")};
+                     positive(health, "terrain_tick_interval_seconds"), positive(health, "lava_burn_seconds"),
+                     positive(health, "bramble_walk_multiplier")};
+    if (healthTuning_.brambleWalk > 1.f)
+        throw std::runtime_error("Bramble walking speed cannot exceed normal walking speed");
     if (healthTuning_.healInterval < dt || healthTuning_.terrainInterval < dt || healthTuning_.burnSeconds < dt)
         throw std::runtime_error("Health intervals must span at least one simulation tick");
     skills_ = {positive(k, "damage_bonus"), float(healthTuning_.hpPerRank), positive(k, "speed_bonus")};

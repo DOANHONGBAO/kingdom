@@ -718,7 +718,24 @@ void terrainHazards() {
             r.tick(1, 0);
             const float moved = r.player.x - spot.x, nominal = r.player.speed / 60.f;
             switch (type) {
-            case Hazard::Brambles: all &= std::abs(hp - r.player.hp - 1.f) < .001f; break;
+            case Hazard::Brambles: {
+                all &= r.player.hp == hp && std::abs(moved / nominal - .85f) < .002f;
+                // Stay in the patch longer than a damage interval. Also compare a dash with safe ground.
+                for (int i = 0; i < 85; ++i) {
+                    r.enemies.clear();
+                    r.tick();
+                }
+                all &= r.player.hp == hp;
+                Run safe = r;
+                safe.player.x = 640;
+                safe.player.y = 400;
+                safe.player.dashCooldown = r.player.dashCooldown = 0;
+                const float before = r.player.x;
+                safe.tick(1, 0, true);
+                r.tick(1, 0, true);
+                all &= std::abs(r.player.x - before - (safe.player.x - 640)) < .002f;
+                break;
+            }
             case Hazard::Graves: all &= r.player.dashCooldown > .99f; break;
             case Hazard::Bog: all &= std::abs(moved / nominal - .65f) < .002f; break;
             case Hazard::Wind: all &= moved > nominal + .7f; break;
@@ -777,11 +794,14 @@ void terrainHazards() {
                 revived.cards.emplace_back(8, 3);
                 revived.player.hp = .01f;
                 revived.tick();
-                all &= revived.phase == Phase::Playing && revived.player.hp >= revived.player.maxHp * .49f &&
-                    revived.player.invulnerable == 0;
+                rule(revived.phase == Phase::Playing &&
+                         std::abs(revived.player.hp - revived.player.maxHp * .5f) < .001f &&
+                         revived.player.invulnerable == 0,
+                     "DH3 lethal lava revives Suoi bat tu once without hit immunity");
                 revived.player.hp = .01f;
                 for (int i = 0; i < 75; ++i) revived.tick();
-                all &= revived.phase == Phase::Lost;
+                rule(revived.phase == Phase::Lost && revived.player.hp == 0,
+                     "DH3 lethal lava ends the room after revival has been used");
 
                 r.player.x = 640;
                 r.player.y = 400;

@@ -498,7 +498,7 @@ class Run {
     std::array<std::array<Node, heroUpgradeCount - upgradeCount>, heroCount> heroNodes_;
     struct HealthTuning {
         int hpPerRank{}, healPerRank{}, terrainDamage{};
-        float healInterval{}, terrainInterval{}, burnSeconds{};
+        float healInterval{}, terrainInterval{}, burnSeconds{}, brambleWalk{};
     } healthTuning_;
     float treeRecovery_{}, treeRecoveryClock_{}, terrainDamageClock_{};
     Vec terrainVelocity_{};

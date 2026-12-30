@@ -16,7 +16,8 @@
     "tree_heal_interval_seconds": 15,
     "terrain_damage_per_tick": 1,
     "terrain_tick_interval_seconds": 1.25,
-    "lava_burn_seconds": 2.5
+    "lava_burn_seconds": 2.5,
+    "bramble_walk_multiplier": 0.85
   },
   "tree": {
     "unlock_level": 2, "room_coins": 1, "boss_coins": [3, 4, 5, 6, 7, 8],

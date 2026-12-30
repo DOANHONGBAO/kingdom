@@ -44,7 +44,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Hình dự phòng bằng chữ, biểu tượng kỹ năng, vũ khí rời | [Sprites.cpp](src/arena/Sprites.cpp), mỗi chữ là một điểm ảnh. Bốn anh hùng sau (3–6), vũ khí, ụ súng, mìn và biểu tượng kỹ năng của họ ở [HeroSprites.hpp](src/arena/HeroSprites.hpp) |
 | Nét riêng của anh hùng 3–6: chí mạng, choáng, mất máu, ụ súng | `heroes` và `traits` trong `data/arena.json`, `Run::stun`, `Run::dashSkill`, `Run::tickGadgets`. Test ở `traits()` của [arena_test.cpp](tests/arena_test.cpp) |
 | Nền, sprite, hoạt ảnh, vùng báo đòn boss | [Art.cpp](src/arena/Art.cpp) và [ghi chú tài nguyên](docs/ARENA_ASSETS.md) |
-| Thang máu của nâng cấp và địa hình | `health_tuning` trong `data/arena.json` chứa máu mỗi bậc, lượng và nhịp hồi, sát thương và nhịp trừ máu địa hình cùng thời gian cháy. |
+| Thang máu của nâng cấp và địa hình | `health_tuning` trong `data/arena.json` chứa máu mỗi bậc, lượng và nhịp hồi, sát thương và nhịp trừ máu địa hình cùng thời gian cháy và hệ số đi bộ qua bụi gai. |
 | Hiểm họa | [Hazards.cpp](src/arena/Hazards.cpp) thuộc `arena_sim`. `sampleTerrain` cung cấp cùng ô nền cho va chạm và hình ảnh. `mapFor` quyết định bản đồ trước khi chọn loại hiểm họa. |
 | Bản đồ: màu nền, vật trang trí, phòng nào dùng bản đồ nào | [Terrain.hpp](src/arena/Terrain.hpp), [Terrain.cpp](src/arena/Terrain.cpp) và [draw_maps.py](tools/draw_maps.py) |
 | Hiệu ứng đòn đánh, nổ, rung màn hình | [Fx.cpp](src/arena/Fx.cpp) đọc `Run::cues`, không đổi mô phỏng. Chạy `Kingdom.exe --effects 0..9` ở bản Dev để lưu ảnh từng cảnh và đo thời gian vẽ. |
