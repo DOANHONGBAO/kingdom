@@ -1,0 +1,52 @@
+# Bàn giao Kingdom · Cổng Nhật Thực
+
+Đọc [README](README.md) để xem luật chơi và phím điều khiển. Nhánh chính là `main`. Phiên bản hiện tại là game sinh tồn qua nhiều phòng, đánh boss cuối ải. Giao diện và tài liệu dùng tiếng Việt UTF-8.
+
+## Bắt đầu từ bản clone mới
+
+Trên Windows, mở PowerShell tại thư mục chứa `CMakeLists.txt`. Cần Git, MinGW-w64 hỗ trợ C++20, CMake 3.24 trở lên và Ninja trong PATH. Lần cấu hình đầu cần mạng để tải raylib 5.5 và nlohmann/json 3.12.0. Có thể build và chạy test mà không cần bộ hình cục bộ.
+
+```powershell
+git status --short --branch
+cmake -S . -B build/dev -G Ninja -DCMAKE_BUILD_TYPE=Release -DKINGDOM_DEV=ON
+cmake --build build/dev --parallel 5
+ctest --test-dir build/dev --output-on-failure
+.\build\dev\Kingdom.exe
+```
+
+Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/tools/Scripts`, chạy `$env:PATH = "$PWD\build\tools\Scripts;$env:PATH"` trước khi cấu hình. Bật F1 trong bản Dev để xem thông số. Xem [hướng dẫn đóng gói](README.md#build-và-kiểm-tra) cho bản Release.
+
+## Sửa ở đâu
+
+| Việc cần làm | Điểm bắt đầu |
+|---|---|
+| Khởi động, đường dẫn dữ liệu, chế độ kiểm thử | [Main.cpp](src/arena/Main.cpp) |
+| Vòng chơi, sát thương, đợt quái, boss, phần thưởng, camera | [Run.hpp](src/arena/Run.hpp) và [Run.cpp](src/arena/Run.cpp) thuộc thư viện `arena_sim`. Giữ mô phỏng độc lập với raylib và bước thời gian 1/60 giây. |
+| Chỉnh chỉ số, kích thước đấu trường, mô tả thẻ | [data/arena.json](data/arena.json). Đối chiếu hiệu ứng thực tế trong `Run.cpp` khi sửa mô tả. |
+| Phím, menu, HUD, chọn thẻ và kỹ năng | [Views.cpp](src/arena/Views.cpp) |
+| Nền, sprite, hoạt ảnh, vùng báo đòn boss | [Art.cpp](src/arena/Art.cpp) và [ghi chú tài nguyên](docs/ARENA_ASSETS.md) |
+| Lưu và khôi phục | [Save.cpp](src/arena/Save.cpp) và các hàm `Run::restore`, `Run::resume` |
+
+**Bản thủ thành M1** ở commit `b266582`. `src/main.cpp`, các thư mục mã ngoài `src/arena/`, `data/maps/`, `docs/GDD.md`, `ASSET_SPEC.md`, `BALANCE_MATH.md` và `REFERENCE_NOTES.md` thuộc bản cũ. Xem [CMakeLists.txt](CMakeLists.txt) để biết tệp nào thực sự được biên dịch.
+
+## Vòng chơi và tương thích dữ liệu
+
+- Có ba ải. Trong mỗi ải, sống 300 giây ở từng phòng 1–3 để đi từ `Playing` qua `Chest` và `Cards` rồi sang phòng tiếp theo. Xúc xắc 1–2 bảo đảm có lính, 3–4 có phép, 5–6 có anh hùng. Mỗi rương được tung lại một lần.
+- Phòng 4 yêu cầu hạ boss trước khi hết 300 giây. `Lost` cho thử lại phòng hiện tại. Sau khi thắng, chọn một cổ vật ở `Artifacts` rồi về `Menu` cho ải kế hoặc tới `Victory`. Thẻ chỉ theo người chơi trong một ải. Kỹ năng và cổ vật đi qua các ải.
+- `saves/arena.json` nằm cạnh tệp thực thi. Bản lưu v1 khôi phục đầu phòng hoặc màn thưởng đang chờ, gồm lựa chọn và quyền tung lại. Không lưu từng vị trí quái. Khi thử trên bản build khác, mỗi thư mục chạy có tệp lưu riêng.
+- Bản lưu ghi số thứ tự của `Phase` và chỉ mục thẻ. Các nhóm hiện tại là anh hùng 0–2, lính 3–5, phép 6–8, cổ vật 9–14. Khi đổi thứ tự hoặc mở rộng, kiểm tra cả logic trong `Run.cpp`, giới hạn trong `Save.cpp`, hiển thị và test. Nếu đổi ý nghĩa dữ liệu cũ, thêm chuyển đổi phiên bản và kiểm tra bằng bản lưu v1.
+
+## Bản đồ và tài nguyên
+
+Đấu trường 6.400 × 3.840 có nền sinh bằng mã theo ải và phòng. Camera bám nhân vật, dùng WASD hoặc phím mũi tên để đi. Cây và đá hiện cho phép đi xuyên qua. Giữ nền riêng của Kingdom. Ưu tiên dáng nhân vật thon, dễ nhận ra qua trang phục và vũ khí ở tỷ lệ nhỏ.
+
+Hai thư mục `The-King-Is-Watching-AnkerGames/` và `Booster-Pack-Heroes-AnkerGames/` chỉ để đọc trên máy phát triển. Không chạy, sửa, xóa hay đưa nội dung của chúng lên Git. Giữ `asset/`, `assets_local/`, tệp lưu, video và sản phẩm build ở máy cục bộ. Không đóng gói ảnh trích xuất. Trước khi phát hành bản có hình đầy đủ, thay chúng bằng hình tự tạo hoặc có quyền phân phối.
+
+Chương trình ưu tiên `data/arena.json` và `assets_local/arena/` cạnh tệp thực thi rồi tìm tại gốc mã nguồn lúc cấu hình CMake. Khi thiếu ảnh, nhân vật có thể hiện thành hình đơn giản và một số biểu tượng có thể trống. Nếu chỉnh JSON mà bản cài vẫn dùng chỉ số cũ, chạy lại bước cài đặt hoặc chạy trực tiếp từ thư mục build.
+
+## Kiểm tra trước khi bàn giao
+
+- [campaign](tests/arena_test.cpp) kiểm tra mô phỏng và tiến trình. Một số ca tăng máu để đi hết chiến dịch, nên kết quả không đo độ khó với người chơi thật.
+- [arena_ui](src/arena/Main.cpp) chạy `Kingdom.exe --smoke` với OpenGL và tệp lưu tạm. Test mô phỏng một phòng 300 giây, kiểm tra tung lại, nạp thưởng và chuyển ải. Khi sửa hình, chạy `--capture` trong thư mục riêng dưới `out/` rồi xem ảnh khi né đòn và chọn thưởng.
+- [repository](tests/repository.ps1) chạy trên Windows trong bản clone có `.git`. Test kiểm tra quy tắc bỏ qua tệp, Git index và số liệu chiến dịch.
+- Trước khi commit, xem `git diff --cached --stat` và chạy `git diff --cached --check`. Khi bàn giao, ghi rõ test đã chạy và đang dùng hình cục bộ hay hình thế chỗ.

@@ -1,10 +1,12 @@
 # Kingdom · Cổng Nhật Thực
 
-Bản thử game sinh tồn đánh boss cho Windows, C++20 và raylib. Bản đang phát triển trên nhánh `codex/kingdom-boss-rooms` chạy từ `src/arena/`. Phiên bản thủ thành M1 lưu ở `main` tại `b266582`. Các tài liệu và mã thủ thành trước đây chỉ còn giá trị tham khảo.
+Bản thử game sinh tồn đánh boss cho Windows, viết bằng C++20 và raylib. Mã đang chạy trên `main` nằm trong [src/arena/](src/arena/). Phiên bản thủ thành M1 được lưu tại commit `b266582`.
+
+**Tiếp quản dự án** · Đọc [AGENTS.md](AGENTS.md) để tìm mã theo tính năng, kiểm tra bản build và hiểu cách lưu tiến trình. Nếu mới clone, bắt đầu từ [Build và kiểm tra](#build-và-kiểm-tra). Bản clone dùng hình thế chỗ khi thiếu tài nguyên cục bộ.
 
 ## Chơi trên máy hiện tại
 
-Mở `out/Kingdom-Eclipse/Kingdom.exe`, nhấn Enter để vào ải. Chạy bản này ngay tại dự án để nạp bộ hình cục bộ. Video minh họa các trận đánh nằm ở `out/Kingdom-Eclipse.mp4`.
+Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, nhấn Enter để vào ải. Video minh họa `out/Kingdom-Eclipse.mp4` chỉ có trên máy phát triển.
 
 | Phím | Thao tác |
 |---|---|
@@ -43,7 +45,6 @@ Tệp `saves/arena.json` nằm cạnh file thực thi. Trò chơi lưu đầu ph
 Chạy PowerShell từ gốc dự án với MinGW-w64, Ninja và CMake từ 3.24. CMake tải raylib và nlohmann/json trong lần cấu hình đầu.
 
 ```powershell
-$env:PATH = "$PWD\build\tools\Scripts;$env:PATH"
 cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build/release --parallel 5
 ctest --test-dir build/release --output-on-failure
