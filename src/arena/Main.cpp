@@ -47,6 +47,18 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     view.showConfirm(true);
     screenshot("title-confirm.png");
     view.showConfirm(false);
+    {
+        std::vector<Session> runs;
+        for (int i = 0; i < 9; ++i)
+            runs.push_back({1798626594 - i * 86000, Mode(i % 4), Outcome(i % 4), i % Run::heroCount, i % 3, 1 + i % 6, 1 + i % 4, 12 + 5 * i,
+                            640 * (i + 1), 7 * i, i % 5, 18250, i % 4 == 3, 95. + 900 * i, 85000. * (i + 1) * (i + 1)});
+        view.fillHistory(runs);
+        view.showHistory(true);
+        screenshot("history.png");
+        view.fillHistory({});
+        screenshot("history-empty.png");
+        view.showHistory(false);
+    }
     view.showSettings(true);
     screenshot("settings.png");
     view.showSettings(false);

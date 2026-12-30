@@ -98,7 +98,8 @@ void Views::title() {
     skin::stud(330, 208, 5, gold);
 
     const auto &p = r.progress;
-    const bool going = !save.untouched(p) && !save.finished(p);
+    // Leaving before the first room is cleared leaves the save as good as new, but the run was begun.
+    const bool going = !save.finished(p) && (!save.untouched(p) || history.going());
     struct Item {
         std::string label, note;
         bool enabled;
@@ -149,7 +150,10 @@ void Views::title() {
     mouse = pointer;
     text("↑ ↓ chọn    ·    Enter xác nhận    ·    F11 toàn màn hình", 330, 676, 16, soft);
 
-    if (!confirming && pressed < 0) goalButton({800, 640, 312, 50});
+    if (!confirming && pressed < 0) {
+        goalButton({800, 640, 312, 50});
+        if (button({560, 640, 228, 50}, "Lịch sử   ·   L") || IsKeyPressed(KEY_L)) showHistory(true);
+    }
     if (pressed == 0) {
         if (r.weapon == Weapon::None && save.waiting == Phase::Menu) showArmory(true, true);
         else enterRun();
