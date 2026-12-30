@@ -1,13 +1,15 @@
 #pragma once
 #include "Run.hpp"
 #include <raylib.h>
+#include <unordered_map>
 namespace arena {
 // Combat effects. They read the simulation and never change it. Every buffer has a
 // fixed size and slow frames spawn fewer particles, so a crowded room stays smooth.
 class Fx {
   public:
     bool steady{}; // Tests keep every effect however slow the machine is.
-    static constexpr int maxMotes = 600, maxBursts = 140, maxMarks = 36, maxArcs = 40, maxRings = 24, maxGhosts = 6;
+    static constexpr int maxMotes = 600, maxBursts = 140, maxMarks = 36, maxArcs = 40, maxRings = 24, maxGhosts = 6,
+                         maxFallen = 40, maxNumbers = 26, maxCuts = 12;
     Fx();
     Fx(const Fx &) = delete;
     Fx &operator=(const Fx &) = delete;
@@ -20,16 +22,32 @@ class Fx {
     void air(const Run &r) const;    // Above the actors.
     void missile(const Shot &s, int stage, float t) const; // Hostile fireball.
     Vector2 shake() const;
-    int count() const { return int(motes.size() + bursts.size() + marks.size() + arcs.size() + rings.size() + ghosts.size()); }
+    int count() const { return int(motes.size() + bursts.size() + marks.size() + arcs.size() + rings.size() + ghosts.size() + corpses.size() + digits.size() + cuts.size()); }
 
     struct Ghost { // An afterimage of the dashing hero, drawn by Art.
         float x, y, life, span;
         bool flip;
     };
     const std::vector<Ghost> &trail() const { return ghosts; }
+    struct Fallen { // A beaten foe topples and fades. A breed below -1 is -2 minus its kind.
+        int breed;
+        float x, y, push, size, life, span;
+        bool flip;
+    };
+    const std::vector<Fallen> &fallen() const { return corpses; }
+    struct Number { // Damage over a foe. Quick hits on one body add up.
+        int id;
+        float x, y, amount, life, span;
+    };
+    const std::vector<Number> &numbers() const { return digits; }
     static Color glowOf(int hero); // The color of a hero's steps, dash and aura.
 
   private:
+    struct Cut { // A crescent that sweeps along the direction of a blow.
+        float x, y, turn, half, reach, life, span;
+        bool follow;
+        Color color;
+    };
     struct Ring {
         float x, y, size, life, span;
         Color color;
@@ -59,6 +77,12 @@ class Fx {
     std::vector<Arc> arcs;
     std::vector<Ring> rings;
     std::vector<Ghost> ghosts;
+    std::vector<Fallen> corpses;
+    std::vector<Number> digits;
+    std::vector<Cut> cuts;
+    std::unordered_map<int, float> health; // Of every foe one frame ago.
+    void count(const Run &r);
+    void crescent(const Cut &c, const Run &r) const;
     float stride{};
     float clock{}, trauma{}, detail{1};
     unsigned seed{7};
