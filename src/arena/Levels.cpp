@@ -49,7 +49,7 @@ void Run::gainXp(int amount) {
         ++journal.level;
         // Scale in place, so blessings and soldiers already on the field stay as they are.
         player.damage *= (1 + levelBonus(1)) / damage;
-        dashPeriod *= energy / (1 + levelBonus(2));
+        dashPeriod = std::max(shortestDash(), dashPeriod * energy / (1 + levelBonus(2)));
         const float health = growth_.hp * std::min(1.f, heroes_[hero].hp); // Fragile heroes stay fragile.
         player.maxHp += health;
         player.hp += health;

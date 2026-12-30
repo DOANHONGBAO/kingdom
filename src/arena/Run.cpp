@@ -532,7 +532,7 @@ void Run::beginRoom() {
     buildClock_ = .5f;
     beat_ = 0;
     grazed_.clear();
-    revived_ = false;
+    revived_ = fallen_ = false;
     refresh();
     for (std::size_t i = 0; i < allies.size(); ++i) { // Already in place when the room opens.
         const Vec at = station(int(i));
@@ -559,6 +559,7 @@ void Run::refresh() {
     player.hp += std::max(0.f, player.maxHp - before);
     player.firePeriod = base_.period * h.period / (1 + own(0) + .55f * relic * count(11)) / (1 + bonus(Tempo));
     dashPeriod = dashBase_ * (1 - .45f * relic * count(12)) * (1 - bonus(Gale)) / (1 + levelBonus(2));
+    dashPeriod = std::max(dashPeriod, shortestDash());
     knack_ = hero < 3 ? 0 : own(heroCard(hero));
     regen_ = might(8) + 2 * relic * count(13) + bonus(Mending);
     armor_ = (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f) * (1 - bonus(Plating));
@@ -811,7 +812,9 @@ void Run::hurt(float amount) {
     }
     player.hp = std::max(0.f, player.hp - amount * armor_);
     player.invulnerable = immunity_;
-    if (player.hp <= 0 && evolved(8) && !revived_) {
+    if (player.hp <= 0 && (!evolved(8) || revived_)) {
+        fallen_ = true; // Final, whatever still heals during this tick.
+    } else if (player.hp <= 0) {
         revived_ = true;
         player.hp = player.maxHp * .5f;
         player.invulnerable = 2;
@@ -883,7 +886,7 @@ int Run::explode(float x, float y, float radius, float power, bool hostile, int 
         if (touches(x - player.x, y - player.y, radius + player.radius)) hurt(power);
     } else {
         for (auto &e : enemies)
-            if (touches(x - e.x, y - e.y, radius + e.radius)) {
+            if (e.hp > 0 && touches(x - e.x, y - e.y, radius + e.radius)) {
                 ++hit;
                 wound(e, power, card);
                 if (burning) ignite(e, card);
@@ -944,6 +947,7 @@ void Run::updateEnemies() {
             strike(e, e.burnPower * dt, e.burnCard);
             e.flash = flash;
             if ((e.burn -= dt) <= 0) e.burnPower = 0;
+            if (e.hp <= 0) continue; // Burnt to death. It leaves the field at the end of the tick.
         }
         if (e.chill > 0 && (e.chill -= dt) <= 0) e.slow = 0;
         if (e.daze > 0) {
@@ -1205,7 +1209,8 @@ void Run::heroSkill() {
     }
     case 3:
         explode(p.x, p.y, evo ? 200.f : 150.f, p.damage * power, false, card);
-        p.invulnerable = std::max(p.invulnerable, evo ? 1.f : .6f);
+        // Never more than half of the time, however fast the skill returns.
+        p.invulnerable = std::max(p.invulnerable, std::min(evo ? 1.f : .6f, skillClock_ * .5f));
         break;
     case 5: {
         const float price = .04f * p.maxHp;
@@ -1275,7 +1280,7 @@ void Run::dashCut() {
         cue({Cue::Hit, e.x, e.y, direction_.x, direction_.y, e.radius, heroCard(3)});
         if (evo && e.hp <= 0 && !refunded_) {
             refunded_ = true;
-            player.dashCooldown *= .5f;
+            player.dashCooldown = std::max(player.dashCooldown * .5f, player.dash + shortestDash() - dashTime_);
         }
     }
 }
@@ -1335,17 +1340,18 @@ void Run::tickGadgets() {
 // One full turn of a blade. Cuts everyone around the point once somebody comes within reach.
 int Run::slash(float x, float y, float reach, float power, int card, bool gold) {
     const Enemy *target = nullptr;
-    float best = reach * reach;
+    float best = 1e9f;
+    const int owner = ownerOf(card);
     for (const auto &e : enemies) {
         const float d = squared(e.x - x, e.y - y);
-        if (e.hp > 0 && d <= best) {
+        // A guard stops at the edge of a body, so for him the edge of a large one is close enough.
+        if (e.hp > 0 && d < best && touches(e.x - x, e.y - y, reach + (owner < 0 ? e.radius : 0))) {
             best = d;
             target = &e;
         }
     }
     if (!target) return 0;
     const Vec dir = unit(target->x - x, target->y - y);
-    const int owner = ownerOf(card);
     if (owner >= 0) {
         if (player.swing == 0) player.swing = .24f;
         if (dir.x != 0 || dir.y != 0) {
@@ -1449,12 +1455,16 @@ void Run::updateShots() {
     });
 }
 
+bool Run::ended() {
+    if (player.hp > 0 && !fallen_) return false;
+    player.hp = 0;
+    phase = Phase::Lost;
+    return true;
+}
+
 void Run::tick(float dx, float dy, bool dash) {
     if (phase != Phase::Playing) return;
-    if (player.hp <= 0) {
-        phase = Phase::Lost;
-        return;
-    }
+    if (ended()) return;
     elapsed = ++ticks_ / 60.f;
     move(dx, dy, dash);
     std::erase_if(effects, [](Effect &fx) { return (fx.remaining -= dt) <= 0; });
@@ -1463,6 +1473,7 @@ void Run::tick(float dx, float dy, bool dash) {
         explode(w.x, w.y, w.radius, w.damage, true);
         return true;
     });
+    if (ended()) return; // Before gems, chests and doors that could save the hero.
     // A fresh pack converges from the margins. Allow a short lull before new singles.
     if (!bossRoom() && ticks_ % (surgePeriod * 60) == 0 && ticks_ < limit_) {
         for (int i = 0; i < surgeSize; ++i)
@@ -1493,9 +1504,8 @@ void Run::tick(float dx, float dy, bool dash) {
         cue({Cue::Kill, e.x, e.y, 1, 0, e.radius});
         return true;
     });
-    if (player.hp <= 0) {
-        phase = Phase::Lost;
-    } else if (journal.rolls > 0) {
+    if (ended()) return;
+    if (journal.rolls > 0) {
         nextDraft(); // The end of the room, if this was it, waits for one more tick.
     } else if (bossRoom() && !boss()) {
         sweep();
