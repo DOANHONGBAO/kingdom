@@ -30,7 +30,7 @@ else()
 endif()
 set_property(TARGET raylib PROPERTY COMPILE_DEFINITIONS "${raylib_defs}")
 
-add_library(arena_sim src/arena/Run.cpp src/arena/Omens.cpp src/arena/Levels.cpp src/arena/Records.cpp)
+add_library(arena_sim src/arena/Exploration.cpp src/arena/Run.cpp src/arena/Omens.cpp src/arena/Levels.cpp src/arena/Records.cpp)
 target_include_directories(arena_sim PUBLIC src)
 target_link_libraries(arena_sim PUBLIC nlohmann_json::nlohmann_json)
 if(MINGW)
@@ -41,7 +41,7 @@ if(MSVC)
 else()
     target_compile_options(arena_sim PUBLIC -Wall -Wextra -Wpedantic)
 endif()
-add_executable(Kingdom src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp src/arena/Terrain.cpp
+add_executable(Kingdom src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp src/arena/Terrain.cpp
     src/arena/Fx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
     src/arena/OmenArt.cpp src/arena/LevelArt.cpp src/arena/OmenViews.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)

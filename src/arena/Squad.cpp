@@ -156,12 +156,12 @@ void Views::cardExtras(Pick pick, Rectangle scene) {
         ribbon("Cộng hưởng: " + r.pairs[pair].name, x, scene.y + 16, sky);
     // Progress towards the next star, for copies equal to this one.
     if (pick.star < 4 && !forged) {
-        const int have = r.stock(pick.card)[pick.star - 1], gain = r.catalog[pick.card].category == Category::Troop ? 2 : 1;
+        const int have = r.stock(pick.card)[pick.star - 1];
         DrawRectangleRec({x - 28, scene.y + scene.height - 19, 56, 17}, Fade(shadow, .85f));
         for (int i = 0; i < 3; ++i)
             skin::stud(x + (i - 1) * 14, scene.y + scene.height - 11, 2,
                        i < have          ? starColors[pick.star - 1]
-                       : i < have + gain ? ColorLerp(dim, starColors[pick.star - 1], .45f + .3f * std::sin(time * 5))
+                       : i == have ? ColorLerp(dim, starColors[pick.star - 1], .45f + .3f * std::sin(time * 5))
                                          : dim);
     }
 }

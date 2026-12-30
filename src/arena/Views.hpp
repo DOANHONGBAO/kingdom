@@ -70,6 +70,7 @@ class Views {
     void abilities();
     void reward();
     void choices();
+    bool showMap{true};
     void hud();
     Records records;
     bool recapped{}; // The boss summary was seen, so show the artifacts.

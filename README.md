@@ -43,6 +43,14 @@ Mỗi ải gồm ba phòng sinh tồn, sau đó là một phòng boss. Đấu tr
 
 Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 12 con xuất hiện cùng lúc. Tránh đứng lâu ở góc. Khi boss còn dưới 45% máu, nhịp ra chiêu nhanh hơn.
 
+### Bản đồ và pháo đài
+
+Nhấn **M** để ẩn hoặc hiện bản đồ nhỏ. Chấm xanh trắng là bạn, khung trắng là vùng nhìn thấy. Chấm đỏ là quái, vòng tím là cổng. Biểu tượng thành đỏ đánh dấu nơi có kho báu.
+
+- Phòng 2 và 3 mỗi ải có một pháo đài. Bước vào vòng đỏ để đánh thức ba hộ vệ. Rút khỏi vòng lớn khi chưa thắng sẽ đặt lại trận đánh. Hạ cả ba rồi chạm rương giữa sân để nhận 30 vàng và một phước lành. Có thể bỏ qua pháo đài.
+- Mỗi phòng sinh tồn có 60% cơ hội sinh **một** rương gỗ vào thời điểm ngẫu nhiên từ giây 60 đến 255. Chạm rương hình tim để hồi 25% máu tối đa. Nếu đầy máu, rương vẫn còn. Rương nam châm hút toàn bộ ngọc và vàng rời, để nguyên rương tinh anh.
+- Phần thưởng khám phá phải nhặt trước khi hết giờ. Phòng boss không có pháo đài hay rương gỗ.
+
 ### Nhật thực, quái tinh anh và phòng bí mật
 
 - **Nhật thực** bắt đầu từ khoảng 30% thời gian của phòng sinh tồn rồi tối dần. Quái có thêm máu, tốc độ và sát thương, đồng thời dễ rơi vàng hơn. Phòng boss không có nhật thực.
@@ -88,7 +96,7 @@ Mỗi lần lên cấp, trận đấu dừng lại để tung hai xúc xắc r�
 
 Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, không cần tung xúc xắc.
 
-- **Ghép sao:** ba bản giống nhau, cùng số sao tự ghép thành một bản cao hơn một sao, tối đa Bạch kim. Quy tắc này dùng cho lính, phép và kỹ năng. Mỗi thẻ lính gọi hai lính, từng lính tính riêng khi ghép.
+- **Ghép sao:** ba bản giống nhau, cùng số sao tự ghép thành một bản cao hơn một sao, tối đa Bạch kim. Quy tắc này dùng cho lính, phép và kỹ năng. Mỗi thẻ lính gọi đúng một lính.
 - **Anh hùng và lính:** người chơi điều khiển một trong bảy anh hùng, chọn ở đại sảnh. Mỗi anh hùng có ba kỹ năng, gồm một tăng chỉ số, một tự kích hoạt và một kích hoạt khi lướt. Đổi anh hùng ở đại sảnh sẽ chuyển kỹ năng sang loại tương ứng. Tối đa 10 lính đi theo, ưu tiên lính nhiều sao. Lính còn lại chờ ghép.
 - **Tiến hóa:** thẻ từ sao Vàng trở lên đổi tên, đổi hình và có thêm hiệu ứng. Anh hùng tiến hóa khi có một kỹ năng sao Vàng.
 - **Cộng hưởng:** 17 cặp thẻ mở hiệu ứng riêng, liệt kê trong màn tạm dừng và `synergies` của cấu hình.
@@ -98,7 +106,7 @@ Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, 
   |---|---|---|
   | Hỏa | Pháp sư lửa, Bá tước máu, Lính pháo | Đốt cháy 3 giây, mỗi giây 12% sát thương của đòn |
   | Băng | Kỵ sĩ bình minh, Sát thủ bóng đêm, Vệ binh | Làm chậm 25% trong 1,5 giây, boss chỉ chịu 40% mức đó |
-  | Lôi | Nữ xạ thủ, Chiến tướng búa sấm, Thợ máy, Đội xạ thủ | Sét lan sang một quái gần nhất trong 140 điểm ảnh, gây 30% sát thương của đòn |
+  | Lôi | Nữ xạ thủ, Chiến tướng búa sấm, Thợ máy, Xạ thủ | Sét lan sang một quái gần nhất trong 140 điểm ảnh, gây 30% sát thương của đòn |
 - **Giữ và loại:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thẻ lính đang giữ chờ tới lần lên cấp kế tiếp. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
 
 Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật để giữ mãi, kể cả khi bắt đầu chiến dịch mới. Chọn cổ vật đã có sẽ đổi thành 2 xu.

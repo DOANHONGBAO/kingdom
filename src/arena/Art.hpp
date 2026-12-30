@@ -33,6 +33,8 @@ class Art {
     Vector2 size(const std::string &key) const; // One frame in source pixels.
     void draw(const std::string &key, Vector2 at, float height, int frame = 0, bool flip = false,
               Color tint = WHITE) const;
+    void landmarks(const Run &r) const;
+    void minimap(const Run &r, Rectangle area) const;
     void field(const Run &r, float t);
     void prepare(const Run &r);
     void champion(Vector2 at, float size, int row, int frame, bool flip, int cloak = 0,

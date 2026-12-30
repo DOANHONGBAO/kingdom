@@ -242,7 +242,7 @@ void effect(Run &run, Pick pick) {
     const int card = pick.card;
     check(run.star(card) == pick.star || run.star(card) == pick.star + 1, "Card lost its star");
     if (card >= 3 && card < 6) {
-        check(run.allies.size() == 2, "Incorrect soldier count");
+        check(run.allies.size() == 1, "Incorrect soldier count");
         for (auto ally : run.allies)
             check(ally.card == card && ally.star == pick.star, "Wrong soldier type");
         return;
@@ -339,14 +339,14 @@ Run chest(const Path &data, int hero, const std::vector<Pick> &deck, unsigned se
 void squads(const Path &data) {
     // Three equal soldiers merge into one of the next star, up to platinum.
     const auto held = [&](const std::vector<Pick> &deck) { return chest(data, 1, deck).stock(3); };
-    check(held({3}) == Stock{2, 0, 0, 0} && held({3, 3}) == Stock{1, 1, 0, 0} &&
-              held({3, 3, 3}) == Stock{0, 2, 0, 0} && held({{3, 2}, {3, 2}, 3}) == Stock{2, 1, 1, 0},
+    check(held({3}) == Stock{1, 0, 0, 0} && held({3, 3}) == Stock{2, 0, 0, 0} &&
+              held({3, 3, 3}) == Stock{0, 1, 0, 0} && held({{3, 2}, {3, 2}, 3, 3, 3}) == Stock{0, 0, 1, 0},
           "Soldiers merged into the wrong stars");
-    check(held({{3, 3}, {3, 3}}) == Stock{0, 0, 1, 1} && held(std::vector<Pick>(9, {3, 4})) == Stock{0, 0, 0, 18},
+    check(held({{3, 3}, {3, 3}, {3, 3}}) == Stock{0, 0, 0, 1} && held(std::vector<Pick>(9, {3, 4})) == Stock{0, 0, 0, 9},
           "Platinum must be the last star");
     Run pair = chest(data, 1, {3, 3});
-    check(pair.allies.size() == 2 && pair.allies[0].star == 2 && !pair.evolved(3) && pair.merges(3) == 2 &&
-              pair.merges({3, 2}) == 3 && pair.merges(4) == 0 && pair.merges({3, 4}) == 0,
+    check(pair.allies.size() == 2 && pair.allies[0].star == 1 && !pair.evolved(3) && pair.merges(3) == 2 &&
+              pair.merges({3, 2}) == 0 && pair.merges(4) == 0 && pair.merges({3, 4}) == 0,
           "Merge preview is wrong");
     // Merging never weakens a card, and every star is stronger than the last.
     for (int star = 1; star < 4; ++star) {
@@ -354,7 +354,7 @@ void squads(const Path &data) {
         check(three.star(2) == star + 1 && three.player.damage > two.player.damage, "Merging weakened a card");
     }
     // The best soldiers follow, and no deck can exceed the soldier limit.
-    Run crowd = chest(data, 1, {{3, 1}, {3, 2}, {3, 3}, {4, 1}, {4, 2}, {4, 3}, {5, 1}, {5, 2}, {5, 4}});
+    Run crowd = chest(data, 1, {{3, 4}, {4, 4}, {5, 3}, {5, 4}, {3, 1}, {3, 2}, {3, 3}, {4, 1}, {4, 2}, {4, 3}, {5, 1}, {5, 2}, {5, 4}});
     check(int(crowd.allies.size()) == crowd.maxSoldiers && crowd.maxSoldiers == 10, "Soldier cap failed");
     check(crowd.allies.front().star == 4 && crowd.allies.back().star == 2, "Weak soldiers took a place");
     for (int c : {3, 4, 5})
@@ -379,7 +379,7 @@ void squads(const Path &data) {
           "The bag shows a wrong strength");
     const float before = other.player.maxHp;
     other.phase = Phase::Playing;
-    check(other.addCard(4) && other.allies.size() == 2 && other.player.maxHp == before && !other.addCard(9),
+    check(other.addCard(4) && other.allies.size() == 1 && other.player.maxHp == before && !other.addCard(9),
           "Card granted mid-room was not applied");
 }
 

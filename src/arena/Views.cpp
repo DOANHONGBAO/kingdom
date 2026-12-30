@@ -387,9 +387,7 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
             auto key = (evo ? "evo" : "ally") + num(c);
             auto size = art.size(key);
             const float scale = evo ? (c == 4 ? 3 : 4) : c == 4 ? 4 : c == 5 ? 5 : 6;
-            for (int j : {-1, 1})
-                art.draw(key, {x + j * 50, floor - size.y * scale / 2 + j * 3}, size.y * scale,
-                         step + j + 1, j > 0);
+            art.draw(key, {x, floor - size.y * scale / 2}, size.y * scale, step);
         }
     } else {
         frameBox({x - 68, scene.y + 6, 136, 136}, accent, deep, deep, 2);
@@ -606,6 +604,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
                  scale});
     art.field(r, time);
     if (r.phase == Phase::Playing) {
+        art.landmarks(r);
         art.gems(r, r.elapsed);
         art.omens(r, r.elapsed);
         art.actors(r, r.elapsed);
@@ -631,6 +630,14 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     else if (!paused) {
         hud();
         omenHud();
+        if (interactive && IsKeyPressed(KEY_M)) showMap = !showMap;
+        if (showMap) {
+            frameBox({1050, 555, 220, 154}, rim, Fade(ink, .93f), ink, 2);
+            art.minimap(r, {1060, 563, 200, 120});
+            text("[M]  Bản đồ", 1061, 694, 15, paper, 0);
+            if (r.fort.state == FortState::Fighting)
+                text(num(r.fort.guards) + " hộ vệ", 1258, 694, 15, gold, 2);
+        }
     } else {
         DrawRectangle(0, 0, 1280, 720, Fade(shadow, .82f));
         panel({331, 127, 618, 412}, gold, ink);
@@ -658,11 +665,11 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         text(TextFormat("%d FPS    %d enemies   %d shots   %d effects   %.0f, %.0f", GetFPS(),
                         int(r.enemies.size()), int(r.shots.size()), art.fx.count(), r.player.x, r.player.y),
              15, 690, 20, WHITE, 0);
-    if (settings.showFps && !debug) text(TextFormat("%d FPS", GetFPS()), 1268, 706, 16, soft, 2);
+    if (settings.showFps && !debug) text(TextFormat("%d FPS", GetFPS()), 1268, r.phase == Phase::Playing && showMap ? 504 : 706, 16, soft, 2);
     if (saveError)
         text("Không thể đọc hoặc ghi tiến trình", 640, 22, 17, ORANGE);
     else if (!art.has("soldier") || !art.has("relic31"))
-        text("Thiếu ảnh cục bộ", 1140, 692, 18, ORANGE);
+        text("Thiếu ảnh cục bộ", 1140, r.phase == Phase::Playing && showMap ? 530 : 692, 18, ORANGE);
     EndMode2D();
     EndScissorMode();
 }

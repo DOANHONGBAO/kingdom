@@ -34,7 +34,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 |---|---|---|
 | L1 | Ba lính cùng loại, cùng sao ghép thành một lính cao hơn một sao. Bốn bậc: đồng, bạc, vàng, bạch kim. Bạch kim không ghép tiếp. | Trang |
 | L2 | Phép và kỹ năng hero cũng ghép theo quy tắc ba bản giống nhau. | Đang có |
-| L3 | Mỗi thẻ lính cho hai lính. Việc ghép tính theo số lính. | Đang có |
+| L3 | Mỗi thẻ lính cho đúng một lính, kể cả khi nạp lại bộ thẻ cũ. | Trang |
 | L4 | Chỉ có một hero và tối đa 10 lính ra trận. Lính nhiều sao ra trước. Lính dư vẫn được giữ để ghép. | Đề xuất, Trang đã được báo |
 | L5 | Ghép sao không bao giờ làm đội yếu đi. | Đề xuất |
 | L6 | Thẻ kỹ năng luôn thuộc về hero đang chọn. Đổi hero thì kỹ năng đổi theo, giữ nguyên số sao. | Đang có |
@@ -73,6 +73,14 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | P5 | Không cổ vật nào được nhận hai lần. Chọn cổ vật đã có thì đổi thành 2 xu. | Đề xuất |
 | P6 | Không được âm xu, âm vàng, hay mua khi chưa đủ. Xu tối đa 99. Vàng trong tệp lưu được cắt về tối đa 99.999. | Đề xuất |
 
+## 4b. Khám phá
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| K1 | Phòng 2 và 3 có pháo đài tùy chọn. Tới gần đánh thức ba hộ vệ. Rời xa khi chưa thắng thì pháo đài đặt lại. | Đề xuất |
+| K2 | Hạ hết hộ vệ rồi chạm rương giữa sân để nhận vàng và một phước lành. Hộ vệ không rơi đồ riêng. | Đề xuất |
+| K3 | Mỗi phòng sinh tồn có 60% cơ hội sinh một rương gỗ từ giây 60 đến 255, hồi 25% máu tối đa hoặc hút ngọc và vàng rời. Rương khám phá chưa mở không được tự thu khi hết giờ. | Đề xuất |
+
 ## 5. Thua, thoát và chơi tiếp
 
 | Mã | Quy định | Nguồn |
@@ -88,7 +96,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| G1 | Tối đa 110 quái do game tự thả. Quái tinh anh có thể vượt thêm vài con. | Đang có |
+| G1 | Tối đa 110 quái do game tự thả. Quái tinh anh và ba hộ vệ pháo đài có thể vượt thêm vài con. | Đang có |
 | G2 | Tối đa 120 ngọc kinh nghiệm và 80 vật phẩm trên sân. Vượt mức thì ngọc được gộp, không mất điểm. | Đang có |
 | G3 | Hiệu ứng hình ảnh có trần riêng và không ảnh hưởng tới luật chơi. | Đang có |
 | G4 | Mọi vị trí nằm trong bản đồ và mọi chỉ số là số hữu hạn. | Đang có |

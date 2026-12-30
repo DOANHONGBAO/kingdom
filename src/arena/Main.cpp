@@ -159,7 +159,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         r.menu();
         r.setHero(hero);
         r.progress.bestRoom = 2;
-        check(r.resume({{Run::heroCard(hero), 3}, {Run::heroCard(hero, 1), 2}, Run::heroCard(hero, 2), {3, 4}, 3, {4, 2}, {4, 3}, {5, 2}, {5, 3}, {5, 1}, {6, 2}, {6, 2}, {7, 3}}, 3));
+        check(r.resume({{Run::heroCard(hero), 3}, {Run::heroCard(hero, 1), 2}, Run::heroCard(hero, 2), {3, 4}, {3, 3}, {3, 2}, {4, 4}, 3, {4, 2}, {4, 3}, {5, 2}, {5, 3}, {5, 1}, {6, 2}, {6, 2}, {7, 3}}, 3));
         check(int(r.allies.size()) == r.maxSoldiers);
         for (int j = 0; j < 3300; ++j) {
             settle(r);
@@ -307,7 +307,17 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             }
             settle(r);
             screenshot(TextFormat("map%d-%d.png", stage, room));
-            if (room > 1) continue;
+            if (room > 1) {
+                check(r.fort.state == FortState::Sealed);
+                r.player.x = r.fort.x + 215;
+                r.player.y = r.fort.y - 10;
+                r.supplies = {{r.fort.x - 395, r.player.y + 80, stage % 2 == 1}};
+                r.tick();
+                check(r.fort.guards == 3);
+                r.newsTime = 0;
+                screenshot(TextFormat("fort%d.png", stage));
+                continue;
+            }
             // Each body on both sides of the player, plain and elite, to check size and facing.
             r.enemies.clear();
             r.shots.clear();
