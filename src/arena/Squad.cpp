@@ -132,7 +132,8 @@ bool Views::useTools(int slot, Rectangle b) {
 void Views::elementTag(int card, float x, float y) {
     const Element e = r.element(card);
     if (e == Element::None) return;
-    const std::string label = std::string("Hệ ") + elementInfo[int(e)].name;
+    // Beside a skill picture there is only room for the name.
+    const std::string label = std::string(card < 6 ? "Hệ " : "") + elementInfo[int(e)].name;
     const float w = MeasureTextEx(art.font, label.c_str(), 16, .35f).x + 34;
     DrawRectangleRec({x, y - 12, std::round(w), 24}, Fade(shadow, .82f));
     Art::emblem(e, {x + 14, y}, 2);

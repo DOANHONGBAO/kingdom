@@ -27,7 +27,7 @@ Run stage(const Path &data, int hero, std::vector<Vec> bodies, std::vector<Pick>
         e.x = run.player.x + at.x;
         e.y = run.player.y + at.y;
         e.radius = 10;
-        e.hp = e.maxHp = 1e6f;
+        e.hp = e.maxHp = 1e4f; // Small enough for a float to hold every tick of a fire.
         run.enemies.push_back(e);
     }
     return run;
