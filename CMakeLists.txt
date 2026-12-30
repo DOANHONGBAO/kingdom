@@ -30,7 +30,7 @@ else()
 endif()
 set_property(TARGET raylib PROPERTY COMPILE_DEFINITIONS "${raylib_defs}")
 
-add_library(arena_sim src/arena/Run.cpp src/arena/Omens.cpp src/arena/Levels.cpp src/arena/Records.cpp)
+add_library(arena_sim src/arena/Run.cpp src/arena/Omens.cpp src/arena/Levels.cpp src/arena/Evolution.cpp src/arena/Records.cpp)
 target_include_directories(arena_sim PUBLIC src)
 target_link_libraries(arena_sim PUBLIC nlohmann_json::nlohmann_json)
 if(MINGW)
@@ -43,7 +43,7 @@ else()
 endif()
 add_executable(Kingdom src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp src/arena/Terrain.cpp
     src/arena/Fx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Squad.cpp src/arena/Save.cpp
-    src/arena/OmenArt.cpp src/arena/LevelArt.cpp src/arena/OmenViews.cpp)
+    src/arena/OmenArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/OmenViews.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)
 target_compile_definitions(Kingdom PRIVATE KINGDOM_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 option(KINGDOM_DEV "Show diagnostics with F1" OFF)
@@ -58,6 +58,8 @@ install(FILES data/arena.json DESTINATION data COMPONENT Game)
 install(DIRECTORY assets_custom/maps DESTINATION assets_custom COMPONENT Game)
 # VT323 is under the SIL Open Font License, which travels with it.
 install(DIRECTORY assets_custom/fonts DESTINATION assets_custom COMPONENT Game)
+# Drawn for this project by tools/draw_heroes.py, so these may ship.
+install(DIRECTORY assets_custom/heroes DESTINATION assets_custom COMPONENT Game)
 # Drawn for this project by tools/draw_effects.py, so it may ship.
 install(DIRECTORY assets_custom/fx DESTINATION assets_custom COMPONENT Game)
 install(FILES "${raylib_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME raylib.txt COMPONENT Game)

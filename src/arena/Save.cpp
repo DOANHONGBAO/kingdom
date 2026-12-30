@@ -8,6 +8,7 @@ namespace {
 bool real(int card, int star = 1) {
     return card >= 0 && card < 21 && (card < 9 || card > 14) && star >= 1 && star <= 4;
 }
+constexpr int shapeCode = 1000;
 } // namespace
 using Json = nlohmann::json;
 bool Save::read(Run &r) {
@@ -27,6 +28,8 @@ bool Save::parse(Run &r) try {
     j.at("points").get_to(p.points);
     j.at("skills").get_to(p.skills);
     j.at("artifacts").get_to(p.artifacts);
+    p.shapes = j.value("shapes", 0); // Absent before special items existed.
+    p.worn = j.value("worn", 0);
     if (j.contains("perks")) { // Added later. A shorter list leaves new upgrades at zero.
         const auto perks = j.at("perks").get<std::vector<int>>();
         if (perks.size() > p.perks.size()) return false;
@@ -36,6 +39,8 @@ bool Save::parse(Run &r) try {
     tmp.file = file;
     const auto ids = j.at("picks").get<std::vector<int>>();
     j.at("offers").get_to(tmp.offers);
+    for (int &c : tmp.offers) // Special items are stored by hero, because their place may move.
+        if (c >= shapeCode) c = r.shapeCard(std::min(c - shapeCode, 99));
     tmp.reroll = j.at("reroll");
     tmp.waiting = static_cast<Phase>(j.at("phase").get<int>());
     if (ids.size() > Run::maxPicks) return false;
@@ -98,7 +103,7 @@ bool Save::parse(Run &r) try {
     if (artifacts || tmp.waiting == Phase::Cards)
         for (int i = 0; i < 3; ++i) {
             const int c = tmp.offers[i];
-            if (artifacts ? c < 9 || c > 14
+            if (artifacts ? (c < 9 || c > 14) && r.shapeOf(c) < 0
                           : !real(c, tmp.stars[i]) || Run::skillOf(c, tmp.hero) != c)
                 return false;
         }
@@ -175,17 +180,20 @@ bool Save::write(const Run &r) try {
     std::filesystem::create_directories(file.parent_path());
     const auto &p = r.progress;
     std::vector<int> ids, levels;
+    auto shown = offers;
+    for (int &c : shown)
+        if (r.shapeOf(c) >= 0) c = shapeCode + r.shapeOf(c);
     for (const Pick &pick : picks) {
         ids.push_back(pick.card);
         levels.push_back(pick.star);
     }
     Json state = {
         {"version", 3},       {"hero", hero},       {"room", room},            {"banned", banned},
-        {"locked", locked},   {"picks", ids},     {"phase", int(waiting)},   {"offers", offers},
+        {"locked", locked},   {"picks", ids},     {"phase", int(waiting)},   {"offers", shown},
         {"dice", dice}, {"rolled", rolled}, {"stars", levels}, {"offerStars", stars}, {"lockedStar", lockedStar},
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},
         {"points", p.points}, {"skills", p.skills}, {"artifacts", p.artifacts},
-        {"perks", p.perks}};
+        {"perks", p.perks},   {"shapes", p.shapes},      {"worn", p.worn}};
     auto temp = file;
     temp += ".tmp";
     std::ofstream out(temp);

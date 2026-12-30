@@ -18,7 +18,8 @@ int Run::xpNeeded() const {
 }
 
 float Run::levelBonus(int stat) const {
-    return float(journal.level - 1) * (stat == 0 ? growth_.hp : stat == 1 ? growth_.damage : growth_.energy);
+    return float(journal.level - 1) * (stat == 0 ? growth_.hp : stat == 1 ? growth_.damage : growth_.energy) +
+           float(form()) * (stat == 0 ? evolution_.hp : stat == 1 ? evolution_.damage : evolution_.energy);
 }
 
 void Run::dropGem(const Enemy &e) {
@@ -45,15 +46,17 @@ void Run::gainXp(int amount) {
     journal.xp += amount;
     while (journal.level < maxLevel && journal.xp >= xpNeeded()) {
         journal.xp -= xpNeeded();
-        const float damage = 1 + levelBonus(1), energy = 1 + levelBonus(2);
+        const float health = levelBonus(0), damage = 1 + levelBonus(1), energy = 1 + levelBonus(2);
+        const int before = form();
         ++journal.level;
         // Scale in place, so blessings and soldiers already on the field stay as they are.
         player.damage *= (1 + levelBonus(1)) / damage;
         dashPeriod *= energy / (1 + levelBonus(2));
-        player.maxHp += growth_.hp;
-        player.hp += growth_.hp;
+        player.maxHp += levelBonus(0) - health;
+        player.hp += levelBonus(0) - health;
         levelTime = 2;
-        ++journal.rolls;
+        if (journal.level % rollEvery == 0) ++journal.rolls;
+        if (form() > before) evolve();
     }
     if (journal.level >= maxLevel) journal.xp = 0;
 }

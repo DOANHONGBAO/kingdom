@@ -85,6 +85,14 @@ struct Synergy {
     std::array<int, 2> cards{};
     std::string name, description;
 };
+// How a hero looks as it grows. Every part is optional, and a hero without names keeps its own.
+struct Look {
+    std::vector<std::string> forms; // Names from the first evolution on.
+    std::string shape, item, text;  // Another shape, the special item that gives it, and its effect.
+};
+struct Well { // Drags enemies to its center.
+    float x{}, y{}, radius{}, remaining{};
+};
 // What a campaign carries from room to room, besides the journal.
 struct Deck {
     std::vector<Pick> cards;
@@ -105,6 +113,7 @@ struct Progress {
     std::vector<int> artifacts;  // Persistent indices into catalog.
     int bestRoom{};              // Normal rooms credited for skill points in this stage.
     std::array<int, upgradeCount - 3> perks{}; // Levels of the upgrades after the three skills.
+    int shapes{}, worn{}; // One bit per hero: the special item is owned, and is in use.
 };
 
 class Run {
@@ -147,6 +156,12 @@ class Run {
     std::vector<Gem> gems;
     int maxLevel{};
     float levelTime{}; // Counts down after a level-up.
+    std::vector<int> evolveAt; // Levels that bring the next form.
+    int rollEvery{1};          // Levels between two rolls of the dice.
+    std::vector<Look> looks;   // One per hero.
+    float evolveTime{};        // Counts down after an evolution.
+    static constexpr float evolveSpan = 2.6f, wellSpan = .45f;
+    std::vector<Well> wells;
     Portal portal;
     Secret secret{};
     int boonOffer{};
@@ -200,6 +215,13 @@ class Run {
     bool trade();             // Chest: spend tradeCost() shards on a random boon.
     [[nodiscard]] int xpNeeded() const; // For the next level.
     [[nodiscard]] float levelBonus(int stat) const; // Health, then damage and energy as fractions.
+    [[nodiscard]] int form() const;                 // 0 at first, then one more per evolution.
+    [[nodiscard]] const std::string &title() const; // Name of the hero's present form.
+    [[nodiscard]] int shapeCard(int id) const { return firstShape_ + id; } // Special item of a hero.
+    [[nodiscard]] int shapeOf(int card) const;      // Hero of a special item, or -1 for other cards.
+    [[nodiscard]] bool ownsShape(int id) const;
+    [[nodiscard]] bool shifted() const; // The hero wears its special item.
+    bool wear(int id, bool on);         // Menu only.
     void await(Phase reward); // After resume(): go back to the reward of a finished room.
     void menu();              // Abandon stage to Menu, preserve permanent progress.
 
@@ -219,6 +241,10 @@ class Run {
         float first{}, step{}, curve{}, magnet{}, hp{}, damage{}, energy{};
         std::array<int, 5> worth{}; // Walker, runner, shooter, elite, boss.
     } growth_;
+    struct Evolution {
+        float hp{}, damage{}, energy{}, reach{}, burst{}, blow{};
+    } evolution_;
+    int firstShape_{}, cuts_{};
     std::mt19937 fate_; // Separate stream, so events do not shift spawns or card offers.
     std::vector<Vec> summons_;
     int portalTick_{-1};
@@ -272,6 +298,12 @@ class Run {
     void dropGem(const Enemy &enemy);
     void gainXp(int amount);
     void tickGems();
+    void evolve();
+    void tickEvolution();
+    [[nodiscard]] float formReach() const;
+    void foxfire(Shot shot);
+    void dragonCut(float reach);
+    void openWell(float x, float y, float radius);
     void enterSecret();
     void applyBoon(int boon);
     void grant(int boon);

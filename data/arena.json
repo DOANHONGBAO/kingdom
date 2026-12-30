@@ -37,8 +37,12 @@
     "portal_chance": 0.75, "portal_seconds": 55
   },
   "levels": {
-    "max_level": 30, "first": 45, "step": 35, "curve": 2, "magnet": 165,
-    "hp": 5, "damage": 0.02, "energy": 0.02, "worth": [1, 1, 2, 25, 80]
+    "max_level": 120, "roll_every": 5, "first": 25, "step": 1.05, "curve": 0.002, "magnet": 165,
+    "hp": 1, "damage": 0.003, "energy": 0.002, "worth": [1, 1, 2, 25, 80]
+  },
+  "evolution": {
+    "levels": [30, 60, 90, 120],
+    "hp": 30, "damage": 0.1, "energy": 0.05, "reach": 0.08, "burst": 270, "blow": 5
   },
   "enemies": [
     { "hp": 33, "speed": 82, "radius": 17, "damage": 12, "period": 1.0 },
@@ -51,9 +55,18 @@
     { "name": "Tử thần nhật thực", "hp": 320000, "speed": 92, "radius": 55, "damage": 60, "period": 3.1 }
   ],
   "heroes": [
-    { "hp": 1.0, "speed": 1.06, "damage": 1.0, "period": 0.85 },
-    { "hp": 1.0, "speed": 1.0, "damage": 1.35, "period": 0.9, "slash": 125 },
-    { "hp": 1.0, "speed": 1.0, "damage": 1.0, "period": 1.3, "blast": 62 }
+    { "hp": 1.0, "speed": 1.06, "damage": 1.0, "period": 0.85,
+      "forms": ["Thợ săn rừng sâu", "Phong tiễn sứ", "Nguyệt ảnh xạ thần", "Nữ thần Nguyệt Thực"],
+      "shape": { "name": "Linh hồ xạ thủ", "item": "Mặt nạ Linh Hồ",
+        "text": "Nữ xạ thủ hóa Linh hồ: mỗi lần bắn 3 lửa hồ ly vào 3 quái khác nhau, thiêu cháy, sát thương mỗi tia ×0,7." } },
+    { "hp": 1.0, "speed": 1.0, "damage": 1.35, "period": 0.9, "slash": 125,
+      "forms": ["Kỵ sĩ thép", "Hiệp sĩ sư tử", "Thánh kỵ hoàng kim", "Chiến thần Nhật Thực"],
+      "shape": { "name": "Long kỵ sĩ", "item": "Ngọc Rồng Cổ",
+        "text": "Kỵ sĩ hóa Long kỵ sĩ: chém rộng thêm 25% và thiêu cháy, nhát thứ 3 phun lửa quanh mình. Chém chậm hơn 12%." } },
+    { "hp": 1.0, "speed": 1.0, "damage": 1.0, "period": 1.3, "blast": 62,
+      "forms": ["Hỏa thuật sư", "Phượng hoàng pháp sư", "Đại hiền giả", "Hỏa thần Nhật Thực"],
+      "shape": { "name": "Ma vương hắc ám", "item": "Cổ thư Bóng Đêm",
+        "text": "Pháp sư hóa Ma vương: cầu bóng tối nổ xong hút quái xung quanh lại một chỗ." } }
   ],
   "squad": { "max_soldiers": 10, "max_banished": 3 },
   "synergies": [
