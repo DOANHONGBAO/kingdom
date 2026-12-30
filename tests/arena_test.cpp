@@ -566,7 +566,7 @@ void campaign(const Path &data) {
             while (run.rolled) check(run.choose(0), "Could not take a level-up card");
             offers(run, false);
             const auto size = run.cards.size();
-            check(run.choose(0) && run.cards.size() == size + 1 && run.cards == run.keptCards(),
+            check(run.choose(0) && run.cards.size() == size + 1 && run.cards == run.kept().cards,
                   "Deck lost cards");
             Run resumed(data, 99);
             check(resumed.restore(run.progress) && !resumed.resume({9}, 1) &&

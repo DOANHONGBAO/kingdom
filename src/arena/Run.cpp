@@ -206,10 +206,10 @@ bool Run::restore(const Progress &saved) {
 void Run::menu() {
     if (phase == Phase::Victory)
         journal = entry = {};
-    else if (phase == Phase::Artifacts)
-        entry = journal;
-    else
+    else if (midRoom())
         journal = entry;
+    else
+        entry = journal;
     drops.clear();
     gems.clear();
     portal = {};
@@ -217,7 +217,7 @@ void Run::menu() {
     room = 1;
     kills = 0;
     cards.clear();
-    entryCards_.clear();
+    entryDeck_ = {};
     banned.clear();
     locked = -1;
     enemies.clear();
@@ -360,6 +360,8 @@ bool Run::setHero(int id) {
     return true;
 }
 
+int Run::rollStar() const { return rolled ? quality(dice[0], dice[1]) : 2; }
+
 bool Run::canTake(int card) const {
     return draftable(card) && skillOf(card, hero) == card && !owns(banned, card);
 }
@@ -416,6 +418,7 @@ bool Run::banish(int slot) {
             if (canTake(c) && !shown(c) && heroic(c)) pool.push_back(c);
     banned.push_back(old);
     if (locked == old) locked = -1;
+    stars[slot] = rollStar(); // The banished card may have been a held one.
     choices[slot] = pool[std::uniform_int_distribution<std::size_t>(0, pool.size() - 1)(rng_)];
     return true;
 }
@@ -424,9 +427,13 @@ void Run::beginRoom() {
     journal.damage.resize(catalog.size() + 1);
     if (phase == Phase::Lost) {
         journal = entry;
-        cards = entryCards_;
+        cards = entryDeck_.cards;
+        banned = entryDeck_.banned;
+        locked = entryDeck_.locked;
+        lockedStar = entryDeck_.lockedStar;
+        kills = entryDeck_.kills;
     } else
-        entryCards_ = cards;
+        entryDeck_ = deck();
     // Raising to the purse, not adding it, keeps a reloaded first room from paying twice.
     if (progress.stage == 1 && room == 1 && progress.bestRoom == 0)
         journal.shards = std::max(journal.shards, int(bonus(Purse)));
@@ -543,7 +550,7 @@ void Run::deal(bool artifacts, bool fresh) {
         auto fits = [&](int c) {
             return canTake(c) && !shown(c) && (any ? catalog[c].category != Category::Troop : catalog[c].category == kind);
         };
-        stars[slot] = rolled ? quality(dice[0], dice[1]) : 2;
+        stars[slot] = rollStar();
         if (locked >= 0 && fits(locked)) {
             choices[slot] = locked;
             stars[slot] = lockedStar;

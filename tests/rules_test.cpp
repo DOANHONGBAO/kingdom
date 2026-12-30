@@ -1,0 +1,292 @@
+// Risky cases behind docs/GAME_RULES.md. Every case runs, then the test fails if any did.
+#include "arena/Records.hpp"
+#include "arena/Save.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <stdexcept>
+
+namespace {
+using namespace arena;
+namespace fs = std::filesystem;
+fs::path data, folder;
+int failures = 0;
+
+void rule(bool ok, const char *text) {
+    if (!ok) ++failures;
+    std::cout << (ok ? "ok    " : "FAIL  ") << text << '\n';
+}
+Run playing(unsigned seed = 1) {
+    Run run(data, seed);
+    if (!run.start()) throw std::runtime_error("Could not start a room");
+    return run;
+}
+Run atBoss() {
+    Run run(data, 2);
+    run.progress.bestRoom = 3;
+    if (!run.resume({}, 4)) throw std::runtime_error("Could not enter the boss room");
+    return run;
+}
+void settle(Run &run) {
+    while (run.phase == Phase::Cards && run.midRoom())
+        run.choose(0);
+}
+void lose(Run &run) {
+    settle(run);
+    run.player.hp = 0;
+    run.tick();
+    run.start();
+}
+void felled(Run &run) {
+    for (auto &e : run.enemies)
+        e.hp = 0;
+}
+// Puts a gem worth this many levels under the hero.
+void levelUp(Run &run, int levels = 1) {
+    Run ahead = run;
+    int xp = -run.journal.xp;
+    for (int i = 0; i < levels; ++i, ++ahead.journal.level)
+        xp += ahead.xpNeeded();
+    run.gems = {{run.player.x, run.player.y, xp}};
+    run.tick();
+}
+// Levels up until the dice come out, however many levels that takes.
+void draft(Run &run) {
+    for (int i = 0; i < 40 && run.phase == Phase::Playing; ++i)
+        levelUp(run);
+    if (run.phase != Phase::Cards) throw std::runtime_error("Levels gave no roll");
+}
+// Takes every waiting card and tells whether there were as many as the levels earned.
+bool allRolls(Run &run) {
+    int waiting = run.journal.rolls + 1, taken = 0;
+    for (; run.phase == Phase::Cards && run.midRoom() && taken < 99; ++taken)
+        run.choose(0);
+    return taken == waiting && run.journal.rolls == 0;
+}
+int slotOf(const Run &run, int card) {
+    return int(std::find(run.choices.begin(), run.choices.end(), card) - run.choices.begin());
+}
+
+void levels() {
+    Run run = playing();
+    levelUp(run, 12);
+    const int level = run.journal.level;
+    rule(level == 13 && run.journal.rolls > 0 && allRolls(run) && run.journal.level == level && !run.cards.empty(),
+         "X3 many levels at once give every roll they earned");
+
+    Run boss = atBoss();
+    felled(boss);
+    levelUp(boss, 12);
+    const bool every = allRolls(boss);
+    boss.tick();
+    settle(boss); // The boss's own experience may add one more.
+    boss.tick();
+    rule(every && boss.phase == Phase::Artifacts, "X3 levels won with the last hit still lead to the artifacts");
+
+    Run both = atBoss();
+    felled(both);
+    both.player.hp = 0;
+    both.tick();
+    rule(both.phase == Phase::Lost, "T3 dying together with the boss is a loss");
+}
+
+void retries() {
+    Run run(data, 1);
+    run.locked = 6;
+    run.lockedStar = 4;
+    run.start();
+    draft(run);
+    const int slot = slotOf(run, 6);
+    const bool taken = slot < 3 && run.choose(slot);
+    lose(run);
+    rule(taken && run.cards.empty() && run.locked == 6 && run.lockedStar == 4,
+         "S1 a retry gives back the card held at the entrance");
+
+    Run held = playing();
+    draft(held);
+    const bool locked = held.lock(1) && held.choose(0);
+    lose(held);
+    rule(locked && held.locked == -1, "S1 a retry drops a card held in the lost attempt");
+
+    Run banned = playing();
+    draft(banned);
+    const bool out = banned.banish(0) && banned.choose(1);
+    settle(banned);
+    Save save;
+    save.write(banned);
+    rule(out && save.banned.empty(), "S2 a save inside a room leaves out its bans");
+    lose(banned);
+    rule(out && banned.banned.empty(), "S1 a retry drops a ban made in the lost attempt");
+
+    Run counted = playing();
+    Enemy e; // No health, so the next tick counts it.
+    e.x = e.y = 900;
+    counted.enemies.push_back(e);
+    counted.tick();
+    const int kills = counted.kills;
+    lose(counted);
+    rule(kills > 0 && counted.kills == 0, "S1 a retry resets the kill counter");
+
+    Run chest = playing();
+    chest.phase = Phase::Chest;
+    chest.journal.shards = 50;
+    chest.journal.level = 7;
+    chest.menu();
+    rule(chest.journal.shards == 50 && chest.journal.level == 7, "S2 the lobby keeps what a finished room paid");
+}
+
+void rewards() {
+    Run run = atBoss();
+    run.progress.artifacts = {9, 10, 11, 12, 13, 14};
+    felled(run);
+    run.tick();
+    settle(run);
+    run.tick();
+    const bool open = run.phase == Phase::Artifacts;
+    const int coins = run.progress.points;
+    run.choose(0);
+    rule(open && run.progress.artifacts.size() == 6 && run.progress.points == coins + run.spareCoins,
+         "P5 an artifact already owned turns into coins");
+
+    // Leave at the artifacts, load, choose and load again: the boss pays once.
+    Run boss = atBoss();
+    const int pay = boss.bossCoins[0];
+    felled(boss);
+    boss.tick();
+    settle(boss);
+    boss.tick();
+    Save save, back;
+    save.file = back.file = folder / "save.json";
+    const bool wrote = save.write(boss) && boss.progress.points == pay;
+    Run later(data, 5);
+    const bool same = back.read(later);
+    back.enter(later);
+    later.tick();
+    rule(wrote && same && later.phase == Phase::Artifacts && later.choices == boss.choices &&
+             later.progress.points == pay,
+         "P4 a reloaded boss chest does not pay again");
+    later.choose(0);
+    back.write(later);
+    Run next(data, 6);
+    rule(save.read(next) && next.progress.stage == 2 && next.progress.points == pay && next.progress.artifacts.size() == 1,
+         "P4 the next stage opens with the same coins");
+    save.restart(next);
+    rule(next.progress.stage == 1 && next.progress.points == pay && next.progress.artifacts.size() == 1 &&
+             save.picks.empty() && save.untouched(next.progress),
+         "P3 a new campaign keeps coins and artifacts");
+
+    next.progress.points = 0;
+    const auto skills = next.progress.skills;
+    rule(!next.upgrade(0) && next.progress.points == 0 && next.progress.skills == skills, "P6 nothing is sold on credit");
+
+    Run held = playing(3);
+    held.phase = Phase::Chest;
+    held.journal.rolls = 1;
+    held.locked = 6;
+    held.lockedStar = 4;
+    held.openChest();
+    const int slot = slotOf(held, 6), star = held.stars[(slot + 1) % 3];
+    rule(star < 4 && slot < 3 && held.banish(slot) && held.stars[slot] == star,
+         "L8 the card replacing a banished one has the star of the roll");
+}
+
+bool loads(const std::string &text) {
+    Run run(data, 1);
+    Save save;
+    save.file = folder / "save.json";
+    std::ofstream(save.file) << text;
+    return save.read(run);
+}
+std::string reward(const char *bestRoom) {
+    return R"({"version":3,"hero":1,"room":1,"banned":[],"locked":-1,"picks":[],"phase":3,"offers":[6,1,7],
+        "dice":[0,0],"rolled":false,"stars":[],"offerStars":[2,2,2],"lockedStar":1,"reroll":true,"stage":1,
+        "points":0,"skills":[0,0,0],"artifacts":[],"bestRoom":)" + std::string(bestRoom) + "}";
+}
+bool totals(Run &run, const char *elites, const char *xp, const char *shards) {
+    run = Run(data, 1);
+    Records records;
+    records.file = folder / "records.json";
+    std::ofstream(records.file)
+        << R"({"kills":0,"elites":0,"damage":0,"bossTime":[0,0,0],"run":{"stage":1,"deck":0,"phase":0,
+        "boons":[0,0,0,0,0],"bossTime":[0,0,0],"dealt":[],"kills":0,"secrets":0,"level":2,"rolls":0,"elites":)"
+        << elites << R"(,"xp":)" << xp << R"(,"shards":)" << shards << "}}";
+    return records.read(run, 0, Phase::Menu);
+}
+
+void files() {
+    rule(loads(reward("1")), "S3 a waiting reward loads");
+    rule(!loads(reward("0")), "S5 the reward of a room never cleared is refused");
+    rule(!loads("{broken") && !loads("[]") && !loads(""), "S5 broken files are refused");
+    Run run(data, 1);
+    Save save;
+    save.file = folder / "save.json";
+    std::ofstream(save.file) << R"({"version":99,"note":"newer game"})";
+    const bool read = save.read(run);
+    run.start();
+    save.write(run);
+    std::ifstream copy(folder / "save.json.bak");
+    const std::string text(std::istreambuf_iterator<char>(copy), {});
+    rule(!read && text.find("newer game") != std::string::npos, "S5 an unreadable save is kept as .bak");
+    rule(totals(run, "0", "3", "1") && run.journal.xp == 3 && run.journal.shards == 1, "S3 valid totals load");
+    rule(!totals(run, "-5", "3", "1") && fs::exists(folder / "records.json.bak"), "S5 negative totals are refused and kept");
+    rule(totals(run, "0", "2147483647", "2147483647") && run.journal.xp < run.xpNeeded() &&
+             run.journal.shards == Records::maxShards && run.entry.xp == run.journal.xp,
+         "P6 oversized experience and gold are cut to their limits");
+}
+
+// The richest deck in the last survival room, with enemies that hardly die.
+void crowd() {
+    for (int hero = 0; hero < 3; ++hero) {
+        Run run(data, 9);
+        run.setHero(hero);
+        run.progress.stage = 3;
+        run.progress.bestRoom = 3;
+        run.journal.level = std::min(29, run.maxLevel - 1);
+        std::vector<Pick> deck{{hero, 4}, {15 + 2 * hero, 4}, {16 + 2 * hero, 4}, {6, 4}, {7, 4}, {8, 4}};
+        for (int i = 0; i < 12; ++i)
+            deck.push_back({3 + i % 3, 4});
+        if (!run.resume(deck, 3)) throw std::runtime_error("Could not enter the crowded room");
+        std::size_t shots = 0, foes = 0;
+        bool sound = true;
+        for (int i = 0; i < 40000 && run.elapsed < 299; ++i) {
+            settle(run);
+            if (run.phase == Phase::Event) run.decide(2);
+            if (run.phase != Phase::Playing) break;
+            run.player.hp = run.player.maxHp = 1e6f;
+            run.player.damage = .5f;
+            run.tick(std::cos(i * .01f), std::sin(i * .01f), i % 60 == 0);
+            run.cues.clear();
+            shots = std::max(shots, run.shots.size());
+            foes = std::max(foes, run.enemies.size());
+            sound &= run.gems.size() <= 120 && run.drops.size() <= 82 && int(run.allies.size()) <= run.maxSoldiers;
+            for (const auto &e : run.enemies)
+                sound &= e.x >= run.left && e.x <= run.right && e.y >= run.top && e.y <= run.bottom;
+        }
+        std::cout << "      hero " << hero << ": " << foes << " enemies, " << shots << " shots at most\n";
+        rule(run.elapsed >= 299 && sound && foes <= 116 && shots <= 900, "G1-G4 a full late room stays within its limits");
+    }
+}
+} // namespace
+
+int main(int argc, char **argv) try {
+    if (argc != 2) throw std::runtime_error("Usage: rules_tests <dataDir>");
+    data = argv[1];
+    folder = fs::temp_directory_path() / ("kingdom-rules-" + std::to_string(std::random_device{}()));
+    fs::create_directories(folder);
+    levels();
+    retries();
+    rewards();
+    files();
+    crowd();
+    for (const char *name : {"save.json", "save.json.bak", "records.json", "records.json.bak"})
+        fs::remove(folder / name);
+    fs::remove(folder);
+    std::cout << failures << " rules broken\n";
+    return failures ? 1 : 0;
+} catch (const std::exception &error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+}

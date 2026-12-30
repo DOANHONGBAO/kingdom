@@ -136,6 +136,12 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     check(loaded.read(replay));
     loaded.enter(replay);
     check(replay.room == 2 && replay.cards.size() == r.cards.size() + 1 && replay.cards.back() == Pick(r.choices[0], r.stars[0]));
+    // The first builds with stars wrote neither "rolled" nor "perks".
+    std::ofstream(save.file) << R"({"version":3,"hero":1,"room":1,"banned":[],"locked":-1,"picks":[],
+        "phase":3,"offers":[3,6,15],"dice":[2,3],"stars":[],"offerStars":[1,1,1],"lockedStar":1,
+        "reroll":true,"stage":1,"bestRoom":1,"points":1,"skills":[0,0,0],"artifacts":[]})";
+    replay.menu();
+    check(loaded.read(replay) && loaded.waiting == Phase::Chest && replay.progress.points == 1);
     // Version 1 saves had one pick per room and several heroes at once.
     std::ofstream(save.file) << R"({"version":1,"picks":[2,4,0],"phase":0,"offers":[0,0,0],"die":0,
         "reroll":false,"stage":2,"bestRoom":3,"points":1,"skills":[2,1,0],"artifacts":[9]})";
