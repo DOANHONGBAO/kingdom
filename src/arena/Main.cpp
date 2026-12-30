@@ -203,6 +203,50 @@ void effects(Run &r, Views &view, Art &art, int scene) {
     std::cout << "scene " << scene << ": " << total / frames << " ms average, " << worst << " ms worst, "
               << crowd << " actors, " << peak << " effects\n";
 }
+// Kingdom.exe --march N sends the foes of stage N, then its boss, at a standing player from both
+// sides and saves every fifth frame. It fails when a body that comes closer looks away.
+void march(Run &r, Views &view, int stage) {
+    r.progress.stage = stage;
+    check(r.start());
+    int saved = 0, seen = 0;
+    for (int part = 0; part < 2; ++part) {
+        std::vector<Enemy> pack;
+        for (int i = 0; i < (part ? 2 : 6); ++i) {
+            Enemy e;
+            e.kind = part ? Kind::Boss : Kind(i / 2);
+            e.id = 1000 + i;
+            e.radius = part ? 47.f : 17.f;
+            e.hp = e.maxHp = 1e6f;
+            e.speed = part ? 70.f : 85.f;
+            e.cooldown = 2;
+            e.x = r.player.x + (i % 2 ? 1 : -1) * (part ? 480.f : 420.f);
+            e.y = r.player.y + (part ? 0.f : (i / 2 - 1) * 110.f);
+            pack.push_back(e);
+        }
+        r.enemies = pack;
+        for (int n = 0; n < 200; ++n) {
+            r.player.hp = r.player.maxHp;
+            std::erase_if(r.enemies, [](const Enemy &e) { return e.id < 1000; });
+            const auto before = r.enemies;
+            r.tick();
+            check(r.phase == Phase::Playing);
+            for (const auto &e : r.enemies)
+                for (const auto &b : before) {
+                    const float gap = r.player.x - e.x, step = e.x - b.x;
+                    if (b.id != e.id || std::abs(gap) < 30 || step * gap <= 0) continue;
+                    check(e.faceLeft == (step < 0));
+                    ++seen;
+                }
+            std::erase_if(r.enemies, [](const Enemy &e) { return e.id < 1000; });
+            draw(view, false);
+            if (n % 5) continue;
+            Image img = LoadImageFromScreen();
+            check(ExportImage(img, TextFormat("march%d-%02d.png", stage, saved++)));
+            UnloadImage(img);
+        }
+    }
+    std::cout << "stage " << stage << ": " << seen << " steps towards the player, all facing it\n";
+}
 #endif
 } // namespace
 int main(int argc, char **argv) try {
@@ -210,7 +254,8 @@ int main(int argc, char **argv) try {
     bool capture = mode == "--capture", test = capture || mode == "--smoke";
 #ifdef KINGDOM_DEV
     const bool showcase = mode == "--effects" && argc > 2;
-    test |= showcase;
+    const bool parade = mode == "--march" && argc > 2;
+    test |= showcase || parade;
 #endif
     SetConfigFlags(test ? FLAG_WINDOW_HIDDEN : FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Kingdom  |  Eclipse");
@@ -244,6 +289,10 @@ int main(int argc, char **argv) try {
 #ifdef KINGDOM_DEV
     if (showcase) {
         effects(r, view, art, std::clamp(std::atoi(argv[2]), 0, 5));
+        return 0;
+    }
+    if (parade) {
+        march(r, view, std::clamp(std::atoi(argv[2]), 1, 3));
         return 0;
     }
 #endif
