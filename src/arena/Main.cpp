@@ -245,6 +245,34 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.tick();
             screenshot(TextFormat("foes%d.png", stage));
         }
+    // A tough pack within reach: the knight for ice and lightning, then the mage for fire.
+    for (int hero : {1, 2}) {
+        r.menu();
+        r.setHero(hero);
+        r.progress.stage = 1;
+        r.progress.bestRoom = 1;
+        check(r.resume(hero == 1 ? std::vector<Pick>{{3, 3}, {3, 2}, {5, 3}} : std::vector<Pick>{{4, 3}}, 2));
+        for (int i = 0; i < 24; ++i) {
+            Enemy e;
+            e.kind = Kind(i % 3);
+            e.id = 2000 + i;
+            e.radius = 17;
+            e.hp = e.maxHp = 1e5f;
+            e.x = r.player.x + (110 + i % 4 * 45) * std::cos(i * .8f);
+            e.y = r.player.y + (90 + i % 4 * 35) * std::sin(i * .8f);
+            r.enemies.push_back(e);
+        }
+        bool bolt = false;
+        for (int i = 0; i < 240 && !(bolt && i > 85); ++i) { // The knight's picture waits for a bolt.
+            r.player.hp = r.player.maxHp;
+            r.tick();
+            bolt = hero == 2 || std::any_of(r.cues.begin(), r.cues.end(), [](const Cue &c) { return c.type == Cue::Arc; });
+            draw(view, false);
+        }
+        check(std::any_of(r.enemies.begin(), r.enemies.end(),
+                          [&](const Enemy &e) { return hero == 1 ? e.chill > 0 : e.burn > 0; }));
+        screenshot(TextFormat("elements%d.png", hero));
+    }
     fs::remove(save.file);
 }
 #ifdef KINGDOM_DEV
