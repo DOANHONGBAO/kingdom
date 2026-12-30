@@ -156,7 +156,10 @@ bool Views::button(Rectangle b, const std::string &label, bool primary, bool ena
     return hover && click;
 }
 void Views::enterRun() {
-    if (renewing) save.restart(r, newEclipse);
+    if (renewing) {
+        history.abandon();
+        save.restart(r, newEclipse);
+    }
     front = renewing = false;
     save.enter(r);
     intro = 3;
@@ -688,6 +691,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             }
         }
     }
+    if (interactive) follow(r.phase == Phase::Playing && !paused && !options && !bagOpen ? dt : 0);
     art.fx.update(r);
     auto c = r.cameraCenter();
     const Vector2 jolt = art.fx.shake();
@@ -727,6 +731,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         abilities();
     else if (goalsOpen && r.phase == Phase::Menu)
         goalBoard();
+    else if (historyOpen && r.phase == Phase::Menu)
+        historyScreen();
     else if (trialsOpen && r.phase == Phase::Menu)
         trials();
     else if (armoryOpen && r.phase == Phase::Menu)

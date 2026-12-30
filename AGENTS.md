@@ -50,6 +50,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Mở khóa anh hùng | `cost` trong `heroes` của JSON, `Run::heroOpen`, `Run::unlockHero`, lưu ở `heroes` trong `saves/arena.json`. Test muốn dùng anh hùng 3–6 phải đặt `progress.heroes` trước `setHero`. |
 | Tốc độ x1, x2, x3 | `Views::setSpeed`, lưu trong `Settings`. Chỉ đổi số bước mô phỏng mỗi khung hình. |
 | Túi đồ | [Bag.cpp](src/arena/Bag.cpp). Hệ của tướng và lính nối vào qua `elementOf` trong [Bag.hpp](src/arena/Bag.hpp). |
+| Lịch sử các lượt chơi | [History.cpp](src/arena/History.cpp) tự theo dõi `Run` qua `follow`, màn hình ở [HistoryViews.cpp](src/arena/HistoryViews.cpp), lưu ở `saves/arena-history.json`. Chỉ đọc mô phỏng, không đổi luật. |
 | Lưu và khôi phục | [Save.cpp](src/arena/Save.cpp) và các hàm `Run::restore`, `Run::resume` |
 | Bản trình duyệt, CI/CD | [docs/WEB.md](docs/WEB.md), [Web.cpp](src/arena/Web.cpp), [web.yml](.github/workflows/web.yml). Tệp hình mới phải nằm trong thư mục được kê ở phần `EMSCRIPTEN` của CMakeLists.txt. |
 | Cấp độ Nhật thực, đấu boss, vô tận, thử thách ngày | [Modes.hpp](src/arena/Modes.hpp), [Modes.cpp](src/arena/Modes.cpp), màn hình ở [ModeViews.cpp](src/arena/ModeViews.cpp), chỉ số ở mục `modes` của `data/arena.json`. `Run::enter` cất chiến dịch, `Run::menu` trả lại. Luật mới thêm vào cuối `enum Law`. Kỷ lục ở `saves/arena-trials.json`. Đo độ khó bằng bot: `modes_tests data --bots 2 1` (chế độ 1–3). |
@@ -83,6 +84,7 @@ Chương trình ưu tiên `data/arena.json` và `assets_local/arena/` cạnh t�
 - [weapons](tests/weapons_test.cpp) kiểm tra bốn vũ khí, tầm đánh, hiệu ứng, hồi chiêu và thử lại. Chiến dịch có vũ khí phụ nằm trong test `balance`: lần lượt không vũ khí rồi bốn vũ khí. Ảnh `armory.png`, `weapon1.png` đến `weapon4.png` và `fort1.png` đến `fort3.png` do `--capture` tạo.
 - [elements](tests/elements_test.cpp) kiểm tra hệ, gồm sức mạnh khi cùng hệ và giới hạn của sét.
 - [modes](tests/modes_test.cpp) kiểm tra cấp độ Nhật thực, các thử thách, kỷ lục và việc chiến dịch không bị ảnh hưởng.
+- [history](tests/history_test.cpp) kiểm tra lịch sử chơi: tắt giữa phòng, thua, bỏ dở, thắng và tệp hỏng.
 - [balance](tests/balance_test.cpp) chơi trọn chiến dịch bằng máy, né đòn boss theo dấu báo. Người chơi máy phản xạ tức thì phải thắng được mọi boss, người chơi chậm 0,25 giây không được thắng dễ. Thêm số trận bằng tham số thứ hai.
 - [arena_ui](src/arena/Main.cpp) chạy `Kingdom.exe --smoke` với OpenGL và tệp lưu tạm. Test mô phỏng một phòng 300 giây, kiểm tra tung lại, nạp thưởng và chuyển ải. Khi sửa hình, chạy `--capture` trong thư mục riêng dưới `out/` rồi xem ảnh khi né đòn và chọn thưởng.
 - [repository](tests/repository.ps1) chạy trên Windows trong bản clone có `.git`. Test kiểm tra quy tắc bỏ qua tệp, Git index và số liệu chiến dịch.

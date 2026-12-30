@@ -161,6 +161,8 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | S4 | Bản lưu đời cũ phải mở được. Đổi ý nghĩa dữ liệu thì tăng số phiên bản và viết bước chuyển đổi. | Đang có |
 | S5 | Tệp lưu hỏng, bị sửa sai hoặc của bản game mới hơn thì không được nạp. Game chép ngay tệp đó sang một bản có đuôi `.bak` trước khi có thể ghi đè. | Đề xuất |
 | S6 | Ghi tệp lưu theo hai bước, ghi tệp tạm rồi mới thay tệp chính, để mất điện không làm hỏng bản lưu. Nếu tệp chính đang bị chương trình khác giữ thì thử lại trong khoảng 0,25 giây. | Đang có |
+| S7 | Lịch sử chơi ghi 60 lượt gần nhất: một lượt cho mỗi chiến dịch hoặc thử thách, gồm anh hùng, chỗ xa nhất, kết quả, thời gian đánh, số hạ gục, sát thương. Ghi 10 giây một lần khi đang đánh, nên tắt giữa phòng vẫn còn. Chơi lại phòng không làm giảm số đã đạt. | Trang, chi tiết là đề xuất |
+| S8 | Rời game giữa phòng đầu tiên thì lần sau vẫn hiện **Tiếp tục** ở ải 1 phòng 1. Bản web hỏi lại khi người chơi đóng trang giữa trận. | Trang, chi tiết là đề xuất |
 
 ## 5b. Cấp độ Nhật thực
 

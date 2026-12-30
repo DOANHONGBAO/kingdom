@@ -32,6 +32,7 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = [], music = [];
+  page.on("dialog", d => d.accept()); // The page asks before it closes on a fight.
   page.on("pageerror", e => errors.push(e.message));
   page.on("response", r => r.url().endsWith(".ogg") && music.push(r.status()));
   const open = () => page.waitForFunction(() => document.getElementById("cover").hidden, null, { timeout: 60000 });
@@ -47,12 +48,19 @@ try {
   await page.waitForFunction(() => localStorage.getItem("kingdom/arena.json"), null, { timeout: 15000 });
   await page.waitForTimeout(3000);
   const before = await saved();
+  // The history is written every ten seconds of a fight, which is slow on a runner.
+  const runs = () => page.evaluate(() => JSON.parse(localStorage.getItem("kingdom/arena-history.json"))?.runs);
+  assert.equal((await runs())?.length, 1, "The run is not in the history");
   assert.equal(before.version, 4);
   assert(before.weapon > 0, "The fight did not start");
   await page.reload();
   await open();
   await page.waitForTimeout(1000);
   assert.deepEqual(await saved(), before);
+  assert.equal((await runs())[0].outcome, 0);
+  await page.keyboard.press("Enter", { delay: 300 }); // "Tiếp tục" is the first choice after leaving room 1.
+  await page.waitForTimeout(3000);
+  assert.equal((await runs()).length, 1, "Continuing began a second run");
   assert.deepEqual(errors, []);
   assert(music.length && music.every(s => s === 200), "No music");
   console.log(`Passed: ${files.length} files, ${packed.length} packed, a fight and a reload.`);
