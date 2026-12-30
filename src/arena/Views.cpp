@@ -593,7 +593,11 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             }
         }
     }
+    art.fx.update(r);
     auto c = r.cameraCenter();
+    const Vector2 jolt = art.fx.shake();
+    c.x += jolt.x;
+    c.y += jolt.y;
     BeginScissorMode(int(offset.x), int(offset.y), int(1280 * scale), int(720 * scale));
     BeginMode2D({{offset.x + 640 * scale, offset.y + 395 * scale},
                  {std::round(c.x), std::round(c.y)},
@@ -636,8 +640,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         }
     }
     if (debug)
-        text(TextFormat("%d FPS    %d enemies   %d shots   %.0f, %.0f", GetFPS(), int(r.enemies.size()),
-                        int(r.shots.size()), r.player.x, r.player.y),
+        text(TextFormat("%d FPS    %d enemies   %d shots   %d effects   %.0f, %.0f", GetFPS(),
+                        int(r.enemies.size()), int(r.shots.size()), art.fx.count(), r.player.x, r.player.y),
              15, 690, 20, WHITE, 0);
     if (saveError)
         text("Không thể đọc hoặc ghi tiến trình", 640, 22, 17, ORANGE);

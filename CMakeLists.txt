@@ -42,7 +42,7 @@ else()
     target_compile_options(arena_sim PUBLIC -Wall -Wextra -Wpedantic)
 endif()
 add_executable(Kingdom src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp src/arena/Terrain.cpp
-    src/arena/Views.cpp src/arena/Squad.cpp src/arena/Save.cpp
+    src/arena/Fx.cpp src/arena/Views.cpp src/arena/Squad.cpp src/arena/Save.cpp
     src/arena/OmenArt.cpp src/arena/OmenViews.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)
 target_compile_definitions(Kingdom PRIVATE KINGDOM_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -58,6 +58,8 @@ install(FILES data/arena.json DESTINATION data COMPONENT Game)
 install(DIRECTORY assets_custom/maps DESTINATION assets_custom COMPONENT Game)
 # VT323 is under the SIL Open Font License, which travels with it.
 install(DIRECTORY assets_custom/fonts DESTINATION assets_custom COMPONENT Game)
+# Drawn for this project by tools/draw_effects.py, so it may ship.
+install(DIRECTORY assets_custom/fx DESTINATION assets_custom COMPONENT Game)
 install(FILES "${raylib_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME raylib.txt COMPONENT Game)
 install(FILES "${json_SOURCE_DIR}/LICENSE.MIT" DESTINATION licenses RENAME nlohmann-json.txt COMPONENT Game)
 

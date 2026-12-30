@@ -1,0 +1,295 @@
+#include "Fx.hpp"
+#include "Art.hpp"
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+namespace arena {
+namespace {
+constexpr float circle = 2 * std::numbers::pi_v<float>;
+enum Palette { fire, abyss, voidfire, holy };
+// Mirrors the layout in tools/draw_effects.py.
+enum Sheet { boom, smoke = 4, spark, muzzleFire = 9, muzzleHoly, pillar, spin = 14, spinGold };
+struct Strip {
+    float x, y, w, h;
+    int frames;
+};
+constexpr Strip strips[]{
+    {0, 0, 64, 64, 9},     {0, 64, 64, 64, 9},    {0, 128, 64, 64, 9},   {0, 192, 64, 64, 9},
+    {576, 0, 64, 64, 6},   {576, 64, 64, 64, 5},  {576, 480, 64, 64, 5}, {256, 480, 64, 64, 5},
+    {576, 128, 64, 64, 5}, {576, 192, 64, 64, 5}, {512, 352, 64, 64, 5}, {0, 256, 64, 96, 8},
+    {512, 256, 64, 96, 8}, {0, 352, 64, 96, 8},   {0, 544, 128, 128, 8}, {0, 672, 128, 128, 8}};
+constexpr unsigned hues[4][3]{{0xffd65a, 0xffa030, 0xf0681f},
+                              {0xb8ffd8, 0x74e8bd, 0x35bfa4},
+                              {0xf6c0ff, 0xdc86ff, 0xb254f0},
+                              {0xffffff, 0xa4ecff, 0x66c8ff}};
+constexpr unsigned gold[3]{0xffffff, 0xffe07a, 0xffa030};
+bool visible(const Run &r, float x, float y, float margin) {
+    const Vec c = r.cameraCenter();
+    return std::abs(x - c.x) < 640 + margin && std::abs(y - c.y) < 360 + margin;
+}
+} // namespace
+Fx::Fx() {
+    motes.reserve(maxMotes);
+    bursts.reserve(maxBursts);
+    marks.reserve(maxMarks);
+}
+Fx::~Fx() {
+    if (sheet.id) UnloadTexture(sheet);
+}
+void Fx::load(const std::filesystem::path &atlas) {
+    if (!std::filesystem::is_regular_file(atlas)) return;
+    sheet = LoadTexture(atlas.string().c_str());
+    if (sheet.id) SetTextureFilter(sheet, TEXTURE_FILTER_POINT);
+}
+float Fx::roll(float min, float max) {
+    seed = seed * 1664525u + 1013904223u;
+    return min + (max - min) * float(seed >> 8) / 16777216.f;
+}
+void Fx::mote(float x, float y, float angle, float speed, float span, float size, Color c, float lift) {
+    if (int(motes.size()) < maxMotes)
+        motes.push_back(
+            {x, y, std::cos(angle) * speed, std::sin(angle) * speed, span, span, size, lift, c});
+}
+void Fx::spray(float x, float y, int n, float speed, float span, float size, int palette, float lift) {
+    n = int(std::ceil(n * detail));
+    for (int i = 0; i < n; ++i)
+        mote(x, y, roll(0, circle), roll(.25f, 1) * speed, roll(.5f, 1) * span, roll(.6f, 1) * size,
+             rgb(hues[palette][i % 3]), lift);
+}
+void Fx::burst(int id, float x, float y, float size, float span, float turn, bool follow) {
+    if (int(bursts.size()) < maxBursts) bursts.push_back({id, x, y, size, span, span, turn, follow});
+}
+void Fx::blast(float x, float y, float radius, int palette, bool hostile) {
+    if (int(marks.size()) >= maxMarks) marks.erase(marks.begin());
+    marks.push_back({palette, x, y, radius * 2, 2.6f, 2.6f});
+    burst(smoke, x + roll(-8, 8), y - radius * .35f, radius * 1.7f, .85f);
+    burst(boom + palette, x, y, radius * 2.25f, .5f);
+    spray(x, y, int(radius * .24f), radius * 4.2f, .6f, 7, palette, 90);
+    if (!hostile) return;
+    // Fire columns burst out of the ground inside the danger circle.
+    const int columns = radius > 70 ? 3 : 1;
+    for (int i = 0; i < columns; ++i) {
+        const float side = columns == 1 ? 0 : (i - 1) * radius * .52f;
+        burst(pillar + palette, x + side, y + (i == 1 ? -radius * .22f : radius * .16f),
+              radius * (columns == 1 || i == 1 ? 1.75f : 1.35f), .62f + .06f * i);
+    }
+}
+void Fx::react(const Cue &c, const Run &r) {
+    if (!visible(r, c.x, c.y, 180)) return;
+    const int theme = r.progress.stage - 1;
+    const float turn = std::atan2(c.dy, c.dx);
+    // Shot sources: 0 archer, 1 knight, 2 mage, 3..5 soldiers, 7 stars. -1 is unknown.
+    const int tone = c.burning || c.card == 2 || c.card == 4 ? fire : holy;
+    const bool lead = c.card < 3; // The hero hits harder than the soldiers.
+    switch (c.type) {
+    case Cue::Shot: {
+        const float reach = lead ? 132 : c.card == 4 ? 62 : 34;
+        burst(tone == fire ? muzzleFire : muzzleHoly, c.x + c.dx * 16, c.y + c.dy * 16, reach, lead ? .22f : .17f,
+              turn * RAD2DEG);
+        if (!lead) break;
+        for (int i = 0, n = int(11 * detail); i < n; ++i)
+            mote(c.x + c.dx * 18, c.y + c.dy * 18, turn + roll(-.5f, .5f), roll(160, 560),
+                 roll(.12f, .3f), 5, rgb(hues[tone][i % 3]));
+        trauma = std::max(trauma, c.card == 2 ? .38f : .3f);
+        break;
+    }
+    case Cue::Hit: {
+        // A burst next to the hero would hide the spinning blade.
+        if (lead && std::hypot(c.x - r.player.x, c.y - r.player.y) > 75)
+            burst(boom + tone, c.x, c.y, 78, .3f);
+        burst(spark + (tone == fire ? 0 : 3), c.x, c.y, lead ? 104 : 32, .22f, roll(0, 90));
+        for (int i = 0, n = int((lead ? 12 : 3) * detail); i < n; ++i)
+            mote(c.x, c.y, turn + roll(-.8f, .8f), roll(80, lead ? 460 : 180), roll(.15f, .38f),
+                 lead ? 7 : 4, rgb(hues[tone][i % 3]), 60);
+        break;
+    }
+    case Cue::Kill:
+        burst(smoke, c.x, c.y - 4, c.size * 3.2f, .45f);
+        burst(spark + theme, c.x, c.y, c.size * 3.4f, .22f, roll(0, 90));
+        spray(c.x, c.y, 9, 210, .45f, 6, theme, 150);
+        break;
+    case Cue::Blast:
+        if (c.hostile) {
+            blast(c.x, c.y, c.size, theme, true);
+            const float gap = std::hypot(c.x - r.player.x, c.y - r.player.y);
+            trauma = std::max(trauma, gap < 260 ? .75f : .45f);
+        } else if (c.size > 150) {
+            // A shock wave around the hero. Its ring is drawn from Run::effects.
+            for (int i = 0, n = int(30 * detail); i < n; ++i) {
+                const float a = circle * i / n;
+                mote(c.x + 30 * std::cos(a), c.y + 30 * std::sin(a), a, c.size * 2.9f, .34f, 7,
+                     rgb(hues[c.burning ? fire : holy][i % 3]));
+                if (i % 4 == 0)
+                    burst(smoke, c.x + c.size * .8f * std::cos(a), c.y + c.size * .8f * std::sin(a), 54, .5f);
+            }
+            trauma = std::max(trauma, .5f);
+        } else {
+            blast(c.x, c.y, c.size, tone, false);
+            trauma = std::max(trauma, lead ? .32f : .18f);
+        }
+        break;
+    case Cue::Slash:
+        burst(c.burning ? spinGold : spin, c.x, c.y, c.size * 128 / 58, .34f, turn * RAD2DEG + 40, true);
+        for (int i = 0, n = int(18 * detail); i < n; ++i) {
+            // Sparks leave along the direction in which the blade travels.
+            const float a = circle * i / 18 + turn, reach = c.size * roll(.8f, 1);
+            mote(c.x + reach * std::cos(a), c.y + reach * std::sin(a), a + 1.25f, roll(90, 240),
+                 roll(.2f, .42f), 6, rgb(c.burning ? gold[i % 3] : hues[holy][i % 3]));
+        }
+        trauma = std::max(trauma, .26f);
+        break;
+    case Cue::Cast:
+        burst(spark + theme, c.x, c.y, c.size * 5, .3f);
+        spray(c.x, c.y, 34, 420, .7f, 9, theme);
+        trauma = std::max(trauma, .4f);
+        break;
+    }
+}
+void Fx::ambient(const Run &r, float dt) {
+    const int theme = r.progress.stage - 1;
+    auto often = [&](float perSecond) { return roll(0, 1) < perSecond * dt * detail; };
+    for (auto &w : r.warnings)
+        if (visible(r, w.x, w.y, 80) && often(6 + 14 * (1 - w.remaining / w.duration))) {
+            const float a = roll(0, circle), d = w.radius * std::sqrt(roll(0, 1));
+            mote(w.x + d * std::cos(a), w.y + d * std::sin(a), -circle / 4, roll(30, 110), .5f, 6,
+                 rgb(hues[theme][int(roll(0, 3))]));
+        }
+    for (auto &e : r.enemies)
+        if (e.kind == Kind::Boss) {
+            const bool rage = e.hp < e.maxHp * .45f;
+            for (int i = 0; i < (rage ? 3 : 1); ++i)
+                if (often(38))
+                    mote(e.x + roll(-1.5f, 1.5f) * e.radius, e.y + roll(-.9f, 1.1f) * e.radius, -circle / 4,
+                         roll(40, 130), roll(.5f, 1), 7, rgb(hues[theme][int(roll(0, 3))]));
+            if (rage && often(5))
+                burst(pillar + theme, e.x + roll(-1.4f, 1.4f) * e.radius, e.y + e.radius * roll(.9f, 1.3f),
+                      roll(48, 74), .55f);
+        }
+    int trails = 90; // Trailing sparks are the first thing a crowded fight gives up.
+    for (auto &s : r.shots) {
+        const bool lead = !s.hostile && s.card < 3;
+        if ((!lead && !s.hostile) || !visible(r, s.x, s.y, 20)) continue;
+        if (--trails < 0) break;
+        const int tone = s.hostile ? theme : s.burning || s.card == 2 ? fire : holy;
+        if (often(lead ? 60 : 16))
+            mote(s.x + roll(-4, 4), s.y + roll(-4, 4), roll(0, circle), roll(5, 45), roll(.15f, .34f),
+                 lead ? 6 : 5, rgb(hues[tone][int(roll(0, 3))]));
+    }
+    if (r.player.dash > 0 && often(90))
+        mote(r.player.x + roll(-12, 12), r.player.y + roll(-16, 18), 0, 0, .32f, 8,
+             rgb(hues[holy][int(roll(0, 3))]));
+}
+void Fx::update(Run &r) {
+    float dt = r.elapsed - clock;
+    clock = r.elapsed;
+    if (dt < 0 || dt > 1 || r.phase != Phase::Playing) { // Another room began.
+        motes.clear();
+        bursts.clear();
+        marks.clear();
+        trauma = 0;
+        if (dt < 0 || r.phase != Phase::Playing) {
+            r.cues.clear();
+            return;
+        }
+        dt = 0;
+    }
+    // Below about 50 FPS the effects thin out, and they recover slowly.
+    detail = std::clamp(detail + (GetFrameTime() > .020f ? -.04f : .01f), .25f, 1.f);
+    for (auto &c : r.cues)
+        react(c, r);
+    r.cues.clear();
+    if (dt <= 0) return;
+    ambient(r, dt);
+    trauma = std::max(0.f, trauma - dt * 1.9f);
+    std::erase_if(motes, [&](Mote &m) {
+        const float drag = std::exp(-3.2f * dt);
+        m.vx *= drag;
+        m.vy = m.vy * drag + m.lift * dt;
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        return (m.life -= dt) <= 0;
+    });
+    std::erase_if(bursts, [&](Burst &b) { return (b.life -= dt) <= 0; });
+    std::erase_if(marks, [&](Mark &m) { return (m.life -= dt) <= 0; });
+}
+Vector2 Fx::shake() const {
+    const float k = 7 * trauma * trauma;
+    return {std::round(k * std::sin(clock * 71)), std::round(k * std::cos(clock * 87))};
+}
+void Fx::stamp(Rectangle src, Vector2 at, Vector2 size, float turn, Color tint, Vector2 pivot) const {
+    DrawTexturePro(sheet, src, {std::round(at.x), std::round(at.y), size.x, size.y},
+                   {size.x * pivot.x, size.y * pivot.y}, turn, tint);
+}
+void Fx::ground(const Run &r) const {
+    if (!ready()) return;
+    for (auto &m : marks)
+        stamp({64.f * m.palette, 480, 64, 64}, {m.x, m.y}, {m.size, m.size}, 0,
+              Fade(WHITE, std::min(1.f, m.life / m.span * 1.6f)));
+    const int theme = r.progress.stage - 1;
+    for (auto &e : r.enemies)
+        if (e.kind == Kind::Boss) {
+            const float pulse = 1 + .08f * std::sin(e.age * 5);
+            const Color c = rgb(hues[theme][1]);
+            DrawCircleGradient(int(e.x), int(e.y + e.radius), e.radius * 2.9f * pulse, Fade(c, .42f),
+                               Fade(c, 0));
+        }
+}
+void Fx::beams(const Run &r) const {
+    if (!ready()) return;
+    BeginBlendMode(BLEND_ADDITIVE);
+    for (auto &s : r.shots) {
+        if (s.hostile || s.card >= 3) continue;
+        const Color c = rgb(hues[s.burning || s.card == 2 ? fire : holy][2]);
+        const float turn = std::atan2(s.vy, s.vx) * RAD2DEG, len = std::hypot(s.vx, s.vy);
+        // The trail never reaches back past the muzzle.
+        const float reach = std::min(118.f, std::hypot(s.x - r.player.x, s.y - r.player.y));
+        constexpr int steps = 7;
+        for (int i = 0; i < steps; ++i) {
+            const float k = 1 - float(i) / steps, back = reach * i / steps, w = std::round(20 * k) + 2;
+            const Vector2 at{s.x - s.vx / len * back, s.y - s.vy / len * back};
+            const float l = reach / steps;
+            DrawRectanglePro({at.x, at.y, l, w}, {l, w / 2}, turn, Fade(c, .42f * k));
+            DrawRectanglePro({at.x, at.y, l, w * .4f}, {l, w * .2f}, turn, Fade(WHITE, .5f * k));
+        }
+        DrawCircleGradient(int(s.x), int(s.y), 36, Fade(c, .6f), Fade(c, 0));
+    }
+    EndBlendMode();
+}
+void Fx::air(const Run &r) const {
+    if (!ready()) return;
+    // Light first, in one additive batch.
+    BeginBlendMode(BLEND_ADDITIVE);
+    for (auto &b : bursts)
+        if (b.sheet < smoke && b.life > b.span * .45f) {
+            const float k = (b.life / b.span - .45f) / .55f;
+            const Color c = rgb(hues[b.sheet - boom][2]);
+            DrawCircleGradient(int(b.x), int(b.y), b.size * .95f, Fade(c, .55f * k), Fade(c, 0));
+        }
+    EndBlendMode();
+    for (auto &b : bursts) {
+        const Strip &s = strips[b.sheet];
+        const int frame = std::clamp(int((1 - b.life / b.span) * s.frames), 0, s.frames - 1);
+        const bool column = b.sheet >= pillar && b.sheet < spin;
+        const Vector2 at = b.follow ? Vector2{r.player.x, r.player.y} : Vector2{b.x, b.y};
+        // Flames thin out over the hero, so the player never loses sight of him.
+        const bool dense = b.sheet < smoke || column;
+        const float gap = std::hypot(b.x - r.player.x, b.y - (column ? b.size * .5f : 0) - r.player.y);
+        const float veil = dense && gap < b.size * .5f + 14 ? .5f : 1.f;
+        stamp({s.x + s.w * frame, s.y, s.w, s.h}, at, {b.size, b.size * s.h / s.w}, b.turn, Fade(WHITE, veil),
+              {.5f, column ? .9f : .5f});
+    }
+    for (auto &m : motes) {
+        const float k = m.life / m.span;
+        const float size = std::max(2.f, std::round(m.size * std::min(1.f, k * 1.5f)));
+        DrawRectangleRec({std::round(m.x - size / 2), std::round(m.y - size / 2), size, size},
+                         Fade(m.color, std::min(1.f, k * 2.2f)));
+    }
+}
+void Fx::missile(const Shot &s, int stage, float t) const {
+    // A red rim marks danger in every palette.
+    DrawCircleGradient(int(s.x), int(s.y), s.radius * 3.4f, Fade(rgb(0xff3b37), .62f), Fade(rgb(0xff3b37), 0));
+    const float w = s.radius * 7.2f;
+    stamp({256.f * stage + 64 * (int(t * 14 + s.y) & 3), 448, 64, 32}, {s.x, s.y}, {w, w / 2},
+          std::atan2(s.vy, s.vx) * RAD2DEG, WHITE, {.75f, .5f});
+}
+} // namespace arena
