@@ -8,6 +8,7 @@
 #include <iostream>
 #include <iterator>
 #include <nlohmann/json.hpp>
+#include <numeric>
 #include <random>
 #include <stdexcept>
 
@@ -342,7 +343,7 @@ void swords() {
         }
         foe.hp = foe.maxHp = 1e6f;
         for (int i = 0; i < 300; ++i) {
-            foe.x = run.player.x + 170; // Held in place, away from the hero's own blade.
+            foe.x = run.player.x + 150; // Held in place, inside the watch of a guard behind the hero.
             foe.y = run.player.y;
             run.enemies = {foe};
             run.warnings.clear();
@@ -493,6 +494,95 @@ void randomPlay() {
     fs::remove(quick);
 }
 
+void exploration() {
+    for (int id : {3, 4, 5}) {
+        Run r = playing();
+        r.addCard(id);
+        rule(r.allies.size() == 1 && r.stock(id)[0] == 1 && !r.merges(id), "L3 one recruit per pick");
+        r.addCard(id);
+        rule(r.allies.size() == 2 && r.merges(id) == 2, "L1 preview counts the third copy");
+        r.addCard(id);
+        rule(r.allies.size() == 1 && r.allies[0].star == 2, "L1 three recruits make one silver soldier");
+    }
+    int seen = 0, earliest = 300, latest = 0;
+    bool valid = true;
+    for (unsigned seed = 1; seed <= 12; ++seed) {
+        Run run = playing(seed);
+        int count = 0;
+        for (int i = 0; i < 18000; ++i) {
+            run.enemies.clear();
+            run.tick();
+            if (run.supplies.empty()) continue;
+            const auto &s = run.supplies.front();
+            valid &= run.fort.state == FortState::Absent && s.x >= run.left && s.x <= run.right &&
+                     s.y >= run.top && s.y <= run.bottom && run.supplies.size() == 1;
+            earliest = std::min(earliest, int(run.elapsed));
+            latest = std::max(latest, int(run.elapsed));
+            ++count;
+            run.supplies.clear(); // Even an immediately opened chest must never respawn.
+        }
+        valid &= count <= 1;
+        seen += count;
+    }
+    rule(valid && seen > 1 && seen < 12 && earliest >= 60 && latest <= 255 && earliest != latest,
+         "K3 zero or one supply at a random time, inside the arena");
+    Run r = playing();
+    r.supplies = {{r.player.x, r.player.y, false}};
+    r.tick();
+    rule(r.supplies.size() == 1, "K3 do not waste healing at full health");
+    r.player.hp = r.player.maxHp / 2;
+    r.tick();
+    rule(r.supplies.empty() && std::abs(r.player.hp - r.player.maxHp * .75f) < .01f, "K3 heal once");
+    r.supplies = {{r.player.x, r.player.y, true}};
+    r.tick();
+    rule(r.supplies.size() == 1, "K3 unused magnet remains when the field is empty");
+    r.gems = {{r.left + 20, r.top + 20, r.xpNeeded()}, {r.right - 20, r.bottom - 20, 4}};
+    r.drops = {{r.left + 20, r.top + 20}, {r.right - 20, r.top + 20, 0, true}};
+    r.tick();
+    rule(r.supplies.empty() && r.gems.empty() && r.journal.level == 2 && r.journal.xp == 4 &&
+             r.phase == Phase::Cards && r.drops.size() == 1 && r.drops[0].chest && r.journal.shards == 1,
+         "K3 magnet grants XP and loose gold, leaves elite chests alone");
+    r = Run(data, 2026);
+    r.progress.bestRoom = 1;
+    rule(r.resume({}, 2) && r.fort.state == FortState::Sealed, "K1 guarded fort in room two");
+    auto &f = r.fort;
+    r.player.x = f.x;
+    r.player.y = f.y + 250;
+    r.tick();
+    auto sentries = [&] {
+        return std::count_if(r.enemies.begin(), r.enemies.end(), [](auto &e) { return e.sentinel; });
+    };
+    rule(sentries() == 3 && f.guards == 3 && f.state == FortState::Fighting, "K1 approaching wakes guards");
+    r.player = Player{};
+    r.player.maxHp = r.player.hp = 200;
+    r.tick();
+    rule(f.state == FortState::Sealed && sentries() == 0 && !r.kills, "K1 retreat resets the fight");
+    r.player.x = f.x;
+    r.player.y = f.y;
+    r.tick();
+    rule(f.guards == 3 && sentries() == 3 && !r.journal.shards, "K2 cannot claim a defended chest");
+    for (auto &e : r.enemies)
+        if (e.sentinel) e.hp = 0;
+    r.tick();
+    rule(f.state == FortState::Unlocked && !f.guards && r.drops.empty() && r.gems.empty(),
+         "K2 last guard unlocks one chest, no separate drops");
+    r.tick();
+    r.tick();
+    rule(f.state == FortState::Cleared && r.journal.shards == 30 &&
+             std::accumulate(r.journal.boons.begin(), r.journal.boons.end(), 0) == 1, "K2 reward paid once");
+    r.player.hp = 0;
+    r.tick();
+    rule(r.start() && r.fort.state == FortState::Sealed && r.journal.shards == 0 &&
+             r.supplies.empty(), "S1 retry discards fort loot");
+    r = atBoss();
+    r.player.invulnerable = 999;
+    for (int i = 0; i < 81 * 60; ++i) {
+        settle(r);
+        r.tick();
+    }
+    rule(r.fort.state == FortState::Absent && r.supplies.empty(), "K3 no exploration in boss rooms");
+}
+
 // The richest deck in the last survival room, with enemies that hardly die.
 void crowd() {
     for (int hero = 0; hero < Run::heroCount; ++hero) {
@@ -541,6 +631,7 @@ int main(int argc, char **argv) try {
     swords();
     immunity();
     randomPlay();
+    exploration();
     crowd();
     for (const char *name : {"save.json", "save.json.bak", "records.json", "records.json.bak", "play.json", "play-records.json"})
         fs::remove(folder / name);
