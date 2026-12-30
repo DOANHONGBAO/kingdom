@@ -9,6 +9,7 @@
 namespace arena {
 namespace fs = std::filesystem;
 void Art::load(const fs::path &path, int frames) {
+    if (images.contains(path.stem().string())) return;
     if (!fs::is_regular_file(path) || frames < 1 || frames > 64) return;
     std::ifstream f(path, std::ios::binary);
     std::vector<unsigned char> data{std::istreambuf_iterator<char>(f), {}};
@@ -46,14 +47,12 @@ Art::Art(const fs::path &dir, const fs::path &maps) {
     loadSet(maps.parent_path() / "cast");
     for (const auto &[key, sprite] : images)
         cast.insert(key);
+    loadSet(maps.parent_path() / "items");
     loadSet(dir);
     loadSet(maps);
     loadSet(maps.parent_path() / "foes");
     if (const auto forms = maps.parent_path() / "heroes"; fs::is_directory(forms)) // Drawn by tools/draw_heroes.py.
         for (auto &file : fs::directory_iterator(forms))
-            if (file.path().extension() == ".png") load(file.path(), 1);
-    if (fs::is_directory(dir / "ui"))
-        for (auto &file : fs::directory_iterator(dir / "ui"))
             if (file.path().extension() == ".png") load(file.path(), 1);
     load(dir.parent_path() / "tiny/soldier.png", 1);
     paintOriginals();

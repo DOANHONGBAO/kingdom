@@ -17,9 +17,7 @@ std::string num(int n) { return std::to_string(n); }
 // '#' main tint, 'o' highlight, 'x' shade, 'k' outline.
 using Icon = std::initializer_list<const char *>;
 const Icon shieldIcon{"kkkkkkkkk", "k#oo####k", "k#o####xk", "k######xk", ".k####xk.", "..k##xk..", "...kkk..."};
-const Icon heartIcon{".kkk.kkk.", "k###k###k", "k#oo####k", "k#o####xk", "k######xk",
-                     ".k####xk.", "..k##xk..", "...kxk...", "....k...."},
-    skullIcon{".kkkkkkk.", "k#######k", "k#######k", "k#kk#kk#k", "k#kk#kk#k",
+const Icon skullIcon{".kkkkkkk.", "k#######k", "k#######k", "k#kk#kk#k", "k#kk#kk#k",
               "kx##k##xk", ".k#####k.", ".kxkxkxk.", "..kkkkk.."},
     crownIcon{"....o....", "o...#...o", "#..###..#", "##.###.##", "#########", "#########", "xxxxxxxxx"},
     swordIcon{"......###", ".....##o#", "....##o#.", "x..##o#..", "xx##o#...", ".xx##....", "..xxx....",
@@ -174,7 +172,7 @@ void Views::saveNow() {
 void Views::menu() {
     const auto &p = r.progress;
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .86f));
-    art.draw("relic33", {640, 45}, 57);
+    art.draw("eclipseseal", {640, 45}, 57);
     text("KINGDOM", 640, 106, 65, gold, 1, true);
     text("CỔNG NHẬT THỰC", 640, 158, 22, paper);
     static const std::array<Color, stageCount> moods{rgb(0x7fd06a), rgb(0x6fb8c9), rgb(0xc27bff),
@@ -215,7 +213,7 @@ void Views::menu() {
         skills = true;
     goalButton({30, 85, 238, 46});
     if (button({1040, 85, 210, 46}, "Vũ khí   ·   V") || IsKeyPressed(KEY_V)) showArmory(true);
-    if (r.weapon != Weapon::None) Art::weaponIcon(r.weapon, {1068, 108}, 34);
+    if (r.weapon != Weapon::None) art.weaponIcon(r.weapon, {1068, 108}, 34);
     bagButton({1040, 26, 210, 46});
     if (button({820, 26, 208, 46}, "Thử thách   ·   C") || IsKeyPressed(KEY_C)) showTrials(true);
     if (button({30, 26, 210, 46}, "Màn hình chính") || IsKeyPressed(KEY_ESCAPE)) showTitle(true);
@@ -248,7 +246,7 @@ void Views::hud() {
     skin::glow(53, 48, 36, Fade(gold, .5f));
     art.figureIn(r.hero, art.look(r), r.evolved(Run::heroCard(r.hero)), {16, 11, 74, 70}, 2, int(time * 6) % 6);
     ribbon("Cấp " + num(r.journal.level), 53, 86, gold);
-    icon(heartIcon, 121, 17, danger && pulse > .5f ? 3 : 2, blood);
+    art.draw("dropheart", {121, 17}, danger && pulse > .5f ? 27 : 22);
     gauge({150, 6, 272, 20}, hp, hpTrail, blood, p.maxHp < 40 ? 1 / p.maxHp : 0);
     // The shield below it flashes while it comes back.
     const Color steel = rgb(0x8fb4e8);
@@ -312,7 +310,7 @@ void Views::hud() {
     bagButton({1204, 190, 66, 44});
     if (r.weapon != Weapon::None) {
         frameBox({1150, 190, 46, 44}, r.weaponCooldown > 0 ? rim : gold, ink, shadow, 2);
-        Art::weaponIcon(r.weapon, {1173, 211}, 34);
+        art.weaponIcon(r.weapon, {1173, 211}, 34);
         if (r.weaponCooldown > 0) {
             DrawRectangle(1153, 218, 40, 13, Fade(ink, .91f));
             text(TextFormat("%.1f", r.weaponCooldown), 1173, 224, 13, paper);
@@ -819,8 +817,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     if (settings.showFps && !debug) text(TextFormat("%d FPS", GetFPS()), 1268, r.phase == Phase::Playing && showMap ? 504 : 706, 16, soft, 2);
     if (saveError)
         text("Không thể đọc hoặc ghi tiến trình", 640, 22, 17, ORANGE);
-    else if (!web::on && (!art.has("soldier") || !art.has("relic31")))
-        text("Thiếu ảnh cục bộ", 1140, r.phase == Phase::Playing && showMap ? 530 : 692, 18, ORANGE);
+    else if (!art.has("card9"))
+        text("Thiếu hình vật phẩm", 1140, r.phase == Phase::Playing && showMap ? 530 : 692, 18, ORANGE);
     EndMode2D();
     EndScissorMode();
 }

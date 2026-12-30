@@ -14,6 +14,19 @@ constexpr std::array<Vector2, heroUpgradeCount> positions{{
 }};
 constexpr std::array<int, heroUpgradeCount> walk{Power, Drill, Sorcery, Vitality, Mending, Plating, Agility,
     Tempo, Gale, Purse, Greed, Refining, 12, 13, 15, 14, 16, 17};
+constexpr std::array<const char *, upgradeCount> treeIcons{
+    "treepower", "treevital", "treemove", "treedrill", "treespell", "treeheal",
+    "treearmor", "treetempo", "treedash", "treepurse", "treegreed", "treerelic"
+};
+constexpr std::array<std::array<int, 6>, Run::heroCount> personalIcons{{
+    {Tempo, Power, Agility, Tempo, Gale, Tempo},
+    {Vitality, Plating, Power, Mending, Tempo, Vitality},
+    {Power, Power, Gale, Tempo, Mending, Power},
+    {Agility, Gale, Power, Plating, Tempo, Gale},
+    {Power, Power, Vitality, Tempo, Plating, Power},
+    {Mending, Plating, Power, Vitality, Tempo, Mending},
+    {Tempo, Power, Gale, Vitality, Agility, Tempo}
+}};
 Rectangle tile(int id) {
     const auto p = positions[id];
     const float width = id < upgradeCount ? 164 : id == 17 ? 100 : 140;
@@ -70,8 +83,10 @@ void Views::abilities() {
         const auto hue = rgb(id < upgradeCount ? 0x89ced9 : 0xca9df8);
         skin::frame(box, chosen ? gold : open ? hue : dim, open ? rgb(0x33304b) : rgb(0x262235), ink, false);
         const float x = positions[id].x;
-        text(up.name, x, box.y + 22, id == 17 ? 14 : 16, open ? paper : soft);
-        text(std::to_string(have) + "/" + std::to_string(up.levels), x, box.y + 44, 16, open ? hue : soft);
+        const int visual = id < upgradeCount ? id : personalIcons[r.hero][id - upgradeCount];
+        art.draw(treeIcons[visual], {x, box.y + 17}, 29, 0, false, open ? WHITE : rgb(0xa198b4));
+        text(up.name, x, box.y + 41, id == 17 ? 14 : 16, open ? paper : soft);
+        text(std::to_string(have) + "/" + std::to_string(up.levels), x, box.y + 56, 14, open ? hue : soft);
     }
     const int id = walk[node];
     const auto &up = r.upgradeNode(id);
