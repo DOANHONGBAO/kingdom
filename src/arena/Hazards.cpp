@@ -94,10 +94,13 @@ Vec Run::terrainMotion(Vec requested, Hazard ground, bool dashing) {
 
 void Run::tickTerrain() {
     const auto underfoot = hazardAt(player.x, player.y);
-    if (underfoot == Hazard::Lava) terrainBurn = 1.4f;
+    if (underfoot == Hazard::Lava) terrainBurn = healthTuning_.burnSeconds;
     else terrainBurn = std::max(0.f, terrainBurn - step);
-    const float damage = terrainBurn > 0 ? 4.f : underfoot == Hazard::Brambles ? 3.f : 0.f;
-    // Damage over time bypasses hit immunity and never refreshes it.
-    if (damage > 0) loseHealth(damage * step);
+    terrainDamageClock_ = std::max(0.f, terrainDamageClock_ - step);
+    if (terrainDamageClock_ > .0001f || (terrainBurn <= 0 && underfoot != Hazard::Brambles)) return;
+    // A shared cooldown stops repeated entry or crossing between hazards from dealing extra hits.
+    terrainDamageClock_ = healthTuning_.terrainInterval;
+    loseHealth(float(healthTuning_.terrainDamage));
+
 }
 } // namespace arena

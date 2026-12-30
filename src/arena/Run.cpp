@@ -78,13 +78,21 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     limit_ = integer(cfg, "room_seconds", 3600) * 60;
     duration = limit_ / 60.f;
     maxSkill = integer(k, "max_level", 100);
-    skills_ = {positive(k, "damage_bonus"), positive(k, "hp_bonus"), positive(k, "speed_bonus")};
+    const auto &health = cfg.at("health_tuning");
+    healthTuning_ = {integer(health, "tree_hp_per_rank", 10), integer(health, "tree_heal_per_rank", 10),
+                     integer(health, "terrain_damage_per_tick", 10), positive(health, "tree_heal_interval_seconds"),
+                     positive(health, "terrain_tick_interval_seconds"), positive(health, "lava_burn_seconds")};
+    if (healthTuning_.healInterval < dt || healthTuning_.terrainInterval < dt || healthTuning_.burnSeconds < dt)
+        throw std::runtime_error("Health intervals must span at least one simulation tick");
+    skills_ = {positive(k, "damage_bonus"), float(healthTuning_.hpPerRank), positive(k, "speed_bonus")};
     tree = {{"Sức mạnh", "+{}% sát thương", skills_[0], maxSkill, 1, -1},
             {"Sinh lực", "+{} máu tối đa", skills_[1], maxSkill, 1, -1},
             {"Nhanh nhẹn", "+{}% tốc chạy", skills_[2], maxSkill, 1, -1}};
     unlockLevel = integer(cfg.at("tree"), "unlock_level", maxSkill);
     for (const auto &row : cfg.at("tree").at("nodes")) {
-        Node node{row.at("name"), row.at("text"), positive(row, "value"), integer(row, "levels", 10),
+        const bool recovery = tree.size() == Mending;
+        Node node{row.at("name"), recovery ? "+{} máu theo nhịp" : row.at("text").get<std::string>(),
+                  recovery ? float(healthTuning_.healPerRank) : positive(row, "value"), integer(row, "levels", 10),
                   integer(row, "cost", 10), row.at("parent")};
         // A parent always comes first, so the tree cannot contain a loop.
         if (node.name.empty() || node.text.find("{}") == std::string::npos || node.parent < -1 ||
@@ -97,6 +105,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         bossCoins[i] = cfg.at("tree").at("boss_coins").at(i);
         if (bossCoins[i] < 1 || bossCoins[i] > 20) throw std::runtime_error("Invalid boss coins");
     }
+    initHeroTrees();
     if (tree.size() != upgradeCount) throw std::runtime_error("Arena requires 12 upgrades");
     if (tree[Plating].value * tree[Plating].levels >= .9f || tree[Gale].value * tree[Gale].levels >= .5f ||
         tree[Refining].value * tree[Refining].levels >= .8f)
@@ -308,7 +317,7 @@ void Run::menu() {
     cues.clear();
     weaponCooldown = 0;
     weaponFx.clear();
-    terrainBurn = 0;
+    terrainBurn = terrainDamageClock_ = treeRecoveryClock_ = 0;
     terrainVelocity_ = {};
     allies.clear();
     turrets.clear();
@@ -593,7 +602,7 @@ void Run::beginRoom() {
     turrets.clear();
     mines.clear();
     player = {};
-    terrainBurn = 0;
+    terrainBurn = terrainDamageClock_ = treeRecoveryClock_ = 0;
     terrainVelocity_ = {};
     player.radius = base_.radius;
     aftershock_ = decoy_ = 0;
@@ -633,7 +642,8 @@ void Run::refresh() {
     dashPeriod = dashBase_ * (1 - .45f * relic * count(12)) * (1 - bonus(Gale)) / (1 + levelBonus(2));
     dashPeriod = std::max(dashPeriod, shortestDash());
     knack_ = hero < 3 ? 0 : own(heroCard(hero));
-    regen_ = might(8) + 2 * relic * count(13) + bonus(Mending);
+    regen_ = might(8) + 2 * relic * count(13);
+    treeRecovery_ = bonus(Mending);
     armor_ = (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f) * (1 - bonus(Plating));
 
     applyHeroTree();
@@ -893,7 +903,9 @@ void Run::move(float dx, float dy, bool dash) {
     const Vec step = terrainMotion(dir, ground, p.dash > 0);
     p.x = std::clamp(p.x + step.x, left + p.radius, right - p.radius);
     p.y = std::clamp(p.y + step.y, top + p.radius, bottom - p.radius);
-    p.hp = std::min(p.maxHp, p.hp + regen_ * dt * (ground == Hazard::Ash ? .35f : 1.f));
+    const float recoveryPace = ground == Hazard::Ash ? .35f : 1.f;
+    p.hp = std::min(p.maxHp, p.hp + regen_ * dt * recoveryPace);
+    tickTreeRecovery(recoveryPace);
     tickTerrain();
     decoy_ = std::max(0.f, decoy_ - dt);
     // The count bleeds by himself, but never below a third of his health.

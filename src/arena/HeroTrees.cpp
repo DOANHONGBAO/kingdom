@@ -17,23 +17,23 @@ const std::array<std::array<ArtNode, 6>, arenaHeroCount> arts{{
     {art("Dây cung", "+{}% tốc đánh", FireRate, .025f, 0), art("Mũi thép", "+{}% sát thương", Damage, .04f, 1),
      art("Bước nhẹ", "+{}% tốc chạy", Speed, .025f, 2), art("Mưa tên", "+{}% tốc đánh", FireRate, .04f, 3),
      art("Thoát hiểm", "+{}% tốc hồi lướt", DashRate, .045f, 4), art("Mắt chim ưng", "+{}% tốc đánh", FireRate, .12f, 5)},
-    {art("Giáp thép", "+{} máu", Health, 6, 0), art("Thế thủ", "-{}% sát thương nhận", Armor, .025f, 1),
-     art("Kiếm bén", "+{}% sát thương", Damage, .035f, 2), art("Bền sức", "+{} máu/giây", Regen, .2f, 3),
-     art("Nhịp kiếm", "+{}% tốc đánh", FireRate, .035f, 4), art("Khiên bình minh", "-{}% sát thương nhận", Armor, .10f, 5)},
+    {art("Giáp thép", "+{} máu", Health, 0, 0), art("Thế thủ", "-{}% sát thương nhận", Armor, .025f, 1),
+     art("Kiếm bén", "+{}% sát thương", Damage, .035f, 2), art("Bền sức", "+{} máu theo nhịp", Regen, 0, 3),
+     art("Nhịp kiếm", "+{}% tốc đánh", FireRate, .035f, 4), art("Giáp bình minh", "+{} máu tối đa", Health, 0, 5)},
     {art("Tàn lửa", "+{}% sát thương", Damage, .03f, 0), art("Hỏa cầu", "+{}% sát thương", Damage, .04f, 1),
      art("Bước tro", "+{}% tốc hồi lướt", DashRate, .035f, 2), art("Thiêu đốt", "+{}% tốc đánh", FireRate, .04f, 3),
-     art("Hơi ấm", "+{} máu/giây", Regen, .18f, 4), art("Lò luyện", "+{}% sát thương", Damage, .12f, 5)},
+     art("Hơi ấm", "+{} máu theo nhịp", Regen, 0, 4), art("Lò luyện", "+{}% sát thương", Damage, .12f, 5)},
     {art("Chân mèo", "+{}% tốc chạy", Speed, .02f, 0), art("Phi thân", "+{}% tốc hồi lướt", DashRate, .04f, 1),
      art("Dao đôi", "+{}% sát thương", Damage, .04f, 2), art("Ẩn thân", "-{}% sát thương nhận", Armor, .02f, 3),
      art("Đoạt mệnh", "+{}% tốc đánh", FireRate, .03f, 4), art("Lướt bóng", "+{}% tốc hồi lướt", DashRate, .16f, 5)},
     {art("Cán búa", "+{}% sát thương", Damage, .025f, 0), art("Búa nặng", "+{}% sát thương", Damage, .05f, 1),
-     art("Trụ vững", "+{} máu", Health, 7, 2), art("Dồn nhịp", "+{}% tốc đánh", FireRate, .05f, 3),
+     art("Trụ vững", "+{} máu", Health, 0, 2), art("Dồn nhịp", "+{}% tốc đánh", FireRate, .05f, 3),
      art("Chống chấn", "-{}% sát thương nhận", Armor, .025f, 4), art("Uy sấm", "+{}% sát thương", Damage, .14f, 5)},
-    {art("Huyết mạch", "+{} máu/giây", Regen, .15f, 0), art("Huyết giáp", "-{}% sát thương nhận", Armor, .02f, 1),
-     art("Lưỡi hái", "+{}% sát thương", Damage, .035f, 2), art("Huyết trì", "+{} máu", Health, 7, 3),
-     art("Vũ khúc", "+{}% tốc đánh", FireRate, .045f, 4), art("Huyết ấn cổ", "+{} máu/giây", Regen, .65f, 5)},
+    {art("Huyết mạch", "+{} máu theo nhịp", Regen, 0, 0), art("Huyết giáp", "-{}% sát thương nhận", Armor, .02f, 1),
+     art("Lưỡi hái", "+{}% sát thương", Damage, .035f, 2), art("Huyết trì", "+{} máu", Health, 0, 3),
+     art("Vũ khúc", "+{}% tốc đánh", FireRate, .045f, 4), art("Huyết ấn cổ", "+{} máu theo nhịp", Regen, 0, 5)},
     {art("Bánh răng", "+{}% tốc đánh", FireRate, .03f, 0), art("Nòng súng", "+{}% sát thương", Damage, .035f, 1),
-     art("Lò xo", "+{}% tốc hồi lướt", DashRate, .04f, 2), art("Áo thợ", "+{} máu", Health, 7, 3),
+     art("Lò xo", "+{}% tốc hồi lướt", DashRate, .04f, 2), art("Áo thợ", "+{} máu", Health, 0, 3),
      art("Chuyển số", "+{}% tốc chạy", Speed, .03f, 4), art("Động cơ kép", "+{}% tốc đánh", FireRate, .15f, 5)}
 }};
 
@@ -43,8 +43,31 @@ int legacyRank(const Progress &p, int node) {
 }
 } // namespace
 
+void Run::initHeroTrees() {
+    for (int h = 0; h < heroCount; ++h)
+        for (std::size_t i = 0; i < arts[h].size(); ++i) {
+            const auto &art = arts[h][i];
+            auto &node = heroNodes_[h][i];
+            node = art.node;
+            if (art.effect == Health) node.value = float(healthTuning_.hpPerRank);
+            if (art.effect == Regen) node.value = float(healthTuning_.healPerRank);
+        }
+}
+
+void Run::tickTreeRecovery(float pace) {
+    if (treeRecovery_ <= 0 || player.hp >= player.maxHp) {
+        treeRecoveryClock_ = 0;
+        return;
+    }
+    treeRecoveryClock_ += pace / 60.f;
+    if (treeRecoveryClock_ >= healthTuning_.healInterval - .0001f) {
+        treeRecoveryClock_ = std::max(0.f, treeRecoveryClock_ - healthTuning_.healInterval);
+        heal(treeRecovery_);
+    }
+}
+
 const Node &Run::upgradeNode(int node) const {
-    return node < upgradeCount ? tree.at(node) : arts.at(hero).at(node - upgradeCount).node;
+    return node < upgradeCount ? tree.at(node) : heroNodes_.at(hero).at(node - upgradeCount);
 }
 
 int Run::level(int node) const {
@@ -76,7 +99,7 @@ bool Run::validHeroTrees(const Progress &saved) const {
     if (!saved.trees) return true;
     for (int h = 0; h < heroCount; ++h)
         for (int i = 0; i < heroUpgradeCount; ++i) {
-            const Node &up = i < upgradeCount ? tree[i] : arts[h][i - upgradeCount].node;
+            const Node &up = i < upgradeCount ? tree[i] : heroNodes_[h][i - upgradeCount];
             const int rank = (*saved.trees)[h][i];
             if (rank < 0 || rank > up.levels) return false;
         }
@@ -86,7 +109,7 @@ bool Run::validHeroTrees(const Progress &saved) const {
 void Run::applyHeroTree() {
     for (int i = upgradeCount; i < heroUpgradeCount; ++i) {
         const auto &art = arts[hero][i - upgradeCount];
-        const float value = art.node.value * level(i);
+        const float value = upgradeNode(i).value * level(i);
         switch (art.effect) {
         case Damage: player.damage *= 1 + value; break;
         case Health: player.maxHp += value; break;
@@ -94,7 +117,7 @@ void Run::applyHeroTree() {
         case FireRate: player.firePeriod /= 1 + value; break;
         case DashRate: dashPeriod /= 1 + value; break;
         case Armor: armor_ *= 1 - value; break;
-        case Regen: regen_ += value; break;
+        case Regen: treeRecovery_ += value; break;
         }
     }
 }

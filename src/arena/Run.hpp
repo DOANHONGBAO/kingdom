@@ -395,6 +395,7 @@ class Run {
     [[nodiscard]] int level(int node) const;
     [[nodiscard]] bool unlocked(int node) const;
     [[nodiscard]] const Node &upgradeNode(int node) const;
+    [[nodiscard]] float treeRecoveryInterval() const { return healthTuning_.healInterval; }
     [[nodiscard]] float bonus(int node) const { return tree.at(node).value * float(level(node)); }
     bool newCampaign(int eclipse = 0); // Menu only. Back to stage 1 with upgrades, points and artifacts kept.
     [[nodiscard]] float darkness() const;     // 0 in daylight, 1 at full eclipse.
@@ -492,6 +493,14 @@ class Run {
     Vec direction_{1, 0};
     void recordGoals();
     void applyHeroTree();
+    void initHeroTrees();
+    void tickTreeRecovery(float pace);
+    std::array<std::array<Node, heroUpgradeCount - upgradeCount>, heroCount> heroNodes_;
+    struct HealthTuning {
+        int hpPerRank{}, healPerRank{}, terrainDamage{};
+        float healInterval{}, terrainInterval{}, burnSeconds{};
+    } healthTuning_;
+    float treeRecovery_{}, treeRecoveryClock_{}, terrainDamageClock_{};
     Vec terrainVelocity_{};
     Vec terrainMotion(Vec requested, Hazard ground, bool dashing);
     void tickTerrain();

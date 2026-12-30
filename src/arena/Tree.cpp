@@ -81,7 +81,9 @@ void Views::abilities() {
     const int have = r.level(id);
     text(up.name, 640, 530, 21, gold);
     const std::string stats = effect(up, have) + (have < up.levels ? " → " + effect(up, have + 1) : "");
-    text(stats, 640, 559, 18, paper);
+    const std::string cadence = up.text.ends_with("theo nhịp")
+        ? TextFormat("   ·   Nhịp %g giây", r.treeRecoveryInterval()) : "";
+    text(stats + cadence, 640, 559, 18, paper);
     std::string note;
     if (!r.unlocked(id))
         note = "Cần " + r.upgradeNode(up.parent).name + " bậc " + std::to_string(id < upgradeCount ? r.unlockLevel : 2);

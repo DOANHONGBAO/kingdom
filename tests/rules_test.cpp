@@ -718,7 +718,7 @@ void terrainHazards() {
             r.tick(1, 0);
             const float moved = r.player.x - spot.x, nominal = r.player.speed / 60.f;
             switch (type) {
-            case Hazard::Brambles: all &= r.player.hp < hp; break;
+            case Hazard::Brambles: all &= std::abs(hp - r.player.hp - 1.f) < .001f; break;
             case Hazard::Graves: all &= r.player.dashCooldown > .99f; break;
             case Hazard::Bog: all &= std::abs(moved / nominal - .65f) < .002f; break;
             case Hazard::Wind: all &= moved > nominal + .7f; break;
@@ -750,13 +750,21 @@ void terrainHazards() {
                 break;
             }
             case Hazard::Lava: {
-                all &= r.player.hp < hp && r.terrainBurn > 1 && r.player.invulnerable == 0;
-                Run shielded = r;
+                all &= std::abs(hp - r.player.hp - 1.f) < .001f && r.terrainBurn > 2 &&
+                    r.player.invulnerable == 0;
+                auto atLava = [&] {
+                    Run attempt = r;
+                    attempt.menu();
+                    if (!attempt.resume({}, room)) throw std::runtime_error("Could not reenter lava map");
+                    attempt.player.x = spot.x;
+                    attempt.player.y = spot.y;
+                    return attempt;
+                };
+                Run shielded = atLava();
                 shielded.player.invulnerable = 2;
                 const float shieldedHp = shielded.player.hp;
-                shielded.player.dashCooldown = 0;
                 shielded.tick(1, 0, true);
-                all &= shielded.player.dash > 0 && shielded.player.hp < shieldedHp &&
+                all &= shielded.player.dash > 0 && std::abs(shieldedHp - shielded.player.hp - 1) < .001f &&
                     shielded.player.invulnerable < 2;
                 Run exposed = r;
                 exposed.enemies.clear();
@@ -765,20 +773,23 @@ void terrainHazards() {
                 const float beforeHit = p.hp;
                 exposed.tick();
                 all &= beforeHit - p.hp >= 10 && p.invulnerable > 0;
-                Run revived = r;
+                Run revived = atLava();
                 revived.cards.emplace_back(8, 3);
                 revived.player.hp = .01f;
                 revived.tick();
                 all &= revived.phase == Phase::Playing && revived.player.hp >= revived.player.maxHp * .49f &&
                     revived.player.invulnerable == 0;
                 revived.player.hp = .01f;
-                revived.tick();
+                for (int i = 0; i < 75; ++i) revived.tick();
                 all &= revived.phase == Phase::Lost;
+
                 r.player.x = 640;
                 r.player.y = 400;
                 const float burning = r.player.hp;
-                r.tick();
-                all &= r.player.hp < burning;
+                for (int i = 0; i < 45; ++i) r.tick();
+                all &= r.player.hp == burning;
+                for (int i = 0; i < 30; ++i) r.tick();
+                all &= std::abs(burning - r.player.hp - 1.f) < .001f;
                 r.player.hp = 0;
                 r.tick();
                 all &= r.start() && r.terrainBurn == 0;
@@ -819,7 +830,19 @@ void heroTrees() {
     rule(branches && roundTrip, "U2 branches follow prerequisites and round trip in v4");
     Run knight(data, 75);
     r.setHero(1);
-    rule(r.start() && knight.start() && r.player.maxHp > knight.player.maxHp, "U3 hero-specific ranks change combat stats");
+    rule(r.start() && knight.start() && std::abs(r.player.maxHp - knight.player.maxHp - 4.f) < .01f, "U3 each health rank adds one point");
+    Run recovery(data, 77);
+    recovery.progress.perks[Mending - 3] = 1;
+    recovery.start();
+    recovery.player.hp -= 5;
+    const float wounded = recovery.player.hp;
+    for (int i = 0; i < 899; ++i) {
+        recovery.enemies.clear();
+        recovery.tick();
+    }
+    const bool noDrip = recovery.player.hp == wounded;
+    recovery.tick();
+    rule(noDrip && recovery.player.hp == wounded + 1.f, "U4 recovery heals one whole point on its configured cadence");
     auto malformed = reward("1");
     malformed.insert(1, R"("trees":[[]],)");
     rule(!loads(malformed), "U1 corrupt tree dimensions are refused");
