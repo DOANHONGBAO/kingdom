@@ -1322,17 +1322,18 @@ void Run::tickGadgets() {
 // One full turn of a blade. Cuts everyone around the point once somebody comes within reach.
 int Run::slash(float x, float y, float reach, float power, int card, bool gold) {
     const Enemy *target = nullptr;
-    float best = reach * reach;
+    float best = 1e9f;
+    const int owner = ownerOf(card);
     for (const auto &e : enemies) {
         const float d = squared(e.x - x, e.y - y);
-        if (e.hp > 0 && d <= best) {
+        // A guard stops at the edge of a body, so for him the edge of a large one is close enough.
+        if (e.hp > 0 && d < best && touches(e.x - x, e.y - y, reach + (owner < 0 ? e.radius : 0))) {
             best = d;
             target = &e;
         }
     }
     if (!target) return 0;
     const Vec dir = unit(target->x - x, target->y - y);
-    const int owner = ownerOf(card);
     if (owner >= 0) {
         if (player.swing == 0) player.swing = .24f;
         if (dir.x != 0 || dir.y != 0) {

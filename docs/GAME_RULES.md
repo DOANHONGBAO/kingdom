@@ -48,7 +48,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 |---|---|---|
 | D1 | Lính không xoay quanh hero. Hero đi thì lính tự chạy theo, hero đứng thì lính về chỗ và đứng yên. | Trang |
 | D2 | Xạ thủ và pháo chỉ bắn khi đang đứng. Hero nhích nhẹ, trong khoảng 80 đến 136 điểm ảnh tùy lính, thì họ vẫn đứng bắn. Hero chạy lâu thì họ chạy, dừng bắn, rồi chạy tiếp. | Trang, khoảng cách là đề xuất |
-| D3 | Vệ binh rời chỗ để chém quái tới gần chỗ đứng của mình (190 điểm ảnh), rồi quay về. Vệ binh chỉ đánh gần. | Trang, khoảng cách là đề xuất |
+| D3 | Vệ binh rời chỗ để chém quái tới gần chỗ đứng của mình (190 điểm ảnh), rồi quay về. Vệ binh chỉ đánh gần, và chém tới được cả quái tinh anh lẫn boss thân lớn. | Trang, khoảng cách là đề xuất |
 | D4 | Bấm chuột phải để chọn chỗ đứng của đội, xa hero nhiều nhất 260 điểm ảnh. Chỗ này đi theo hero. Bấm lên hero để đội đứng quanh hero như cũ. | Trang, khoảng cách và phím là đề xuất |
 | D5 | Lính chạy luôn nhanh hơn hero. Nhận thẻ mới không kéo lính đang đứng về chỗ hero. | Đề xuất |
 

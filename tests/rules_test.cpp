@@ -26,6 +26,11 @@ Run playing(unsigned seed = 1) {
     if (!run.start()) throw std::runtime_error("Could not start a room");
     return run;
 }
+// Tests play every hero, so the price is of no concern here.
+void take(Run &run, int hero) {
+    run.progress.heroes = {3, 4, 5, 6};
+    if (!run.setHero(hero)) throw std::runtime_error("Could not choose the hero");
+}
 Run atBoss() {
     Run run(data, 2);
     run.progress.bestRoom = 3;
@@ -263,7 +268,7 @@ void deaths() {
     near.radius = 17;
     near.hp = near.maxHp = 1e6f;
     Run count(data, 4);
-    count.setHero(5);
+    take(count, 5);
     count.start();
     for (int i = 0; i < 5; ++i) {
         near.id = 100 + i;
@@ -304,7 +309,7 @@ void deaths() {
     // Corpses wait for the end of the tick. They must not feed skills that count their victims.
     auto feast = [&](bool corpses) {
         Run run(data, 4);
-        run.setHero(5);
+        take(run, 5);
         run.start();
         run.addCard({Run::heroCard(5, 1), 4});
         run.player.hp = run.player.maxHp * .5f;
@@ -324,12 +329,36 @@ void deaths() {
     rule(std::abs(feast(true) - feast(false)) < .01f, "T7 dead enemies feed no skill");
 }
 
+// Guards are the only soldiers here, so every loss of health is their work.
+void swords() {
+    for (const bool big : {false, true}) {
+        Run run = big ? atBoss() : playing();
+        run.addCard({5, 1});
+        Enemy foe = atBoss().enemies.front();
+        if (!big) {
+            foe.kind = Kind::Walker;
+            foe.affix = Affix::Caller;
+            foe.radius = 32;
+        }
+        foe.hp = foe.maxHp = 1e6f;
+        for (int i = 0; i < 300; ++i) {
+            foe.x = run.player.x + 170; // Held in place, away from the hero's own blade.
+            foe.y = run.player.y;
+            run.enemies = {foe};
+            run.warnings.clear();
+            run.shots.clear();
+            run.tick();
+        }
+        rule(run.journal.damage[6] > 0, big ? "D3 guards reach a boss" : "D3 guards reach an elite");
+    }
+}
+
 // Every haste at once, at the highest level planned. Somebody must still be able to hit the hero.
 void immunity() {
     for (int game = 0; game < 2 * Run::heroCount; ++game) {
         const int hero = game % Run::heroCount, level = game < Run::heroCount ? 30 : 120;
         Run run(data, 3);
-        run.setHero(hero);
+        take(run, hero);
         run.progress.artifacts = {12};
         for (int i = 3; i < upgradeCount; ++i)
             run.progress.perks[i - 3] = run.tree[i].levels;
@@ -380,6 +409,7 @@ void randomPlay() {
         save.file = folder / "play.json";
         Records records;
         records.file = folder / "play-records.json";
+        run.progress.heroes = {3, 4, 5, 6};
         save.setHero(run, game);
         auto keep = [&] {
             expect(save.write(run), "save refused");
@@ -448,7 +478,7 @@ void randomPlay() {
                        "totals changed by a reload");
                 expect(run.room == copy.room && run.hero == copy.hero && run.progress.stage == copy.progress.stage &&
                            run.progress.points == copy.progress.points && run.progress.skills == copy.progress.skills &&
-                           run.progress.perks == copy.progress.perks && run.progress.artifacts == copy.progress.artifacts,
+                           run.progress.perks == copy.progress.perks && run.progress.heroes == copy.progress.heroes && run.progress.artifacts == copy.progress.artifacts,
                        "progress changed by a reload");
                 if (!run.midRoom()) expect(run.phase == copy.phase, "a waiting reward was lost by a reload");
                 ++loads;
@@ -508,6 +538,7 @@ int main(int argc, char **argv) try {
     rewards();
     files();
     deaths();
+    swords();
     immunity();
     randomPlay();
     crowd();
