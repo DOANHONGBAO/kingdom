@@ -533,6 +533,7 @@ class Run {
     std::array<Stats, heroCount> heroes_{}; // Multipliers over base_. Radius holds the blast size or reach.
     std::array<float, heroCount> sweep_{};  // Half the angle of the cut, or 0 for a full turn.
     std::array<float, heroCount> blade_{};  // Multiplies the hero's own attack only, not soldiers or spells.
+    std::array<float, heroCount> crowd_{};  // Multiplies the hero's own attack against everybody but bosses.
     struct Traits {
         float crit{}, stun{}, rest{}, bossStun{}, bossRest{}, drain{}, rage{}, steal{}, turret{},
             turretPeriod{}, turretLife{}, build{};

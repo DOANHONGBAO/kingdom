@@ -185,6 +185,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
                       melee(i) ? positive(row, "slash") : i == 2 ? positive(row, "blast") : 0.f,
                       positive(row, "damage"), positive(row, "period")};
         blade_[i] = row.contains("blade") ? positive(row, "blade") : 1.f;
+        crowd_[i] = row.contains("crowd") ? positive(row, "crowd") : 1.f;
         // A hero with an arc cuts only to the front. The others turn all the way around.
         const float arc = row.value("arc", 0.f);
         if (!(arc >= 0 && arc <= 360)) throw std::runtime_error("Invalid blade arc");
@@ -1045,6 +1046,8 @@ void Run::stun(Enemy &e, float scale) {
 }
 
 void Run::wound(Enemy &e, float power, int card) {
+    // Heroes who fight from afar thin out a pack faster. Bosses take the plain blow.
+    if (e.kind != Kind::Boss && card >= 0 && card == heroCard(hero)) power *= crowd_[hero];
     strike(e, power, card);
     const float lift = kindred(card) ? elements_.kindred : 1;
     switch (element(card)) {
