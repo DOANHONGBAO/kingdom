@@ -33,7 +33,7 @@ Art::Art(const fs::path &dir) {
     load(dir.parent_path() / "tiny/soldier.png", 1);
     auto fonts = fs::path(std::getenv("WINDIR") ? std::getenv("WINDIR") : "C:/Windows") / "Fonts";
     std::vector<int> codes;
-    for (auto [a, b] : {std::pair{32, 383}, {384, 447}, {7680, 7935}, {8211, 8226}, {8592, 8595}})
+    for (auto [a, b] : {std::pair{32, 383}, {384, 447}, {7680, 7935}, {8211, 8230}, {8592, 8595}})
         for (int c = a; c <= b; c++)
             codes.push_back(c);
     auto make = [&](const char *name, int px) {
@@ -47,6 +47,7 @@ Art::Art(const fs::path &dir) {
 }
 Art::~Art() {
     if (ground.id) UnloadTexture(ground);
+    if (veil.id) UnloadTexture(veil);
     for (auto &[key, img] : images)
         UnloadTexture(img.tex);
     for (Font f : {font, title})

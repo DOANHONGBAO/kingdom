@@ -1,0 +1,102 @@
+#include "arena/Records.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <numeric>
+#include <nlohmann/json.hpp>
+
+namespace arena {
+using Json = nlohmann::json;
+
+bool Records::read(Run &run, std::size_t deck, Phase waiting) try {
+    if (file.empty() || !std::filesystem::exists(file)) return true;
+    std::ifstream in(file);
+    const auto j = Json::parse(in);
+    Records next;
+    next.file = file;
+    j.at("kills").get_to(next.kills);
+    j.at("elites").get_to(next.elites);
+    j.at("damage").get_to(next.damage);
+    j.at("bossTime").get_to(next.bossTime);
+    const auto &r = j.at("run");
+    Journal log;
+    r.at("shards").get_to(log.shards);
+    r.at("kills").get_to(log.kills);
+    r.at("elites").get_to(log.elites);
+    r.at("secrets").get_to(log.secrets);
+    r.at("boons").get_to(log.boons);
+    r.at("bossTime").get_to(log.bossTime);
+    r.at("dealt").get_to(log.damage);
+    auto bad = [](auto n) { return n < 0; };
+    if (log.shards < 0 || log.kills < 0 || std::any_of(log.boons.begin(), log.boons.end(), [](int n) {
+            return n < 0 || n > 99;
+        }) || std::any_of(log.damage.begin(), log.damage.end(), bad))
+        return false;
+    const bool same = r.at("stage") == run.progress.stage && r.at("deck") == deck &&
+                      r.at("phase") == int(waiting);
+    *this = std::move(next);
+    if (same) run.journal = run.entry = std::move(log);
+    return true;
+} catch (const std::exception &) {
+    return false;
+}
+
+bool Records::write(const Run &run, std::size_t deck, Phase waiting) const try {
+    if (file.empty()) return true;
+    // An unfinished room restarts from its entrance, so its gains are not kept.
+    const bool unfinished =
+        run.phase == Phase::Playing || run.phase == Phase::Event || run.phase == Phase::Lost;
+    const Journal &log = unfinished ? run.entry : run.journal;
+    std::filesystem::create_directories(file.parent_path());
+    const Json state = {{"kills", kills},
+                        {"elites", elites},
+                        {"damage", damage},
+                        {"bossTime", bossTime},
+                        {"run",
+                         {{"stage", run.progress.stage},
+                          {"deck", deck},
+                          {"phase", int(waiting)},
+                          {"shards", log.shards},
+                          {"kills", log.kills},
+                          {"elites", log.elites},
+                          {"secrets", log.secrets},
+                          {"boons", log.boons},
+                          {"bossTime", log.bossTime},
+                          {"dealt", log.damage}}}};
+    auto temp = file;
+    temp += ".tmp";
+    std::ofstream out(temp);
+    out << state.dump(2);
+    out.close();
+    if (!out) return false;
+    std::filesystem::rename(temp, file);
+    return true;
+} catch (const std::exception &) {
+    return false;
+}
+
+void Records::submit(const Run &run) {
+    const auto &log = run.journal;
+    const double total = std::round(std::accumulate(log.damage.begin(), log.damage.end(), 0.));
+    beaten = 0;
+    if (log.kills > kills) {
+        kills = log.kills;
+        beaten |= Kills;
+    }
+    if (log.elites > elites) {
+        elites = log.elites;
+        beaten |= Elites;
+    }
+    if (total > damage) {
+        damage = total;
+        beaten |= Damage;
+    }
+    const int s = run.progress.stage - 1;
+    if (run.phase == Phase::Artifacts && log.bossTime[s] > 0 &&
+        (bossTime[s] == 0 || log.bossTime[s] < bossTime[s])) {
+        bossTime[s] = log.bossTime[s];
+        beaten |= Boss;
+    }
+}
+} // namespace arena

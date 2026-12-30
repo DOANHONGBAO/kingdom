@@ -11,7 +11,7 @@ class Art {
         int frames = 1;
     };
     std::unordered_map<std::string, Sprite> images;
-    Texture2D ground{};
+    Texture2D ground{}, veil{};
     int terrainId = -1;
     void load(const std::filesystem::path &file, int frames);
 
@@ -30,5 +30,13 @@ class Art {
     void champion(Vector2 at, float size, int row, int frame, bool flip, bool blue = false,
                   Color tint = WHITE) const;
     void actors(const Run &r, float t) const;
+    // OmenArt.cpp
+    static void stamp(const std::vector<const char *> &rows, Vector2 at, float size, Color tint = WHITE);
+    void chest(Vector2 at, float size) const;
+    void shard(Vector2 at, float size) const;
+    void boon(int id, Vector2 at, float size) const;
+    void omens(const Run &r, float t) const;
+    void eclipse(const Run &r, float t);
+    void secret(Secret kind, Rectangle box, float t) const;
 };
 } // namespace arena

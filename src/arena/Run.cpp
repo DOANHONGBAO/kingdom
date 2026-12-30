@@ -43,7 +43,7 @@ bool owns(const std::vector<int> &list, int id) {
 }
 } // namespace
 
-Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : rng_(seed) {
+Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed ^ 0x9e3779b9u), rng_(seed) {
     std::ifstream file(dataDir / "arena.json");
     if (!file) throw std::runtime_error("Cannot read arena.json");
     const auto cfg = Json::parse(file);
@@ -81,6 +81,20 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : rng_(seed) 
     dashPeriod = dashBase_ = positive(p, "dash_period");
     dashTime_ = positive(p, "dash_duration");
     dashSpeed_ = positive(p, "dash_speed");
+    const auto &o = cfg.at("omens");
+    omen_ = {{positive(o, "elite_first"), positive(o, "elite_second")},
+             positive(o, "elite_hp"),
+             positive(o, "dusk"),
+             positive(o, "enemy_hp"),
+             positive(o, "enemy_hp_per_room"),
+             positive(o, "enemy_speed"),
+             positive(o, "enemy_damage"),
+             positive(o, "shard_chance"),
+             positive(o, "shard_chance_dark"),
+             positive(o, "portal_chance"),
+             positive(o, "portal_seconds")};
+    if (omen_.dusk >= .8f || omen_.elites[0] >= 1 || omen_.elites[1] >= 1)
+        throw std::runtime_error("Invalid omen timing");
     if (minSpawnPeriod_ > spawnPeriod_ || dashTime_ >= dashPeriod * 0.55f)
         throw std::runtime_error("Invalid arena timing");
     auto stats = [](const Json &row) {
@@ -123,6 +137,14 @@ bool Run::restore(const Progress &saved) {
 }
 
 void Run::menu() {
+    if (phase == Phase::Victory)
+        journal = entry = {};
+    else if (phase == Phase::Artifacts)
+        entry = journal;
+    else
+        journal = entry;
+    drops.clear();
+    portal = {};
     phase = Phase::Menu;
     room = 1;
     kills = 0;
@@ -163,6 +185,11 @@ int Run::count(int card) const {
 }
 
 void Run::beginRoom() {
+    journal.damage.resize(catalog.size() + 1);
+    if (phase == Phase::Lost)
+        journal = entry;
+    else
+        entry = journal;
     phase = Phase::Playing;
     die = 0;
     canReroll = false;
@@ -194,6 +221,7 @@ void Run::beginRoom() {
         if (c < 6) allies.push_back({player.x, player.y, c});
         if (c >= 3 && c < 6) allies.push_back({player.x, player.y, c});
     }
+    beginOmens();
     if (bossRoom()) spawn(Kind::Boss);
 }
 
@@ -315,6 +343,7 @@ void Run::spawn(Kind kind) {
     } else {
         placeOutsideView(e);
     }
+    empower(e);
     enemies.push_back(e);
 }
 
@@ -345,16 +374,13 @@ void Run::hurt(float damage) {
     player.invulnerable = immunity_;
 }
 
-void Run::explode(float x, float y, float radius, float power, bool hostile) {
+void Run::explode(float x, float y, float radius, float power, bool hostile, int card) {
     effects.push_back({x, y, radius, .32f, .32f, hostile});
     if (hostile) {
         if (touches(x - player.x, y - player.y, radius + player.radius)) hurt(power);
     } else {
         for (auto &e : enemies)
-            if (touches(x - e.x, y - e.y, radius + e.radius)) {
-                e.hp -= power;
-                e.flash = .1f;
-            }
+            if (touches(x - e.x, y - e.y, radius + e.radius)) strike(e, power, card);
     }
 }
 
@@ -405,7 +431,7 @@ void Run::updateEnemies() {
         if (e.kind != Kind::Boss && !touches(camera.x - e.x, camera.y - e.y, recycleRange_))
             placeOutsideView(e);
         const float dx = player.x - e.x, dy = player.y - e.y;
-        const Vec d = unit(dx, dy);
+        Vec d = unit(dx, dy);
         float forward = e.speed;
         float strafe = 0;
         if (e.kind == Kind::Boss) {
@@ -414,6 +440,9 @@ void Run::updateEnemies() {
             // Close a long gap continuously so dashing still buys a short respite.
             const float gap = std::max(0.f, std::hypot(dx, dy) - pursuitRange_);
             forward += std::min(player.speed * 1.5f, gap * 2.5f);
+        } else if (e.affix != Affix::None) {
+            forward = driveElite(e, d);
+            if (e.charge > 0) d = e.heading;
         } else if (e.kind == Kind::Runner) {
             if (e.cooldown <= 0) e.cooldown += s.period;
             if (e.cooldown > s.period - .38f)
@@ -424,19 +453,19 @@ void Run::updateEnemies() {
             if (touches(dx, dy, 290)) forward = -e.speed * .35f;
             if (e.cooldown <= 0) {
                 shots.push_back(
-                    {e.x, e.y, d.x * hostileSpeed_, d.y * hostileSpeed_, 6, s.damage, 7, true});
+                    {e.x, e.y, d.x * hostileSpeed_, d.y * hostileSpeed_, 6, s.damage * e.power, 7, true});
                 e.cooldown = s.period;
             }
         }
         e.x = std::clamp(e.x + (forward * d.x - strafe * d.y) * dt, left + e.radius, right - e.radius);
         e.y = std::clamp(e.y + (forward * d.y + strafe * d.x) * dt, top + e.radius, bottom - e.radius);
-        if (touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(s.damage);
+        if (touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(s.damage * e.power);
     }
 }
 
 void Run::shoot() {
     const Vec camera = cameraCenter();
-    auto fire = [&](float x, float y, float damage, bool main) {
+    auto fire = [&](float x, float y, float damage, bool main, int card) {
         const Enemy *target = nullptr;
         float best = 1e9f;
         for (const auto &e : enemies)
@@ -457,13 +486,14 @@ void Run::shoot() {
             player.aimX = dir.x;
             player.aimY = dir.y;
         }
-        shots.push_back({x, y, dir.x * shotSpeed_, dir.y * shotSpeed_, shotRadius_, damage, shotLife_});
+        shots.push_back({x, y, dir.x * shotSpeed_, dir.y * shotSpeed_, shotRadius_, damage, shotLife_,
+                         false, card});
         if (main && count(14))
             shots.push_back({x - dir.y * 10, y + dir.x * 10, dir.x * shotSpeed_, dir.y * shotSpeed_,
-                             shotRadius_, damage, shotLife_});
+                             shotRadius_, damage, shotLife_, false, 14});
         return true;
     };
-    if ((shotClock_ -= dt) <= 0 && fire(player.x, player.y, player.damage, true))
+    if ((shotClock_ -= dt) <= 0 && fire(player.x, player.y, player.damage, true, -1))
         shotClock_ = player.firePeriod;
     for (std::size_t i = 0; i < allies.size(); ++i) {
         auto &ally = allies[i];
@@ -471,17 +501,17 @@ void Run::shoot() {
         ally.x = std::clamp(player.x + 53 * std::cos(a), left + 10, right - 10);
         ally.y = std::clamp(player.y + 53 * std::sin(a), top + 10, bottom - 10);
         const float power = ally.card == 4 ? 1.45f : ally.card < 3 ? .94f : .65f;
-        if ((ally.cooldown -= dt) <= 0 && fire(ally.x, ally.y, player.damage * power, false))
+        if ((ally.cooldown -= dt) <= 0 && fire(ally.x, ally.y, player.damage * power, false, ally.card))
             ally.cooldown = ally.card == 4 ? 1.13f : ally.card == 3 ? .44f : .65f;
     }
     if ((spellClock_ -= dt) <= 0) {
         spellClock_ = spellPeriod_;
-        if (count(6)) explode(player.x, player.y, 230, player.damage * 2 * count(6), false);
+        if (count(6)) explode(player.x, player.y, 230, player.damage * 2 * count(6), false, 6);
         if (count(7))
             for (int i = 0; i < 16; ++i) {
                 const float a = circle * i / 16;
                 shots.push_back({player.x, player.y, std::cos(a) * shotSpeed_, std::sin(a) * shotSpeed_,
-                                 shotRadius_, player.damage * 2 * count(7), shotLife_});
+                                 shotRadius_, player.damage * 2 * count(7), shotLife_, false, 7});
             }
     }
 }
@@ -501,8 +531,7 @@ void Run::updateShots() {
         }
         for (auto &e : enemies) {
             if (e.hp <= 0 || !touches(e.x - shot.x, e.y - shot.y, e.radius + shot.radius)) continue;
-            e.hp -= shot.damage;
-            e.flash = .1f;
+            strike(e, shot.damage, shot.card);
             return true;
         }
         return false;
@@ -537,18 +566,22 @@ void Run::tick(float dx, float dy, bool dash) {
         spawnClock_ =
             bossRoom() ? 3.f / scale : std::max(minSpawnPeriod_, spawnPeriod_ / (pace * scale));
     }
+    tickOmens();
+    if (phase != Phase::Playing) return;
     updateEnemies();
     shoot();
     updateShots();
     std::erase_if(enemies, [this](const Enemy &e) {
         if (e.hp > 0) return false;
         ++kills;
+        defeated(e);
         effects.push_back({e.x, e.y, e.radius * 1.35f, .18f, .18f, false});
         return true;
     });
     if (player.hp <= 0) {
         phase = Phase::Lost;
     } else if (bossRoom() && !boss()) {
+        sweep();
         phase = Phase::Artifacts;
         deal(true);
     } else if (ticks_ >= limit_) {
@@ -560,6 +593,7 @@ void Run::tick(float dx, float dy, bool dash) {
             if (progress.points < 3 * maxSkill) ++progress.points;
             progress.bestRoom = room;
         }
+        sweep();
         phase = Phase::Chest;
     }
 }

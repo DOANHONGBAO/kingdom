@@ -1,0 +1,310 @@
+#include "arena/Run.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+#include <numeric>
+
+namespace arena {
+namespace {
+constexpr float dt = 1.f / 60.f;
+constexpr float circle = 2 * std::numbers::pi_v<float>;
+constexpr std::size_t maxDrops = 80;
+
+bool within(float x, float y, float radius) { return x * x + y * y <= radius * radius; }
+} // namespace
+
+float Run::darkness() const {
+    if (bossRoom() || duration <= 0) return 0;
+    const float t = std::clamp((elapsed / duration - omen_.dusk) / (.95f - omen_.dusk), 0.f, 1.f);
+    return t * t * (3 - 2 * t);
+}
+
+void Run::announce(std::string message) {
+    news = std::move(message);
+    newsTime = 4;
+}
+
+float Run::chance(float min, float max) { return std::uniform_real_distribution<float>(min, max)(fate_); }
+
+int Run::pick(int n) { return std::uniform_int_distribution<int>(0, n - 1)(fate_); }
+
+void Run::applyBoon(int boon) {
+    if (boon == 0) player.damage *= 1.12f;
+    if (boon == 1) player.firePeriod /= 1.10f;
+    if (boon == 2) {
+        player.maxHp += 25;
+        player.hp += 25;
+    }
+    if (boon == 3) player.speed *= 1.06f;
+    if (boon == 4) regen_ += .7f;
+}
+
+void Run::grant(int boon) {
+    ++journal.boons.at(boon);
+    applyBoon(boon);
+}
+
+// Called at the end of beginRoom, once base stats and cards are in place.
+void Run::beginOmens() {
+    drops.clear();
+    summons_.clear();
+    portal = {};
+    news.clear();
+    newsTime = 0;
+    for (int b = 0; b < boonCount; ++b)
+        for (int n = 0; n < journal.boons[b]; ++n)
+            applyBoon(b);
+    portalTick_ = -1;
+    if (!bossRoom() && chance(0, 1) < omen_.portalChance)
+        portalTick_ = int(duration * chance(.2f, .62f) * 60);
+}
+
+void Run::empower(Enemy &e) {
+    if (e.kind == Kind::Boss) return;
+    const float d = darkness();
+    e.hp = e.maxHp *= 1 + (omen_.hp + omen_.hpRoom * float((progress.stage - 1) * 3 + room - 1)) * d;
+    e.speed *= 1 + omen_.speed * d;
+    e.power = 1 + omen_.damage * d;
+}
+
+void Run::spawnElite(Affix affix) {
+    const Kind body = affix == Affix::Fury    ? Kind::Runner
+                      : affix == Affix::Ember ? Kind::Shooter
+                                              : Kind::Walker;
+    const auto &s = stats_[int(body)];
+    const float extra = threat_ * ((progress.stage - 1) * 3 + room - 1);
+    Enemy e;
+    e.kind = body;
+    e.affix = affix;
+    e.id = nextId_++;
+    e.radius = 32;
+    e.cooldown = 3;
+    // Elites share one health pool so the affix, not the body, sets the challenge.
+    e.hp = e.maxHp = stats_[0].hp * omen_.eliteHp * (1 + 4 * extra);
+    e.speed = std::max(82.f, s.speed) * (1 + extra * .2f);
+    empower(e);
+    e.power *= 1.5f;
+    placeOutsideView(e);
+    enemies.push_back(e);
+}
+
+// Returns the forward speed. Summons wait in a queue because the caller iterates enemies.
+float Run::driveElite(Enemy &e, Vec toward) {
+    const bool casting = e.cast > 0;
+    e.cast = std::max(0.f, e.cast - dt);
+    if (e.affix == Affix::Fury) {
+        if (casting && e.cast == 0) {
+            e.charge = .55f;
+            e.heading = toward;
+        }
+        if (e.charge > 0) {
+            e.charge -= dt;
+            e.cooldown = 3.6f;
+            return e.speed * 4.2f;
+        }
+    } else if (casting && e.cast == 0) {
+        e.cooldown = e.affix == Affix::Ember ? 4.2f : 6.5f;
+        if (e.affix == Affix::Ember) {
+            const float turn = chance(0, circle), power = stats_[1].damage * 1.6f * e.power;
+            for (int i = 0; i < 4; ++i) {
+                const float r = i ? 118.f : 0.f, a = turn + circle * i / 3;
+                const float time = warningTime_ + .12f * i;
+                warnings.push_back(
+                    {player.x + r * std::cos(a), player.y + r * std::sin(a), 58, time, time, power});
+            }
+        } else
+            for (int i = 0; i < 5; ++i)
+                summons_.push_back({e.x + 62 * std::cos(circle * i / 5), e.y + 62 * std::sin(circle * i / 5)});
+    }
+    if (e.cast > 0) return 0;
+    if (e.cooldown <= 0) e.cast = .75f;
+    return e.speed;
+}
+
+float Run::strike(Enemy &e, float power, int card) {
+    const float dealt = std::clamp(power, 0.f, std::max(0.f, e.hp));
+    const auto slot = std::size_t(card + 1);
+    if (slot < journal.damage.size()) journal.damage[slot] += dealt;
+    e.hp -= power;
+    e.flash = .1f;
+    return dealt;
+}
+
+void Run::defeated(const Enemy &e) {
+    ++journal.kills;
+    if (e.kind == Kind::Boss) {
+        journal.bossTime[progress.stage - 1] = elapsed;
+        return;
+    }
+    if (e.affix != Affix::None) {
+        ++journal.elites;
+        drops.push_back({e.x, e.y, 0, true});
+        announce(std::string("Đã hạ ") + affixNames[int(e.affix)] + ". Nhặt rương!");
+        return;
+    }
+    if (chance(0, 1) >= omen_.shard + omen_.shardDark * darkness()) return;
+    if (drops.size() >= maxDrops) {
+        auto oldest = std::find_if(drops.begin(), drops.end(), [](const Drop &d) { return !d.chest; });
+        if (oldest != drops.end()) drops.erase(oldest);
+    }
+    drops.push_back({e.x, e.y});
+}
+
+void Run::collect(const Drop &drop) {
+    if (!drop.chest) {
+        ++journal.shards;
+        return;
+    }
+    const int boon = pick(boonCount), shards = 12 + int(std::round(14 * darkness()));
+    journal.shards += shards;
+    grant(boon);
+    player.hp = std::min(player.maxHp, player.hp + player.maxHp * .2f);
+    announce(std::string(boonInfo[boon].name) + "  " + boonInfo[boon].effect + "  ·  +" +
+             std::to_string(shards) + " mảnh");
+}
+
+void Run::sweep() {
+    for (const auto &d : drops)
+        collect(d);
+    drops.clear();
+}
+
+void Run::enterSecret() {
+    portal = {};
+    secret = Secret(pick(secretCount));
+    boonOffer = pick(boonCount);
+    ++journal.secrets;
+    phase = Phase::Event;
+}
+
+void Run::tickOmens() {
+    newsTime = std::max(0.f, newsTime - dt);
+    for (const Vec at : summons_) {
+        if (int(enemies.size()) >= maxEnemies_) break;
+        spawn(Kind::Walker);
+        auto &e = enemies.back();
+        e.x = std::clamp(at.x, left + e.radius, right - e.radius);
+        e.y = std::clamp(at.y, top + e.radius, bottom - e.radius);
+    }
+    summons_.clear();
+    auto &p = player;
+    std::erase_if(drops, [&](Drop &d) {
+        d.age += dt;
+        const float dx = p.x - d.x, dy = p.y - d.y, gap = std::hypot(dx, dy);
+        if (gap < p.radius + (d.chest ? 30 : 12)) {
+            collect(d);
+            return true;
+        }
+        if (!d.chest && gap < 150) {
+            const float step = std::min(gap, 430 * dt);
+            d.x += dx / gap * step;
+            d.y += dy / gap * step;
+        }
+        return !d.chest && d.age > 45;
+    });
+    if (bossRoom()) return;
+
+    for (float at : omen_.elites)
+        if (ticks_ == int(at * duration * 60)) {
+            const auto affix = Affix(1 + pick(3));
+            spawnElite(affix);
+            announce(std::string("Quái tinh anh xuất hiện: ") + affixNames[int(affix)]);
+        }
+    if (ticks_ == int((omen_.dusk + .08f) * duration * 60))
+        announce("Nhật thực bắt đầu. Quái mạnh hơn, rơi nhiều mảnh hơn");
+    if (ticks_ == int(.9f * duration * 60)) announce("Nhật thực toàn phần!");
+
+    if (ticks_ == portalTick_) {
+        // Beyond the view, reflected inward near a map edge.
+        const float angle = chance(0, circle), range = chance(950, 1250);
+        auto place = [](float from, float offset, float low, float high) {
+            const float at = from + offset;
+            return at < low || at > high ? from - offset : at;
+        };
+        portal = {place(p.x, range * std::cos(angle), left + 80, right - 80),
+                  place(p.y, range * std::sin(angle), top + 80, bottom - 80), omen_.portalSeconds, true};
+        announce("Một cánh cổng lạ vừa hé mở ở đâu đó…");
+    }
+    if (!portal.open) return;
+    if ((portal.remaining -= dt) <= 0)
+        portal = {};
+    else if (within(p.x - portal.x, p.y - portal.y, p.radius + 34))
+        enterSecret();
+}
+
+int Run::price(int slot) const {
+    if (secret == Secret::Merchant) return slot == 0 ? 10 : slot == 1 ? 20 : 0;
+    return secret == Secret::Altar && slot == 1 ? 15 : 0;
+}
+
+bool Run::decide(int slot) {
+    if (phase != Phase::Event || slot < 0 || slot > 2 || journal.shards < price(slot)) return false;
+    journal.shards -= price(slot);
+    phase = Phase::Playing;
+    auto &p = player;
+    const std::string gift = std::string(boonInfo[boonOffer].name) + "  " + boonInfo[boonOffer].effect;
+    auto heal = [&](float part) { p.hp = std::min(p.maxHp, p.hp + p.maxHp * part); };
+    news.clear();
+    newsTime = 0;
+    if (slot == 2 && secret != Secret::Spring) {
+        // Leave without a trade.
+    } else if (secret == Secret::Merchant) {
+        if (slot == 0) {
+            heal(1);
+            announce("Máu đã hồi đầy");
+        } else {
+            grant(boonOffer);
+            announce(gift);
+        }
+    } else if (secret == Secret::Altar) {
+        if (slot == 0) {
+            p.hp = std::max(1.f, p.hp * .6f);
+            grant(boonOffer);
+            grant(boonOffer);
+            announce(gift + "  ×2");
+        } else {
+            heal(.5f);
+            announce("Bàn thờ nhận lễ vật và hồi 50% máu");
+        }
+    } else if (secret == Secret::Vault) {
+        if (slot == 0) {
+            const int first = pick(3);
+            spawnElite(Affix(1 + first));
+            spawnElite(Affix(1 + (first + 1) % 3));
+            announce("Hai quái tinh anh đã bị đánh thức!");
+        } else if (chance(0, 1) < .5f) {
+            journal.shards += 25;
+            announce("Trộm thành công  ·  +25 mảnh");
+        } else {
+            for (int i = 0; i < 14; ++i)
+                spawn(Kind::Runner);
+            announce("Báo động! Bầy quái lao tới");
+        }
+    } else if (slot == 0) {
+        heal(1);
+        announce("Máu đã hồi đầy");
+    } else if (slot == 1) {
+        grant(2);
+        announce(std::string(boonInfo[2].name) + "  " + boonInfo[2].effect);
+    } else {
+        journal.shards += 15;
+        announce("+15 mảnh nhật thực");
+    }
+    p.invulnerable = std::max(p.invulnerable, 2.f);
+    return true;
+}
+
+int Run::tradeCost() const {
+    return 20 + 10 * std::accumulate(journal.boons.begin(), journal.boons.end(), 0);
+}
+
+bool Run::trade() {
+    if (phase != Phase::Chest || journal.shards < tradeCost()) return false;
+    journal.shards -= tradeCost();
+    boonOffer = pick(boonCount);
+    grant(boonOffer);
+    announce(std::string(boonInfo[boonOffer].name) + "  " + boonInfo[boonOffer].effect);
+    return true;
+}
+} // namespace arena

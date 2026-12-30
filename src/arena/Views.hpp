@@ -1,5 +1,6 @@
 #pragma once
 #include "Art.hpp"
+#include "Records.hpp"
 #include "Save.hpp"
 namespace arena {
 class Views {
@@ -25,10 +26,22 @@ class Views {
     void reward();
     void choices();
     void hud();
+    Records records;
+    bool recapped{}; // The boss summary was seen, so show the artifacts.
+    void pointer(Vec at, Color, bool strong); // Edge arrow for something out of view.
+    void omenHud();
+    void secretRoom();
+    void recap();
     void saveNow();
 
   public:
-    Views(Run &run, Art &a, Save &s, bool badSave) : r(run), art(a), save(s), saveError(badSave) {}
+    Views(Run &run, Art &a, Save &s, bool badSave) : r(run), art(a), save(s), saveError(badSave) {
+        records.file = s.file;
+        records.file.replace_filename(s.file.stem().string() + "-records.json");
+        saveError |= !records.read(r, s.picks.size(), s.waiting);
+    }
+    [[nodiscard]] const std::filesystem::path &recordsFile() const { return records.file; }
+    void skipRecap() { recapped = true; }
     void frame(float dt, float scale, Vector2 offset, bool interactive);
 };
 } // namespace arena

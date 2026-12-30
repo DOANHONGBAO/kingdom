@@ -146,7 +146,10 @@ bool Views::button(Rectangle b, const std::string &label, bool primary, bool ena
     text(label, b.x + b.width * .5f, b.y + b.height * .5f, 22, enabled ? (primary ? ink : paper) : soft);
     return hover && click;
 }
-void Views::saveNow() { saveError = !save.write(r); }
+void Views::saveNow() {
+    saveError = !save.write(r);
+    saveError |= !records.write(r, save.picks.size(), save.waiting);
+}
 void Views::menu() {
     const auto &p = r.progress;
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .86f));
@@ -516,39 +519,14 @@ void Views::choices() {
          19, soft);
 }
 void Views::reward() {
-    if (r.phase == Phase::Cards || r.phase == Phase::Artifacts) {
+    if (r.phase == Phase::Cards || (r.phase == Phase::Artifacts && recapped)) {
         choices();
         return;
     }
-    const bool chest = r.phase == Phase::Chest, lost = r.phase == Phase::Lost;
-    DrawRectangle(0, 0, 1280, 720, Fade(shadow, .78f));
-    panel({307, 113, 666, 484}, gold, ink);
-    text(chest ? "VƯỢT PHÒNG " + num(r.room) : lost ? "THẤT BẠI" : "KHẢI HOÀN", 640, 174, 38, gold);
-    art.draw(chest ? "relic31" : lost ? "relic15" : "relic33", {640, 289 + 4 * std::sin(time * 3)}, 146);
-    text(chest  ? "Mở rương để tung xúc xắc và nhận thẻ."
-         : lost ? "Thử lại phòng này với đội hình hiện tại."
-                : "Bạn đã hạ cả ba boss và giữ được cổ vật.",
-         640, 395, 22, paper);
-    if (button({430, 435, 420, 62},
-               chest  ? "Mở rương   ·   Enter"
-               : lost ? "Thử lại   ·   Enter"
-                      : "Về đại sảnh",
-               true) ||
-        IsKeyPressed(KEY_ENTER)) {
-        if (chest) {
-            r.openChest();
-            rolling = .58f;
-        } else if (lost) {
-            r.start();
-            intro = 2;
-        } else
-            r.menu();
-        saveNow();
-        return;
-    }
-    if (r.phase != Phase::Victory &&
-        button({480, 518, 320, 47}, "Kỹ năng   ·   " + num(r.progress.points) + " điểm"))
-        skills = true;
+    if (r.phase == Phase::Event)
+        secretRoom();
+    else
+        recap();
 }
 void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     mouse = interactive ? Vector2{(GetMouseX() - offset.x) / scale, (GetMouseY() - offset.y) / scale}
@@ -580,6 +558,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             }
             if (r.phase != Phase::Playing) {
                 accumulator = 0;
+                if (r.phase != Phase::Event) records.submit(r);
+                recapped = false;
                 saveNow();
             }
         }
@@ -591,7 +571,11 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
                  0,
                  scale});
     art.field(r, time);
-    if (r.phase == Phase::Playing) art.actors(r, r.elapsed);
+    if (r.phase == Phase::Playing) {
+        art.omens(r, r.elapsed);
+        art.actors(r, r.elapsed);
+        art.eclipse(r, r.elapsed);
+    }
     EndMode2D();
     BeginMode2D({offset, {}, 0, scale});
     if (skills)
@@ -600,9 +584,10 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         menu();
     else if (r.phase != Phase::Playing)
         reward();
-    else if (!paused)
+    else if (!paused) {
         hud();
-    else {
+        omenHud();
+    } else {
         DrawRectangle(0, 0, 1280, 720, Fade(shadow, .82f));
         panel({331, 127, 618, 460}, gold, ink);
         text("TẠM DỪNG", 640, 196, 34, gold);
