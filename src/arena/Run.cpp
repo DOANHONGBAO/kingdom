@@ -275,6 +275,7 @@ bool Run::restore(const Progress &saved) {
         if (g.prize == Prize::Style && saved.style == g.item) wearable = true;
     }
     if (!wearable) return false;
+    if (!validHeroTrees(saved)) return false;
     progress = saved;
     return true;
 }
@@ -617,14 +618,13 @@ void Run::refresh() {
     const float before = player.maxHp, relic = 1 + bonus(Refining);
     // The hero itself already grants one bronze copy of its own card.
     auto own = [&](int c) { return might(c) + (c == heroCard(hero) ? catalog[c].amount : 0); };
-    player.maxHp = base_.hp * h.hp + progress.skills[1] * skills_[1] + own(1) + 90 * relic * count(10) +
+    player.maxHp = base_.hp * h.hp + bonus(Vitality) + own(1) + 90 * relic * count(10) +
                    levelBonus(0);
     player.speed = base_.speed * h.speed *
-                   (1 + skills_[2] * progress.skills[2] + (count(5) ? .1f : 0) + .2f * relic * count(12));
+                   (1 + bonus(Agility) + (count(5) ? .1f : 0) + .2f * relic * count(12));
     player.damage =
-        base_.damage * h.damage * (1 + skills_[0] * progress.skills[0] + own(2) + .55f * relic * count(9)) *
+        base_.damage * h.damage * (1 + bonus(Power) + own(2) + .55f * relic * count(9)) *
         (1 + levelBonus(1));
-    player.hp += std::max(0.f, player.maxHp - before);
     player.firePeriod = base_.period * h.period / (1 + own(0) + .55f * relic * count(11)) / (1 + bonus(Tempo));
     dashPeriod = dashBase_ * (1 - .45f * relic * count(12)) * (1 - bonus(Gale)) / (1 + levelBonus(2));
     dashPeriod = std::max(dashPeriod, shortestDash());
@@ -632,6 +632,8 @@ void Run::refresh() {
     regen_ = might(8) + 2 * relic * count(13) + bonus(Mending);
     armor_ = (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f) * (1 - bonus(Plating));
 
+    applyHeroTree();
+    player.hp += std::max(0.f, player.maxHp - before);
     if (progress.curses & 1) armor_ *= 1.20f;
     if (progress.curses & 2) player.speed *= .88f;
     dashPeriod *= dashCurse();
@@ -660,24 +662,6 @@ void Run::refresh() {
         }
     if (active(8))
         regen_ += .3f * std::count_if(allies.begin(), allies.end(), [](auto &a) { return a.card == 5; });
-}
-
-int Run::level(int node) const {
-    return node < 3 ? progress.skills.at(node) : progress.perks.at(node - 3);
-}
-
-bool Run::unlocked(int node) const {
-    const int parent = tree.at(node).parent;
-    return parent < 0 || level(parent) >= unlockLevel;
-}
-
-bool Run::upgrade(int node) {
-    if (trial() || node < 0 || node >= upgradeCount || phase == Phase::Playing || phase == Phase::Victory ||
-        !unlocked(node) || level(node) >= tree[node].levels || progress.points < tree[node].cost)
-        return false;
-    ++(node < 3 ? progress.skills[node] : progress.perks[node - 3]);
-    progress.points -= tree[node].cost;
-    return true;
 }
 
 float Run::random(float min, float max) { return std::uniform_real_distribution<float>(min, max)(rng_); }

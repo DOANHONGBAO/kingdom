@@ -193,6 +193,8 @@ Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, 
 
 Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật để giữ mãi, kể cả khi bắt đầu chiến dịch mới. Chọn cổ vật đã có sẽ đổi thành 2 xu.
 
+**Cây kỹ năng từng tướng** mở bằng K. Chân dung nối bốn nhánh chung và một nhánh riêng theo lối chơi của tướng. Mỗi tướng giữ bậc riêng và dùng chung xu. Bản lưu cũ giữ toàn bộ bậc đã mua trên cả bảy tướng.
+
 **Cây nâng cấp** có hiệu lực mãi và mua bằng xu. Xu cũng dùng để mở khóa anh hùng. Boss ải 1, 2, 3 trả 3, 4, 5 xu, mỗi phòng vượt lần đầu trong chiến dịch trả 1 xu. Vàng thì khác: chỉ tiêu trong chiến dịch, ở phòng bí mật và lúc đổi phước lành. Ô bên dưới mở khi ô bên trên đạt bậc 2.
 
 | Nhánh | Ô 1 | Ô 2 | Ô 3 |

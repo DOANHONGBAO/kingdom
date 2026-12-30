@@ -473,12 +473,13 @@ void randomPlay() {
         std::array<float, 5> stats{};
         std::array<int, 3> skills{};
         std::array<int, upgradeCount - 3> perks{};
+        std::optional<HeroTrees> trees;
         int stage{}, room{}, worn{};
         std::size_t soldiers{};
     };
     auto entrance = [](const Run &r) {
         return Entrance{{r.player.maxHp, r.player.damage, r.player.speed, r.player.firePeriod, r.dashPeriod},
-                        r.progress.skills, r.progress.perks, r.progress.stage, r.room, r.progress.worn, r.allies.size()};
+                        r.progress.skills, r.progress.perks, r.progress.trees, r.progress.stage, r.room, r.progress.worn, r.allies.size()};
     };
     auto expect = [&](bool ok, const char *what) {
         if (!ok && ++broken < 6) std::cout << "      random play: " << what << '\n';
@@ -503,7 +504,7 @@ void randomPlay() {
         Entrance door = entrance(run);
         auto same = [&](const Run &r) {
             const Entrance now = entrance(r);
-            if (now.stage != door.stage || now.room != door.room || now.skills != door.skills || now.perks != door.perks || now.worn != door.worn) return;
+            if (now.stage != door.stage || now.room != door.room || now.skills != door.skills || now.perks != door.perks || now.trees != door.trees || now.worn != door.worn) return;
             ++repeats;
             bool equal = now.soldiers == door.soldiers;
             for (int i = 0; i < 5; ++i) equal &= std::abs(now.stats[i] - door.stats[i]) <= .001f * door.stats[i];
@@ -603,7 +604,7 @@ void randomPlay() {
                        "totals changed by a reload");
                 expect(run.room == copy.room && run.hero == copy.hero && run.progress.stage == copy.progress.stage &&
                            run.progress.points == copy.progress.points && run.progress.skills == copy.progress.skills &&
-                           run.progress.perks == copy.progress.perks && run.progress.curses == copy.progress.curses &&
+                           run.progress.perks == copy.progress.perks && run.progress.trees == copy.progress.trees && run.progress.curses == copy.progress.curses &&
                            run.progress.milestones == copy.progress.milestones && run.progress.claimed == copy.progress.claimed && run.progress.heroes == copy.progress.heroes && run.progress.artifacts == copy.progress.artifacts,
                        "progress changed by a reload");
                 expect(run.progress.shapes == copy.progress.shapes && run.progress.worn == copy.progress.worn && run.weapon == copy.weapon &&
@@ -677,6 +678,35 @@ void milestones() {
     auto bad = reward("1");
     bad.insert(1, R"("style":2,)");
     rule(!loads(bad) && loads(reward("1")), "N4 reject unearned styles, accept legacy saves");
+}
+
+void heroTrees() {
+    auto raw = reward("1");
+    raw.replace(raw.find("[0,0,0]"), 7, "[2,1,0]");
+    const auto file = folder / "save.json";
+    std::ofstream(file) << raw;
+    Run r(data, 75);
+    Save save;
+    save.file = file;
+    const bool legacy = save.read(r);
+    r.progress.points = 25;
+    const bool seeded = r.level(Power) == 2 && r.setHero(0) && r.level(Power) == 2 &&
+                        r.upgrade(Power) && r.level(Power) == 3 && r.setHero(1) && r.level(Power) == 2;
+    rule(legacy && seeded, "U1 legacy ranks seed every hero, then purchases stay independent");
+    const bool branches = !r.upgrade(13) && r.upgrade(12) && r.upgrade(12) && r.unlocked(13) &&
+                          !r.unlocked(15) && r.upgrade(17);
+    Save next;
+    next.file = file;
+    Run loaded(data, 75);
+    const bool roundTrip = save.write(r) && next.read(loaded) && loaded.level(17) == 1 && loaded.setHero(0) &&
+                           loaded.level(Power) == 3 && loaded.level(17) == 0;
+    rule(branches && roundTrip, "U2 branches follow prerequisites and round trip in v4");
+    Run knight(data, 75);
+    r.setHero(1);
+    rule(r.start() && knight.start() && r.player.maxHp > knight.player.maxHp, "U3 hero-specific ranks change combat stats");
+    auto malformed = reward("1");
+    malformed.insert(1, R"("trees":[[]],)");
+    rule(!loads(malformed), "U1 corrupt tree dimensions are refused");
 }
 
 void pacts() {
@@ -1021,6 +1051,7 @@ int main(int argc, char **argv) try {
     meetings();
     randomPlay();
     milestones();
+    heroTrees();
     pacts();
     exploration();
     crowd();

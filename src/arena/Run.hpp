@@ -11,6 +11,7 @@
 #include <random>
 #include <string>
 #include <vector>
+#include <optional>
 
 #include <nlohmann/json_fwd.hpp>
 
@@ -183,6 +184,8 @@ struct Deck {
 // Lasting upgrades. The first three are the original skills, the rest come from data/arena.json.
 enum Upgrade { Power, Vitality, Agility, Drill, Sorcery, Mending, Plating, Tempo, Gale, Purse, Greed, Refining };
 constexpr int upgradeCount = 12;
+constexpr int heroUpgradeCount = 18, arenaHeroCount = 7;
+using HeroTrees = std::array<std::array<int, heroUpgradeCount>, arenaHeroCount>;
 struct Node {
     std::string name, text; // "{}" in the text stands for the total at a level.
     float value{};          // Per level. Shares are fractions, shown as percentages.
@@ -221,6 +224,7 @@ struct Progress {
     std::vector<int> artifacts;  // Persistent indices into catalog.
     int curses{};
     int bestRoom{};              // Normal rooms credited for skill points in this stage.
+    std::optional<HeroTrees> trees; // Legacy ranks below seed all heroes when the first purchase is made.
     std::array<int, upgradeCount - 3> perks{}; // Levels of the upgrades after the three skills.
     int shapes{}, worn{}; // One bit per hero: the special item is owned, and is in use.
     std::vector<int> heroes;     // Unlocked by coins or missions. Those without a price are always open.
@@ -257,7 +261,7 @@ class Run {
     static constexpr std::size_t maxCues = 192;
     std::vector<Card> catalog;
     // Archer, knight, fire mage, assassin, hammer warlord, blood count, engineer.
-    static constexpr int heroCount = 7;
+    static constexpr int heroCount = arenaHeroCount;
     int hero{1};                  // The one hero. Its first copy of heroCard(hero) is free.
     // Campaign picks. 0..2 heroes, 3..5 troops, 6..8 spells, 15..20 two more skills for each of
     // those heroes. Heroes 3..6 have their own card at 21..24 and their skills at 25..32.
@@ -387,6 +391,7 @@ class Run {
     bool upgrade(int node);   // An Upgrade. Not during a fight or after the victory.
     [[nodiscard]] int level(int node) const;
     [[nodiscard]] bool unlocked(int node) const;
+    [[nodiscard]] const Node &upgradeNode(int node) const;
     [[nodiscard]] float bonus(int node) const { return tree.at(node).value * float(level(node)); }
     bool newCampaign(int eclipse = 0); // Menu only. Back to stage 1 with upgrades, points and artifacts kept.
     [[nodiscard]] float darkness() const;     // 0 in daylight, 1 at full eclipse.
@@ -483,6 +488,8 @@ class Run {
     [[nodiscard]] int rollStar() const;
     Vec direction_{1, 0};
     void recordGoals();
+    void applyHeroTree();
+    [[nodiscard]] bool validHeroTrees(const Progress &saved) const;
     void beginRoom();
     void refresh();
     void updateSquad();

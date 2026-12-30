@@ -151,6 +151,14 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | N3 | Nếu đã có hero hoặc cổ vật, nhận 2 xu. Nếu không còn chỗ cho 2 xu thì giữ quyền nhận. | Đề xuất |
 | N4 | Nhiệm vụ, thành tựu, quyền nhận quà và ngoại hình được giữ qua chiến dịch mới. Nhận ngoại hình sẽ trang bị ngay, chọn lại để tháo. Ngoại hình chỉ đổi hình vẽ. | Đề xuất |
 
+## Cây kỹ năng từng tướng
+
+| Mã | Quy định |
+|---|---|
+| U1 | Bảy tướng dùng chung xu nhưng có bậc nâng cấp riêng. Bản lưu cũ cấp toàn bộ bậc đã mua cho cả bảy tướng, giữ nguyên xu. |
+| U2 | Chân dung là gốc miễn phí. Bốn nhánh giữ 12 nâng cấp cũ. Nhánh riêng có sáu nút, mở nút con khi nút cha đạt bậc 2. |
+| U3 | Kỹ năng riêng tăng chỉ số theo vai trò. Nút cuối có một bậc, giá 5 xu. |
+
 ## 5. Thua, thoát và chơi tiếp
 
 | Mã | Quy định | Nguồn |
