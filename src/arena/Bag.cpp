@@ -177,7 +177,7 @@ void Views::bag() {
         const auto tag = elementOf(r, e.id);
         if (e.id == self) {
             skin::glow(b.x + 48, b.y + 46, 40, Fade(gold, .4f));
-            art.heroIn(r.hero, r.evolved(e.id), {b.x + 6, b.y + 6, 86, 82}, r.evolved(e.id) ? 1.f : 2.f, int(time * 6) % 6);
+            art.heroIn(r.hero, r.evolved(e.id), {b.x + 6, b.y + 6, 86, 82}, 2, int(time * 6) % 6);
             text(r.evolved(e.id) ? card.evolvedName : card.name, b.x + 98, b.y + 32, 19, paper, 0);
             if (tag) {
                 jewel(*tag, {b.x + 106, b.y + 60}, 2);

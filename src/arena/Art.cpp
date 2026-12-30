@@ -195,6 +195,25 @@ void Art::field(const Run &r, float t) {
             draw(key, {px, py - sz * .43f}, sz, propFrame(key, h, t), false, Fade(WHITE, near ? .4f : 1));
         }
     DrawRectangleLinesEx({r.left, r.top, r.right - r.left, r.bottom - r.top}, 7, Fade(GOLD, .85f));
+    if (map >= Map::Swamp) { // Fireflies, drifting feathers and embers, each in its own land.
+        for (int i = 0; i < 40; ++i) {
+            const float pace = 14.f + i % 7 * 5, swing = 18 * std::sin(t * (.6f + .1f * (i % 5)) + i);
+            const float fall = map == Map::Heaven ? 1.f : -1.f, travel = std::fmod(i * i * 73.3f + t * pace, 700.f);
+            const int x = int(c.x - 640 + std::fmod(i * 173.57f + t * 7 + swing + 1280, 1280.f)) / 2 * 2;
+            const int y = int(c.y - fall * 350 + fall * travel) / 2 * 2;
+            const float glow = .5f + .4f * std::sin(t * 2.4f + i * 1.7f);
+            if (map == Map::Swamp) {
+                DrawRectangle(x - 2, y - 2, 8, 8, Fade(rgb(0xb8f06a), .22f * glow));
+                DrawRectangle(x, y, 4, 4, Fade(rgb(0xf0ffa0), glow));
+            } else if (map == Map::Heaven) {
+                const int tilt = swing > 0 ? 2 : -2;
+                DrawRectangle(x, y, 6, 2, Fade(WHITE, .9f));
+                DrawRectangle(x + 2 + tilt, y - 2, 6, 2, Fade(rgb(0xffe9a6), .8f));
+            } else
+                DrawRectangle(x, y, i % 3 ? 2 : 4, i % 3 ? 4 : 4, Fade(rgb(i % 2 ? 0xff9a3c : 0xffd95a), glow));
+        }
+        return;
+    }
     for (int i = 0; i < 48; ++i) {
         float x = c.x - 640 + std::fmod(i * 173.57f + t * 9, 1280.f),
               y = c.y + 325 - std::fmod(i * i * 73.3f + t * (10 + i % 8), 643.f);
@@ -361,7 +380,13 @@ void Art::actors(const Run &r, float t) const {
                           rgb(0xff9075));
         }
     }
-    for (auto &a : r.allies) {
+    // Soldiers lower on the screen stand in front.
+    std::vector<const Ally *> line;
+    for (auto &a : r.allies)
+        line.push_back(&a);
+    std::stable_sort(line.begin(), line.end(), [](const Ally *a, const Ally *b) { return a->y < b->y; });
+    for (const Ally *soldier : line) {
+        const Ally &a = *soldier;
         static const std::array metal{rgb(0xd08a56), rgb(0xc9d5ea), rgb(0xffcc67), rgb(0x9df3ea)};
         const bool evo = a.evolved();
         const Color rank = metal[a.star - 1];
@@ -387,6 +412,8 @@ void Art::actors(const Run &r, float t) const {
     const int frame = row == 2   ? std::clamp(int((.24f - p.swing) * 25), 0, 5)
                       : row == 1 ? int(t * 12) % 8
                                  : int(t * 6) % 6;
+    for (auto &g : fx.trail())
+        hero(r.hero, r.evolved(Run::heroCard(r.hero)), {g.x, g.y}, 2, 1, 2, g.flip, Fade(Fx::glowOf(r.hero), .55f * g.life / g.span));
     hero(r.hero, r.evolved(Run::heroCard(r.hero)), {p.x, p.y}, 2, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
     if (p.dash > 0) DrawRing({p.x, p.y}, 26, 29, 0, 360, 40, SKYBLUE);
     fx.beams(r);

@@ -36,6 +36,7 @@ Color bladeTint(int card) {
     const int owner = Run::ownerOf(card);
     return owner == 3 ? rgb(0xc79bff) : owner == 5 ? rgb(0xff6478) : tintOf(card);
 }
+bool i2(float half) { return half < .5f; }
 bool leads(int card) { return Run::kindOf(card) == 0; }
 bool visible(const Run &r, float x, float y, float margin) {
     const Vec c = r.cameraCenter();
@@ -47,6 +48,8 @@ Fx::Fx() {
     bursts.reserve(maxBursts);
     marks.reserve(maxMarks);
     arcs.reserve(maxArcs);
+    rings.reserve(maxRings);
+    ghosts.reserve(maxGhosts);
 }
 Fx::~Fx() {
     if (sheet.id) UnloadTexture(sheet);
@@ -73,6 +76,13 @@ void Fx::spray(float x, float y, int n, float speed, float span, float size, int
 }
 void Fx::burst(int id, float x, float y, float size, float span, float turn, bool follow, Color tint) {
     if (int(bursts.size()) < maxBursts) bursts.push_back({id, x, y, size, span, span, turn, follow, tint});
+}
+Color Fx::glowOf(int hero) {
+    static constexpr unsigned glow[]{0x9cf58a, 0xffd98a, 0xff8a3c, 0xb45cff, 0x7ce6ff, 0xff4a62, 0xffb04a};
+    return rgb(glow[std::size_t(std::clamp(hero, 0, 6))]);
+}
+void Fx::ring(float x, float y, float size, float span, Color c) {
+    if (int(rings.size()) < maxRings) rings.push_back({x, y, size, span, span, c});
 }
 void Fx::blast(float x, float y, float radius, int palette, bool hostile, Color tint) {
     if (int(marks.size()) >= maxMarks) marks.erase(marks.begin());
@@ -123,6 +133,15 @@ void Fx::react(const Cue &c, const Run &r) {
         burst(smoke, c.x, c.y - 4, c.size * 3.2f, .45f);
         burst(spark + theme, c.x, c.y, c.size * 3.4f, .22f, roll(0, 90));
         spray(c.x, c.y, 9, 210, .45f, 6, theme, 150);
+        // A soul rises. Elites and bosses leave a wave of light as well.
+        for (int i = 0, n = int(4 * detail); i < n; ++i)
+            mote(c.x + roll(-5, 5), c.y - 4 * i, -circle / 4 + roll(-.2f, .2f), roll(40, 90), roll(.6f, .9f), 7.f - i, Fade(WHITE, .8f), -60);
+        if (c.size > 25) {
+            ring(c.x, c.y, c.size * 4.2f, .55f, rgb(hues[theme][0]));
+            ring(c.x, c.y, c.size * 2.8f, .4f, WHITE);
+            spray(c.x, c.y, 26, 420, .8f, 8, theme, 60);
+            trauma = std::max(trauma, .35f);
+        }
         break;
     case Cue::Blast:
         if (c.hostile) {
@@ -165,6 +184,7 @@ void Fx::react(const Cue &c, const Run &r) {
         break;
     case Cue::Cast:
         burst(spark + theme, c.x, c.y, c.size * 5, .3f);
+        ring(c.x, c.y, c.size * 3.2f, .5f, rgb(hues[theme][1]));
         spray(c.x, c.y, 34, 420, .7f, 9, theme);
         trauma = std::max(trauma, .4f);
         break;
@@ -190,6 +210,33 @@ void Fx::ambient(const Run &r, float dt) {
                 burst(pillar + theme, e.x + roll(-1.4f, 1.4f) * e.radius, e.y + e.radius * roll(.9f, 1.3f),
                       roll(48, 74), .55f);
         }
+    // Some foes shed what they are made of. Only the first few on screen do.
+    int shed = 30;
+    for (auto &e : r.enemies) {
+        const int kind = 3 * theme + int(e.kind);
+        if (e.kind == Kind::Boss || (kind != 2 && kind != 4 && kind != 7 && kind != 8) || !visible(r, e.x, e.y, 20)) continue;
+        if (--shed < 0) break;
+        if (!often(kind == 7 ? 9 : 5)) continue;
+        const float back = e.faceLeft ? 1.f : -1.f;
+        const Color c = kind == 2 ? rgb(i2(roll(0, 1)) ? 0x9cf58a : 0xe07cae) : kind == 4 ? rgb(0x7ce6ff) : rgb(hues[fire][int(roll(0, 3))]);
+        mote(e.x + back * roll(4, 20), e.y + roll(-14, 14), -circle / 4 + back * .6f, roll(15, 50), roll(.35f, .7f), 5, Fade(c, .85f), -30);
+    }
+    // Steps raise dust, and a hero with a gold skill leaves light behind.
+    const auto &p = r.player;
+    const bool grown = r.evolved(Run::heroCard(r.hero));
+    stride += dt;
+    if (p.moving && stride > .16f) {
+        stride = 0;
+        for (int i = 0; i < 2; ++i)
+            mote(p.x + roll(-9, 9), p.y + 19, -circle / 4 + roll(-1.2f, 1.2f), roll(12, 34), roll(.25f, .45f), 6, Fade(rgb(0xd8ccb4), .6f), -20);
+    }
+    if (grown && often(14))
+        mote(p.x + roll(-20, 20), p.y + roll(4, 20), -circle / 4, roll(30, 70), roll(.5f, .9f), 5, i2(roll(0, 1)) ? WHITE : glowOf(r.hero), -30);
+    if (p.dash > 0 && (ghosts.empty() || std::hypot(ghosts.back().x - p.x, ghosts.back().y - p.y) > 24)) {
+        if (ghosts.empty()) ring(p.x, p.y + 14, 46, .3f, glowOf(r.hero));
+        if (int(ghosts.size()) >= maxGhosts) ghosts.erase(ghosts.begin());
+        ghosts.push_back({p.x, p.y, .32f, .32f, p.aimX < 0});
+    }
     int trails = 90; // Trailing sparks are the first thing a crowded fight gives up.
     for (auto &s : r.shots) {
         const bool lead = !s.hostile && !s.minor && leads(s.card);
@@ -212,6 +259,8 @@ void Fx::update(Run &r) {
         bursts.clear();
         marks.clear();
         arcs.clear();
+        rings.clear();
+        ghosts.clear();
         trauma = 0;
         if (dt < 0 || r.phase != Phase::Playing) {
             r.cues.clear();
@@ -237,6 +286,8 @@ void Fx::update(Run &r) {
     });
     std::erase_if(bursts, [&](Burst &b) { return (b.life -= dt) <= 0; });
     std::erase_if(arcs, [&](Arc &a) { return (a.life -= dt) <= 0; });
+    std::erase_if(rings, [&](Ring &w) { return (w.life -= dt) <= 0; });
+    std::erase_if(ghosts, [&](Ghost &g) { return (g.life -= dt) <= 0; });
     std::erase_if(marks, [&](Mark &m) { return (m.life -= dt) <= 0; });
 }
 Vector2 Fx::shake() const {
@@ -252,6 +303,21 @@ void Fx::ground(const Run &r) const {
     for (auto &m : marks)
         stamp({64.f * m.palette, 480, 64, 64}, {m.x, m.y}, {m.size, m.size}, 0,
               Fade(WHITE, std::min(1.f, m.life / m.span * 1.6f)));
+    for (auto &w : rings) {
+        const float k = w.life / w.span, reach = w.size * (1 - k * k);
+        DrawRing({w.x, w.y}, reach, reach + 2 + 7 * k, 0, 360, 40, Fade(w.color, .85f * k));
+    }
+    if (r.evolved(Run::heroCard(r.hero))) { // A broken seal turns around the feet.
+        const auto &p = r.player;
+        const Color glow = glowOf(r.hero);
+        DrawCircleGradient(int(p.x), int(p.y + 8), 62, Fade(glow, .3f + .06f * std::sin(clock * 4)), Fade(glow, 0));
+        for (int i = 0; i < 4; ++i)
+            for (int k = 0; k < 8; ++k) {
+                const float a = clock * 1.4f + circle * (float(i) / 4 + k * .02f);
+                const int x = int(p.x + 38 * std::cos(a)), y = int(p.y + 18 + 14 * std::sin(a));
+                DrawRectangle(x / 2 * 2, y / 2 * 2, 4, 4, Fade(k > 5 ? WHITE : glow, .35f + .08f * k));
+            }
+    }
     const int theme = r.progress.stage - 1;
     for (auto &e : r.enemies)
         if (e.kind == Kind::Boss) {

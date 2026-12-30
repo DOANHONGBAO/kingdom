@@ -252,7 +252,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             if (j > 60) draw(view, false);
             seen = std::max(seen, art.fx.count());
         }
-        check(seen > 20 && seen <= Fx::maxMotes + Fx::maxBursts + Fx::maxMarks + Fx::maxArcs);
+        check(seen > 20 && seen <= Fx::maxMotes + Fx::maxBursts + Fx::maxMarks + Fx::maxArcs + Fx::maxRings + Fx::maxGhosts);
         screenshot(TextFormat("boss%d.png", i));
         if (i == 1) {
             for (auto &enemy : r.enemies)

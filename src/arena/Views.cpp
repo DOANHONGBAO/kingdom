@@ -173,7 +173,7 @@ void Views::menu() {
             DrawRectangle(a, b, 2, 2, Fade(colors[i], .7f));
         }
         DrawEllipse(int(x), int(y + 182), 73, 9, Fade(shadow, .65f));
-        art.draw("boss" + num(i), {x, y + 123}, 128, int(time * 7), false,
+        art.draw("boss" + num(i), {x, y + 116}, art.sheeted(0) ? art.size("boss" + num(i)).y : 128, int(time * 7), false,
                  current || done ? WHITE : rgb(0xaba5b8));
         text(areas[i], x, y + 223, 28, paper);
         text(r.bossNames[i], x, y + 252, 19, soft);

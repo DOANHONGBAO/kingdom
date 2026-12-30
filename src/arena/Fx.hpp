@@ -6,7 +6,7 @@ namespace arena {
 // fixed size and slow frames spawn fewer particles, so a crowded room stays smooth.
 class Fx {
   public:
-    static constexpr int maxMotes = 600, maxBursts = 140, maxMarks = 36, maxArcs = 40;
+    static constexpr int maxMotes = 600, maxBursts = 140, maxMarks = 36, maxArcs = 40, maxRings = 24, maxGhosts = 6;
     Fx();
     Fx(const Fx &) = delete;
     Fx &operator=(const Fx &) = delete;
@@ -19,9 +19,20 @@ class Fx {
     void air(const Run &r) const;    // Above the actors.
     void missile(const Shot &s, int stage, float t) const; // Hostile fireball.
     Vector2 shake() const;
-    int count() const { return int(motes.size() + bursts.size() + marks.size() + arcs.size()); }
+    int count() const { return int(motes.size() + bursts.size() + marks.size() + arcs.size() + rings.size() + ghosts.size()); }
+
+    struct Ghost { // An afterimage of the dashing hero, drawn by Art.
+        float x, y, life, span;
+        bool flip;
+    };
+    const std::vector<Ghost> &trail() const { return ghosts; }
+    static Color glowOf(int hero); // The color of a hero's steps, dash and aura.
 
   private:
+    struct Ring {
+        float x, y, size, life, span;
+        Color color;
+    };
     struct Mote {
         float x, y, vx, vy, life, span, size, lift;
         Color color;
@@ -45,6 +56,9 @@ class Fx {
     std::vector<Burst> bursts;
     std::vector<Mark> marks;
     std::vector<Arc> arcs;
+    std::vector<Ring> rings;
+    std::vector<Ghost> ghosts;
+    float stride{};
     float clock{}, trauma{}, detail{1};
     unsigned seed{7};
     float roll(float min, float max);
@@ -52,6 +66,7 @@ class Fx {
     void spray(float x, float y, int n, float speed, float span, float size, int palette, float lift = 0);
     void burst(int id, float x, float y, float size, float span, float turn = 0, bool follow = false,
                Color tint = WHITE);
+    void ring(float x, float y, float size, float span, Color c);
     void blast(float x, float y, float radius, int palette, bool hostile, Color tint = WHITE);
     void react(const Cue &c, const Run &r);
     void ambient(const Run &r, float dt);

@@ -363,10 +363,10 @@ HERO = {
 }
 # Soldiers wear the blue of the player's banner. Gold stars bring richer dress.
 SOLDIER = {
-    "ally3": FORMS["01"] | dict(size=-2, hood="teal", main="blued", cloth="leather", trim="steel", feather=None, cape=("teal", None, 0.6, 0), limb=None, long=7, hair="wood"),
-    "evo3": FORMS["01"] | dict(size=-1, hood="violet", main="blued", cloth="violet", trim="gold", feather="gold", cape=("violet", "gold", 0.9, 0.4), blade="gold", limb="holy", arrow="holy", long=9, shoulder=1, guard="gold", hair="silver"),
-    "ally5": FORMS["11"] | dict(size=-2, main="steel", cloth="blued", crest="none", plume="blued", trim="steel", shoulder=1, cape=None, weapon="spear", field="blued", long=12, wide=4),
-    "evo5": FORMS["12"] | dict(size=-1, main="gold", cloth="blued", crest="plume", plume="blued", trim="gold", shoulder=2, cape=("blued", "gold", 0.9, 0.2), weapon="spear", field="abyss", lion=True, long=14, wide=5.2, legs="blued"),
+    "ally3": FORMS["01"] | dict(size=-4, hood="teal", main="blued", cloth="leather", trim="steel", feather=None, cape=("teal", None, 0.6, 0), limb=None, long=6, hair="wood"),
+    "evo3": FORMS["01"] | dict(size=-3, hood="violet", main="blued", cloth="violet", trim="gold", feather="gold", cape=("violet", "gold", 0.9, 0.4), blade="gold", limb="holy", arrow="holy", long=7, shoulder=1, guard="gold", hair="silver"),
+    "ally5": FORMS["11"] | dict(size=-4, main="steel", cloth="blued", crest="none", plume="blued", trim="steel", shoulder=1, cape=None, weapon="spear", field="blued", long=9, wide=3.4),
+    "evo5": FORMS["12"] | dict(size=-3, main="gold", cloth="blued", crest="plume", plume="blued", trim="gold", shoulder=2, cape=("blued", "gold", 0.9, 0.2), weapon="spear", field="abyss", lion=True, long=11, wide=4.4, legs="blued"),
 }
 
 

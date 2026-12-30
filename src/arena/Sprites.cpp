@@ -371,7 +371,7 @@ void Art::heroIn(int id, bool evolved, Rectangle box, float size, int frame) con
     }
     const float w = std::min(cellW, std::floor(box.width / size)), h = std::min(cellH, std::floor(box.height / size));
     const float x = std::floor(std::clamp(midX + 1 - w / 2, 0.f, cellW - w));
-    const float y = std::floor(std::clamp((evolved ? 31.f : 38.f) - h / 2, 0.f, cellH - h));
+    const float y = std::floor(std::clamp((!evolved ? 38.f : h < 50 ? 29.f : 31.f) - h / 2, 0.f, cellH - h));
     DrawTexturePro(images.at("hero" + std::to_string(id) + (evolved ? "e" : "")).tex, {cellW * float(frame) + x, y, w, h},
                    {std::round(mid.x - w * size / 2), std::round(mid.y - h * size / 2), w * size, h * size}, {}, 0, WHITE);
 }
