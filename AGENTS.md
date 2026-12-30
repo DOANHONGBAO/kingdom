@@ -44,6 +44,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Hình dự phòng bằng chữ, biểu tượng kỹ năng, vũ khí rời | [Sprites.cpp](src/arena/Sprites.cpp), mỗi chữ là một điểm ảnh. Bốn anh hùng sau (3–6), vũ khí, ụ súng, mìn và biểu tượng kỹ năng của họ ở [HeroSprites.hpp](src/arena/HeroSprites.hpp) |
 | Nét riêng của anh hùng 3–6: chí mạng, choáng, mất máu, ụ súng | `heroes` và `traits` trong `data/arena.json`, `Run::stun`, `Run::dashSkill`, `Run::tickGadgets`. Test ở `traits()` của [arena_test.cpp](tests/arena_test.cpp) |
 | Nền, sprite, hoạt ảnh, vùng báo đòn boss | [Art.cpp](src/arena/Art.cpp) và [ghi chú tài nguyên](docs/ARENA_ASSETS.md) |
+| Hiểm họa | [Hazards.cpp](src/arena/Hazards.cpp) thuộc `arena_sim`. `sampleTerrain` cung cấp cùng ô nền cho va chạm và hình ảnh. `mapFor` quyết định bản đồ trước khi chọn loại hiểm họa. |
 | Bản đồ: màu nền, vật trang trí, phòng nào dùng bản đồ nào | [Terrain.hpp](src/arena/Terrain.hpp), [Terrain.cpp](src/arena/Terrain.cpp) và [draw_maps.py](tools/draw_maps.py) |
 | Hiệu ứng đòn đánh, nổ, rung màn hình | [Fx.cpp](src/arena/Fx.cpp) đọc `Run::cues`, không đổi mô phỏng. Chạy `Kingdom.exe --effects 0..9` ở bản Dev để lưu ảnh từng cảnh và đo thời gian vẽ. |
 | Hệ của anh hùng và lính | `Run::element(card)`, `Run::kindred(card)`, `elementInfo` và hiệu ứng trong `Run::wound`. Hệ gán ở `heroes[].element` (`fire`, `ice`, `storm`) và `squad.elements` của `data/arena.json`, chỉ số ở `elements`. Đòn trực tiếp gọi `wound`, sát thương phụ gọi `strike`. Biểu tượng: `Art::emblem`, màu: `elementColor`. |

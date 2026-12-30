@@ -108,6 +108,14 @@ Chọn **Thử thách** ở màn hình đầu, hoặc nhấn C ở đại sảnh
 
 Ba thử thách sau không ảnh hưởng tới chiến dịch đang chơi.
 
+### Hiểm họa địa hình
+
+Vùng có vân màu trên nền là vùng nguy hiểm. Dòng ở góc dưới hiển thị hiệu ứng của bản đồ, sáng lên khi bước vào vùng. Đi theo đường mòn để tránh hiểm họa.
+
+- Đồng cỏ có bụi gai làm mất máu, nghĩa địa có âm khí làm hồi lướt chậm và vùng tro nóng giảm hồi máu thụ động.
+- Đầm lầy cản bước, thiên giới có luồng gió đẩy và dung nham gây cháy cả khi vừa bước ra.
+- Cát nóng rút ngắn lướt, hồ băng làm trượt và khe hư không tăng sát thương nhận vào.
+
 ### Nhật thực, quái tinh anh và phòng bí mật
 
 - **Nhật thực** bắt đầu từ khoảng 30% thời gian của phòng sinh tồn rồi tối dần. Quái có thêm máu, tốc độ và sát thương, đồng thời dễ rơi vàng hơn. Phòng boss không có nhật thực.

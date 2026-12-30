@@ -159,6 +159,14 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | U2 | Chân dung là gốc miễn phí. Bốn nhánh giữ 12 nâng cấp cũ. Nhánh riêng có sáu nút, mở nút con khi nút cha đạt bậc 2. |
 | U3 | Kỹ năng riêng tăng chỉ số theo vai trò. Nút cuối có một bậc, giá 5 xu. |
 
+## Hiểm họa địa hình
+
+| Mã | Quy định |
+|---|---|
+| DH1 | Mỗi kiểu bản đồ xác định hiểm họa. Vùng tác dụng chính là các ô có vân màu trên nền. Đường mòn và vùng quanh điểm bắt đầu an toàn. |
+| DH2 | Đồng cỏ có gai gây mất 3 máu/giây. Nghĩa địa có âm khí làm hồi lướt chậm một nửa. Tro nóng giảm 65% lượng hồi máu thụ động. Bùn lầy giảm 35% tốc đi bộ. Thiên giới có gió đẩy sang phải. |
+| DH3 | Dung nham gây cháy 4 máu/giây thêm 1,4 giây sau khi rời vùng. Cát nóng rút ngắn lướt 28%. Băng khiến tướng trượt khi đổi hướng. Khe hư không tăng 15% sát thương nhận từ địch. Hiệu ứng địa hình đặt lại khi vào phòng. |
+
 ## 5. Thua, thoát và chơi tiếp
 
 | Mã | Quy định | Nguồn |

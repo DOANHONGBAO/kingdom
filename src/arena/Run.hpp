@@ -2,6 +2,7 @@
 
 #include "arena/Modes.hpp"
 #include "arena/Omens.hpp"
+#include "arena/Hazards.hpp"
 
 #include <algorithm>
 #include <array>
@@ -247,6 +248,8 @@ class Run {
     Player player;
     Weapon weapon{};
     float weaponCooldown{};
+    float terrainBurn{};
+    [[nodiscard]] Hazard hazardAt(float x, float y) const;
     std::vector<WeaponFx> weaponFx;
     std::vector<Enemy> enemies;
     std::vector<Shot> shots;
@@ -489,6 +492,9 @@ class Run {
     Vec direction_{1, 0};
     void recordGoals();
     void applyHeroTree();
+    Vec terrainVelocity_{};
+    Vec terrainMotion(Vec requested, Hazard ground, bool dashing);
+    void tickTerrain();
     [[nodiscard]] bool validHeroTrees(const Progress &saved) const;
     void beginRoom();
     void refresh();

@@ -680,6 +680,99 @@ void milestones() {
     rule(!loads(bad) && loads(reward("1")), "N4 reject unearned styles, accept legacy saves");
 }
 
+void terrainHazards() {
+    // Find representative interior texels from the same sampler used by the art.
+    const auto findSpot = [](Run &r, Hazard type) {
+        for (float y = r.top + 96; y < r.bottom - 96; y += 12)
+            for (float x = r.left + 96; x < r.right - 96; x += 12)
+                if (r.hazardAt(x, y) == type && r.hazardAt(x + 16, y) == type &&
+                    r.hazardAt(x - 16, y) == type && r.hazardAt(x, y + 12) == type)
+                    return Vec{x, y};
+        throw std::runtime_error("Could not find a hazard");
+    };
+    bool acrossMaps = true;
+    for (int stage = 1; stage <= 6; ++stage) {
+        for (int room : {1, 3}) {
+            bool all = true;
+            Run r(data, 202);
+            r.progress.stage = stage;
+            r.progress.bestRoom = room - 1;
+            all &= r.resume({}, room);
+            const auto type = hazardFor(mapFor(stage, room));
+            const auto spot = findSpot(r, type);
+            if (type == Hazard::Ash) {
+                r.menu();
+                r.progress.artifacts = {13}; // Passive regeneration provides a measurable comparison.
+                all &= r.resume({}, room);
+            }
+            all &= r.hazardAt(640, 400) == Hazard::None && r.hazardAt(r.left - 1, r.top) == Hazard::None;
+            const int x = int((spot.x - r.left) / 4), y = int((spot.y - r.top) / 4);
+            const auto tile = sampleTerrain(mapFor(stage, room), stage, room, int((r.right - r.left) / 4),
+                                           int((r.bottom - r.top) / 4), x, y);
+            all &= tile.hazard == type;
+            r.player.x = spot.x;
+            r.player.y = spot.y;
+            r.player.dashCooldown = 1.f;
+            r.player.hp -= 20.f;
+            const float hp = r.player.hp;
+            r.tick(1, 0);
+            const float moved = r.player.x - spot.x, nominal = r.player.speed / 60.f;
+            switch (type) {
+            case Hazard::Brambles: all &= r.player.hp < hp; break;
+            case Hazard::Graves: all &= r.player.dashCooldown > .99f; break;
+            case Hazard::Bog: all &= std::abs(moved / nominal - .65f) < .002f; break;
+            case Hazard::Wind: all &= moved > nominal + .7f; break;
+            case Hazard::Ice: all &= moved < nominal * .1f; break;
+            case Hazard::Ash: all &= std::abs(r.player.hp - hp - 2.f * .35f / 60.f) < .001f; break;
+            case Hazard::Heat: {
+                Run safe = r;
+                safe.player.x = 640;
+                safe.player.y = 400;
+                safe.player.dashCooldown = r.player.dashCooldown = 0;
+                const float before = r.player.x;
+                safe.tick(1, 0, true);
+                r.tick(1, 0, true);
+                all &= std::abs((r.player.x - before) / (safe.player.x - 640.f) - .72f) < .002f;
+                break;
+            }
+            case Hazard::Rift: {
+                Run safe = r;
+                safe.player.x = 640;
+                safe.player.y = 400;
+                const float before = r.player.hp;
+                for (Run *test : {&safe, &r}) {
+                    const auto &p = test->player;
+                    test->shots.push_back({p.x, p.y, 0, 0, 5, 10, 1, true});
+                    test->tick();
+                }
+                const float ordinary = before - safe.player.hp;
+                all &= ordinary > 0 && std::abs(before - r.player.hp - ordinary * 1.15f) < .01f;
+                break;
+            }
+            case Hazard::Lava: {
+                all &= r.player.hp < hp && r.terrainBurn > 1;
+                r.player.x = 640;
+                r.player.y = 400;
+                const float burning = r.player.hp;
+                r.tick();
+                all &= r.player.hp < burning;
+                r.player.hp = 0;
+                r.tick();
+                all &= r.start() && r.terrainBurn == 0;
+                break;
+            }
+            default: break;
+            }
+            if (!all)
+                std::cout << "      terrain stage " << stage << ", room " << room << ", hazard " << int(type)
+                          << ", moved " << moved << " instead of " << nominal << ", health " << hp << " -> "
+                          << r.player.hp << ", cooldown " << r.player.dashCooldown << '\n';
+            acrossMaps &= all;
+        }
+    }
+    rule(acrossMaps, "DH1-DH3 each map has matching texels, a safe spawn and its terrain mechanics");
+}
+
 void heroTrees() {
     auto raw = reward("1");
     raw.replace(raw.find("[0,0,0]"), 7, "[2,1,0]");
@@ -1051,6 +1144,7 @@ int main(int argc, char **argv) try {
     meetings();
     randomPlay();
     milestones();
+    terrainHazards();
     heroTrees();
     pacts();
     exploration();

@@ -308,6 +308,8 @@ void Run::menu() {
     cues.clear();
     weaponCooldown = 0;
     weaponFx.clear();
+    terrainBurn = 0;
+    terrainVelocity_ = {};
     allies.clear();
     turrets.clear();
     mines.clear();
@@ -591,6 +593,8 @@ void Run::beginRoom() {
     turrets.clear();
     mines.clear();
     player = {};
+    terrainBurn = 0;
+    terrainVelocity_ = {};
     player.radius = base_.radius;
     aftershock_ = decoy_ = 0;
     buildClock_ = .5f;
@@ -869,7 +873,8 @@ void Run::spawn(Kind kind) {
 
 void Run::move(float dx, float dy, bool dash) {
     auto &p = player;
-    p.dashCooldown = std::max(0.f, p.dashCooldown - dt);
+    const auto ground = hazardAt(p.x, p.y);
+    p.dashCooldown = std::max(0.f, p.dashCooldown - dt * (ground == Hazard::Graves ? .5f : 1.f));
     p.invulnerable = std::max(0.f, p.invulnerable - dt);
     const bool dashing = p.dash > 0;
     p.dash = std::max(0.f, p.dash - dt);
@@ -885,10 +890,11 @@ void Run::move(float dx, float dy, bool dash) {
         dashSkill();
     }
     const auto dir = p.dash > 0 ? direction_ : movement;
-    const float step = dt * (p.dash > 0 ? dashSpeed_ : p.speed);
-    p.x = std::clamp(p.x + dir.x * step, left + p.radius, right - p.radius);
-    p.y = std::clamp(p.y + dir.y * step, top + p.radius, bottom - p.radius);
-    p.hp = std::min(p.maxHp, p.hp + regen_ * dt);
+    const Vec step = terrainMotion(dir, ground, p.dash > 0);
+    p.x = std::clamp(p.x + step.x, left + p.radius, right - p.radius);
+    p.y = std::clamp(p.y + step.y, top + p.radius, bottom - p.radius);
+    p.hp = std::min(p.maxHp, p.hp + regen_ * dt * (ground == Hazard::Ash ? .35f : 1.f));
+    tickTerrain();
     decoy_ = std::max(0.f, decoy_ - dt);
     // The count bleeds by himself, but never below a third of his health.
     if (hero == 5 && !active(13) && p.hp > p.maxHp * .34f) p.hp -= p.maxHp * traits_.drain * dt;
@@ -904,7 +910,8 @@ void Run::hurt(float amount) {
         effects.push_back({player.x, player.y, 60, .4f, .4f, false});
         return;
     }
-    player.hp = std::max(0.f, player.hp - amount * menace_ * armor_);
+    const float exposure = hazardAt(player.x, player.y) == Hazard::Rift ? 1.15f : 1.f;
+    player.hp = std::max(0.f, player.hp - amount * menace_ * armor_ * exposure);
     player.invulnerable = immunity_;
     if (player.hp <= 0 && (!evolved(8) || revived_)) {
         fallen_ = true; // Final, whatever still heals during this tick.
