@@ -34,7 +34,7 @@ Art::Art(const fs::path &dir) {
     paintOriginals();
     auto fonts = fs::path(std::getenv("WINDIR") ? std::getenv("WINDIR") : "C:/Windows") / "Fonts";
     std::vector<int> codes;
-    for (auto [a, b] : {std::pair{32, 383}, {384, 447}, {7680, 7935}, {8211, 8226}, {8592, 8595}})
+    for (auto [a, b] : {std::pair{32, 383}, {384, 447}, {7680, 7935}, {8211, 8230}, {8592, 8595}})
         for (int c = a; c <= b; c++)
             codes.push_back(c);
     auto make = [&](const char *name, int px) {
@@ -48,6 +48,7 @@ Art::Art(const fs::path &dir) {
 }
 Art::~Art() {
     if (ground.id) UnloadTexture(ground);
+    if (veil.id) UnloadTexture(veil);
     for (auto &[key, img] : images)
         UnloadTexture(img.tex);
     for (Font f : {font, title})
@@ -302,7 +303,9 @@ void Art::actors(const Run &r, float t) const {
     if (p.dash > 0) DrawRing({p.x, p.y}, 26, 29, 0, 360, 40, SKYBLUE);
     for (auto &s : r.shots) {
         if (!s.hostile && s.card >= 0) {
-            shot(s, t);
+            Shot look = s;
+            if (look.card == 14) look.card = r.hero; // The mirror copies the hero's weapon.
+            shot(look, t);
             continue;
         }
         Color c = s.hostile ? rgb(0xff532e) : rgb(0x6cf9ff);

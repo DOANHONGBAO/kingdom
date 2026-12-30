@@ -35,6 +35,14 @@ Mỗi ải gồm ba phòng sinh tồn, sau đó là một phòng boss. Đấu tr
 
 Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 12 con xuất hiện cùng lúc. Tránh đứng lâu ở góc. Khi boss còn dưới 45% máu, nhịp ra chiêu nhanh hơn.
 
+### Nhật thực, quái tinh anh và phòng bí mật
+
+- **Nhật thực** bắt đầu từ khoảng 30% thời gian của phòng sinh tồn rồi tối dần. Quái có thêm máu, tốc độ và sát thương, đồng thời dễ rơi mảnh nhật thực hơn. Phòng boss không có nhật thực.
+- **Quái tinh anh** xuất hiện hai lần trong mỗi phòng sinh tồn. Cuồng Nộ lao thẳng, Hỏa Ấn đánh dấu vùng nổ quanh bạn, Chiêu Hồn gọi thêm lính. Mỗi con rơi một rương hồi 20% máu, cho mảnh và một phước lành ngẫu nhiên.
+- **Phước lành** cộng dồn đến hết lượt chơi. Ở màn tổng kết sau mỗi phòng, nhấn T để đổi mảnh lấy phước lành. Giá tăng 10 mảnh theo mỗi phước lành đang có.
+- **Phòng bí mật** nằm sau cánh cổng tím, có thể mở ra ngoài tầm nhìn trong 55 giây. Mũi tên mờ ở mép màn hình chỉ hướng. Trận đấu dừng lại khi bạn ở trong phòng. Có bốn phòng: thương nhân, bàn thờ máu, hầm kho báu và suối ánh trăng.
+- **Bảng tổng kết** hiện khi vượt phòng, thua hoặc hạ boss, gồm sát thương theo từng thẻ, số hạ gục và kỷ lục. Kỷ lục lưu ở `saves/arena-records.json`. Thử lại phòng sẽ bỏ mảnh và phước lành nhặt được trong lần thua.
+
 ### Thẻ, cổ vật và điểm kỹ năng
 
 Mở rương để tung xúc xắc. Mặt 1–2 đảm bảo có thẻ lính, 3–4 có phép, 5–6 có anh hùng. Hai thẻ còn lại lấy ngẫu nhiên. Chọn một thẻ để giữ đến hết chiến dịch, hoặc tung lại một lần.
@@ -64,7 +72,7 @@ cmake --install build/release --component Game --prefix out/Kingdom-Eclipse
 
 Để kiểm tra Dev, dùng thư mục `build/dev` và thêm `-DKINGDOM_DEV=ON` khi cấu hình. Chạy `Kingdom.exe --capture` trong thư mục riêng để xuất ảnh thử nghiệm. Chế độ `--smoke` dùng file lưu tạm, tách khỏi người chơi.
 
-Bài kiểm thử `campaign` thử cả các lượt chơi theo chỉ số thật và các ca tăng máu để kiểm tra chuyển phòng. Bài `arena_ui` dựng cảnh bằng OpenGL, chạy 300 giây thời gian mô phỏng, kiểm tra lưu rồi nạp lại, chọn thẻ và chuyển ải. Bài `repository` kiểm tra quy tắc Git và cấu hình ải.
+Bài kiểm thử `campaign` thử cả các lượt chơi theo chỉ số thật và các ca tăng máu để kiểm tra chuyển phòng. Bài `omens` kiểm tra nhật thực, quái tinh anh, phòng bí mật, sát thương theo thẻ và kỷ lục. Bài `arena_ui` dựng cảnh bằng OpenGL, chạy 300 giây thời gian mô phỏng, kiểm tra lưu rồi nạp lại, chọn thẻ và chuyển ải. Bài `repository` kiểm tra quy tắc Git và cấu hình ải.
 
 ## Hình ảnh cục bộ
 

@@ -1,0 +1,215 @@
+// Eclipse, elites, loot, secret rooms, run totals and personal bests.
+#include "arena/Records.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <iostream>
+#include <numeric>
+#include <stdexcept>
+
+namespace {
+using namespace arena;
+using Path = std::filesystem::path;
+
+void check(bool ok, const char *message) {
+    if (!ok) throw std::runtime_error(message);
+}
+Run fresh(const Path &data, unsigned seed) {
+    Run run(data, seed);
+    check(run.start(), "Could not start a room");
+    return run;
+}
+int elitesIn(const Run &run) {
+    return int(std::count_if(run.enemies.begin(), run.enemies.end(),
+                             [](const Enemy &e) { return e.affix != Affix::None; }));
+}
+
+void eclipse(const Path &data) {
+    Run run = fresh(data, 3);
+    check(run.darkness() == 0, "Room should open in daylight");
+    float last = 0, earlyHp = 0, lateHp = 0;
+    int peak = 0, elites = 0, seen = 0, affixes = 0;
+    while (run.phase == Phase::Playing) {
+        run.player.hp = run.player.maxHp = 100000;
+        run.portal = {};
+        run.tick(std::cos(run.elapsed), std::sin(run.elapsed));
+        check(run.darkness() >= last, "Eclipse should only deepen");
+        last = run.darkness();
+        const int now = elitesIn(run);
+        if (now > seen) elites += now - seen;
+        seen = now;
+        peak = std::max(peak, int(run.enemies.size()));
+        for (auto &e : run.enemies)
+            if (e.affix != Affix::None)
+                affixes |= 1 << int(e.affix);
+            else if (e.kind == Kind::Walker)
+                (run.elapsed < 60 ? earlyHp : lateHp) = e.maxHp;
+    }
+    check(last > .99f && lateHp > earlyHp * 1.04f, "Late enemies should be tougher");
+    check(elites == 2 && affixes != 0, "Expected two elites in a survival room");
+    check(peak <= 112, "Enemy cap exceeded");
+    check(run.drops.empty() && run.journal.shards > 0, "Leftover loot should be collected at the end");
+    std::cout << "Room peak " << peak << " enemies, " << run.journal.shards << " shards\n";
+
+    Run boss(data, 3);
+    boss.progress.bestRoom = 3;
+    check(boss.resume({3, 6}, 4), "Could not enter boss room");
+    for (int i = 0; i < 6000; ++i) {
+        boss.player.hp = boss.player.maxHp = 100000;
+        boss.tick();
+        check(boss.darkness() == 0 && elitesIn(boss) == 0 && !boss.portal.open, "Omens leaked into boss room");
+        if (boss.phase != Phase::Playing) break;
+    }
+}
+
+void elite(const Path &data) {
+    Run run = fresh(data, 8);
+    int affixes = 0;
+    for (unsigned seed = 1; seed < 40 && affixes != 14; ++seed) {
+        Run r = fresh(data, seed);
+        bool warned = false, charged = false;
+        while (r.phase == Phase::Playing && r.elapsed < 125) {
+            r.player.hp = r.player.maxHp = 100000;
+            r.player.damage = r.elapsed < 90 ? 35 : .01f;
+            r.portal = {};
+            r.tick();
+            for (auto &e : r.enemies) {
+                if (e.affix == Affix::None) continue;
+                affixes |= 1 << int(e.affix);
+                charged |= e.charge > 0;
+                warned |= e.affix == Affix::Ember && !r.warnings.empty();
+                check(e.x >= r.left && e.x <= r.right && e.y >= r.top && e.y <= r.bottom, "Elite left the map");
+            }
+        }
+        const bool fury = std::any_of(r.enemies.begin(), r.enemies.end(),
+                                      [](const Enemy &e) { return e.affix == Affix::Fury; });
+        const bool ember = std::any_of(r.enemies.begin(), r.enemies.end(),
+                                       [](const Enemy &e) { return e.affix == Affix::Ember; });
+        check(!fury || charged, "Fury never charged");
+        check(!ember || warned, "Ember never marked the ground");
+        run = r;
+    }
+    check(affixes == 14, "Not every affix appears");
+
+    const auto at = std::find_if(run.enemies.begin(), run.enemies.end(),
+                                 [](const Enemy &e) { return e.affix != Affix::None; });
+    check(at != run.enemies.end(), "Missing elite");
+    at->hp = 0;
+    run.tick();
+    const auto box = std::find_if(run.drops.begin(), run.drops.end(), [](const Drop &d) { return d.chest; });
+    check(run.journal.elites == 1 && box != run.drops.end(), "Elite did not drop a chest");
+    const int shards = run.journal.shards;
+    box->x = run.player.x;
+    box->y = run.player.y;
+    run.tick();
+    check(std::accumulate(run.journal.boons.begin(), run.journal.boons.end(), 0) == 1 &&
+              run.journal.shards >= shards + 12,
+          "Chest gave no boon or shards");
+}
+
+void secrets(const Path &data) {
+    int kinds = 0, portals = 0;
+    for (unsigned seed = 1; seed <= 60; ++seed) {
+        Run run = fresh(data, seed);
+        while (run.phase == Phase::Playing && !run.portal.open && run.elapsed < 200) {
+            run.player.hp = run.player.maxHp = 1000;
+            run.tick();
+        }
+        if (!run.portal.open) continue;
+        ++portals;
+        check(std::hypot(run.portal.x - run.player.x, run.portal.y - run.player.y) > 700, "Portal in plain view");
+        run.player.x = run.portal.x;
+        run.player.y = run.portal.y;
+        run.tick();
+        check(run.phase == Phase::Event && !run.portal.open, "Portal did not open the secret room");
+        const float time = run.elapsed;
+        run.tick(1, 1);
+        check(run.elapsed == time, "Room kept running behind the secret room");
+        check(!run.decide(-1) && !run.decide(3), "Accepted an invalid option");
+        const int bit = 1 << int(run.secret);
+        if (kinds & bit) continue;
+        kinds |= bit;
+        for (int slot = 0; slot < 3; ++slot) {
+            Run branch = run;
+            const int cost = branch.price(slot);
+            branch.journal.shards = cost - 1;
+            if (cost) check(!branch.decide(slot), "Bought without enough shards");
+            branch.journal.shards = cost;
+            check(branch.decide(slot) && branch.phase == Phase::Playing && branch.player.hp > 0 &&
+                      branch.journal.shards >= 0 && branch.player.invulnerable > 0,
+                  "Option did not return safely to the fight");
+            branch.tick();
+            check(branch.elapsed > time, "Fight did not continue");
+            if (run.secret == Secret::Vault && slot == 0)
+                check(elitesIn(branch) >= elitesIn(run) + 2, "Vault woke no elites");
+        }
+    }
+    check(kinds == 15, "Not every secret room appears");
+    std::cout << "Portals in " << portals << "/60 rooms\n";
+}
+
+void totals(const Path &data) {
+    Run run(data, 5);
+    run.progress.bestRoom = 3;
+    run.journal.shards = 7;
+    check(run.resume({4, 7}, 4) && run.entry.shards == 7, "Entrance snapshot missing");
+    double before = run.boss()->hp;
+    for (int i = 0; i < 300 && run.boss(); ++i) {
+        run.player.hp = run.player.maxHp = 100000;
+        run.tick();
+    }
+    const auto &d = run.journal.damage;
+    check(d[0] == 0 && d[2] > 0 && d[5] > 0 && d[8] > 0 && d[4] == 0, "Damage credited to the wrong card");
+    if (run.boss()) {
+        before -= run.boss()->hp;
+        check(std::accumulate(d.begin(), d.end(), 0.) >= before - 1, "Boss damage missing from totals");
+    }
+    run.player.hp = 0;
+    run.tick();
+    check(run.phase == Phase::Lost && run.journal.damage[2] > 0, "Summary lost its totals");
+    const Path file = std::filesystem::temp_directory_path() /
+                      ("kingdom-records-" + std::to_string(std::random_device{}()) + ".json");
+    Records records;
+    records.file = file;
+    run.journal.kills = 12;
+    records.submit(run);
+    check((records.beaten & Records::Kills) && (records.beaten & Records::Damage) && records.kills == 12,
+          "First run should set records");
+    records.submit(run);
+    check(records.beaten == 0, "Equal run beat its own record");
+    check(records.write(run, 3, Phase::Menu), "Could not write records");
+    Run loaded(data, 5);
+    Records again;
+    again.file = file;
+    check(again.read(loaded, 3, Phase::Menu) && again.kills == 12 && loaded.journal.shards == 7 &&
+              loaded.journal.kills == 0,
+          "Records or entrance totals not restored");
+    Run other(data, 5);
+    check(again.read(other, 1, Phase::Menu) && other.journal.shards == 0, "Totals attached to another save");
+    std::ofstream(file) << "{broken";
+    check(!again.read(other, 1, Phase::Menu), "Accepted a broken records file");
+    std::filesystem::remove(file);
+    check(run.start() && run.journal.kills == 0 && run.journal.shards == 7, "Retry kept gains of the lost attempt");
+
+    run.phase = Phase::Chest;
+    check(!run.trade(), "Traded without shards");
+    run.journal.shards = run.tradeCost();
+    check(run.trade() && run.journal.shards == 0 &&
+              std::accumulate(run.journal.boons.begin(), run.journal.boons.end(), 0) == 1,
+          "Trade gave no boon");
+}
+} // namespace
+
+int main(int argc, char **argv) try {
+    check(argc == 2, "Usage: omens_tests <dataDir>");
+    const Path data(argv[1]);
+    eclipse(data);
+    elite(data);
+    secrets(data);
+    totals(data);
+    return 0;
+} catch (const std::exception &error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+}

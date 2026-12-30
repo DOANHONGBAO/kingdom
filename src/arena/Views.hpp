@@ -1,5 +1,6 @@
 #pragma once
 #include "Art.hpp"
+#include "Records.hpp"
 #include "Save.hpp"
 namespace arena {
 class Views {
@@ -27,6 +28,7 @@ class Views {
     std::vector<std::string> toasts;
     void heroes();
     void squad(float x, float y, float size, int focus = -1);
+    [[nodiscard]] float squadTop() const; // Leaves room for the row of blessings.
     void synergies(float x, float y);
     [[nodiscard]] unsigned activePairs() const; // One bit per synergy.
     void announce(int card, int copies, unsigned before);
@@ -40,10 +42,22 @@ class Views {
     void reward();
     void choices();
     void hud();
+    Records records;
+    bool recapped{}; // The boss summary was seen, so show the artifacts.
+    void pointer(Vec at, Color, bool strong); // Edge arrow for something out of view.
+    void omenHud();
+    void secretRoom();
+    void recap();
     void saveNow();
 
   public:
-    Views(Run &run, Art &a, Save &s, bool badSave) : r(run), art(a), save(s), saveError(badSave) {}
+    Views(Run &run, Art &a, Save &s, bool badSave) : r(run), art(a), save(s), saveError(badSave) {
+        records.file = s.file;
+        records.file.replace_filename(s.file.stem().string() + "-records.json");
+        saveError |= !records.read(r, s.picks.size(), s.waiting);
+    }
+    [[nodiscard]] const std::filesystem::path &recordsFile() const { return records.file; }
+    void skipRecap() { recapped = true; }
     void showHeroes(bool on) { choosing = on; } // For the capture test, as is showPause.
     void showPause(bool on) { paused = on; }
     void frame(float dt, float scale, Vector2 offset, bool interactive);

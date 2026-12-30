@@ -35,6 +35,11 @@ void Views::ribbon(const std::string &s, float x, float y, Color c) {
     text(s, x, y, 16, ink);
 }
 
+float Views::squadTop() const {
+    const auto &boons = r.journal.boons;
+    return std::any_of(boons.begin(), boons.end(), [](int n) { return n > 0; }) ? 150.f : 104.f;
+}
+
 void Views::squad(float x, float y, float size, int focus) {
     std::vector<int> owned{r.hero};
     for (int c = 3; c < 9; ++c)

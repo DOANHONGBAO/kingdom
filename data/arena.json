@@ -16,6 +16,12 @@
     "room_scaling": 0.09, "time_scaling": 1.65, "stage_health": 1.0, "stage_damage": 0.7,
     "hostile_shot_speed": 194, "warning_seconds": 1.15
   },
+  "omens": {
+    "elite_first": 0.32, "elite_second": 0.66, "elite_hp": 12, "dusk": 0.3,
+    "enemy_hp": 0.05, "enemy_hp_per_room": 0.55, "enemy_speed": 0.18, "enemy_damage": 0.3,
+    "shard_chance": 0.02, "shard_chance_dark": 0.04,
+    "portal_chance": 0.75, "portal_seconds": 55
+  },
   "enemies": [
     { "hp": 33, "speed": 82, "radius": 15, "damage": 12, "period": 1.0 },
     { "hp": 19, "speed": 130, "radius": 12, "damage": 9, "period": 3.7 },

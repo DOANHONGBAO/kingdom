@@ -36,6 +36,7 @@ void smoke(Run &r, Views &view, Save &save, bool capture) {
         r.tick(640 + 400 * std::cos(i * .008f) - r.player.x,
                400 + 208 * std::sin(i * .008f) - r.player.y);
         if (i == 16716) screenshot("arena.png");
+        if (i == 6500) screenshot("elite.png");
     }
     check(r.phase == Phase::Chest);
     screenshot("chest.png");
@@ -102,12 +103,32 @@ void smoke(Run &r, Views &view, Save &save, bool capture) {
                 if (enemy.kind == Kind::Boss) enemy.hp = 0;
             r.tick();
             check(r.phase == Phase::Artifacts && save.write(r));
+            screenshot("boss-recap.png");
+            view.skipRecap();
             screenshot("artifacts.png");
             check(r.choose(0) && r.phase == Phase::Menu && save.write(r));
             check(save.picks.size() == 2 && save.room == 1 && save.waiting == Phase::Menu);
             check(loaded.read(r) && r.progress.stage == 2 && r.progress.artifacts.size() == 1);
         }
     }
+    for (int i = 0; i < secretCount; ++i) {
+        r.phase = Phase::Event;
+        r.secret = Secret(i);
+        screenshot(TextFormat("secret%d.png", i));
+    }
+    r.phase = Phase::Lost;
+    screenshot("lost.png");
+    r.menu();
+    check(r.start());
+    r.player.hp = r.player.maxHp = 100000;
+    for (int i = 0; i < 8000; ++i)
+        r.tick();
+    r.drops.push_back({r.player.x + 130, r.player.y + 90, 0, true});
+    r.portal = {r.player.x - 170, r.player.y - 60, 30, true};
+    r.news = "Một cánh cổng lạ vừa hé mở ở đâu đó…";
+    r.newsTime = 4;
+    screenshot("portal.png");
+    fs::remove(view.recordsFile());
     fs::remove(save.file);
 }
 } // namespace
