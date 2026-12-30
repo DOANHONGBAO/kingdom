@@ -496,6 +496,7 @@ void shields(const Path &data) {
         }
     };
     run.enemies = {dummy(run, 900, 0)};
+    run.enemies[0].age = 1; // A body that has just arrived does no harm yet.
     const float full = run.player.maxShield;
     step(run);
     check(run.player.shield == full - 1 && run.player.hp == 6, "An ordinary foe must cost one point of shield");

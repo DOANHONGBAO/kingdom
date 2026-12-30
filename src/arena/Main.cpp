@@ -166,6 +166,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             screenshot("levelup.png");
         }
         settle(r);
+        r.player.hp = r.player.maxHp; // It walks in circles, and the foes are meant to reach it.
         r.tick(640 + 400 * std::cos(i * .008f) - r.player.x,
                400 + 208 * std::sin(i * .008f) - r.player.y);
         if (i == 16716) screenshot("arena.png");

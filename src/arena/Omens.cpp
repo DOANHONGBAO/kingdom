@@ -287,7 +287,7 @@ void Run::tickOmens() {
         const float angle = chance(0, circle), range = chance(950, 1250);
         auto place = [](float from, float offset, float low, float high) {
             const float at = from + offset;
-            return at < low || at > high ? from - offset : at;
+            return std::clamp(at < low || at > high ? from - offset : at, low, high);
         };
         portal = {place(p.x, range * std::cos(angle), left + 80, right - 80),
                   place(p.y, range * std::sin(angle), top + 80, bottom - 80), omen_.portalSeconds, true};

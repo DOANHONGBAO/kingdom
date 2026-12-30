@@ -117,7 +117,9 @@ bool Save::parse(Run &r) try {
     if (!j.contains("rooms")) {
         if (tmp.room > 4 || p.bestRoom > 3) return false;
         if (tmp.room > 2) --tmp.room;
-        if (p.bestRoom > 2) --p.bestRoom;
+        // The sub-boss counts as beaten only where that room was cleared, or its reward still waits.
+        const bool waits = tmp.waiting == Phase::Cards || tmp.waiting == Phase::Chest;
+        if (p.bestRoom > 2 || (p.bestRoom == 2 && !waits)) --p.bestRoom;
     }
     if (tmp.room < 1 || tmp.room > p.bestRoom + 1) return false;
     bool artifacts = tmp.waiting == Phase::Artifacts;
