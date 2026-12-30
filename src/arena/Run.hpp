@@ -50,8 +50,9 @@ struct Ally {
     float x{}, y{};
     int card{}; // Index into catalog, always a troop.
     float cooldown{};
-    bool evolved{};
-    float guard{}; // Seconds until an evolved guard can block again.
+    int star{1};
+    float guard{}; // Seconds until a gold guard can block again.
+    [[nodiscard]] bool evolved() const { return star >= 3; }
 };
 struct Effect {
     float x{}, y{}, radius{}, remaining{}, duration{};
@@ -66,9 +67,18 @@ struct Cue {
 };
 struct Card {
     Category category{};
-    std::string name, description;
-    std::string evolvedName, evolvedDescription; // Empty for artifacts.
+    std::string name, description;               // {} is the amount, {%} the same as a percentage.
+    std::string evolvedName, evolvedDescription; // From gold up. Empty for artifacts.
+    float amount{}, growth{};                    // Bronze strength, and the exponent over merged copies.
 };
+// A card with its star: 1 bronze, 2 silver, 3 gold, 4 platinum.
+struct Pick {
+    int card{}, star{1};
+    Pick() = default;
+    Pick(int c, int s = 1) : card(c), star(s) {}
+    bool operator==(const Pick &) const = default;
+};
+using Stock = std::array<int, 4>; // Copies held of one card, per star.
 struct Synergy {
     std::array<int, 2> cards{};
     std::string name, description;
@@ -85,7 +95,8 @@ class Run {
     explicit Run(const std::filesystem::path &dataDir, std::uint32_t seed = std::random_device{}());
     Phase phase{Phase::Menu};
     Progress progress;
-    int room{1}, kills{}, die{}, maxSkill{};
+    int room{1}, kills{}, maxSkill{};
+    std::array<int, 2> dice{}; // Zero outside a draft.
     float elapsed{}, duration{}, dashPeriod{};
     int surgePeriod{}, surgeSize{};
     float left{}, top{}, right{}, bottom{};
@@ -100,12 +111,15 @@ class Run {
     static constexpr std::size_t maxCues = 192;
     std::vector<Card> catalog;
     int hero{1};                  // The one hero, 0..2. Counts as the first copy of its card.
-    std::vector<int> cards;       // Campaign picks. 0..2 heroes, 3..5 troops, 6..8 spells.
+    // Campaign picks. 0..2 heroes, 3..5 troops, 6..8 spells, then two more skills per hero at
+    // 15..20. Three equal cards of one star count as a single one of the next star.
+    std::vector<Pick> cards;
     std::vector<int> banned;      // Cards removed from chests until the campaign ends.
-    int locked{-1};               // Card held for the next offer, or -1.
+    int locked{-1}, lockedStar{1}; // Card held for the next offer, or -1.
     int maxSoldiers{}, maxBanned{};
     std::vector<Synergy> pairs;
-    std::array<int, 3> choices{}; // Catalog indices. Artifacts at 9..14.
+    std::array<int, 3> choices{}; // A troop, a spell and a hero skill. Or artifacts, at 9..14.
+    std::array<int, 3> stars{1, 1, 1};
     std::array<std::string, 3> bossNames;
     std::vector<Drop> drops;
     Portal portal;
@@ -119,19 +133,25 @@ class Run {
     [[nodiscard]] const Enemy *boss() const;
     [[nodiscard]] Vec cameraCenter() const;
     bool restore(const Progress &saved);        // Menu only.
-    bool resume(const std::vector<int> &picks, int atRoom); // Start a room with the saved deck.
+    bool resume(const std::vector<Pick> &picks, int atRoom); // Start a room with the saved deck.
     bool start();           // Menu -> room 1 with the current deck, or Lost -> retry current room.
     bool setHero(int id);   // Menu only. Copies already collected follow the new hero.
     bool lock(int slot);    // Cards only. Toggles the card kept for the next offer.
-    bool banish(int slot);  // Cards only. Removes a troop or spell and deals a replacement.
-    bool addCard(int card); // Grants a card at any time and refreshes stats and soldiers.
+    bool banish(int slot);  // Cards only. Removes a troop or spell and deals another of its kind.
+    bool addCard(Pick pick); // Grants a card at any time and refreshes stats and soldiers.
     [[nodiscard]] int count(int card) const;
-    [[nodiscard]] bool evolved(int card) const { return card >= 0 && card < 9 && count(card) >= 3; }
-    [[nodiscard]] bool canTake(int card) const; // Still useful in a chest.
+    static int quality(int a, int b); // Star of a roll: double six, any double, 8 or more, the rest.
+    static int skillOf(int card, int hero); // The same kind of hero card for another hero.
+    [[nodiscard]] Stock stock(int card, Pick extra = {-1}) const; // Copies after merging.
+    [[nodiscard]] int star(int card) const;   // Best star held, 0 without any.
+    [[nodiscard]] int merges(Pick pick) const; // Best star this pick would forge, or 0.
+    [[nodiscard]] bool evolved(int card) const; // Gold or better. A hero needs one such skill.
+    [[nodiscard]] std::string blurb(Pick pick) const; // Description with its numbers filled in.
+    [[nodiscard]] bool canTake(int card) const; // May come out of a chest.
     [[nodiscard]] bool active(int synergy) const;
     [[nodiscard]] int completes(int card) const; // Synergy this card would open, or -1.
     void tick(float dx = 0, float dy = 0, bool dash = false); // Once per 1/60 s.
-    bool openChest();                                         // Chest -> Cards, die 1..6.
+    bool openChest();                                         // Chest -> Cards, rolls both dice.
     bool reroll();                                            // Once in Cards.
     bool choose(int slot);    // 0..2. Cards -> next room. Artifacts -> Menu/Victory.
     bool upgrade(int branch); // 0..2. Menu, Chest, Cards, Artifacts or Lost.
@@ -165,14 +185,18 @@ class Run {
     float threat_{}, waveGrowth_{}, shotRadius_{}, shotLife_{}, minSpawnPeriod_{};
     float warningTime_{}, spellPeriod_{}, dashBase_{};
     float recycleRange_{}, spawnMargin_{}, pursuitRange_{};
-    float aftershock_{}, squadPower_{1}, armor_{1}, stageHealth_{}, stageDamage_{};
+    float aftershock_{}, skillClock_{}, armor_{1}, stageHealth_{}, stageDamage_{};
     bool revived_{};
     Vec direction_{1, 0};
     void beginRoom();
     void refresh();
     void updateSquad();
     void castSpells();
-    void deal(bool artifacts);
+    void deal(bool artifacts, bool fresh = true);
+    void heroSkill();
+    void dashSkill();
+    void volley(int count, float arc, float power, int card);
+    [[nodiscard]] float might(int card) const; // Effect of all copies of a card together.
     void spawn(Kind kind);
     void placeOutsideView(Enemy &enemy);
     void move(float dx, float dy, bool dash);
