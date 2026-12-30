@@ -77,7 +77,7 @@ Nhấn B hoặc nút hình túi để xem anh hùng, kỹ năng, lính, phép, c
 
 ### Thẻ, cổ vật và điểm kỹ năng
 
-Mỗi lần lên cấp, trận đấu dừng lại để tung hai xúc xắc rồi chọn một trong ba thẻ: một lính, một phép và một kỹ năng của anh hùng đang chơi. Tổ hợp quyết định số sao của cả ba thẻ. Mỗi lượt được tung lại một lần.
+Mỗi lần lên cấp, trận đấu dừng lại để tung hai xúc xắc rồi chọn một trong ba thẻ: một lính, một phép và một kỹ năng của anh hùng đang chơi. Tổ hợp quyết định số sao của cả ba thẻ. Mỗi lượt được tung lại một lần. Nhấp chuột hoặc nhấn Enter để bỏ qua hoạt ảnh lắc.
 
 | Tổ hợp | Sao | Tỷ lệ |
 |---|---|---|

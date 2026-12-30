@@ -1,3 +1,4 @@
+#include "Dice.hpp"
 #include "Views.hpp"
 #include <algorithm>
 #include <cmath>
@@ -189,6 +190,19 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         r.stars.fill(Run::quality(r.dice[0], r.dice[1]));
         r.locked = 6;
         r.lockedStar = r.stars[1] = 2;
+        // The throw must end on the numbers that were rolled, and leave the draft alone.
+        for (int f = 1; f <= 6; ++f)
+            for (int die = 0; die < 2; ++die)
+                check(dice::top(dice::pose(die, f, dice::toss, unsigned(hero * 6 + f)).turn) == f);
+        if (hero < 3) {
+            const auto offered = r.choices;
+            for (int step = 0; step < 14; ++step) {
+                view.showToss(.02f + step * .1f);
+                screenshot(TextFormat("toss%d-%02d.png", hero, step));
+            }
+            check(r.phase == Phase::Cards && r.choices == offered);
+            view.showToss(dice::toss + 2);
+        }
         screenshot(TextFormat("evolve%d.png", hero));
     }
     // The later heroes alone among sturdy foes, in the middle of a blow.

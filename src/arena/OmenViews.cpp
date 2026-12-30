@@ -252,8 +252,7 @@ void Views::recap() {
     if (button({tree ? 586.f : 440.f, 616, tree ? 548.f : 400.f, 48}, label, true) || IsKeyPressed(KEY_ENTER)) {
         if (chest) {
             r.openChest();
-            rolling = r.rolled ? .58f : 0;
-            dealt = 0;
+            toss();
         } else if (lost) {
             r.start();
             intro = 2;
