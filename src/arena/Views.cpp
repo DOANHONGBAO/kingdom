@@ -83,7 +83,8 @@ void Views::portrait(int c, Vector2 at, float box, bool moving, int star) {
     art.draw(key, at, size.y * scale, step);
 }
 void Views::slots(const std::vector<int> &owned, float x, float y, float size, bool next) {
-    for (int i = 0; i < 3; ++i) {
+    const int shown = std::clamp(int(owned.size()) + int(next), 3, 6);
+    for (int i = 0; i < shown; ++i) {
         Rectangle b{x + i * (size + 8), y, size, size};
         bool filled = i < int(owned.size()), open = next && i == int(owned.size());
         auto line = filled ? accentOf(r.catalog[owned[i]].category)
@@ -423,7 +424,7 @@ void Views::choices() {
     }
 
     if (relic)
-        text("Chọn một cổ vật để giữ cho các ải sau.", 640, 118, 23, paper);
+        text("Chọn một cổ vật để giữ mãi, kể cả ở chiến dịch mới.", 640, 118, 23, paper);
     else {
         // Both dice tumble out of step, then the row below them lights up the combination.
         std::array<int, 2> face = r.dice;
@@ -482,8 +483,10 @@ void Views::choices() {
         }
     }
 
-    const float left = relic ? 490 : 140;
-    frameBox({left, 584, 300, 54}, rgb(0x4a465f), rgb(0x242237), ink, 2);
+    // Artifacts survive into new campaigns, so there can be up to six.
+    const float wide = relic ? 144 + 52.f * std::clamp(int(r.progress.artifacts.size()) + 1, 3, 6) : 300;
+    const float left = relic ? 640 - wide / 2 : 140;
+    frameBox({left, 584, wide, 54}, rgb(0x4a465f), rgb(0x242237), ink, 2);
     if (relic) {
         text("Đang có", left + 20, 611, 22, paper, 0);
         slots(r.progress.artifacts, left + 132, 589, 44, true);
