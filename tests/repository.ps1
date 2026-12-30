@@ -25,25 +25,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'git ls-files failed' }
     if ($tracked.Count) { throw "Ignored files in Git index: $($tracked -join ', ')" }
 
-    $manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath 'data/asset_manifest.example.json' | ConvertFrom-Json
-    $keys = @('tile.plains', 'tile.forest', 'tile.mountain', 'tile.lake', 'building.keep', 'building.portal', 'node.mine', 'node.mine.iron', 'node.mine.diamond', 'anim.sword', 'anim.archer', 'anim.miner')
-    foreach ($key in $keys) {
-        if ($key -cnotin $manifest.textures.PSObject.Properties.Name) {
-            throw "Missing texture key: $key"
-        }
+    $arena = Get-Content -Raw -Encoding UTF8 -LiteralPath 'data/arena.json' | ConvertFrom-Json
+    if ($arena.room_seconds -ne 300 -or $arena.bosses.Count -ne 3 -or $arena.cards.Count -ne 15) {
+        throw 'Unexpected campaign settings'
     }
-    foreach ($entry in $manifest.textures.PSObject.Properties) {
-        if ($entry.Value -and $entry.Value -notlike 'assets_local/*' -and !(Test-Path -LiteralPath $entry.Value -PathType Leaf)) {
-            throw "Missing packaged asset $($entry.Value)"
-        }
-    }
-    $decoded = ConvertTo-Json -InputObject $manifest -Depth 32 -Compress
-    foreach ($folder in $references) {
-        if ($decoded -match [regex]::Escape($folder)) {
-            throw "Example manifest refers to $folder"
-        }
-    }
-    Write-Output "Passed $($probes.Count) ignore probes, Git index and example manifest checks."
+    Write-Output "Passed $($probes.Count) ignore probes, Git index and campaign checks."
 }
 finally {
     Pop-Location

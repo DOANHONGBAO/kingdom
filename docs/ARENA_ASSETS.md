@@ -1,0 +1,22 @@
+# Tài nguyên của Cổng Nhật Thực
+
+Hai thư mục tham khảo do người dùng cung cấp được mở chỉ đọc. Các công cụ không chạy tệp thực thi trong đó. Chúng đọc các hình đã đóng gói, không lấy mã game, âm thanh hoặc nhạc. Các ảnh chỉ dùng cho bản thử tại máy này. Chưa xác minh quyền phân phối lại ảnh của hai trò chơi.
+
+- **The King Is Watching** cung cấp chuyển động của quái, boss, một số đồng đội và từng vật trang trí rời. Công cụ chọn sprite theo chỉ mục trong bản `data.win` cục bộ. Bộ đọc `2zoq` sử dụng BZip2 và biến thể QOI của GameMaker, đối chiếu [mô tả bộ chuyển đổi QOI](https://github.com/UnderminersTeam/UndertaleModTool/blob/master/UndertaleModLib/Util/QoiConverter.cs). Không nhập bản đồ hoặc toàn cảnh.
+- **Booster Pack Heroes** cung cấp các biểu tượng rương, xúc xắc, phép và cổ vật từ ảnh Unity. Vị trí khung và nội dung thẻ được xây dựng trong `Views.cpp`.
+- **[Tiny RPG Character Asset Pack 01 của Zerie](https://zerie.itch.io/tiny-rpg-character-asset-pack)** cung cấp chuyển động Soldier từ gói miễn phí trong `asset/`. Mã `Art::champion` thêm chùm lông mũ và áo choàng đỏ hoặc xanh theo khung chuyển động. Bản thử sử dụng khung 100×100.
+- **Đấu trường** dùng lưới nhiễu và đường mòn thay đổi theo ải và phòng trong `src/arena/Art.cpp`. Kích thước vùng đi lại và giới hạn camera đọc từ `data/arena.json`.
+
+## Tạo lại trên máy phát triển
+
+Cần giữ đúng cấu trúc các tệp nguồn cục bộ. Chạy từ thư mục gốc với Python, Pillow, UnityPy và g++. Trình nhập GameMaker phụ thuộc chỉ mục của bản game đã khảo sát. Nếu phiên bản thay đổi, kiểm tra lại danh sách sprite trước khi nhập.
+
+```powershell
+uv venv --python 3.12 build/art-tools
+uv pip install --python build/art-tools/Scripts/python.exe UnityPy==1.26.2 Pillow
+build/art-tools/Scripts/python.exe tools/import_tiny.py
+build/art-tools/Scripts/python.exe tools/import_arena.py
+build/art-tools/Scripts/python.exe tools/import_arena_ui.py
+```
+
+Các lệnh tạo ảnh cục bộ dưới `assets_local/arena` và `assets_local/tiny`. Để thay bộ hình, giữ tên khóa và khai báo số khung nằm ngang ở `frames.json`. Kiểm tra lại màu, tư thế nhân vật, tỷ lệ va chạm và vùng cảnh báo boss trong bản chạy trước khi dùng.

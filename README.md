@@ -1,78 +1,60 @@
-# Kingdom
+# Kingdom · Cổng Nhật Thực
 
-Game thủ thành 2D cho Windows x64, C++20. **M1** có một bản đồ 100×100 ô. Chỉ huy 8 lính giữ Thành Người qua 12 đợt quái. Thành Quái ở góc trên phải được bảo vệ bởi tường đá có cột pha lê. Chín mỏ gồm vàng, sắt và kim cương cho phép thử lệnh khai thác và phản công. Kho tài nguyên, thu nhập mỏ và thưởng gọi sớm thuộc M2.
+Bản thử game sinh tồn đánh boss cho Windows, C++20 và raylib. Bản đang phát triển trên nhánh `codex/kingdom-boss-rooms` chạy từ `src/arena/`. Phiên bản thủ thành M1 lưu ở `main` tại `b266582`. Các tài liệu và mã thủ thành trước đây chỉ còn giá trị tham khảo.
 
-## Chơi
+## Chơi trên máy hiện tại
 
-Từ thư mục gốc, mở `.\build\release\Kingdom.exe`. Nhấn **Space** để dừng và bố trí quân trước đợt đầu. Đưa chuột lên bản đồ để xem tọa độ ở góc dưới phải. Một vị trí phòng thủ tốt là ô (17, 89) gần lối hẹp giữa núi và hồ.
+Mở `out/Kingdom-Eclipse/Kingdom.exe`, nhấn Enter để vào ải. Chạy bản này ngay tại dự án để nạp bộ hình cục bộ. Video minh họa các trận đánh nằm ở `out/Kingdom-Eclipse.mp4`.
 
-| Điều khiển | Tác dụng |
+| Phím | Thao tác |
 |---|---|
-| Nhấp trái, kéo khung, Shift, Tab | Chọn một, chọn nhóm, thêm vào nhóm, chọn tất cả. Nhấp lại để chuyển giữa các lính cùng vị trí. |
-| Chuột phải | Đi đến đất trống, ưu tiên quái nhìn thấy hoặc khai thác mỏ. Nhóm di chuyển tự tách vị trí. |
-| Z / X / C | Chờ đợi, tấn công, khai thác. Lính chờ và khai thác tự phản công khi nhận sát thương rồi trở về nhiệm vụ. |
-| Space, 1 / 2 / 3 | Tạm dừng để ra lệnh, chọn tốc độ 1×, 2× hoặc 3× |
-| ↑ ↓ ← → hoặc WASD | Di chuyển camera. Nhấn phím hướng từ toàn cảnh để quay lại góc nhìn gần hơn |
-| Con lăn, kéo chuột giữa, Home | Zoom quanh con trỏ, kéo bản đồ, xem toàn cảnh |
-| Bấm hoặc kéo trong bản đồ nhỏ | Chuyển nhanh đến một vùng |
-| H, F11, Enter, Esc | Mở trợ giúp, đổi toàn màn hình, chơi lại sau thắng/thua, thoát |
+| WASD hoặc phím mũi tên | Di chuyển, camera theo nhân vật |
+| Space | Lướt theo hướng đi gần nhất, tránh sát thương trong khi lướt |
+| Enter | Vào ải, thử lại hoặc mở rương khi có lời nhắc |
+| 1 / 2 / 3 | Chọn một trong ba thẻ hoặc cổ vật |
+| R | Tung lại một lần khi mở thẻ |
+| K | Xem kỹ năng ở đại sảnh hoặc lúc chọn thẻ |
+| P hoặc Esc | Tạm dừng hoặc tiếp tục trận |
+| F11 | Bật hoặc tắt toàn màn hình |
+| F1 | Xem thông số chẩn đoán ở bản Dev |
 
-Biểu tượng mắt gạch chéo báo đang ẩn trong rừng. Dấu ! báo phản công hoặc lộ vị trí. Chỉ số quái ở đầu màn hình bao gồm cả quái đang chờ xuất hiện. Nút gọi sớm đưa thêm một đợt vào hàng đợi.
+### Luật chơi
+
+Mỗi ải gồm ba phòng sinh tồn, sau đó là một phòng boss. Đấu trường rộng 6.400 × 3.840. Đường, bãi cỏ và các cụm cây được tạo bằng mã theo từng phòng. Cây và đá là cảnh trang trí có thể đi xuyên qua. Anh hùng và đồng đội tự bắn. Sống sót đủ 300 giây để nhận rương. Trong phòng cuối, hạ boss trước khi đồng hồ về 0.
+
+| Ải | Boss | Cách né |
+|---|---|---|
+| Đồng Cỏ Gió | Lãnh chúa tro tàn | Di chuyển ngang khỏi dãy điểm nổ |
+| Nghĩa Địa Sương | Nữ vương vực sâu | Tìm khe giữa các vòng bẫy |
+| Khe Nứt Hư Không | Tử thần nhật thực | Tránh hai trục giao nhau, canh thời điểm lướt |
+
+Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 12 con xuất hiện cùng lúc. Tránh đứng lâu ở góc. Khi boss còn dưới 45% máu, nhịp ra chiêu nhanh hơn.
+
+### Thẻ, cổ vật và điểm kỹ năng
+
+Mở rương để tung xúc xắc. Mặt 1–2 đảm bảo có thẻ lính, 3–4 có phép, 5–6 có anh hùng. Hai thẻ còn lại lấy ngẫu nhiên trong các thẻ chưa xuất hiện ở lượt đó. Giữ một thẻ đến hết ải, hoặc tung lại toàn bộ một lần. Hạ boss cho phép chọn một trong ba cổ vật và mang hiệu ứng sang ải sau.
+
+Cây kỹ năng có ba nhánh, mỗi nhánh bốn bậc. Mỗi bậc tăng 15% sát thương, 20 máu hoặc 8% tốc chạy tùy nhánh. Nhận một điểm khi lần đầu vượt mỗi phòng và khi nhận cổ vật của boss. Xem chi tiết trong [cấu hình chiến dịch](data/arena.json).
+
+Tệp `saves/arena.json` nằm cạnh file thực thi. Trò chơi lưu đầu phòng, thẻ, kỹ năng, cổ vật và phần thưởng đang chờ chọn. Thoát giữa trận hoặc về sảnh sẽ bắt đầu lại phòng đang chơi khi trở lại. Thua có thể thử lại phòng đó.
 
 ## Build và kiểm tra
 
-Cần Git, CMake ≥ 3.24, Ninja, GCC/G++ hỗ trợ C++20 và OpenGL 3.3. Lần cấu hình đầu cần Internet để tải raylib 5.5 và nlohmann/json 3.12.0. CMake xác minh SHA-256 của cả hai gói.
-
-Đã dùng MinGW-w64 UCRT64 GCC 16.1.0. Nếu máy đã có CMake và Ninja trong PATH, bỏ qua bước thiết lập công cụ sau. Trên máy hiện tại, môi trường cục bộ đã được tạo trong `build/tools`, chỉ cần dòng cập nhật PATH cho mỗi phiên PowerShell mới.
+Chạy PowerShell từ gốc dự án với MinGW-w64, Ninja và CMake từ 3.24. CMake tải raylib và nlohmann/json trong lần cấu hình đầu.
 
 ```powershell
-uv venv build/tools
-uv pip install --python build/tools/Scripts/python.exe cmake==3.31.10 ninja==1.13.2
 $env:PATH = "$PWD\build\tools\Scripts;$env:PATH"
-```
-
-Từ thư mục dự án trong PowerShell, chạy các lệnh sau.
-
-```powershell
 cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build/release --parallel 6
+cmake --build build/release --parallel 5
 ctest --test-dir build/release --output-on-failure
-cmake --install build/release --component Game --prefix out/Kingdom-M1
-.\build\release\Kingdom.exe
+cmake --install build/release --component Game --prefix out/Kingdom-Eclipse
+.\out\Kingdom-Eclipse\Kingdom.exe
 ```
 
-- `manifest` kiểm tra đường dẫn, cấu hình hỏng, kích thước và alpha, chạy được không cần cửa sổ.
-- `textures` tạo PNG thử và kiểm tra nạp, cache, hủy, xử lý ảnh hỏng qua OpenGL.
-- `preview` chạy bản xem thử M0 trong cửa sổ ẩn và đọc lại framebuffer.
-- `battle` thử chọn nhóm, lệnh tập kết, thắng trận, trạng thái tạm dừng, tốc độ và vẽ bản đồ. Các bài đồ họa cần một phiên desktop hỗ trợ OpenGL.
-- `world` kiểm tra DDA, rừng, hồ, núi, vật che, vùng cấm và đối chiếu A* với Dijkstra.
-- `gameplay` chạy headless các ca phản công, đạn, giới hạn 30, phòng thủ và bốn kịch bản chiến dịch.
-- `repository` kiểm tra Git index, quy tắc loại trừ và manifest mẫu trên Windows khi có `.git`.
+Để kiểm tra Dev, dùng thư mục `build/dev` và thêm `-DKINGDOM_DEV=ON` khi cấu hình. Chạy `Kingdom.exe --capture` trong thư mục riêng để xuất ảnh thử nghiệm. Chế độ `--smoke` dùng file lưu tạm, tách khỏi người chơi.
 
-Từ `build/release`, dùng `--overview-capture` để xem toàn bản đồ, `--squad-capture` để xem cận cảnh đội hình, `--battle-capture` hoặc `--combat-capture` để chụp khung đầu hoặc trận đánh. Dùng `--bench720` và `--bench1080` để đo 600 khung sau 60 khung làm nóng. Dùng `--preview` để mở bản xem thử M0.
+Bài kiểm thử `campaign` thử cả các lượt chơi theo chỉ số thật và các ca tăng máu để kiểm tra chuyển phòng. Bài `arena_ui` dựng cảnh bằng OpenGL, chạy 300 giây thời gian mô phỏng, kiểm tra lưu rồi nạp lại, chọn thẻ và chuyển ải. Bài `repository` kiểm tra quy tắc Git và cấu hình ải.
 
-## Bản Dev
+## Hình ảnh cục bộ
 
-Chỉ cấu hình Debug và Dev dùng Dear ImGui 1.92.5 với rlImGui cho raylib 5.5. F1 mở cửa sổ xem FPS, danh sách lính và trạng thái, vẽ tia từ lính đã chọn tới con trỏ, đường A*, sương và địch bị che. Có thể thêm cung thủ hoặc quái để thử.
-
-```powershell
-cmake -S . -B build/dev -G Ninja -DCMAKE_BUILD_TYPE=Release -DKINGDOM_DEV=ON
-cmake --build build/dev --parallel 6
-ctest --test-dir build/dev --output-on-failure
-.\build\dev\Kingdom.exe
-```
-
-## Thay hình
-
-Bản clone mới tự dùng `data/asset_manifest.example.json`. Để thử mapping riêng, sao chép bản mẫu thành `data/asset_manifest.json` nếu chưa có. Tệp cục bộ được Git bỏ qua. Đổi giá trị của một khóa, ví dụ `"tile.forest": "assets_custom/tiles/forest.png"`, rồi mở lại ứng dụng. Đường dẫn tương đối tính từ gốc dự án. Manifest cục bộ chỉ ghi đè các khóa có khai báo. Khóa `null` tắt ánh xạ mẫu. Hình dự phòng được dùng khi thiếu ảnh hoặc ảnh lỗi.
-
-Bản M1 dùng ảnh địa hình và biểu tượng từ [Ninja Adventure](assets_cc0/ninja_adventure/README.md) của Pixel-boy và AAA (CC0). Chạy `python tools/import_tiny.py` để nạp hai quái Orc và Demon_A từ các gói Tiny RPG trong `asset/` nếu có. Bản cài cục bộ tự kèm hai ảnh này khi đã nhập. Bản clone không cần các gói này để chạy. Xem [quy chuẩn hình ảnh](docs/ASSET_SPEC.md) để tạo lại lính và mỏ.
-
-Đặt hình gốc trong `assets_custom/`. Không đưa dữ liệu từ hai thư mục tham khảo vào kho mã nguồn hoặc gói phát hành.
-
-## Tài liệu
-
-- [Thiết kế game và kế hoạch M1–M5](docs/GDD.md)
-- [Tính toán và kiểm thử cân bằng](docs/BALANCE_MATH.md)
-- [Quy chuẩn hình ảnh](docs/ASSET_SPEC.md)
-- [Khảo sát tài nguyên tham khảo](docs/REFERENCE_NOTES.md)
+Bộ hình nằm trong `assets_local/`, không đưa vào Git hoặc gói cài đặt. Bản chạy trên máy phát triển tìm ảnh ở cạnh chương trình rồi tại gốc dự án khi biên dịch. Thiếu ảnh thì xuất hiện hình thế chỗ đơn giản. Không cần kết nối mạng để chơi. Chi tiết trong [ghi chú tài nguyên](docs/ARENA_ASSETS.md).

@@ -1,0 +1,46 @@
+{
+  "room_seconds": 300,
+  "world": {
+    "width": 6400, "height": 3840, "spawn_margin": 34,
+    "recycle_range": 1040, "boss_pursuit_range": 305
+  },
+  "player": {
+    "hp": 125, "speed": 238, "radius": 15, "damage": 35, "period": 0.28,
+    "invulnerability": 0.65, "dash_period": 1.8, "dash_duration": 0.2, "dash_speed": 765,
+    "shot_radius": 6, "shot_speed": 735, "shot_life": 2.0, "spell_period": 3.2
+  },
+  "skills": { "max_level": 4, "damage_bonus": 0.15, "hp_bonus": 20, "speed_bonus": 0.08 },
+  "spawn": {
+    "surge_seconds": 55, "surge_count": 12,
+    "period": 0.85, "min_period": 0.18, "max_alive": 110,
+    "room_scaling": 0.09, "time_scaling": 1.65,
+    "hostile_shot_speed": 194, "warning_seconds": 1.15
+  },
+  "enemies": [
+    { "hp": 33, "speed": 82, "radius": 15, "damage": 12, "period": 1.0 },
+    { "hp": 19, "speed": 130, "radius": 12, "damage": 9, "period": 3.7 },
+    { "hp": 46, "speed": 64, "radius": 18, "damage": 9, "period": 3.9 }
+  ],
+  "bosses": [
+    { "name": "Lãnh chúa tro tàn", "hp": 6600, "speed": 70, "radius": 47, "damage": 21, "period": 3.9 },
+    { "name": "Nữ vương vực sâu", "hp": 11900, "speed": 84, "radius": 50, "damage": 24, "period": 3.5 },
+    { "name": "Tử thần nhật thực", "hp": 17400, "speed": 92, "radius": 55, "damage": 26, "period": 3.1 }
+  ],
+  "cards": [
+    ["Nữ xạ thủ", "Đồng hành bắn tên và tăng 18% tốc đánh."],
+    ["Kỵ sĩ bình minh", "Đồng hành cận vệ và thêm 35 máu tối đa."],
+    ["Pháp sư lửa", "Đồng hành bắn phép và tăng 25% sát thương."],
+    ["Đội xạ thủ", "Hai xạ thủ bắn nhanh quanh bạn."],
+    ["Lính pháo", "Hai pháo thủ bắn chậm, sát thương lớn."],
+    ["Vệ binh", "Hai lính hộ tống và tăng 10% tốc chạy."],
+    ["Sóng chấn động", "Gây sát thương định kỳ trong bán kính 230."],
+    ["Mưa sao", "Định kỳ bắn 16 tia theo mọi hướng."],
+    ["Suối thiêng", "Hồi 1,5 máu mỗi giây."],
+    ["Nanh rồng", "Tăng 55% sát thương đòn đánh."],
+    ["Trái tim đá", "Tăng 90 máu tối đa."],
+    ["Đồng hồ cát", "Tăng 55% tốc đánh."],
+    ["Cánh chim đêm", "Tăng 20% tốc chạy và giảm 45% hồi lướt."],
+    ["Chén thánh", "Hồi 2 máu mỗi giây."],
+    ["Gương song sinh", "Mỗi lần bắn thêm một viên đạn."]
+  ]
+}
