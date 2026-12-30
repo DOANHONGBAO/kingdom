@@ -291,6 +291,7 @@ void dice(const Path &data) {
     std::array<bool, 4> stars{};
     for (int hero = 0; hero < Run::heroCount; ++hero) {
         Run source(data, 7 + hero);
+        source.progress.heroes = {3, 4, 5, 6};
         check(source.setHero(hero) && source.start(), "Could not set up chest fixture");
         source.phase = Phase::Chest; // Real transition is covered in campaign().
         for (int i = 0; i < 128; ++i) {
@@ -330,6 +331,7 @@ Run chest(const Path &data, int hero, const std::vector<Pick> &deck, unsigned se
     Run run(data, seed);
     Progress save;
     save.bestRoom = 2;
+    save.heroes = {3, 4, 5, 6};
     check(run.restore(save) && run.setHero(hero) && run.resume(deck, 3) && !run.setHero(0),
           "Could not set up squad fixture");
     run.phase = Phase::Chest;
@@ -556,11 +558,101 @@ void guards(const Path &data) {
         e.radius = 15;
         e.hp = e.maxHp = 500;
         run.enemies.push_back(e);
-        step(run);
-        const bool cut = std::any_of(run.cues.begin(), run.cues.end(),
-                                     [](auto &c) { return c.type == Cue::Slash && c.card == 5; });
+        bool cut = false;
+        for (int n = 0; n < 90; ++n) {
+            run.cues.clear();
+            step(run);
+            for (const auto &c : run.cues)
+                if (c.type == Cue::Slash && c.card == 5) {
+                    cut = true;
+                    check(std::hypot(c.x - e.x, c.y - e.y) < 100, "A guard cut from afar");
+                }
+        }
         check(cut == (gap < 100) && run.shots.empty(), "Guards did not keep to melee");
     }
+}
+
+// Soldiers stand still with the hero, follow him when he leaves, and fire only while standing.
+void formation(const Path &data) {
+    Run run = chest(data, 1, {{3, 3}, {3, 2}, {4, 3}, {4, 2}, {5, 2}});
+    run.phase = Phase::Playing;
+    int fired = 0;
+    auto go = [&](int ticks, float dx) {
+        for (int n = 0; n < ticks; ++n) {
+            std::erase_if(run.enemies, [](auto &e) { return e.id < 5000; });
+            run.enemies.resize(std::min<std::size_t>(run.enemies.size(), 1));
+            if (run.enemies.empty()) run.enemies.push_back(dummy(run, 5000, 0));
+            run.enemies[0].x = run.player.x + 520; // Shooters see it, guards do not go there.
+            run.enemies[0].y = run.player.y;
+            run.enemies[0].daze = 1;
+            run.gems.clear();
+            run.cues.clear();
+            step(run, dx);
+            for (const auto &c : run.cues) {
+                if (c.type != Cue::Shot || (c.card != 3 && c.card != 4)) continue;
+                ++fired;
+                check(std::any_of(run.allies.begin(), run.allies.end(), [&](auto &a) { return !a.moving && a.x == c.x && a.y == c.y; }),
+                      "A soldier fired on the run");
+            }
+            for (const auto &a : run.allies)
+                check(std::hypot(a.x - run.player.x, a.y - run.player.y) < 420, "A soldier was left behind");
+        }
+    };
+    auto places = [&] {
+        std::vector<float> out;
+        for (const auto &a : run.allies) {
+            check(!a.moving, "A soldier did not settle");
+            out.insert(out.end(), {a.x, a.y});
+        }
+        return out;
+    };
+    go(120, 0);
+    const auto still = places();
+    fired = 0;
+    go(120, 0);
+    std::cout << "Standing squad: " << fired << " shots in 2 s, " << (places() == still ? "nobody moved" : "someone moved") << "\n";
+    check(places() == still && fired > 10, "Soldiers did not stand and fire");
+    go(400, 1);
+    go(120, 0);
+    const auto moved = places();
+    for (std::size_t i = 0; i < moved.size(); i += 2)
+        check(moved[i] > still[i] + 1000 && std::hypot(moved[i] - run.player.x, moved[i + 1] - run.player.y) < 260,
+              "Soldiers did not follow the hero");
+    // A post the player picks, no farther than 260 from the hero, and back again.
+    run.placeSquad(run.player.x - 900, run.player.y);
+    check(std::abs(run.post.x + 260) < .1f && run.post.y == 0, "The post is too far away");
+    go(180, 0);
+    for (std::size_t i = 0; i < run.allies.size(); ++i)
+        check(std::hypot(run.allies[i].x - run.station(int(i)).x, run.allies[i].y - run.station(int(i)).y) < 140 &&
+                  run.allies[i].x < run.player.x - 100, "Soldiers ignored the chosen post");
+    const Ally first = run.allies[0];
+    check(run.addCard({6, 1}) && run.allies[0].x == first.x && run.allies[0].y == first.y, "A new card called the soldiers back");
+    run.placeSquad(run.player.x + 10, run.player.y);
+    check(run.post.x == 0 && run.post.y == 0, "The post did not reset");
+}
+
+void unlocking(const Path &data) {
+    Run run(data, 1);
+    int open = 0, price = 0;
+    for (int i = 0; i < Run::heroCount; ++i) {
+        open += run.heroOpen(i);
+        price += run.heroCost[i];
+        check(run.setHero(i) == (i < 3), "Only the first three heroes start open");
+    }
+    check(open == 3 && !run.heroOpen(-1) && !run.heroOpen(Run::heroCount), "Wrong open heroes");
+    check(!run.unlockHero(0) && !run.unlockHero(3) && !run.unlockHero(7), "Unlocked without coins");
+    run.progress.points = price;
+    for (int i = 3; i < Run::heroCount; ++i)
+        check(run.unlockHero(i) && !run.unlockHero(i) && run.setHero(i), "Could not unlock a hero");
+    check(run.progress.points == 0 && run.newCampaign() && run.heroOpen(6), "A new campaign locked a hero again");
+    Progress bad;
+    bad.heroes = {3, 3};
+    check(!run.restore(bad), "Hero unlocked twice");
+    bad.heroes = {9};
+    check(!run.restore(bad), "Unknown hero unlocked");
+    run.progress.points = 9;
+    run.progress.heroes.clear();
+    check(run.setHero(1) && run.start() && !run.unlockHero(3), "Unlocked during a fight");
 }
 
 void synergies(const Path &data) {
@@ -771,6 +863,7 @@ void balance(const Path &data, bool armed = false) {
     for (unsigned seed = 1; seed <= 16; ++seed) {
         Run run(data, seed);
         if (armed) run.weapon = Weapon(1 + (seed - 1) % 4);
+        run.progress.heroes = {3, 4, 5, 6};
         run.setHero(seed <= 12 ? seed % 3 : seed - 10); // Then each later hero once.
         for (int room = 0; room < 12; ++room) {
             if (run.phase == Phase::Menu) {
@@ -813,6 +906,8 @@ int main(int argc, char **argv) try {
     blades(data);
     traits(data);
     guards(data);
+    formation(data);
+    unlocking(data);
     synergies(data);
     drafting(data);
     facing(data);

@@ -96,8 +96,38 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     press(KEY_B);
     check(view.bagEntry() == -1);
     view.showPause(false);
+    const int usual = view.speed();
+    for (int i = 0; i < 3; ++i)
+        press(KEY_TAB);
+    check(view.speed() == usual);
+    press(KEY_TAB);
+    check(view.speed() == usual % 3 + 1);
+    while (view.speed() != 3)
+        press(KEY_TAB);
+    float passed = 0;
+    const float from = r.elapsed;
+    for (int i = 0; i < 20; ++i) {
+        view.showPause(false);
+        passed += std::min(GetFrameTime(), .2f);
+        draw(view, true);
+    }
+    check(std::abs(r.elapsed - from - 3 * passed) < .06f);
+    view.showPause(false);
     r = before;
     save.picks.clear();
+    view.showHeroes(true);
+    screenshot("heroes-new.png");
+    press(KEY_FIVE); // Locked, so it is only looked at.
+    check(r.hero == 1);
+    screenshot("heroes-locked.png");
+    press(KEY_ENTER);
+    check(r.hero == 1 && !r.heroOpen(4));
+    r.progress.points = r.heroCost[4] + 1;
+    screenshot("heroes-price.png");
+    press(KEY_ENTER);
+    check(r.hero == 4 && r.heroOpen(4) && r.progress.points == 1);
+    r.progress.points = 0;
+    r.progress.heroes = {3, 4, 5, 6};
     view.showHeroes(true);
     for (int hero = Run::heroCount - 1; hero >= 0; --hero) {
         save.setHero(r, hero);
@@ -172,6 +202,11 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         for (int j = 0; j < 3300; ++j) {
             settle(r);
             r.tick(std::cos(j * .01f), std::sin(j * .01f));
+        }
+        if (hero == 1) r.placeSquad(r.player.x + 200, r.player.y); // The flag of the chosen post.
+        for (int j = 0; hero == 1 && j < 90; ++j) {
+            settle(r);
+            r.tick();
         }
         settle(r);
         r.player.hp = r.player.maxHp;
@@ -407,6 +442,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         screenshot(TextFormat("elements%d.png", hero));
     }
     fs::remove(save.file);
+    fs::remove(save.file.parent_path() / (save.file.stem().string() + "-settings.json"));
 }
 #ifdef KINGDOM_DEV
 // Kingdom.exe --effects N plays one scene frame by frame. Scenes 0..2 are the first heroes with
@@ -414,6 +450,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
 void effects(Run &r, Views &view, Art &art, int scene) {
     const bool duel = scene < 3 || scene > 5;
     const int stage = duel ? 1 : scene - 2;
+    r.progress.heroes = {3, 4, 5, 6};
     r.setHero(scene < 3 ? scene : scene > 5 ? scene - 3 : 1);
     r.progress.stage = stage;
     r.progress.bestRoom = 3;

@@ -221,6 +221,24 @@ void files() {
     rule(loads(reward("1")), "S3 a waiting reward loads");
     rule(!loads(reward("0")), "S5 the reward of a room never cleared is refused");
     rule(!loads("{broken") && !loads("[]") && !loads(""), "S5 broken files are refused");
+    // Bought heroes are saved. A save from before the locks keeps the hero it was played with.
+    Run bought(data, 1), again(data, 1);
+    Save purse;
+    purse.file = folder / "save.json";
+    bought.progress.points = 10;
+    bought.unlockHero(6);
+    purse.write(bought);
+    rule(purse.read(again) && again.heroOpen(6) && !again.heroOpen(3) && again.progress.points == 10 - again.heroCost[6],
+         "M2 an unlocked hero stays unlocked");
+    auto old = [&](const char *extra) {
+        std::ofstream(purse.file) << R"({"version":3,"hero":4,"room":1,"banned":[],"locked":-1,"picks":[],"phase":0,
+            "offers":[0,0,0],"dice":[0,0],"rolled":false,"stars":[],"offerStars":[1,1,1],"lockedStar":1,)"
+                                  << extra << R"("reroll":false,"stage":2,"bestRoom":0,"points":1,"skills":[0,0,0],"artifacts":[]})";
+        Run r(data, 1);
+        return purse.read(r) && r.hero == 4 && r.heroOpen(4) && !r.heroOpen(5);
+    };
+    rule(old(""), "M4 an old campaign keeps its hero");
+    rule(!old(R"("heroes":[],)"), "S5 a save with a locked hero is refused");
     Run run(data, 1);
     Save save;
     save.file = folder / "save.json";
@@ -331,6 +349,7 @@ void exploration() {
 void crowd() {
     for (int hero = 0; hero < Run::heroCount; ++hero) {
         Run run(data, 9);
+        run.progress.heroes = {3, 4, 5, 6};
         run.setHero(hero);
         run.progress.stage = 3;
         run.progress.bestRoom = 3;
