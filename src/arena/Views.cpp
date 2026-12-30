@@ -63,7 +63,8 @@ float Views::keycap(const std::string &key, float x, float y, bool active) {
     text(key, x, y - 1, 15, active ? ink : soft);
     return w;
 }
-void Views::portrait(int c, Vector2 at, float box, bool moving, bool evolved) {
+void Views::portrait(int c, Vector2 at, float box, bool moving, int star) {
+    const bool evolved = star >= 3;
     int step = moving ? int(time * 7) : 0;
     if (c < 3) {
         art.hero(c, evolved, {at.x, at.y + box * .06f}, std::max(1.f, std::floor(box / 22)), 0, step % 6,
@@ -342,12 +343,15 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
     const Card &card = r.catalog[c];
     const Color accent = accentOf(card.category), deep = ColorLerp(ink, accent, .3f);
     const float x = b.x + b.width / 2, y = b.y;
-    const bool relic = card.category == Category::Artifact, evo = !relic && r.count(c) >= 2;
+    const bool relic = card.category == Category::Artifact;
+    const int star = r.stars[slot];
+    const bool evo = !relic && star >= 3;
+    const Color rank = starColors[star - 1];
     if (over)
         for (int i = 1; i <= 4; ++i)
             DrawRectangleRec({b.x - 4 * i, b.y - 4 * i, b.width + 8 * i, b.height + 8 * i},
                              Fade(accent, .07f));
-    frameBox(b, over ? paper : accent, over ? rgb(0x3b3754) : rgb(0x302d47), rgb(0x1d1c2d));
+    frameBox(b, over ? paper : relic ? accent : rank, over ? rgb(0x3b3754) : rgb(0x302d47), rgb(0x1d1c2d));
     // Header corners stay empty: 32 px at each side is reserved for per-card controls.
     const float label = MeasureTextEx(art.font, kinds[int(card.category)], 17, .35f).x;
     icon(*emblems[int(card.category)], x - label / 2 - 6, y + 27, 2, accent);
@@ -368,7 +372,7 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
         skin::disc(x, floor - 2, 96, 9, ColorLerp(ink, accent, .5f));
         const int step = int(time * 7);
         if (c < 3)
-            art.hero(c, evo, {x, floor - 40}, 4, 0, step % 6, false);
+            art.hero(c, evo || r.evolved(c), {x, floor - 40}, 4, 0, step % 6, false);
         else {
             auto key = (evo ? "evo" : "ally") + num(c);
             auto size = art.size(key);
@@ -382,21 +386,24 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
         portrait(c, {x, scene.y + 74}, 128, false);
     }
     if (!relic) {
-        cardExtras(c, scene);
+        cardExtras({c, star}, scene);
         cardTools(slot, b);
     }
     text(evo ? card.evolvedName : card.name, x, y + 224, 28, paper);
     DrawRectangle(int(x) - 60, int(y) + 245, 120, 2, ColorLerp(ink, accent, .5f));
     skin::stud(x, y + 246, 3, accent);
-    describe(evo ? card.evolvedDescription : card.description, x, y + 271, b.width - 40, 18);
+    describe(relic ? card.description : r.blurb({c, star}), x, y + 268, b.width - 40, 18);
     const Rectangle foot{b.x + 42, y + b.height - 62, b.width - 84, 40};
     frameBox(foot, accent, over ? accent : rgb(0x29273d), over ? ColorBrightness(accent, -.2f) : ink, 2);
     keycap(num(slot + 1), x - 32, foot.y + 20);
     text("Chọn", x + 18, foot.y + 20, 22, over ? ink : accent);
 
-    if (!relic && slot == 0) { // Run::deal puts the card promised by the die first.
-        skin::slab({x - 86, y - 18, 172, 28}, accent, accent);
-        text("Xúc xắc bảo đảm", x, y - 4, 17, ink);
+    if (!relic) {
+        const float w = 74 + MeasureTextEx(art.font, starNames[star - 1], 17, .35f).x + 14 * (star - 1);
+        skin::slab({std::round(x - w / 2), y - 18, std::round(w), 28}, rank, rank);
+        text(starNames[star - 1], x - w / 2 + 16, y - 4, 17, ink, 0);
+        for (int i = 0; i < star; ++i)
+            icon(starIcon, x + w / 2 - 20 - 14 * i, y - 4, 2, rgb(0x3a2a3d));
     }
 }
 void Views::choices() {
@@ -418,25 +425,27 @@ void Views::choices() {
     if (relic)
         text("Chọn một cổ vật để giữ cho các ải sau.", 640, 118, 23, paper);
     else {
-        const int face = ready ? r.die : 1 + int(time * 22) % 6;
-        const float hop = ready ? 0 : 7 * std::abs(std::sin(time * 19));
+        // Both dice tumble out of step, then the row below them lights up the combination.
+        std::array<int, 2> face = r.dice;
         frameBox({250, 77, 780, 74}, rim, rgb(0x2b2940), ink, 2);
-        skin::disc(300, 143, 28, 6, shadow, 2);
-        art.draw("die" + num(face), {300, 113 - hop}, 64);
-        if (!art.has("die1")) text(num(face), 300, 113, 42, gold);
-        for (int i = 0; i < 3; ++i) {
-            const int kind = std::array{1, 2, 0}[i];
-            const bool on = (face - 1) / 2 == i;
-            const Color accent = colors[kind];
-            Rectangle b{350.f + 224 * i, 88, 214, 52};
-            frameBox(b, on ? accent : rgb(0x45415a), on ? ColorLerp(ink, accent, .42f) : ink,
-                     on ? ColorLerp(ink, accent, .2f) : ink, 2);
-            icon(*emblems[kind], b.x + 28, b.y + 26, 3, on ? accent : rgb(0x77728c));
-            text(std::array{"Lính", "Phép thuật", "Anh hùng"}[i], b.x + 54, b.y + (on ? 18 : 26), 22,
-                 on ? paper : soft, 0);
-            if (on) text(ready ? "Bảo đảm một thẻ" : "Đang tung", b.x + 54, b.y + 38, 15, accent, 0);
-            text(std::array{"1–2", "3–4", "5–6"}[i], b.x + 202, b.y + (on ? 18 : 26), 18,
-                 on ? paper : rgb(0x8d88a3), 2);
+        for (int i = 0; i < 2; ++i) {
+            if (!ready) face[i] = 1 + int(time * (22 + 5 * i) + 3 * i) % 6;
+            const float hop = ready ? 0 : 7 * std::abs(std::sin(time * (19 + 4 * i) + i)), at = 291.f + 60 * i;
+            skin::disc(at, 141, 24, 5, shadow, 2);
+            art.draw("die" + num(face[i]), {at, 114 - hop}, 54);
+            if (!art.has("die1")) text(num(face[i]), at, 114, 42, gold);
+        }
+        const int tier = Run::quality(face[0], face[1]);
+        for (int i = 0; i < 4; ++i) {
+            const bool on = tier == i + 1;
+            const Color metal = starColors[i];
+            Rectangle b{388.f + 158 * i, 88, 152, 52};
+            frameBox(b, on ? metal : rgb(0x45415a), on ? ColorLerp(ink, metal, .42f) : ink,
+                     on ? ColorLerp(ink, metal, .2f) : ink, 2);
+            text(starNames[i], b.x + 12, b.y + 17, 22, on ? paper : soft, 0);
+            medals(i + 1, b.x + 143 - 4 * (i + 1), b.y + 18, 1);
+            text(std::array{"Tổng dưới 8", "Tổng từ 8", "Hai mặt giống nhau", "Đôi sáu"}[i], b.x + 12, b.y + 38, 15,
+                 on ? metal : rgb(0x8d88a3), 0);
         }
     }
 
@@ -462,10 +471,10 @@ void Views::choices() {
         rlPopMatrix();
         if (open && !relic && useTools(i, b)) return;
         if (open && ((over && click) || IsKeyPressed(KEY_ONE + i))) {
-            const int c = r.choices[i], copies = r.count(c);
+            const int c = r.choices[i], forged = relic ? 0 : r.merges({c, r.stars[i]});
             const unsigned before = activePairs();
             if (r.choose(i)) {
-                if (!relic) announce(c, copies, before);
+                if (!relic) announce(c, forged, before);
                 intro = 2;
                 saveNow();
             }
@@ -479,7 +488,7 @@ void Views::choices() {
         text("Đang có", left + 20, 611, 22, paper, 0);
         slots(r.progress.artifacts, left + 132, 589, 44, true);
     } else {
-        text("Giữ:  " + (r.locked < 0 ? "chưa có" : r.catalog[r.locked].name), left + 16, 601, 17,
+        text("Giữ:  " + (r.locked < 0 ? "chưa có" : r.catalog[r.locked].name + " (" + starNames[r.lockedStar - 1] + ")"), left + 16, 601, 17,
              r.locked < 0 ? soft : gold, 0);
         text("Loại thẻ:  còn " + num(r.maxBanned - int(r.banned.size())) + " lượt", left + 16, 623, 17,
              soft, 0);
@@ -503,7 +512,7 @@ void Views::choices() {
         if (ready && (tree || IsKeyPressed(KEY_K))) skills = true;
     }
     text(relic ? "Cổ vật có hiệu lực vĩnh viễn." : !hint.empty() ? hint
-                 : "Thẻ theo bạn đến hết chiến dịch. Đủ ba thẻ giống nhau sẽ tiến hóa.",
+                 : "Tổ hợp xúc xắc càng đẹp, thẻ càng nhiều sao. Ba bản giống nhau, cùng số sao sẽ ghép lên một sao.",
          640, 682, 19, hint.empty() ? soft : gold);
 }
 void Views::reward() {

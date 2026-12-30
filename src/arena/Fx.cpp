@@ -129,7 +129,9 @@ void Fx::react(const Cue &c, const Run &r) {
         }
         break;
     case Cue::Slash:
-        burst(c.burning ? spinGold : spin, c.x, c.y, c.size * 128 / 58, .34f, turn * RAD2DEG + 40, true);
+        burst(c.burning ? spinGold : spin, c.x, c.y, c.size * 128 / 58, .34f, turn * RAD2DEG + 40,
+              c.card == 1);
+        if (c.card != 1) break; // Soldiers get the blade alone, without sparks or shaking.
         for (int i = 0, n = int(18 * detail); i < n; ++i) {
             // Sparks leave along the direction in which the blade travels.
             const float a = circle * i / 18 + turn, reach = c.size * roll(.8f, 1);

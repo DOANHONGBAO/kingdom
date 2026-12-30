@@ -38,6 +38,7 @@ class Art {
               Color tint = WHITE) const;
     void shot(const Shot &s, float t) const;
     void actors(const Run &r, float t) const;
+    float foeHeight(int stage, const Enemy &e) const; // Every enemy but bosses.
     // OmenArt.cpp
     static void stamp(const std::vector<const char *> &rows, Vector2 at, float size, Color tint = WHITE);
     void chest(Vector2 at, float size) const;

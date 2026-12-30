@@ -100,4 +100,12 @@ Prop decorate(Map map, unsigned h, bool pool) {
     if (middle) return {pick < 45 ? "hellskulls" : "hellspikes", pick < 45 ? 2 : 1.5f, true};
     return pick < 24 ? Prop{"hellbones", 2} : pick < 31 ? Prop{"hellember", 2} : Prop{};
 }
+
+int propFrame(std::string_view key, unsigned cell, float time) {
+    // Windmill sails, blinking stump, glowing buds, weeping idol and the brazier flame.
+    if (key == "mill" || key == "thorns" || key == "eye" || key == "idol") return int(time * 4 + cell % 7);
+    if (key == "hellbrazier") return int(time * 7 + cell % 7);
+    if (key == "house") return 0; // The other two frames are its burnt and collapsed states.
+    return int((cell >> 16) % 60);
+}
 } // namespace arena

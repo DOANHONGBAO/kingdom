@@ -41,6 +41,14 @@ int integer(const Json &obj, const char *field, int max) {
 bool owns(const std::vector<int> &list, int id) {
     return std::find(list.begin(), list.end(), id) != list.end();
 }
+
+// Worth of one copy per star, counted in bronze copies. Slightly over three per step, so
+// merging never weakens a deck.
+constexpr std::array<float, 4> worth{1, 3.3f, 11, 36};
+constexpr int catalogSize = 21;
+
+bool draftable(int card) { return card >= 0 && card < catalogSize && (card < 9 || card > 14); }
+bool heroic(int card) { return card < 3 || card > 14; }
 } // namespace
 
 Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed ^ 0x9e3779b9u), rng_(seed) {
@@ -130,7 +138,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     base_ = stats(p);
     const auto &squad = cfg.at("squad");
     maxSoldiers = integer(squad, "max_soldiers", 40);
-    maxBanned = integer(squad, "max_banished", 3); // Seven cards remain on offer, so three is safe.
+    maxBanned = integer(squad, "max_banished", 3); // Each kind keeps at least one card.
     if (cfg.at("heroes").size() != 3 || cfg.at("synergies").size() != 9)
         throw std::runtime_error("Arena requires 3 heroes and 9 synergies");
     for (int i = 0; i < 3; ++i) {
@@ -145,8 +153,8 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
             throw std::runtime_error("Invalid synergy");
         pairs.push_back(std::move(s));
     }
-    if (cfg.at("enemies").size() != 3 || cfg.at("bosses").size() != 3 || cfg.at("cards").size() != 15)
-        throw std::runtime_error("Arena requires 3 enemies, 3 bosses and 15 cards");
+    if (cfg.at("enemies").size() != 3 || cfg.at("bosses").size() != 3 || cfg.at("cards").size() != catalogSize)
+        throw std::runtime_error("Arena requires 3 enemies, 3 bosses and 21 cards");
     for (int i = 0; i < 3; ++i) {
         stats_[i] = stats(cfg.at("enemies").at(i));
         if (stats_[i].radius > spawnMargin_ || stats_[i].radius > 60)
@@ -156,12 +164,15 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         bossNames[i] = b.at("name").get<std::string>();
         if (bossNames[i].empty()) throw std::runtime_error("Missing boss name");
     }
-    for (int i = 0; i < 15; ++i) {
+    for (int i = 0; i < catalogSize; ++i) {
         const auto &row = cfg.at("cards").at(i);
-        Card c{static_cast<Category>(std::min(3, i / 3)), row.at(0), row.at(1), {}, {}};
-        if (i < 9) {
+        Card c{i > 14 ? Category::Hero : static_cast<Category>(std::min(3, i / 3)), row.at(0), row.at(1), {}, {}};
+        if (draftable(i)) {
             c.evolvedName = row.at(2);
             c.evolvedDescription = row.at(3);
+            c.amount = row.at(4);
+            c.growth = row.at(5);
+            if (!(c.amount > 0 && c.growth > 0 && c.growth <= 1.2f)) throw std::runtime_error("Invalid card strength");
         }
         if (c.name.empty() || c.description.empty()) throw std::runtime_error("Missing card text");
         catalog.push_back(std::move(c));
@@ -225,35 +236,106 @@ bool Run::start() {
     return true;
 }
 
-bool Run::resume(const std::vector<int> &picks, int atRoom) {
+bool Run::resume(const std::vector<Pick> &picks, int atRoom) {
     if (phase != Phase::Menu || atRoom < 1 || atRoom > progress.bestRoom + 1 || picks.size() > 60)
         return false;
-    for (int c : picks)
-        if (c < 0 || c >= 9) return false;
+    for (const Pick &p : picks)
+        if (!draftable(p.card) || p.star < 1 || p.star > 4) return false;
     cards = picks;
-    for (int &c : cards)
-        if (c < 3) c = hero;
+    for (Pick &p : cards)
+        p.card = skillOf(p.card, hero);
     room = atRoom;
     kills = 0;
     beginRoom();
     return true;
 }
 
+int Run::quality(int a, int b) { return a == b ? (a == 6 ? 4 : 3) : a + b >= 8 ? 2 : 1; }
+
+int Run::skillOf(int card, int hero) {
+    return !heroic(card) ? card : card < 3 ? hero : 15 + 2 * hero + (card - 15) % 2;
+}
+
 int Run::count(int card) const {
-    return card >= 9 ? int(owns(progress.artifacts, card))
-                     : static_cast<int>(std::count(cards.begin(), cards.end(), card)) + (card == hero);
+    if (card >= 9 && card < 15) return owns(progress.artifacts, card);
+    return static_cast<int>(std::count_if(cards.begin(), cards.end(), [&](auto &p) { return p.card == card; })) +
+           (card == hero);
+}
+
+Stock Run::stock(int card, Pick extra) const {
+    Stock held{};
+    auto add = [&](const Pick &p) {
+        if (p.card == card) held[p.star - 1] += card >= 3 && card < 6 ? 2 : 1; // Soldiers come in pairs.
+    };
+    for (const Pick &p : cards)
+        add(p);
+    add(extra);
+    for (int i = 0; i < 3; ++i) {
+        held[i + 1] += held[i] / 3;
+        held[i] %= 3;
+    }
+    return held;
+}
+
+int Run::star(int card) const {
+    const Stock held = stock(card);
+    for (int i = 4; i > 0; --i)
+        if (held[i - 1]) return i;
+    return 0;
+}
+
+int Run::merges(Pick pick) const {
+    const Stock before = stock(pick.card), after = stock(pick.card, pick);
+    for (int i = 4; i > pick.star; --i)
+        if (after[i - 1] > before[i - 1]) return i;
+    return 0;
+}
+
+bool Run::evolved(int card) const {
+    if (card >= 3) return star(card) >= 3;
+    return card == hero && std::any_of(cards.begin(), cards.end(), [&](auto &p) {
+               return heroic(p.card) && star(p.card) >= 3;
+           });
+}
+
+float Run::might(int card) const {
+    const Stock held = stock(card);
+    float total = 0;
+    for (int i = 0; i < 4; ++i)
+        total += worth[i] * held[i];
+    // Sorcery covers the damaging spells and the two skills of each hero.
+    const float lift = card == 6 || card == 7 || card > 14 ? 1 + bonus(Sorcery) : 1;
+    return total > 0 ? lift * catalog[card].amount * std::pow(total, catalog[card].growth) : 0;
+}
+
+std::string Run::blurb(Pick pick) const {
+    const Card &c = catalog.at(pick.card);
+    std::string out = pick.star >= 3 && !c.evolvedDescription.empty() ? c.evolvedDescription : c.description;
+    const float value = c.amount * std::pow(worth[pick.star - 1], c.growth);
+    auto fill = [&](const std::string &mark, float v) {
+        const auto at = out.find(mark);
+        if (at == std::string::npos) return;
+        const int tenths = static_cast<int>(std::lround(v * 10));
+        std::string number = std::to_string(tenths / 10);
+        if (v < 20 && tenths % 10) number += "," + std::to_string(tenths % 10);
+        out.replace(at, mark.size(), number);
+    };
+    fill("{}", value);
+    fill("{%}", std::round(value * 100));
+    return out;
 }
 
 bool Run::setHero(int id) {
     if (phase != Phase::Menu || id < 0 || id > 2) return false;
     hero = id;
-    for (int &c : cards)
-        if (c < 3) c = hero;
+    for (Pick &p : cards)
+        p.card = skillOf(p.card, hero);
+    if (locked >= 0) locked = skillOf(locked, hero);
     return true;
 }
 
 bool Run::canTake(int card) const {
-    return card >= 0 && card < 9 && (card >= 3 || card == hero) && !evolved(card) && !owns(banned, card);
+    return draftable(card) && skillOf(card, hero) == card && !owns(banned, card);
 }
 
 bool Run::active(int synergy) const {
@@ -270,10 +352,10 @@ int Run::completes(int card) const {
     return -1;
 }
 
-bool Run::addCard(int card) {
-    if (card < 0 || card >= 9 || phase == Phase::Menu) return false;
-    cards.push_back(card < 3 ? hero : card);
-    if (locked >= 0 && !canTake(locked)) locked = -1;
+bool Run::addCard(Pick pick) {
+    if (!draftable(pick.card) || pick.star < 1 || pick.star > 4 || phase == Phase::Menu) return false;
+    pick.card = skillOf(pick.card, hero);
+    cards.push_back(pick);
     refresh();
     // refresh() starts from base stats, so blessings go back on top without healing twice.
     const float hp = player.hp;
@@ -287,25 +369,18 @@ bool Run::addCard(int card) {
 bool Run::lock(int slot) {
     if (phase != Phase::Cards || slot < 0 || slot >= 3 || !canTake(choices[slot])) return false;
     locked = locked == choices[slot] ? -1 : choices[slot];
+    lockedStar = stars[slot];
     return true;
 }
 
 bool Run::banish(int slot) {
     if (phase != Phase::Cards || slot < 0 || slot >= 3) return false;
     const int old = choices[slot];
-    if (old < 3 || !canTake(old) || static_cast<int>(banned.size()) >= maxBanned) return false;
+    if (heroic(old) || !canTake(old) || static_cast<int>(banned.size()) >= maxBanned) return false;
     std::vector<int> pool;
-    auto gather = [&](auto accept) {
-        if (!pool.empty()) return; // An earlier, better match already filled the pool.
-        for (int c = 0; c < 9; ++c)
-            if (std::find(choices.begin(), choices.end(), c) == choices.end() && accept(c))
-                pool.push_back(c);
-    };
-    // The first slot carries the promise of the die, so keep its category when possible.
-    if (slot == 0) gather([&](int c) { return canTake(c) && c / 3 == old / 3; });
-    gather([&](int c) { return canTake(c); });
-    gather([&](int c) { return evolved(c); });
-    if (pool.empty()) return false;
+    for (int c = old / 3 * 3; c < old / 3 * 3 + 3; ++c)
+        if (c != old && canTake(c)) pool.push_back(c);
+    if (pool.empty()) return false; // The last card of its kind stays.
     banned.push_back(old);
     if (locked == old) locked = -1;
     choices[slot] = pool[std::uniform_int_distribution<std::size_t>(0, pool.size() - 1)(rng_)];
@@ -321,7 +396,7 @@ void Run::beginRoom() {
         journal.shards = std::max(journal.shards, int(bonus(Purse)));
     entry = journal;
     phase = Phase::Playing;
-    die = 0;
+    dice = {};
     canReroll = false;
     elapsed = 0;
     ticks_ = 0;
@@ -329,6 +404,7 @@ void Run::beginRoom() {
     bossPattern_ = 0;
     shotClock_ = spawnClock_ = 0;
     spellClock_ = spellPeriod_;
+    skillClock_ = spellPeriod_ * .5f;
     bossClock_ = 2;
     direction_ = {1, 0};
     enemies.clear();
@@ -349,32 +425,32 @@ void Run::beginRoom() {
 void Run::refresh() {
     const auto &h = heroes_[hero];
     const float before = player.maxHp, relic = 1 + bonus(Refining);
-    player.maxHp = base_.hp * h.hp + progress.skills[1] * skills_[1] + 35 * count(1) + 90 * relic * count(10);
-    player.speed =
-        base_.speed * h.speed * (1 + skills_[2] * progress.skills[2] + .1f * count(5) + .2f * relic * count(12));
+    // The hero itself already grants one bronze copy of its own card.
+    auto own = [&](int c) { return might(c) + (c == hero ? catalog[c].amount : 0); };
+    player.maxHp = base_.hp * h.hp + progress.skills[1] * skills_[1] + own(1) + 90 * relic * count(10);
+    player.speed = base_.speed * h.speed *
+                   (1 + skills_[2] * progress.skills[2] + (count(5) ? .1f : 0) + .2f * relic * count(12));
     player.damage =
-        base_.damage * h.damage * (1 + skills_[0] * progress.skills[0] + .25f * count(2) + .55f * relic * count(9));
+        base_.damage * h.damage * (1 + skills_[0] * progress.skills[0] + own(2) + .55f * relic * count(9));
     player.hp += std::max(0.f, player.maxHp - before);
-    player.firePeriod = base_.period * h.period / (1 + .18f * count(0) + .55f * relic * count(11)) / (1 + bonus(Tempo));
+    player.firePeriod = base_.period * h.period / (1 + own(0) + .55f * relic * count(11)) / (1 + bonus(Tempo));
     dashPeriod = dashBase_ * (1 - .45f * relic * count(12)) * (1 - bonus(Gale));
-    regen_ = (evolved(8) ? 6.f : 1.5f * count(8)) + 2 * relic * count(13) + bonus(Mending);
+    regen_ = might(8) + 2 * relic * count(13) + bonus(Mending);
     armor_ = (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f) * (1 - bonus(Plating));
-    spellPower_ = 1 + bonus(Sorcery);
 
-    // Two soldiers per card. Three copies merge into three stronger ones. Types take
-    // turns filling the squad, and soldiers past the limit strengthen the rest instead.
-    std::array<int, 3> want{};
-    int total = 0;
-    for (int i = 0; i < 3; ++i)
-        total += want[i] = evolved(3 + i) ? 3 : 2 * count(3 + i);
+    // The best soldiers march first and types take turns. The rest wait to be merged.
     allies.clear();
-    const int size = std::min(total, maxSoldiers);
-    for (int i = 0; static_cast<int>(allies.size()) < size; i = (i + 1) % 3)
-        if (want[i] > 0) {
-            --want[i];
-            allies.push_back({player.x, player.y, 3 + i, 0, evolved(3 + i)});
+    std::array<Stock, 3> held{stock(3), stock(4), stock(5)};
+    for (int star = 4; star > 0; --star)
+        for (bool more = true; more;) {
+            more = false;
+            for (int i = 0; i < 3; ++i)
+                if (held[i][star - 1] > 0 && static_cast<int>(allies.size()) < maxSoldiers) {
+                    --held[i][star - 1];
+                    allies.push_back({player.x, player.y, 3 + i, 0, star});
+                    more = true;
+                }
         }
-    squadPower_ = (size ? float(total) / size : 1.f) * (1 + bonus(Drill));
     if (active(8))
         regen_ += .3f * std::count_if(allies.begin(), allies.end(), [](auto &a) { return a.card == 5; });
 }
@@ -399,9 +475,9 @@ bool Run::upgrade(int node) {
 
 float Run::random(float min, float max) { return std::uniform_real_distribution<float>(min, max)(rng_); }
 
-void Run::deal(bool artifacts) {
-    std::vector<int> pool;
+void Run::deal(bool artifacts, bool fresh) {
     if (artifacts) {
+        std::vector<int> pool;
         for (int c = 9; c < 15; ++c)
             if (!count(c)) pool.push_back(c);
         std::shuffle(pool.begin(), pool.end(), rng_);
@@ -410,33 +486,27 @@ void Run::deal(bool artifacts) {
             std::shuffle(old.begin(), old.end(), rng_);
             pool.insert(pool.end(), old.begin(), old.end());
         }
-    } else {
-        if (locked >= 0 && !canTake(locked)) locked = -1;
-        std::array<std::vector<int>, 3> open; // Hero, troop, spell.
-        for (int c = 0; c < 9; ++c)
-            if (canTake(c)) open[c / 3].push_back(c);
-        // Only faces whose category still has a card can come up.
-        int category = 0;
-        do {
-            die = std::uniform_int_distribution<int>(1, 6)(rng_);
-            category = die < 3 ? 1 : die < 5 ? 2 : 0;
-        } while (open[category].empty() && !(open[0].empty() && open[1].empty() && open[2].empty()));
-        auto &sure = open[category];
-        std::shuffle(sure.begin(), sure.end(), rng_);
-        if (sure.size() > 1 && sure.front() == locked) std::swap(sure.front(), sure.back());
-        if (!sure.empty()) pool.push_back(sure.front());
-        std::vector<int> rest;
-        for (int c = 0; c < 9; ++c)
-            if (canTake(c) && c != locked && !owns(pool, c)) rest.push_back(c);
-        std::shuffle(rest.begin(), rest.end(), rng_);
-        if (locked >= 0 && !owns(pool, locked)) rest.insert(rest.begin() + !rest.empty(), locked);
-        pool.insert(pool.end(), rest.begin(), rest.end());
-        // A nearly finished deck falls back to extra copies of evolved cards.
-        for (bool any : {false, true})
-            for (int c = 0; c < 9 && pool.size() < 3; ++c)
-                if ((any ? c >= 3 : evolved(c)) && !owns(pool, c)) pool.push_back(c);
+        std::copy_n(pool.begin(), 3, choices.begin());
+        return;
     }
-    std::copy_n(pool.begin(), 3, choices.begin());
+    for (int &d : dice)
+        d = std::uniform_int_distribution<int>(1, 6)(rng_);
+    if (locked >= 0 && !canTake(locked)) locked = -1;
+    // One card of each kind, all with the star of the roll. A held card keeps its own star.
+    constexpr std::array order{Category::Troop, Category::Spell, Category::Hero};
+    for (int slot = 0; slot < 3; ++slot) {
+        stars[slot] = quality(dice[0], dice[1]);
+        if (locked >= 0 && catalog[locked].category == order[slot]) {
+            choices[slot] = locked;
+            stars[slot] = lockedStar;
+            continue;
+        }
+        std::vector<int> pool;
+        for (int c = 0; c < catalogSize; ++c)
+            if (canTake(c) && catalog[c].category == order[slot]) pool.push_back(c);
+        if (!fresh && pool.size() > 1) std::erase(pool, choices[slot]); // A reroll shows other cards.
+        choices[slot] = pool[std::uniform_int_distribution<std::size_t>(0, pool.size() - 1)(rng_)];
+    }
 }
 
 bool Run::openChest() {
@@ -450,11 +520,7 @@ bool Run::openChest() {
 bool Run::reroll() {
     if (phase != Phase::Cards || !canReroll) return false;
     canReroll = false;
-    const auto previous = choices;
-    int tries = 0; // A nearly finished deck may have only one possible offer.
-    do {
-        deal(false);
-    } while (std::is_permutation(choices.begin(), choices.end(), previous.begin()) && ++tries < 40);
+    deal(false, false);
     return true;
 }
 
@@ -463,7 +529,7 @@ bool Run::choose(int slot) {
     const int c = choices[slot];
     if (phase == Phase::Cards) {
         if (c == locked) locked = -1;
-        cards.push_back(c < 3 ? hero : c);
+        cards.emplace_back(c, stars[slot]);
         ++room;
         beginRoom();
     } else if (phase == Phase::Artifacts) {
@@ -471,7 +537,8 @@ bool Run::choose(int slot) {
         if (progress.stage < 3) {
             ++progress.stage;
             progress.bestRoom = 0;
-            const auto deck = cards, out = banned; // The squad marches on to the next stage.
+            const auto deck = cards;
+            const auto out = banned; // The squad marches on to the next stage.
             const int held = locked;
             menu();
             cards = deck;
@@ -548,6 +615,7 @@ void Run::move(float dx, float dy, bool dash) {
         p.dashCooldown = dashPeriod;
         p.invulnerable = std::max(p.invulnerable, dashTime_);
         if (active(2)) p.hp = std::min(p.maxHp, p.hp + .03f * p.maxHp);
+        dashSkill();
     }
     const auto dir = p.dash > 0 ? direction_ : movement;
     const float step = dt * (p.dash > 0 ? dashSpeed_ : p.speed);
@@ -650,7 +718,7 @@ void Run::updateEnemies() {
         const float dx = player.x - e.x, dy = player.y - e.y;
         Vec d = unit(dx, dy);
         float forward = e.speed;
-        float strafe = 0;
+        float strafe = 0, look = dx; // Horizontal direction the body faces.
         if (e.kind == Kind::Boss) {
             if ((bossClock_ -= dt) <= 0) bossSkill(e);
             strafe = std::sin(e.age * 1.7f) * 42;
@@ -659,7 +727,10 @@ void Run::updateEnemies() {
             forward += std::min(player.speed * 1.5f, gap * 2.5f);
         } else if (e.affix != Affix::None) {
             forward = driveElite(e, d);
-            if (e.charge > 0) d = e.heading;
+            if (e.charge > 0) {
+                d = e.heading;
+                look = d.x * 100;
+            }
         } else if (e.kind == Kind::Runner) {
             if (e.cooldown <= 0) e.cooldown += s.period;
             if (e.cooldown > s.period - .38f)
@@ -667,13 +738,17 @@ void Run::updateEnemies() {
             else
                 strafe = 93 * std::sin(e.age * 6 + e.id);
         } else if (e.kind == Kind::Shooter) {
-            if (touches(dx, dy, 290)) forward = -e.speed * .35f;
+            // Hold between the two ranges, so it does not step back and forth on one line.
+            if (touches(dx, dy, 290)) forward = touches(dx, dy, 260) ? -e.speed * .35f : 0;
+            // A retreating shooter turns to walk away and turns back around its shot.
+            if (e.cooldown > .5f && e.cooldown < s.period - .35f) look = forward < 0 ? -dx : forward > 0 ? dx : 0;
             if (e.cooldown <= 0) {
                 shots.push_back(
                     {e.x, e.y, d.x * hostileSpeed_, d.y * hostileSpeed_, 6, power, 7, true});
                 e.cooldown = s.period;
             }
         }
+        if (std::abs(look) > 4) e.faceLeft = look < 0; // Keeps its side while straight above or below.
         e.x = std::clamp(e.x + (forward * d.x - strafe * d.y) * dt, left + e.radius, right - e.radius);
         e.y = std::clamp(e.y + (forward * d.y + strafe * d.x) * dt, top + e.radius, bottom - e.radius);
         if (touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
@@ -737,31 +812,35 @@ void Run::updateSquad() {
         ally.y = std::clamp(player.y + reach * std::sin(a), top + 10, bottom - 10);
         ally.guard = std::max(0.f, ally.guard - dt);
         if ((ally.cooldown -= dt) > 0) continue;
-        const bool evo = ally.evolved;
+        const bool evo = ally.evolved();
+        const Card &card = catalog[ally.card];
+        const float unit = player.damage * (1 + bonus(Drill)) * card.amount * std::pow(worth[ally.star - 1], card.growth);
         float power, period;
         Shot shot;
         shot.radius = shotRadius_;
         shot.card = ally.card;
         if (ally.card == 3) {
-            power = evo ? 1.15f : .65f;
+            power = .65f;
             period = evo ? .36f : .44f;
-            shot.pierce = int(evo) + int(active(1));
+            shot.pierce = ally.star - 1 + int(active(1));
         } else if (ally.card == 4) {
-            power = evo ? 3.f : 1.45f;
-            period = evo ? 1.f : 1.13f;
-            shot.blast = (evo ? 75.f : 36.f) * (active(5) ? 1.5f : 1.f);
+            power = 1.45f;
+            period = 1.13f;
+            shot.blast = std::array{36.f, 48.f, 72.f, 95.f}[ally.star - 1] * (active(5) ? 1.5f : 1.f);
         } else {
-            power = evo ? 1.3f : .65f;
-            period = evo ? .55f : .65f;
+            // Guards carry swords, so they strike only what comes near them.
+            if (slash(ally.x, ally.y, evo ? 78.f : 62.f, .95f * unit, 5, evo))
+                ally.cooldown = evo ? .55f : .65f;
+            continue;
         }
-        shot.damage = player.damage * power * squadPower_;
+        shot.damage = power * unit;
         if (fire(ally.x, ally.y, shot, false)) ally.cooldown = period;
     }
 }
 
 void Run::castSpells() {
     const float quake = evolved(6) ? 330.f : 230.f;
-    const float force = spellPower_ * player.damage * (evolved(6) ? 9.f : 2.f * count(6));
+    const float force = player.damage * might(6);
     if (aftershock_ > 0 && (aftershock_ -= dt) <= 0)
         explode(player.x, player.y, quake, force * .5f, false, 6, active(4));
     if ((spellClock_ -= dt) > 0) return;
@@ -775,7 +854,7 @@ void Run::castSpells() {
         for (int i = 0; i < rays; ++i) {
             const float a = circle * i / rays;
             Shot star{player.x, player.y, std::cos(a) * shotSpeed_, std::sin(a) * shotSpeed_,
-                      shotRadius_, spellPower_ * player.damage * (evolved(7) ? 8.f : 2.f * count(7)), shotLife_};
+                      shotRadius_, player.damage * might(7), shotLife_};
             star.card = 7;
             star.pierce = evolved(7) ? 2 : 0;
             star.burning = active(0);
@@ -784,33 +863,84 @@ void Run::castSpells() {
     }
 }
 
-// The knight only fights up close. He turns on the spot and cuts everyone within reach,
-// and holds the blow while nobody is near.
-bool Run::slash() {
-    const float reach = heroes_[1].radius * (evolved(1) ? 1.3f : 1.f);
+// Arrows spread evenly over an arc around the aim.
+void Run::volley(int n, float arc, float power, int card) {
+    const float aim = std::atan2(player.aimY, player.aimX);
+    for (int i = 0; i < n; ++i) {
+        const float a = aim + arc * ((i + .5f) / n - .5f);
+        Shot arrow{player.x, player.y, std::cos(a) * shotSpeed_, std::sin(a) * shotSpeed_,
+                   shotRadius_, player.damage * power, shotLife_};
+        arrow.card = card;
+        arrow.pierce = int(active(1));
+        arrow.burning = active(0);
+        shots.push_back(arrow);
+    }
+}
+
+// Cards 15, 17 and 19 act on their own clock, half a beat away from the spells.
+void Run::heroSkill() {
+    if ((skillClock_ -= dt) > 0) return;
+    skillClock_ = spellPeriod_;
+    const int card = 15 + 2 * hero;
+    if (!count(card)) return;
+    const bool evo = evolved(card);
+    const float power = might(card);
+    if (hero == 0)
+        volley(evo ? 15 : 9, 1.3f, power, card);
+    else if (hero == 1)
+        explode(player.x, player.y, evo ? 250.f : 190.f, player.damage * power, false, card);
+    else {
+        // Meteors fall on the nearest enemies in view.
+        const Vec camera = cameraCenter();
+        std::vector<std::pair<float, Vec>> near;
+        for (const auto &e : enemies)
+            if (e.hp > 0 && std::abs(e.x - camera.x) < halfWidth && std::abs(e.y - camera.y) < halfHeight)
+                near.push_back({squared(e.x - player.x, e.y - player.y), {e.x, e.y}});
+        std::sort(near.begin(), near.end(), [](auto &a, auto &b) { return a.first < b.first; });
+        const std::size_t n = std::min<std::size_t>(evo ? 3 : 1, near.size());
+        for (std::size_t i = 0; i < n; ++i)
+            explode(near[i].second.x, near[i].second.y, 110, player.damage * power, false, card, true);
+    }
+}
+
+// Cards 16, 18 and 20 answer every dash.
+void Run::dashSkill() {
+    const int card = 16 + 2 * hero;
+    if (!count(card)) return;
+    const bool evo = evolved(card);
+    const float power = might(card);
+    if (hero == 0)
+        volley(evo ? 20 : 12, circle, power, card);
+    else
+        explode(player.x, player.y, evo ? 210.f : 150.f, player.damage * power, false, card, hero == 2);
+}
+
+// One full turn of a blade. Cuts everyone around the point once somebody comes within reach.
+bool Run::slash(float x, float y, float reach, float power, int card, bool gold) {
     const Enemy *target = nullptr;
     float best = reach * reach;
     for (const auto &e : enemies) {
-        const float d = squared(e.x - player.x, e.y - player.y);
+        const float d = squared(e.x - x, e.y - y);
         if (e.hp > 0 && d <= best) {
             best = d;
             target = &e;
         }
     }
     if (!target) return false;
-    const Vec dir = unit(target->x - player.x, target->y - player.y);
-    if (player.swing == 0) player.swing = .24f;
-    if (dir.x != 0 || dir.y != 0) {
-        player.aimX = dir.x;
-        player.aimY = dir.y;
+    const Vec dir = unit(target->x - x, target->y - y);
+    if (card == 1) {
+        if (player.swing == 0) player.swing = .24f;
+        if (dir.x != 0 || dir.y != 0) {
+            player.aimX = dir.x;
+            player.aimY = dir.y;
+        }
     }
-    cue({Cue::Slash, player.x, player.y, player.aimX, player.aimY, reach, 1, false, evolved(1)});
-    const float power = player.damage * (count(14) ? 2 : 1); // The twin shot relic cuts twice.
+    cue({Cue::Slash, x, y, dir.x, dir.y, reach, card, false, gold});
     for (auto &e : enemies)
-        if (e.hp > 0 && touches(e.x - player.x, e.y - player.y, reach + e.radius)) {
-            strike(e, power, 1);
-            const Vec away = unit(e.x - player.x, e.y - player.y);
-            cue({Cue::Hit, e.x, e.y, away.x, away.y, e.radius, 1});
+        if (e.hp > 0 && touches(e.x - x, e.y - y, reach + e.radius)) {
+            strike(e, power, card);
+            const Vec away = unit(e.x - x, e.y - y);
+            cue({Cue::Hit, e.x, e.y, away.x, away.y, e.radius, card});
         }
     return true;
 }
@@ -818,7 +948,11 @@ bool Run::slash() {
 void Run::shoot() {
     shotClock_ = std::max(0.f, shotClock_ - dt);
     if (shotClock_ == 0 && hero == 1) {
-        if (slash()) shotClock_ = player.firePeriod;
+        // The knight only fights up close and holds the blow while nobody is near.
+        // The twin shot relic makes him cut twice as hard.
+        if (slash(player.x, player.y, heroes_[1].radius * (evolved(1) ? 1.3f : 1.f),
+                  player.damage * (count(14) ? 2 + bonus(Refining) : 1), 1, evolved(1)))
+            shotClock_ = player.firePeriod;
     } else if (shotClock_ == 0) {
         Shot shot;
         shot.radius = shotRadius_;
@@ -835,6 +969,7 @@ void Run::shoot() {
     }
     updateSquad();
     castSpells();
+    heroSkill();
 }
 
 void Run::updateShots() {
@@ -846,7 +981,7 @@ void Run::updateShots() {
             return true;
         if (shot.hostile) {
             for (auto &a : allies)
-                if (a.card == 5 && a.evolved && a.guard == 0 &&
+                if (a.card == 5 && a.evolved() && a.guard == 0 &&
                     touches(a.x - shot.x, a.y - shot.y, 18 + shot.radius)) {
                     a.guard = 1;
                     effects.push_back({shot.x, shot.y, 14, .18f, .18f, false});

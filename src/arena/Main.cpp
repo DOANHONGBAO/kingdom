@@ -78,27 +78,27 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     loaded.file = save.file;
     check(loaded.read(replay));
     loaded.enter(replay);
-    check(replay.phase == Phase::Cards && replay.choices == r.choices && replay.die == r.die);
-    check(replay.locked == kept && replay.choices[2] == kept && replay.hero == r.hero);
+    check(replay.phase == Phase::Cards && replay.choices == r.choices && replay.dice == r.dice && replay.stars == r.stars);
+    check(replay.locked == kept && replay.choices[1] == kept && replay.hero == r.hero);
     check(!replay.canReroll && replay.choose(0) && loaded.write(replay));
     replay.menu();
     check(loaded.read(replay));
     loaded.enter(replay);
-    check(replay.room == 2 && replay.cards.size() == 1 && replay.cards.front() == r.choices[0]);
+    check(replay.room == 2 && replay.cards.size() == 1 && replay.cards.front() == Pick(r.choices[0], r.stars[0]));
     // Version 1 saves had one pick per room and several heroes at once.
     std::ofstream(save.file) << R"({"version":1,"picks":[2,4,0],"phase":0,"offers":[0,0,0],"die":0,
         "reroll":false,"stage":2,"bestRoom":3,"points":1,"skills":[2,1,0],"artifacts":[9]})";
     replay.menu();
     check(loaded.read(replay));
     loaded.enter(replay);
-    check(replay.bossRoom() && replay.hero == 2 && replay.count(2) == 2 && replay.count(4) == 1);
+    check(replay.bossRoom() && replay.hero == 2 && replay.count(2) == 2 && replay.star(4) == 2);
     check(replay.progress.stage == 2 && replay.progress.artifacts.size() == 1);
-    // A late deck: evolved hero, soldiers and spells at the squad limit.
+    // A late deck with every star, and more soldiers than may follow.
     for (int hero = 0; hero < 3; ++hero) {
         r.menu();
         r.setHero(hero);
         r.progress.bestRoom = 2;
-        check(r.resume({hero, hero, 3, 3, 4, 4, 5, 5, 5, 6, 7, 7, 7}, 3));
+        check(r.resume({{hero, 3}, {15 + 2 * hero, 2}, {3, 4}, 3, {4, 2}, {4, 3}, {5, 2}, {5, 3}, {5, 1}, {6, 2}, {6, 2}, {7, 3}}, 3));
         check(int(r.allies.size()) == r.maxSoldiers);
         for (int j = 0; j < 3300; ++j)
             r.tick(std::cos(j * .01f), std::sin(j * .01f));
@@ -110,8 +110,12 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         view.showPause(false);
         r.phase = Phase::Chest;
         check(r.openChest());
-        r.choices = {3, 6, 8};
+        r.choices = {4, 6, 16 + 2 * hero};
+        const int face = std::array{6, 5, 4}[hero];
+        r.dice = {face, hero == 2 ? 5 : face};
+        r.stars.fill(Run::quality(r.dice[0], r.dice[1]));
         r.locked = 6;
+        r.lockedStar = r.stars[1] = 2;
         screenshot(TextFormat("evolve%d.png", hero));
     }
     r.menu();
@@ -174,11 +178,28 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.menu();
             r.progress.stage = stage;
             r.progress.bestRoom = room - 1;
-            check(r.resume(room == 1 ? std::vector<int>{} : std::vector<int>{0, 3}, room));
+            check(r.resume(room == 1 ? std::vector<Pick>{} : std::vector<Pick>{0, 3}, room));
             check(r.room == room);
             for (int i = 0; i < 420; ++i)
                 r.tick(1, .35f);
             screenshot(TextFormat("map%d-%d.png", stage, room));
+            if (room > 1) continue;
+            // Each body on both sides of the player, plain and elite, to check size and facing.
+            r.enemies.clear();
+            r.shots.clear();
+            for (int i = 0; i < 12; ++i) {
+                Enemy e;
+                e.kind = Kind(i % 3);
+                e.id = 1000 + i;
+                e.affix = i < 6 ? Affix::None : Affix(1 + i % 3);
+                e.radius = i < 6 ? 17.f : 32.f;
+                e.hp = e.maxHp = 1e6f;
+                e.x = r.player.x + (i / 3 % 2 ? 1 : -1) * (150.f + i % 3 * 130);
+                e.y = r.player.y + (i < 6 ? -60.f : 130.f);
+                r.enemies.push_back(e);
+            }
+            r.tick();
+            screenshot(TextFormat("foes%d.png", stage));
         }
     fs::remove(save.file);
 }
@@ -190,7 +211,7 @@ void effects(Run &r, Views &view, Art &art, int scene) {
     r.setHero(scene < 3 ? scene : 1);
     r.progress.stage = stage;
     r.progress.bestRoom = 3;
-    check(r.resume(scene < 3 ? std::vector<int>{6} : std::vector<int>{3, 5},
+    check(r.resume(scene < 3 ? std::vector<Pick>{6} : std::vector<Pick>{3, 5},
                    scene < 3 ? 3 : 4));
     int crowd = 0, peak = 0;
     double total = 0, worst = 0;

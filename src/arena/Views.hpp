@@ -4,6 +4,9 @@
 #include "Save.hpp"
 #include "Settings.hpp"
 namespace arena {
+// Bronze, silver, gold and platinum, for stars 1..4.
+inline const std::array<Color, 4> starColors{rgb(0xd08a56), rgb(0xc9d5ea), rgb(0xffcc67), rgb(0x9df3ea)};
+inline const std::array<const char *, 4> starNames{"Đồng", "Bạc", "Vàng", "Bạch kim"};
 class Views {
     Run &r;
     Art &art;
@@ -23,7 +26,7 @@ class Views {
     bool button(Rectangle, const std::string &, bool primary = false, bool enabled = true);
     void panel(Rectangle, Color rim, Color bg);
     float keycap(const std::string &key, float x, float y, bool active = true);
-    void portrait(int card, Vector2 at, float box, bool moving, bool evolved = false);
+    void portrait(int card, Vector2 at, float box, bool moving, int star = 0);
     void slots(const std::vector<int> &owned, float x, float y, float size, bool next);
     void describe(const std::string &, float x, float y, float width, float size);
     void cardBack(Rectangle);
@@ -38,11 +41,12 @@ class Views {
     [[nodiscard]] float squadTop() const; // Leaves room for the row of blessings.
     void synergies(float x, float y);
     [[nodiscard]] unsigned activePairs() const; // One bit per synergy.
-    void announce(int card, int copies, unsigned before);
+    void announce(int card, int forged, unsigned before); // forged: star made by merging, or 0.
+    void medals(int star, float x, float y, int size = 2) const; // One pip per star, centred.
     void ribbon(const std::string &, float x, float y, Color);
     void cardTools(int slot, Rectangle);
     bool useTools(int slot, Rectangle);
-    void cardExtras(int card, Rectangle scene);
+    void cardExtras(Pick pick, Rectangle scene);
     void enterRun();
     void menu();
     // Title.cpp
