@@ -1,6 +1,7 @@
 #include "Views.hpp"
 #include <algorithm>
 #include <cmath>
+#include <rlgl.h>
 #include <sstream>
 namespace arena {
 namespace {
@@ -9,12 +10,113 @@ const Color gold = rgb(0xffcc67), paper = rgb(0xfff3d8), ink = rgb(0x181827), so
 const std::array<const char *, 3> areas{"Đồng Cỏ Gió", "Nghĩa Địa Sương", "Khe Nứt Hư Không"};
 const std::array<Color, 3> colors{mint, rgb(0x97c8ff), rgb(0xf29eff)};
 std::string num(int n) { return std::to_string(n); }
-void bar(Rectangle v, float f, Color c) {
-    DrawRectangleRec(v, shadow);
-    DrawRectangle(int(v.x + 2), int(v.y + 2), int((v.width - 4) * std::clamp(f, 0.f, 1.f)),
-                  int(v.height - 4), c);
+// Text icons drawn by the game itself, so they show even without the local art set.
+// '#' main tint, 'o' highlight, 'x' shade, 'k' outline.
+using Icon = std::initializer_list<const char *>;
+const Icon heartIcon{".kkk.kkk.", "k###k###k", "k#oo####k", "k#o####xk", "k######xk",
+                     ".k####xk.", "..k##xk..", "...kxk...", "....k...."},
+    skullIcon{".kkkkkkk.", "k#######k", "k#######k", "k#kk#kk#k", "k#kk#kk#k",
+              "kx##k##xk", ".k#####k.", ".kxkxkxk.", "..kkkkk.."},
+    crownIcon{"....o....", "o...#...o", "#..###..#", "##.###.##", "#########", "#########", "xxxxxxxxx"},
+    swordIcon{"......###", ".....##o#", "....##o#.", "x..##o#..", "xx##o#...", ".xx##....", "..xxx....",
+              ".xx.xx...", "xx......."},
+    starIcon{"....#....", "....#....", "...#o#...", ".##ooo##.", "...#o#...", "....#....", "....#...."},
+    gemIcon{"..#####..", ".#oo###x.", "#oo####xx", ".#o###xx.", "..###xx..", "...#xx...", "....x...."};
+void icon(const Icon &rows, float cx, float cy, int s, Color main) {
+    int w = 0;
+    for (const char *line : rows)
+        w = std::max(w, int(std::char_traits<char>::length(line)));
+    int y = int(std::round(cy)) - int(rows.size()) * s / 2;
+    for (const char *line : rows) {
+        int x = int(std::round(cx)) - w * s / 2;
+        for (const char *p = line; *p; ++p, x += s)
+            if (*p != '.')
+                DrawRectangle(x, y, s, s,
+                              *p == 'k'   ? shadow
+                              : *p == 'o' ? ColorBrightness(main, .55f)
+                              : *p == 'x' ? ColorBrightness(main, -.32f)
+                                          : main);
+        y += s;
+    }
+}
+const std::array<const Icon *, 4> emblems{&crownIcon, &swordIcon, &starIcon, &gemIcon};
+const std::array<const char *, 4> kinds{"ANH HÙNG", "LÍNH", "PHÉP THUẬT", "CỔ VẬT"};
+Color accentOf(Category c) { return c == Category::Artifact ? gold : colors[int(c)]; }
+
+// Stepped pixel corners with a gradient fill.
+void frameBox(Rectangle b, Color line, Color top, Color bottom, int border = 3) {
+    int x = int(b.x), y = int(b.y), w = int(b.width), h = int(b.height);
+    DrawRectangle(x - 1, y + 3, w + 2, h - 6, shadow);
+    DrawRectangle(x + 3, y - 1, w - 6, h + 2, shadow);
+    DrawRectangle(x, y + 4, w, h - 8, line);
+    DrawRectangle(x + 4, y, w - 8, h, line);
+    DrawRectangle(x + 2, y + 2, w - 4, h - 4, line);
+    DrawRectangleGradientV(x + border, y + border, w - 2 * border, h - 2 * border, top, bottom);
+    for (int i : {x + border, x + w - border - 3})
+        for (int j : {y + border, y + h - border - 3})
+            DrawRectangle(i, j, 3, 3, line);
+}
+// The pale segment behind the fill shows how much was just lost.
+void gauge(Rectangle v, float f, float trail, Color c, float tick = 0) {
+    int x = int(v.x), y = int(v.y), w = int(v.width), h = int(v.height);
+    DrawRectangle(x + 2, y, w - 4, h, shadow);
+    DrawRectangle(x, y + 2, w, h - 4, shadow);
+    x += 3, y += 3, w -= 6, h -= 6;
+    DrawRectangle(x, y, w, h, rgb(0x36324a));
+    int lost = int(w * std::clamp(trail, 0.f, 1.f)), fill = int(std::ceil(w * std::clamp(f, 0.f, 1.f)));
+    DrawRectangle(x, y, lost, h, rgb(0xd98a4e));
+    DrawRectangleGradientV(x, y, fill, h, c, ColorBrightness(c, -.38f));
+    DrawRectangle(x, y, fill, std::max(2, h / 5), Fade(WHITE, .34f));
+    if (tick > 0)
+        for (float t = tick; t < .999f; t += tick)
+            DrawRectangle(x + int(w * t), y + h / 2, 2, h - h / 2, Fade(shadow, .5f));
 }
 } // namespace
+float Views::keycap(const std::string &key, float x, float y, bool active) {
+    float w = std::max(24.f, std::round(MeasureTextEx(art.font, key.c_str(), 15, .35f).x) + 14);
+    int l = int(x - w / 2), t = int(y) - 11;
+    DrawRectangle(l, t + 1, int(w), 21, shadow);
+    DrawRectangle(l + 1, t, int(w) - 2, 23, shadow);
+    DrawRectangle(l + 2, t + 2, int(w) - 4, 19, active ? rgb(0xa79c93) : rgb(0x46435a));
+    DrawRectangle(l + 2, t + 2, int(w) - 4, 16, active ? paper : rgb(0x68647e));
+    text(key, x, y - 1, 15, active ? ink : soft);
+    return w;
+}
+void Views::portrait(int c, Vector2 at, float box, bool moving) {
+    int step = moving ? int(time * 7) : 0;
+    if (c == 1) {
+        art.champion({at.x, at.y + box * .06f}, std::max(1.f, std::floor(box / 22)), 0, step % 6, false,
+                     true);
+        return;
+    }
+    auto key = (c < 6 ? "ally" : "card") + num(c);
+    if (!art.has(key) && c >= 6) {
+        icon(*emblems[int(r.catalog[c].category)], at.x, at.y, std::max(2, int(box / 14)),
+             accentOf(r.catalog[c].category));
+        return;
+    }
+    auto size = art.size(key);
+    // Half steps keep the pixels even while wide sprites still fill the slot.
+    float scale = std::max(1.f, std::floor(2 * box / std::max(size.x, size.y)) / 2);
+    art.draw(key, at, size.y * scale, step);
+}
+void Views::slots(const std::vector<int> &owned, float x, float y, float size, bool next) {
+    for (int i = 0; i < 3; ++i) {
+        Rectangle b{x + i * (size + 8), y, size, size};
+        bool filled = i < int(owned.size()), open = next && i == int(owned.size());
+        auto line = filled ? accentOf(r.catalog[owned[i]].category)
+                    : open ? Fade(gold, .55f + .45f * std::sin(time * 5))
+                           : rgb(0x4a465f);
+        frameBox(b, line, filled ? rgb(0x37334f) : ink, ink, 2);
+        Vector2 mid{b.x + size / 2, b.y + size / 2};
+        if (filled)
+            portrait(owned[i], mid, size - 10, false);
+        else if (open)
+            text("+", mid.x, mid.y, 24, gold);
+        else
+            DrawPoly(mid, 4, 5, 0, rgb(0x4a465f));
+    }
+}
 void Views::text(const std::string &s, float x, float y, float size, Color tint, int align,
                  bool heading) {
     auto face = heading ? art.title : art.font;
@@ -132,97 +234,259 @@ void Views::abilities() {
 }
 void Views::hud() {
     auto &p = r.player;
-    DrawRectangle(0, 0, 1280, 70, ink);
-    DrawRectangle(0, 68, 1280, 2, gold);
-    art.champion({37, 37}, 2, 0, 0, false);
-    text(num(int(std::ceil(p.hp))) + " / " + num(int(p.maxHp)) + " HP", 70, 21, 19, paper, 0);
-    bar({69, 37, 192, 15}, p.hp / p.maxHp, mint);
-    text(p.dashCooldown > 0 ? "Lướt  " + std::string(TextFormat("%.1f", p.dashCooldown))
-                            : "Space   Lướt",
-         289, 21, 18, gold, 0);
-    bar({288, 39, 119, 10}, 1 - p.dashCooldown / r.dashPeriod, gold);
-    text("ẢI " + num(r.progress.stage) +
-             (r.bossRoom() ? "    /    BOSS" : "    /    PHÒNG " + num(r.room)),
-         545, 34, 21, paper);
-    int left = int(std::ceil(r.duration - r.elapsed));
-    text(TextFormat("%02d:%02d", left / 60, left % 60), 726, 33, 34, left < 30 ? ORANGE : gold);
-    text(num(r.kills) + " hạ gục", 858, 34, 19, soft);
-    for (size_t i = 0; i < r.cards.size(); ++i) {
-        int c = r.cards[i];
-        float x = 966 + 49 * i;
-        if (c == 1)
-            art.champion({x, 36}, 2, 0, 0, false, true);
-        else
-            art.draw(c < 6 ? "ally" + num(c) : "card" + num(c), {x, 34}, 34);
+    const float hp = std::clamp(p.hp / p.maxHp, 0.f, 1.f), pulse = .5f + .5f * std::sin(time * 7);
+    const bool danger = hp < .3f;
+    const Color blood = rgb(0xf0475a);
+    hpTrail = r.elapsed < .1f ? hp : std::max(hp, hpTrail - delta * .4f);
+    if (danger) {
+        Color edge = Fade(blood, .16f + .2f * pulse), clear = Fade(blood, 0);
+        DrawRectangleGradientH(0, 70, 120, 650, edge, clear);
+        DrawRectangleGradientH(1160, 70, 120, 650, clear, edge);
+        DrawRectangleGradientV(0, 630, 1280, 90, clear, edge);
     }
-    if (button({1107, 10, 158, 47}, "Tạm dừng")) paused = true;
+    DrawRectangleGradientV(0, 0, 1280, 65, rgb(0x2b2842), rgb(0x171624));
+    DrawRectangle(0, 65, 1280, 5, shadow);
+    DrawRectangle(0, 66, 1280, 2, rgb(0xb98645));
+
+    // Hero and health
+    frameBox({10, 5, 86, 86}, danger ? ColorLerp(gold, blood, pulse) : gold, rgb(0x4d4668), ink);
+    DrawCircleGradient(53, 50, 38, Fade(gold, .3f), Fade(gold, 0));
+    art.champion({53, 54}, 3, 0, int(time * 6) % 6, false);
+    icon(heartIcon, 124, 24, danger && pulse > .5f ? 4 : 3, blood);
+    gauge({146, 9, 276, 30}, hp, hpTrail, blood, 25 / p.maxHp);
+    auto life = num(int(std::ceil(p.hp))) + " / " + num(int(p.maxHp));
+    for (auto [x, y] : {std::pair{-1, 0}, {1, 0}, {0, -1}, {1, 2}})
+        text(life, 284.f + x, 24.f + y, 20, shadow);
+    text(life, 284, 24, 20, WHITE);
+
+    // Dash
+    const bool ready = p.dashCooldown <= 0;
+    const Color wind = rgb(0x6fd9ff);
+    keycap("Space", 134, 52, ready);
+    gauge({170, 45, 160, 14}, 1 - p.dashCooldown / r.dashPeriod, 0,
+          ready ? wind : ColorBrightness(wind, -.35f));
+    text(ready ? "Lướt" : TextFormat("Lướt  %.1f", p.dashCooldown), 342, 52, 17, ready ? wind : soft, 0);
+
+    // Stage plaque
+    for (int k : {0, 1}) {
+        int q = 3 * k;
+        Color c = k ? rgb(0x201e31) : rgb(0xb98645);
+        DrawRectangle(532 + q, 0, 216 - 2 * q, 80 - q, c);
+        DrawRectangle(540 + q, 80 - q, 200 - 2 * q, 7, c);
+        DrawRectangle(548 + q, 87 - q, 184 - 2 * q, 6, c);
+    }
+    text("ẢI " + num(r.progress.stage) + (r.bossRoom() ? "  ·  BOSS" : "  ·  PHÒNG " + num(r.room)), 640,
+         14, 17, soft);
+    int left = int(std::ceil(r.duration - r.elapsed));
+    Color clock = left >= 30 ? gold : r.bossRoom() ? ColorLerp(ORANGE, blood, pulse) : mint;
+    text(TextFormat("%02d:%02d", left / 60, left % 60), 640, 43, 38, clock);
+    DrawRectangle(586, 73, 100, 2, rgb(0x5a546f));
+    for (int i = 1; i <= 4; ++i) {
+        float x = 550.f + 36 * i;
+        Color c = i < r.room ? rgb(0xb98645) : i == r.room ? paper : rgb(0x5a546f);
+        if (i == r.room) DrawCircleGradient(int(x), 74, 15, Fade(gold, .7f), Fade(gold, 0));
+        if (i == 4)
+            icon(skullIcon, x, 74, 2, c);
+        else {
+            DrawPoly({x, 74}, 4, 9, 0, shadow);
+            DrawPoly({x, 74}, 4, i == r.room ? 7.f : 6.f, 0, c);
+        }
+    }
+
+    // Kills, deck, pause
+    icon(skullIcon, 802, 33, 3, paper);
+    text(num(r.kills), 827, 25, 25, paper, 0);
+    text("hạ gục", 827, 47, 15, soft, 0);
+    text("Đội hình", 992, 33, 16, soft, 2);
+    slots(r.cards, 1004, 10, 46, false);
+    if (button({1206, 9, 60, 46}, "")) paused = true;
+    for (int x : {1227, 1239})
+        DrawRectangle(x, 22, 7, 20, paper);
+
     if (auto boss = r.boss()) {
-        DrawRectangle(407, 80, 466, 51, Fade(ink, .92f));
-        text(r.bossNames[r.progress.stage - 1], 640, 96, 19, paper);
-        bar({417, 110, 446, 14}, boss->hp / boss->maxHp, rgb(0xff7768));
-    } else if (std::fmod(r.elapsed, float(r.surgePeriod)) > r.surgePeriod - 3 &&
-               r.elapsed + 3 < r.duration) {
-        DrawRectangle(480, 85, 320, 39, Fade(ink, .9f));
-        text("Bầy quái đang áp sát!", 640, 104, 22, gold);
-    } else if (intro > 0) {
-        DrawRectangle(401, 85, 478, 39, Fade(ink, .83f));
-        text("Sống sót 5 phút   ·   Né đòn bằng Space", 640, 104, 20, paper);
+        const float life = boss->hp / boss->maxHp;
+        bossTrail = r.elapsed < .1f ? life : std::max(life, bossTrail - delta * .25f);
+        // Bosses close in from above, so their bar stays clear of them at the bottom edge.
+        frameBox({340, 655, 600, 53}, rgb(0x8d4152), Fade(rgb(0x33203a), .96f), Fade(ink, .96f), 2);
+        icon(skullIcon, 366, 681, 4, rgb(0xffb29a));
+        text(r.bossNames[r.progress.stage - 1], 394, 669, 19, paper, 0);
+        text(num(int(std::ceil(life * 100))) + "%", 926, 669, 17, soft, 2);
+        gauge({392, 681, 536, 19}, life, bossTrail, rgb(0xff7a45));
+        return;
+    }
+    const bool surge = std::fmod(r.elapsed, float(r.surgePeriod)) > r.surgePeriod - 3 &&
+                       r.elapsed + 3 < r.duration;
+    if (surge || intro > 0) {
+        frameBox({430, 101, 420, 42}, surge ? ColorLerp(gold, blood, pulse) : rim, Fade(ink, .92f),
+                 Fade(ink, .92f), 2);
+        text(surge ? "Bầy quái đang áp sát!" : "Sống sót 5 phút   ·   Né đòn bằng Space", 640, 122,
+             surge ? 22 : 19, surge ? gold : paper);
+    }
+}
+void Views::describe(const std::string &s, float x, float y, float width, float size) {
+    struct Word {
+        std::string s;
+        float w;
+    };
+    const float gap = MeasureTextEx(art.font, " ", size, .35f).x + .7f;
+    // Even out the lines so a single word is not left alone on the last one.
+    const float total = MeasureTextEx(art.font, s.c_str(), size, .35f).x;
+    if (total > width) width = std::min(width, total / std::ceil(total / width) * 1.15f);
+    std::vector<Word> row;
+    float used = 0;
+    // Numbers stand out so the three offers can be compared at a glance.
+    auto flush = [&] {
+        float at = x - used / 2;
+        for (auto &word : row) {
+            bool number = word.s.find_first_of("0123456789") != std::string::npos;
+            text(word.s, at, y, size, number ? gold : soft, 0);
+            at += word.w + gap;
+        }
+        row.clear();
+        used = 0;
+        y += size * 1.3f;
+    };
+    std::istringstream parts(s);
+    for (std::string word; parts >> word;) {
+        float w = MeasureTextEx(art.font, word.c_str(), size, .35f).x;
+        if (!row.empty() && used + gap + w > width) flush();
+        used += w + (row.empty() ? 0 : gap);
+        row.push_back({word, w});
+    }
+    flush();
+}
+void Views::cardBack(Rectangle b) {
+    frameBox(b, rgb(0xb98645), rgb(0x37325a), rgb(0x1b1a2b));
+    DrawRectangleLinesEx({b.x + 14, b.y + 14, b.width - 28, b.height - 28}, 2, rgb(0x5a5078));
+    float x = b.x + b.width / 2, y = b.y + b.height / 2;
+    DrawCircleGradient(int(x), int(y), 96, Fade(gold, .3f), Fade(gold, 0));
+    // The eclipse: a ring of light behind a dark disc.
+    DrawCircleV({x, y}, 52, gold);
+    DrawCircleV({x + 5, y - 3}, 48, ink);
+}
+void Views::cardFace(int slot, Rectangle b, bool over) {
+    const int c = r.choices[slot];
+    const Card &card = r.catalog[c];
+    const Color accent = accentOf(card.category), deep = ColorLerp(ink, accent, .3f);
+    const float x = b.x + b.width / 2, y = b.y;
+    const bool relic = card.category == Category::Artifact;
+    if (over)
+        for (int i = 1; i <= 4; ++i)
+            DrawRectangleRec({b.x - 4 * i, b.y - 4 * i, b.width + 8 * i, b.height + 8 * i},
+                             Fade(accent, .07f));
+    frameBox(b, over ? paper : accent, over ? rgb(0x3b3754) : rgb(0x302d47), rgb(0x1d1c2d));
+    // Header corners stay empty: 32 px at each side is reserved for per-card controls.
+    const float label = MeasureTextEx(art.font, kinds[int(card.category)], 17, .35f).x;
+    icon(*emblems[int(card.category)], x - label / 2 - 6, y + 27, 2, accent);
+    text(kinds[int(card.category)], x + 14, y + 27, 17, accent);
+
+    const Rectangle scene{b.x + 16, y + 48, b.width - 32, 148};
+    frameBox(scene, ColorLerp(ink, accent, .55f), rgb(0x1a1929), deep, 2);
+    BeginBlendMode(BLEND_ADDITIVE);
+    DrawCircleGradient(int(x), int(scene.y + 78), 72, Fade(accent, .38f), Fade(accent, 0));
+    EndBlendMode();
+    for (int k = 0; k < 16; ++k) {
+        float px = scene.x + 10 + (k * 97 + slot * 29) % int(scene.width - 20);
+        float py = scene.y + scene.height - 10 - std::fmod(k * k * 23 + time * (9 + k % 5), 128.f);
+        DrawRectangle(int(px), int(py), 3, 3, Fade(accent, .55f));
+    }
+    const float floor = scene.y + 126;
+    if (c < 6) {
+        DrawEllipse(int(x), int(floor), 104, 13, Fade(shadow, .6f));
+        DrawEllipse(int(x), int(floor - 2), 96, 9, ColorLerp(ink, accent, .42f));
+        const int step = int(time * 7);
+        if (c == 1)
+            art.champion({x, floor - 38}, 4, 0, step % 6, false, true);
+        else {
+            auto key = "ally" + num(c);
+            auto size = art.size(key);
+            const float scale = c == 0 ? 7 : c == 4 ? 4 : c == 5 ? 5 : 6;
+            for (int j : {-1, 1}) {
+                if (c < 3 && j > 0) break;
+                float at = c < 3 ? x : x + j * 50;
+                art.draw(key, {at, floor - size.y * scale / 2 + (c < 3 ? 0 : j * 3)}, size.y * scale,
+                         step + j + 1, c >= 3 && j > 0);
+            }
+        }
+    } else {
+        DrawRectangle(int(x) - 66, int(scene.y) + 8, 132, 132, shadow);
+        DrawRectangle(int(x) - 64, int(scene.y) + 10, 128, 128, deep);
+        portrait(c, {x, scene.y + 74}, 128, false);
+    }
+    const int have = relic ? 0 : int(std::count(r.cards.begin(), r.cards.end(), c));
+    if (have) {
+        DrawRectangle(int(scene.x) + 2, int(scene.y) + 120, 54, 26, Fade(shadow, .9f));
+        text("Có " + num(have), scene.x + 29, scene.y + 133, 17, gold);
+    }
+    text(card.name, x, y + 224, 28, paper);
+    DrawRectangle(int(x) - 60, int(y) + 245, 120, 2, ColorLerp(ink, accent, .5f));
+    DrawPoly({x, y + 246}, 4, 5, 0, accent);
+    describe(card.description, x, y + 271, b.width - 40, 18);
+    const Rectangle foot{b.x + 16, y + b.height - 54, b.width - 32, 38};
+    frameBox(foot, accent, over ? accent : rgb(0x29273d), over ? ColorBrightness(accent, -.2f) : ink, 2);
+    keycap(num(slot + 1), x - 32, foot.y + 19);
+    text("Chọn", x + 18, foot.y + 19, 20, over ? ink : accent);
+
+    if (!relic && slot == 0) { // Run::deal puts the card promised by the die first.
+        DrawRectangle(int(x) - 83, int(y) - 18, 166, 27, shadow);
+        DrawRectangle(int(x) - 81, int(y) - 16, 162, 23, accent);
+        text("Xúc xắc bảo đảm", x, y - 4, 17, ink);
     }
 }
 void Views::choices() {
-    bool relic = r.phase == Phase::Artifacts;
-    DrawRectangle(0, 0, 1280, 720, Fade(shadow, .88f));
-    text(relic ? "CỔ VẬT CỦA BOSS" : "RƯƠNG CHIẾN LỢI PHẨM", 640, 68, 38, gold);
-    if (!relic) {
-        art.draw("die" + num(rolling > 0 ? 1 + int(time * 22) % 6 : r.die), {395, 139}, 62);
-        text(rolling > 0 ? "Đang tung xúc xắc…"
-                         : "Mặt " + num(r.die) + "   ·   Bảo đảm có " +
-                               std::string(r.die <= 2   ? "lính"
-                                           : r.die <= 4 ? "phép thuật"
-                                                        : "anh hùng"),
-             449, 130, 23, paper, 0);
-        text("1–2  Lính      3–4  Phép thuật      5–6  Anh hùng", 449, 158, 18, soft, 0);
-    } else
-        text("Chọn một cổ vật để giữ cho các ải sau.", 640, 131, 23, paper);
-    if (rolling > 0) return;
-    for (int i = 0; i < 3; ++i) {
-        int c = r.choices[i];
-        const Card &card = r.catalog[c];
-        float x = 290 + 350 * i;
-        Rectangle box{x - 152, 207, 304, 330};
-        bool over = CheckCollisionPointRec(mouse, box);
-        if (over) box.y -= 7;
-        float y = box.y;
-        Color accent = relic ? gold : colors[int(card.category)];
-        panel(box, over ? paper : accent, over ? rgb(0x38364f) : panelBg);
-        text(std::array{"ANH HÙNG", "LÍNH", "PHÉP THUẬT", "CỔ VẬT"}[int(card.category)], x, y + 31, 18,
-             accent);
-        DrawCircleGradient(int(x), int(y + 119), 79, Fade(accent, .37f), BLANK);
-        if (c == 1)
-            art.champion({x, y + 118}, 4, 0, int(time * 7) % 6, false, true);
-        else if (c == 3 || c == 5) {
-            for (int j : {-1, 1})
-                art.draw("ally" + num(c), {x + j * 41, y + 116 + j * 6}, 62, int(time * 7) + j + 1,
-                         j > 0);
-        } else
-            art.draw(c < 6 ? "ally" + num(c) : "card" + num(c), {x, y + 117}, c == 4 ? 72 : 91,
-                     int(time * 7));
-        text(card.name, x, y + 195, 26, paper);
-        std::istringstream parts(card.description);
-        std::string line, word;
-        float row = y + 234;
-        while (parts >> word) {
-            auto test = line.empty() ? word : line + " " + word;
-            if (MeasureTextEx(art.font, test.c_str(), 19, .35f).x > 262) {
-                text(line, x, row, 19, soft);
-                line = word;
-                row += 24;
-            } else
-                line = test;
+    const bool relic = r.phase == Phase::Artifacts, ready = relic || rolling <= 0;
+    DrawRectangleGradientV(0, 0, 1280, 720, Fade(shadow, .95f), Fade(rgb(0x1a1730), .86f));
+    const std::string heading = relic ? "CỔ VẬT CỦA BOSS" : "RƯƠNG CHIẾN LỢI PHẨM";
+    text(heading, 640, 43, 38, gold);
+    const float half = MeasureTextEx(art.font, heading.c_str(), 38, .35f).x / 2 + 26;
+    DrawRectangleGradientH(int(640 - half - 150), 42, 150, 2, Fade(gold, 0), gold);
+    DrawRectangleGradientH(int(640 + half), 42, 150, 2, gold, Fade(gold, 0));
+    for (float x : {640 - half, 640 + half})
+        DrawPoly({x, 43}, 4, 7, 0, gold);
+
+    if (relic)
+        text("Chọn một cổ vật để giữ cho các ải sau.", 640, 118, 23, paper);
+    else {
+        const int face = ready ? r.die : 1 + int(time * 22) % 6;
+        const float hop = ready ? 0 : 7 * std::abs(std::sin(time * 19));
+        frameBox({250, 77, 780, 74}, rim, rgb(0x2b2940), ink, 2);
+        DrawEllipse(300, 144, 28, 5, Fade(shadow, .7f));
+        art.draw("die" + num(face), {300, 113 - hop}, 64);
+        if (!art.has("die1")) text(num(face), 300, 113, 42, gold);
+        for (int i = 0; i < 3; ++i) {
+            const int kind = std::array{1, 2, 0}[i];
+            const bool on = (face - 1) / 2 == i;
+            const Color accent = colors[kind];
+            Rectangle b{350.f + 224 * i, 88, 214, 52};
+            frameBox(b, on ? accent : rgb(0x45415a), on ? ColorLerp(ink, accent, .42f) : ink,
+                     on ? ColorLerp(ink, accent, .2f) : ink, 2);
+            icon(*emblems[kind], b.x + 28, b.y + 26, 3, on ? accent : rgb(0x77728c));
+            text(std::array{"Lính", "Phép thuật", "Anh hùng"}[i], b.x + 54, b.y + (on ? 18 : 26), 20,
+                 on ? paper : soft, 0);
+            if (on) text(ready ? "Bảo đảm một thẻ" : "Đang tung", b.x + 54, b.y + 38, 15, accent, 0);
+            text(std::array{"1–2", "3–4", "5–6"}[i], b.x + 202, b.y + (on ? 18 : 26), 18,
+                 on ? paper : rgb(0x8d88a3), 2);
         }
-        text(line, x, row, 19, soft);
-        text("[" + num(i + 1) + "]    Chọn", x, y + 302, 20, accent);
-        if ((over && click) || IsKeyPressed(KEY_ONE + i)) {
+    }
+
+    for (int i = 0; i < 3; ++i) {
+        Rectangle b{140.f + 350 * i, 182, 300, 376};
+        // Cards turn over one after another once the die has settled.
+        const float turn = relic ? 1 : ready ? std::clamp((dealt - i * .11f) / .26f, 0.f, 1.f) : 0;
+        const bool open = turn >= 1, over = open && CheckCollisionPointRec(mouse, b);
+        if (over) b.y -= 8;
+        const float squeeze = std::max(.02f, std::abs(1 - 2 * turn)), x = b.x + b.width / 2;
+        DrawEllipse(int(x), 566, 138 * squeeze, 8, Fade(shadow, .7f));
+        rlPushMatrix();
+        rlTranslatef(x, 0, 0);
+        rlScalef(squeeze, 1, 1);
+        rlTranslatef(-x, 0, 0);
+        if (turn < .5f)
+            cardBack(b);
+        else
+            cardFace(i, b, over);
+        rlPopMatrix();
+        if (open && ((over && click) || IsKeyPressed(KEY_ONE + i))) {
             if (r.choose(i)) {
                 intro = 2;
                 saveNow();
@@ -230,20 +494,26 @@ void Views::choices() {
             return;
         }
     }
+
+    const auto &owned = relic ? r.progress.artifacts : r.cards;
+    const float left = relic ? 490 : 140;
+    frameBox({left, 584, 300, 54}, rgb(0x4a465f), rgb(0x242237), ink, 2);
+    text(relic ? "Đang có" : "Đội hình", left + 20, 611, 20, paper, 0);
+    slots(owned, left + 132, 589, 44, true);
     if (!relic) {
-        if ((button({351, 585, 282, 55}, r.canReroll ? "Tung lại   ·   R" : "Đã tung lại", false,
-                    r.canReroll) ||
-             IsKeyPressed(KEY_R)) &&
-            r.reroll()) {
+        const bool can = ready && r.canReroll;
+        const bool pressed = button({490, 584, 300, 54}, r.canReroll ? "Tung lại" : "Đã tung lại", false, can);
+        keycap("R", 758, 611, can);
+        if ((pressed || (can && IsKeyPressed(KEY_R))) && r.reroll()) {
             rolling = .47f;
             saveNow();
         }
-        if (button({649, 585, 281, 55}, "Kỹ năng   ·   " + num(r.progress.points) + " điểm") ||
-            IsKeyPressed(KEY_K))
-            skills = true;
+        const bool tree = button({840, 584, 300, 54}, "Kỹ năng   ·   " + num(r.progress.points) + " điểm");
+        keycap("K", 1108, 611);
+        if (ready && (tree || IsKeyPressed(KEY_K))) skills = true;
     }
-    text(relic ? "Cổ vật có hiệu lực vĩnh viễn" : "Chọn một thẻ cho đội hình đến hết ải này.", 640, 675,
-         20, paper);
+    text(relic ? "Cổ vật có hiệu lực vĩnh viễn." : "Chọn một thẻ cho đội hình đến hết ải này.", 640, 682,
+         19, soft);
 }
 void Views::reward() {
     if (r.phase == Phase::Cards || r.phase == Phase::Artifacts) {
@@ -285,6 +555,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
                         : Vector2{-1, -1};
     click = interactive && IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
     time += dt;
+    delta = dt;
+    dealt = rolling > 0 ? 0 : dealt + dt;
     rolling = std::max(0.f, rolling - dt);
     if (interactive && IsKeyPressed(KEY_F11)) ToggleBorderlessWindowed();
 #ifdef KINGDOM_DEV

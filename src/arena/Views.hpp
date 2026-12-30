@@ -8,11 +8,18 @@ class Views {
     Save &save;
     Vector2 mouse{};
     bool click{}, skills{}, paused{}, dash{}, debug{}, saveError{};
-    float time{}, accumulator{}, rolling{}, intro{};
+    float time{}, delta{}, accumulator{}, rolling{}, intro{};
+    float dealt{9}, hpTrail{1}, bossTrail{1}; // Seconds since the die settled, then lagging bar fills.
     void text(const std::string &, float x, float y, float size, Color, int align = 1,
               bool heading = false);
     bool button(Rectangle, const std::string &, bool primary = false, bool enabled = true);
     void panel(Rectangle, Color rim, Color bg);
+    float keycap(const std::string &key, float x, float y, bool active = true);
+    void portrait(int card, Vector2 at, float box, bool moving);
+    void slots(const std::vector<int> &owned, float x, float y, float size, bool next);
+    void describe(const std::string &, float x, float y, float width, float size);
+    void cardBack(Rectangle);
+    void cardFace(int slot, Rectangle, bool over);
     void menu();
     void abilities();
     void reward();

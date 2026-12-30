@@ -22,6 +22,7 @@ class Art {
     Art &operator=(const Art &) = delete;
     ~Art();
     bool has(const std::string &key) const { return images.contains(key); }
+    Vector2 size(const std::string &key) const; // One frame in source pixels.
     void draw(const std::string &key, Vector2 at, float height, int frame = 0, bool flip = false,
               Color tint = WHITE) const;
     void field(const Run &r, float t);

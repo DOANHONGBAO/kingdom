@@ -52,6 +52,11 @@ Art::~Art() {
     for (Font f : {font, title})
         if (f.texture.id && f.texture.id != GetFontDefault().texture.id) UnloadFont(f);
 }
+Vector2 Art::size(const std::string &key) const {
+    const auto it = images.find(key);
+    if (it == images.end()) return {13, 13};
+    return {float(it->second.tex.width) / it->second.frames, float(it->second.tex.height)};
+}
 void Art::draw(const std::string &key, Vector2 at, float height, int frame, bool flip,
                Color tint) const {
     const auto it = images.find(key);
