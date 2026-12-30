@@ -1,5 +1,7 @@
 #include "Views.hpp"
+#include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 namespace fs = std::filesystem;
@@ -17,7 +19,7 @@ void draw(Views &view, bool live) {
 void check(bool ok) {
     if (!ok) throw std::runtime_error("Arena integration test failed");
 }
-void smoke(Run &r, Views &view, Save &save, bool capture) {
+void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     auto screenshot = [&](const char *filename) {
         for (int i = 0; i < 3; i++)
             draw(view, false);
@@ -95,8 +97,13 @@ void smoke(Run &r, Views &view, Save &save, bool capture) {
         r.progress.stage = i;
         r.progress.bestRoom = 3;
         check(r.resume({3, 7}, 4));
-        for (int j = 0; j < 145; ++j)
+        int seen = 0;
+        for (int j = 0; j < 145; ++j) {
             r.tick(.74f, .47f);
+            if (j > 60) draw(view, false);
+            seen = std::max(seen, art.fx.count());
+        }
+        check(seen > 20 && seen <= Fx::maxMotes + Fx::maxBursts + Fx::maxMarks);
         screenshot(TextFormat("boss%d.png", i));
         if (i == 1) {
             for (auto &enemy : r.enemies)
@@ -149,10 +156,51 @@ void smoke(Run &r, Views &view, Save &save, bool capture) {
         }
     fs::remove(save.file);
 }
+#ifdef KINGDOM_DEV
+// Kingdom.exe --effects N plays one scene frame by frame. Scenes 0..2 are the heroes with a
+// full squad and 3..5 are the bosses. Every fourth frame of the last three seconds is saved.
+void effects(Run &r, Views &view, Art &art, int scene) {
+    const int stage = scene < 3 ? 1 : scene - 2;
+    r.setHero(scene < 3 ? scene : 1);
+    r.progress.stage = stage;
+    r.progress.bestRoom = 3;
+    check(r.resume(scene < 3 ? std::vector<int>{6} : std::vector<int>{3, 5},
+                   scene < 3 ? 3 : 4));
+    int crowd = 0, peak = 0;
+    double total = 0, worst = 0;
+    const int warm = scene < 3 ? 7200 : 300, frames = 900;
+    for (int i = 0; i < warm + frames; ++i) {
+        r.player.hp = r.player.maxHp;
+        for (auto &e : r.enemies)
+            if (e.kind == Kind::Boss) e.hp = e.maxHp * (i < warm + frames / 2 ? .8f : .4f);
+        r.tick(std::cos(i * .012f) * (i % 240 < 90), std::sin(i * .012f) * (i % 240 < 90));
+        check(r.phase == Phase::Playing);
+        if (i < warm) continue;
+        const double start = GetTime();
+        draw(view, false);
+        const double spent = (GetTime() - start) * 1000;
+        total += spent;
+        if (i > warm + 90) worst = std::max(worst, spent);
+        crowd = std::max(crowd, int(r.enemies.size() + r.allies.size() + r.shots.size()));
+        if (i > warm + 90) peak = std::max(peak, art.fx.count()); // Skip the backlog of cues.
+        if (i >= warm + frames - 180 && i % 4 == 0) {
+            Image img = LoadImageFromScreen();
+            check(ExportImage(img, TextFormat("fx%d-%02d.png", scene, (i - warm - frames + 180) / 4)));
+            UnloadImage(img);
+        }
+    }
+    std::cout << "scene " << scene << ": " << total / frames << " ms average, " << worst << " ms worst, "
+              << crowd << " actors, " << peak << " effects\n";
+}
+#endif
 } // namespace
 int main(int argc, char **argv) try {
     std::string mode = argc > 1 ? argv[1] : "";
     bool capture = mode == "--capture", test = capture || mode == "--smoke";
+#ifdef KINGDOM_DEV
+    const bool showcase = mode == "--effects" && argc > 2;
+    test |= showcase;
+#endif
     SetConfigFlags(test ? FLAG_WINDOW_HIDDEN : FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Kingdom  |  Eclipse");
     if (!IsWindowReady()) return 1;
@@ -172,14 +220,24 @@ int main(int argc, char **argv) try {
     if (!fs::is_directory(maps)) maps = source / "assets_custom/maps";
     Art art(assets, maps);
     check(!test || (art.has("swamptree") && art.has("heaventree") && art.has("hellbrazier")));
+    auto sheet = base / "assets_custom/fx/fx.png";
+    if (!fs::is_regular_file(sheet)) sheet = source / "assets_custom/fx/fx.png";
+    art.fx.load(sheet);
+    check(!test || art.fx.ready());
     Run r(data, test ? 42 : std::random_device{}());
     Save save;
     save.file = test ? fs::temp_directory_path() /
                            ("kingdom-arena-" + std::to_string(std::random_device{}()) + ".json")
                      : base / "saves/arena.json";
     Views view(r, art, save, !test && !save.read(r));
+#ifdef KINGDOM_DEV
+    if (showcase) {
+        effects(r, view, art, std::clamp(std::atoi(argv[2]), 0, 5));
+        return 0;
+    }
+#endif
     if (test)
-        smoke(r, view, save, capture);
+        smoke(r, view, art, save, capture);
     else
         while (!WindowShouldClose())
             draw(view, true);

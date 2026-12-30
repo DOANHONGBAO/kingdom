@@ -240,6 +240,35 @@ void squads(const Path &data) {
           "Card granted mid-room was not applied");
 }
 
+// The knight cuts every enemy around him at once, and only the knight does so.
+void blades(const Path &data) {
+    for (int hero = 0; hero < 3; ++hero) {
+        Run run = chest(data, hero, {});
+        run.phase = Phase::Playing;
+        run.enemies.clear();
+        for (float side : {-70.f, 70.f, 400.f}) {
+            Enemy e;
+            e.id = 1000 + int(side);
+            e.x = run.player.x + side;
+            e.y = run.player.y;
+            e.radius = 15;
+            e.hp = e.maxHp = 500;
+            run.enemies.push_back(e);
+        }
+        run.tick();
+        const bool both = run.enemies[0].hp < 500 && run.enemies[1].hp < 500;
+        check(both == (hero == 1) && run.enemies[2].hp == 500, "Spinning slash hit the wrong enemies");
+        check(std::any_of(run.cues.begin(), run.cues.end(),
+                          [](auto &c) { return c.type == Cue::Slash; }) == (hero == 1),
+              "Slash effect cue missing");
+        for (int n = 0; n < 600; ++n) {
+            run.player.hp = run.player.maxHp;
+            run.tick();
+        }
+        check(run.cues.size() <= Run::maxCues, "Undrained cues grew without limit");
+    }
+}
+
 void synergies(const Path &data) {
     for (int i = 0; i < 9; ++i) {
         Run probe(data, 1);
@@ -444,6 +473,7 @@ int main(int argc, char **argv) try {
     roaming(data);
     dice(data);
     squads(data);
+    blades(data);
     synergies(data);
     drafting(data);
     campaign(data);

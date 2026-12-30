@@ -5,7 +5,7 @@
 // No image files, so it looks the same with or without the local art set.
 namespace arena {
 namespace {
-Color pixel(char c) {
+Color tone(char c) {
     switch (c) {
     case '#': return rgb(0x17162b);
     case 'b': return rgb(0x5b3427);
@@ -79,7 +79,7 @@ void Art::stamp(const std::vector<const char *> &rows, Vector2 at, float size, C
     for (std::size_t y = 0; y < rows.size(); ++y)
         for (int x = 0; rows[y][x]; ++x)
             if (rows[y][x] != '.')
-                DrawRectangleRec({x0 + x * size, y0 + y * size, size, size}, ColorTint(pixel(rows[y][x]), tint));
+                DrawRectangleRec({x0 + x * size, y0 + y * size, size, size}, ColorTint(tone(rows[y][x]), tint));
 }
 void Art::chest(Vector2 at, float size) const { stamp(chestRows, at, size); }
 void Art::shard(Vector2 at, float size) const { stamp(shardRows, at, size); }

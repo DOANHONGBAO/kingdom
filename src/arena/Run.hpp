@@ -57,6 +57,13 @@ struct Effect {
     float x{}, y{}, radius{}, remaining{}, duration{};
     bool hostile{};
 };
+// Something worth showing. The view drains these each frame and they never affect play.
+struct Cue {
+    enum Type { Shot, Hit, Kill, Blast, Slash, Cast } type{};
+    float x{}, y{}, dx{1}, dy{}, size{};
+    int card{-1};
+    bool hostile{}, burning{}; // For a Slash, burning marks the evolved gold blade.
+};
 struct Card {
     Category category{};
     std::string name, description;
@@ -89,6 +96,8 @@ class Run {
     std::vector<Warning> warnings;
     std::vector<Ally> allies;
     std::vector<Effect> effects;
+    std::vector<Cue> cues; // At most maxCues wait for the view, and later ones are dropped.
+    static constexpr std::size_t maxCues = 192;
     std::vector<Card> catalog;
     int hero{1};                  // The one hero, 0..2. Counts as the first copy of its card.
     std::vector<int> cards;       // Campaign picks. 0..2 heroes, 3..5 troops, 6..8 spells.
@@ -203,6 +212,8 @@ class Run {
     void announce(std::string message);
     float chance(float min, float max);
     int pick(int n);
+    bool slash();
+    void cue(const Cue &c);
     [[nodiscard]] float random(float min, float max);
 };
 

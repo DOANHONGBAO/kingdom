@@ -138,7 +138,7 @@ void Views::heroes() {
     text("Bạn điều khiển một anh hùng. Lính trong rương sẽ đi theo, tối đa " + num(r.maxSoldiers) + ".",
          640, 94, 20, soft);
     static constexpr std::array<const char *, 3> style{"Bắn tên rất nhanh, chạy nhanh, máu mỏng.",
-                                                       "Chém kiếm khí, máu dày, dễ làm quen.",
+                                                       "Chém xoay cận chiến, máu dày.",
                                                        "Cầu lửa chậm nhưng nổ lan cả bầy."};
     static constexpr std::array<const char *, 3> traits{"Máu", "Sát thương", "Tốc đánh"};
     static constexpr int rating[3][3]{{2, 2, 5}, {5, 3, 4}, {3, 5, 2}};

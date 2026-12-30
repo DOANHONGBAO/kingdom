@@ -38,7 +38,7 @@
   ],
   "heroes": [
     { "hp": 0.92, "speed": 1.06, "damage": 1.0, "period": 0.85 },
-    { "hp": 1.0, "speed": 1.0, "damage": 1.0, "period": 1.0 },
+    { "hp": 1.0, "speed": 1.0, "damage": 1.35, "period": 0.9, "slash": 125 },
     { "hp": 1.0, "speed": 1.0, "damage": 1.0, "period": 1.3, "blast": 62 }
   ],
   "squad": { "max_soldiers": 10, "max_banished": 3 },
@@ -57,7 +57,7 @@
     ["Nữ xạ thủ", "Tăng 18% tốc đánh.",
      "Nữ thần săn bắn", "Mỗi lần bắn ba mũi tên xuyên 1 quái."],
     ["Kỵ sĩ bình minh", "Thêm 35 máu tối đa.",
-     "Thánh kỵ nhật thực", "Kiếm khí lớn xuyên 2 quái, giảm 20% sát thương nhận vào."],
+     "Thánh kỵ nhật thực", "Vòng chém rộng thêm 30%, giảm 20% sát thương nhận vào."],
     ["Pháp sư lửa", "Tăng 25% sát thương.",
      "Đại pháp sư hỏa ngục", "Cầu lửa nổ rộng thêm 50% và thiêu cháy quái."],
     ["Đội xạ thủ", "Hai xạ thủ bắn nhanh quanh bạn.",

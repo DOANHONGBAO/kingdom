@@ -53,7 +53,7 @@ Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước là
 
 Mở rương để tung xúc xắc. Mặt 1–2 đảm bảo có thẻ lính, 3–4 có phép, 5–6 có anh hùng. Hai thẻ còn lại lấy ngẫu nhiên. Chọn một thẻ để giữ đến hết chiến dịch, hoặc tung lại một lần.
 
-- **Anh hùng và lính:** người chơi điều khiển một trong ba anh hùng, chọn ở đại sảnh. Rương chỉ đưa thẻ của anh hùng đang chọn. Đổi anh hùng ở đại sảnh sẽ chuyển các bản đã ghép sang anh hùng mới. Mỗi thẻ lính gọi hai lính, tổng cộng tối đa 10. Lính vượt giới hạn tăng sát thương cho cả đội.
+- **Anh hùng và lính:** người chơi điều khiển một trong ba anh hùng, chọn ở đại sảnh. Rương chỉ đưa thẻ của anh hùng đang chọn. Đổi anh hùng ở đại sảnh sẽ chuyển các bản đã ghép sang anh hùng mới. Mỗi thẻ lính gọi hai lính, tổng cộng tối đa 10. Lính vượt giới hạn tăng sát thương cho cả đội. Kỵ sĩ chỉ đánh cận chiến, chém xoay trúng mọi quái trong bán kính 125.
 - **Tiến hóa:** ba bản giống nhau hợp thành dạng mạnh hơn. Anh hùng khởi đầu tính là bản đầu tiên. Ba thẻ lính cùng loại trở thành ba lính tinh nhuệ.
 - **Cộng hưởng:** chín cặp thẻ mở hiệu ứng riêng, liệt kê trong màn tạm dừng và `synergies` của cấu hình.
 - **Giữ và loại:** thẻ được giữ chắc chắn có mặt ở lượt sau, kể cả khi tung lại. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.

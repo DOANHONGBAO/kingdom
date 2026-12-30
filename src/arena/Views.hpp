@@ -11,6 +11,12 @@ class Views {
     bool click{}, skills{}, paused{}, dash{}, debug{}, saveError{};
     float time{}, delta{}, accumulator{}, rolling{}, intro{};
     float dealt{9}, hpTrail{1}, bossTrail{1}; // Seconds since the die settled, then lagging bar fills.
+    struct Type {
+        Font face;
+        float px, spacing;
+    };
+    Type type(float size, bool heading = false) const;
+    float measure(const std::string &, float size) const;
     void text(const std::string &, float x, float y, float size, Color, int align = 1,
               bool heading = false);
     bool button(Rectangle, const std::string &, bool primary = false, bool enabled = true);
