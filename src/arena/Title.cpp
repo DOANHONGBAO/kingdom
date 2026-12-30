@@ -119,19 +119,20 @@ void Views::title() {
         {"Cài đặt", "", true},
         {"Thoát", "", true},
     }};
+    constexpr int count = web::on ? 5 : 6; // A page has no way out but its tab.
     int pressed = -1;
     if (!confirming) {
         const int step = IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S) ? 1
-                         : IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W) ? 5
+                         : IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W) ? count - 1
                                                                        : 0;
-        cursor = (cursor + step) % 6;
-        if (!items[cursor].enabled) cursor = (cursor + (step ? step : 1)) % 6;
+        cursor = (cursor + step) % count;
+        if (!items[cursor].enabled) cursor = (cursor + (step ? step : 1)) % count;
         if (IsKeyPressed(KEY_ENTER)) pressed = cursor;
         if (IsKeyPressed(KEY_K)) pressed = 3;
     }
     const Vector2 pointer = mouse;
     if (confirming) mouse = {-1, -1};
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < count; ++i) {
         const Rectangle b{130, 236.f + 70 * i, 400, 54};
         if (items[i].enabled && CheckCollisionPointRec(mouse, b)) cursor = i;
         const bool on = cursor == i;
@@ -179,6 +180,10 @@ void Views::title() {
 }
 
 void Views::applySettings() {
+    if (web::on) { // The page decides the size, and the screen the frame rate.
+        saveError |= !settings.write();
+        return;
+    }
     if (IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) != settings.fullscreen) ToggleBorderlessWindowed();
     const int screen = GetCurrentMonitor(), wide = GetMonitorWidth(screen), high = GetMonitorHeight(screen);
     while (settings.size > 0 && (settings.sizes[settings.size][0] > wide || settings.sizes[settings.size][1] > high))
@@ -195,7 +200,7 @@ void Views::applySettings() {
 }
 
 float Views::loudness() const {
-    if (settings.autoPause && !IsWindowFocused()) return 0;
+    if (settings.autoPause && !(IsWindowFocused() && web::focused())) return 0;
     const bool waiting = r.phase == Phase::Cards || r.phase == Phase::Chest ||
                          (r.phase == Phase::Playing && (paused || bagOpen || options));
     const float level = float(settings.music) / 10; // Squared, because ears hear ratios.
@@ -207,6 +212,7 @@ void Views::settingsScreen() {
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .8f));
     panel({310, 60, 660, 600}, gold, ink);
     text("CÀI ĐẶT", 640, 108, 38, gold);
+    if (web::on) settings.fullscreen = web::fullscreen(); // Esc leaves it as well.
     const auto [w, h] = settings.sizes[settings.size];
     auto state = [](bool on) { return std::string(on ? "Bật" : "Tắt"); };
     struct Row {
@@ -215,8 +221,8 @@ void Views::settingsScreen() {
         bool enabled;
     };
     const std::array<Row, 6> rows{{{"Toàn màn hình", state(settings.fullscreen), true},
-                                   {"Kích thước cửa sổ", num(w) + " × " + num(h), !settings.fullscreen},
-                                   {"Giới hạn khung hình", num(settings.rates[settings.rate]) + " FPS", true},
+                                   {"Kích thước cửa sổ", web::on ? "Theo trang web" : num(w) + " × " + num(h), !web::on && !settings.fullscreen},
+                                   {"Giới hạn khung hình", web::on ? "Theo màn hình" : num(settings.rates[settings.rate]) + " FPS", !web::on},
                                    {"Rung màn hình", state(settings.shake), true},
                                    {"Tự dừng khi rời cửa sổ", state(settings.autoPause), true},
                                    {"Hiện số khung hình", state(settings.showFps), true}}};
@@ -224,7 +230,8 @@ void Views::settingsScreen() {
         const float y = 146.f + 49 * i;
         text(rows[i].label, 360, y + 21, 20, rows[i].enabled ? paper : soft, 0);
         if (!button({700, y, 220, 42}, rows[i].value, false, rows[i].enabled)) continue;
-        if (i == 0) settings.fullscreen = !settings.fullscreen;
+        if (i == 0 && web::on) web::toggleFullscreen();
+        else if (i == 0) settings.fullscreen = !settings.fullscreen;
         if (i == 1) {
             const int screen = GetCurrentMonitor(), next = (settings.size + 1) % 4;
             const bool fits = settings.sizes[next][0] <= GetMonitorWidth(screen) &&

@@ -1,4 +1,5 @@
 #include "arena/Records.hpp"
+#include "arena/Web.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -27,6 +28,7 @@ void keepCopy(const std::filesystem::path &file) {
     copy += ".bak";
     std::error_code failed;
     std::filesystem::copy_file(file, copy, std::filesystem::copy_options::overwrite_existing, failed);
+    if (!failed) web::keep(copy);
 }
 
 bool replaceFile(const std::filesystem::path &temp, const std::filesystem::path &file) {
@@ -34,7 +36,7 @@ bool replaceFile(const std::filesystem::path &temp, const std::filesystem::path 
     for (int i = 0; i < 12; ++i) { // A quarter of a second at most, and only when it fails.
         if (i) std::this_thread::sleep_for(std::chrono::milliseconds(20));
         std::filesystem::rename(temp, file, failed);
-        if (!failed) return true;
+        if (!failed) return web::keep(file);
     }
     return false;
 }

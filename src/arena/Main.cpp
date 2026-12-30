@@ -1,12 +1,16 @@
 #include "Dice.hpp"
 #include "Jukebox.hpp"
 #include "Views.hpp"
+#include "Web.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <source_location>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 namespace fs = std::filesystem;
 using namespace arena;
 namespace {
@@ -19,6 +23,7 @@ void draw(Views &view, bool live) {
     view.frame(live ? GetFrameTime() : 1.f / 60, scale, offset, live);
     EndDrawing();
 }
+#ifndef __EMSCRIPTEN__ // The smoke and capture tests run on the desktop.
 void check(bool ok, std::source_location at = std::source_location::current()) {
     if (!ok) throw std::runtime_error("Arena integration test failed at Main.cpp:" + std::to_string(at.line()));
 }
@@ -762,7 +767,47 @@ void march(Run &r, Views &view, int stage) {
     std::cout << "stage " << stage << ": " << seen << " steps towards the player, all facing it\n";
 }
 #endif
+#endif
 } // namespace
+#ifdef __EMSCRIPTEN__
+namespace {
+// Lives until the page closes, because the browser calls frame() after main() has returned.
+struct Page {
+    Art art{"/assets_local/arena", "/assets_custom/maps"};
+    Run run{"/data", std::random_device{}()};
+    Save save;
+    Views view;
+    Jukebox music{"/data/music.json", "/assets_cc0/music"};
+    Page() : save(at("/saves/arena.json")), view(run, art, save, !save.read(run)) {
+        art.fx.load("/assets_custom/fx/fx.png");
+    }
+    static Save at(const fs::path &file) {
+        web::restore(file.parent_path());
+        Save s;
+        s.file = file;
+        return s;
+    }
+    void frame() {
+        if (const auto [w, h] = web::view(); w != GetScreenWidth() || h != GetScreenHeight()) SetWindowSize(w, h);
+        draw(view, true);
+        music.update(run, view.onTitle(), view.loudness(), GetFrameTime());
+    }
+};
+} // namespace
+int main() try {
+    SetTraceLogLevel(LOG_WARNING);
+    const auto [w, h] = web::view();
+    InitWindow(w, h, "Kingdom  |  Cổng Nhật Thực");
+    if (!IsWindowReady()) return 1;
+    SetExitKey(KEY_NULL);
+    emscripten_set_main_loop_arg([](void *page) { static_cast<Page *>(page)->frame(); }, new Page, 0, false);
+    return 0;
+} catch (const std::exception &e) {
+    std::cerr << e.what() << '\n';
+    emscripten_run_script("Module.onAbort()");
+    return 1;
+}
+#else
 int main(int argc, char **argv) try {
     std::string mode = argc > 1 ? argv[1] : "";
     bool capture = mode == "--capture", test = capture || mode == "--smoke";
@@ -830,3 +875,4 @@ int main(int argc, char **argv) try {
     std::cerr << e.what() << '\n';
     return 1;
 }
+#endif

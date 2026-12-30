@@ -51,6 +51,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Tốc độ x1, x2, x3 | `Views::setSpeed`, lưu trong `Settings`. Chỉ đổi số bước mô phỏng mỗi khung hình. |
 | Túi đồ | [Bag.cpp](src/arena/Bag.cpp). Hệ của tướng và lính nối vào qua `elementOf` trong [Bag.hpp](src/arena/Bag.hpp). |
 | Lưu và khôi phục | [Save.cpp](src/arena/Save.cpp) và các hàm `Run::restore`, `Run::resume` |
+| Bản trình duyệt, CI/CD | [docs/WEB.md](docs/WEB.md), [Web.cpp](src/arena/Web.cpp), [web.yml](.github/workflows/web.yml). Tệp hình mới phải nằm trong thư mục được kê ở phần `EMSCRIPTEN` của CMakeLists.txt. |
 | Cấp độ Nhật thực, đấu boss, vô tận, thử thách ngày | [Modes.hpp](src/arena/Modes.hpp), [Modes.cpp](src/arena/Modes.cpp), màn hình ở [ModeViews.cpp](src/arena/ModeViews.cpp), chỉ số ở mục `modes` của `data/arena.json`. `Run::enter` cất chiến dịch, `Run::menu` trả lại. Luật mới thêm vào cuối `enum Law`. Kỷ lục ở `saves/arena-trials.json`. Đo độ khó bằng bot: `modes_tests data --bots 2 1` (chế độ 1–3). |
 
 **Bản thủ thành M1** ở commit `b266582`. `src/main.cpp`, các thư mục mã ngoài `src/arena/`, `data/maps/`, `docs/GDD.md`, `ASSET_SPEC.md`, `BALANCE_MATH.md` và `REFERENCE_NOTES.md` thuộc bản cũ. Xem [CMakeLists.txt](CMakeLists.txt) để biết tệp nào thực sự được biên dịch.

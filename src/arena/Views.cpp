@@ -126,9 +126,14 @@ void Views::text(const std::string &s, float x, float y, float size, Color tint,
                  bool heading) {
     auto [face, px, spacing] = type(size, heading);
     std::string line = s;
-    if (face.texture.id == art.pixel.texture.id) // Its spaces are as wide as letters.
+    if (face.texture.id == art.pixel.texture.id) { // Its spaces are as wide as letters.
         for (std::size_t i; (i = line.find("  ")) != std::string::npos;)
             line.erase(i, 1);
+        // It has no arrows. The letters stand for keys that do the same.
+        for (auto [arrow, stand] : {std::pair{"→", ">"}, {"←", "<"}, {"↑", "W"}, {"↓", "S"}})
+            for (std::size_t i; (i = line.find(arrow)) != std::string::npos;)
+                line.replace(i, std::string(arrow).size(), stand);
+    }
     float w = MeasureTextEx(face, line.c_str(), px, spacing).x;
     DrawTextEx(face, line.c_str(), {std::round(x - w * align * .5f), std::round(y - px * .53f)}, px, spacing,
                tint);
@@ -623,7 +628,7 @@ void Views::reward() {
 void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     mouse = interactive ? Vector2{(GetMouseX() - offset.x) / scale, (GetMouseY() - offset.y) / scale}
                         : Vector2{-1, -1};
-    click = interactive && IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
+    click = interactive && (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) | web::tapped());
     time += dt;
     delta = dt;
     dealt = rolling > 0 ? 0 : dealt + dt;
@@ -634,7 +639,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         click = false;
     }
     if (!paused) toast = std::max(0.f, toast - dt);
-    if (interactive && IsKeyPressed(KEY_F11)) {
+    if (interactive && !web::on && IsKeyPressed(KEY_F11)) {
         settings.fullscreen = !settings.fullscreen;
         applySettings();
     }
@@ -644,7 +649,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     if (interactive && IsKeyPressed(KEY_B) && (bagOpen || bagAllowed())) bagOpen = !bagOpen;
     if (r.phase == Phase::Playing && interactive && !options && !bagOpen) {
         if (IsKeyPressed(KEY_P) || IsKeyPressed(KEY_ESCAPE)) paused = !paused;
-        if (settings.autoPause && !IsWindowFocused()) paused = true;
+        if (settings.autoPause && !(IsWindowFocused() && web::focused())) paused = true;
         if (!paused) {
             intro = std::max(0.f, intro - dt);
             float dx =
@@ -777,7 +782,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     if (settings.showFps && !debug) text(TextFormat("%d FPS", GetFPS()), 1268, r.phase == Phase::Playing && showMap ? 504 : 706, 16, soft, 2);
     if (saveError)
         text("Không thể đọc hoặc ghi tiến trình", 640, 22, 17, ORANGE);
-    else if (!art.has("soldier") || !art.has("relic31"))
+    else if (!web::on && (!art.has("soldier") || !art.has("relic31")))
         text("Thiếu ảnh cục bộ", 1140, r.phase == Phase::Playing && showMap ? 530 : 692, 18, ORANGE);
     EndMode2D();
     EndScissorMode();

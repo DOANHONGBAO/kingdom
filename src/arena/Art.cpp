@@ -76,12 +76,19 @@ Art::Art(const fs::path &dir, const fs::path &maps) {
         if (pixel.texture.id) SetTextureFilter(pixel.texture, TEXTURE_FILTER_BILINEAR);
         break;
     }
+    // Without the Windows fonts, as in a browser, the game's own font writes the small text too.
+    if (pixel.texture.id && font.texture.id == GetFontDefault().texture.id) {
+        GenTextureMipmaps(&pixel.texture);
+        SetTextureFilter(pixel.texture, TEXTURE_FILTER_TRILINEAR);
+        font = title = pixel;
+    }
 }
 Art::~Art() {
     if (ground.id) UnloadTexture(ground);
     if (veil.id) UnloadTexture(veil);
     for (auto &[key, img] : images)
         UnloadTexture(img.tex);
+    if (font.texture.id == pixel.texture.id) font = title = GetFontDefault();
     for (Font f : {font, title, pixel})
         if (f.texture.id && f.texture.id != GetFontDefault().texture.id) UnloadFont(f);
 }

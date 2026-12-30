@@ -1,0 +1,26 @@
+#pragma once
+#include <filesystem>
+#include <utility>
+namespace arena::web {
+// What the browser build does differently. On a desktop these do nothing.
+enum class Fetch { Loading, Ready, Failed };
+#ifdef __EMSCRIPTEN__
+constexpr bool on = true;
+void restore(const std::filesystem::path &folder); // Puts the saves of this browser into the folder.
+bool keep(const std::filesystem::path &file);      // Copies a written save to the browser at once.
+Fetch fetch(const std::filesystem::path &file);    // Downloads a file of the site on first use.
+std::pair<int, int> view();                        // Pixels of the page, at most 2560 by 1440.
+bool focused();
+bool tapped(); // The page was clicked since the last call. raylib misses a press shorter than a frame.
+bool fullscreen();
+void toggleFullscreen();
+#else
+constexpr bool on = false;
+inline bool keep(const std::filesystem::path &) { return true; }
+inline Fetch fetch(const std::filesystem::path &) { return Fetch::Ready; }
+inline bool focused() { return true; }
+inline bool tapped() { return false; }
+inline bool fullscreen() { return false; }
+inline void toggleFullscreen() {}
+#endif
+} // namespace arena::web

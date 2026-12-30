@@ -222,6 +222,10 @@ cmake --install build/release --component Game --prefix out/Kingdom-Eclipse
 
 Bài kiểm thử `campaign` thử cả các lượt chơi theo chỉ số thật và các ca tăng máu để kiểm tra chuyển phòng. Bài `omens` kiểm tra nhật thực, quái tinh anh, phòng bí mật, sát thương theo thẻ và kỷ lục. Bài `arena_ui` dựng cảnh bằng OpenGL, chạy 300 giây thời gian mô phỏng, kiểm tra lưu rồi nạp lại, chọn thẻ và chuyển ải. Bài `repository` kiểm tra quy tắc Git và cấu hình ải.
 
+## Bản chơi trên trình duyệt
+
+GitHub Actions build bản WebAssembly ở mỗi lần đẩy mã và đăng `main` lên Cloudflare Pages. Cách bật, cách build trên máy và điểm khác bản Windows nằm trong [docs/WEB.md](docs/WEB.md).
+
 ## Hình ảnh cục bộ
 
 Bộ hình nằm trong `assets_local/`, không đưa vào Git hoặc gói cài đặt. Bản chạy trên máy phát triển tìm ảnh ở cạnh chương trình rồi tại gốc dự án khi biên dịch. Thiếu ảnh thì xuất hiện hình thế chỗ đơn giản. Không cần kết nối mạng để chơi. Chi tiết trong [ghi chú tài nguyên](docs/ARENA_ASSETS.md).

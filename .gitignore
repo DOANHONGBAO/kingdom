@@ -19,6 +19,7 @@ saves/
 .cache/
 .venv/
 __pycache__/
+/node_modules/
 CMakeFiles/
 CMakeCache.txt
 CMakeUserPresets.json

@@ -1,0 +1,71 @@
+#include "Web.hpp"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include <string>
+// localStorage keeps a save the moment it is written, also when the tab closes right after.
+// clang-format off
+EM_JS(void, kingdomRestore, (const char *path), {
+    const folder = UTF8ToString(path);
+    FS.mkdirTree(folder);
+    try {
+        for (let i = 0; i < localStorage.length; ++i) {
+            const key = localStorage.key(i);
+            if (key.startsWith("kingdom/")) FS.writeFile(folder + "/" + key.slice(8), localStorage.getItem(key));
+        }
+    } catch (e) { console.warn("Saves cannot be read", e); }
+});
+EM_JS(int, kingdomKeep, (const char *path), {
+    try {
+        const file = UTF8ToString(path);
+        localStorage.setItem("kingdom/" + file.split("/").pop(), FS.readFile(file, { encoding: "utf8" }));
+        return 1;
+    } catch (e) { console.warn("Save cannot be kept", e); return 0; }
+});
+EM_JS(int, kingdomFetch, (const char *path), {
+    const file = UTF8ToString(path);
+    const files = Module.kingdomFiles ||= {};
+    if (files[file] === undefined) {
+        files[file] = 0;
+        fetch(file.slice(1)).then(r => {
+            if (!r.ok) throw new Error(r.status);
+            return r.arrayBuffer();
+        }).then(bytes => {
+            FS.mkdirTree(file.slice(0, file.lastIndexOf("/")));
+            FS.writeFile(file, new Uint8Array(bytes));
+            files[file] = 1;
+        }).catch(e => { console.warn("Cannot load " + file, e); files[file] = 2; });
+    }
+    return files[file];
+});
+EM_JS(int, kingdomView, (int high), {
+    const ratio = window.devicePixelRatio || 1, w = window.innerWidth * ratio, h = window.innerHeight * ratio;
+    const fit = Math.min(1, 2560 / w, 1440 / h);
+    return Math.max(1, Math.round((high ? h : w) * fit));
+});
+EM_JS(int, kingdomFocused, (), { return document.hasFocus() && !document.hidden ? 1 : 0; });
+EM_JS(int, kingdomTapped, (), {
+    if (Module.kingdomTap === undefined) {
+        Module.kingdomTap = 0;
+        Module.canvas.addEventListener("mousedown", e => { if (e.button === 0) Module.kingdomTap = 1; });
+    }
+    const tap = Module.kingdomTap;
+    Module.kingdomTap = 0;
+    return tap;
+});
+EM_JS(int, kingdomFull, (), { return document.fullscreenElement ? 1 : 0; });
+EM_JS(void, kingdomToggleFull, (), {
+    const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+    change?.catch(() => {});
+});
+// clang-format on
+namespace arena::web {
+void restore(const std::filesystem::path &folder) { kingdomRestore(folder.string().c_str()); }
+bool keep(const std::filesystem::path &file) { return kingdomKeep(file.string().c_str()); }
+Fetch fetch(const std::filesystem::path &file) { return Fetch(kingdomFetch(file.string().c_str())); }
+std::pair<int, int> view() { return {kingdomView(0), kingdomView(1)}; }
+bool focused() { return kingdomFocused(); }
+bool tapped() { return kingdomTapped(); }
+bool fullscreen() { return kingdomFull(); }
+void toggleFullscreen() { kingdomToggleFull(); }
+} // namespace arena::web
+#endif

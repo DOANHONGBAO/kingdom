@@ -7,6 +7,12 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 include(FetchContent)
 set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+if(EMSCRIPTEN) # The browser build, see docs/WEB.md.
+    set(PLATFORM Web CACHE STRING "" FORCE)
+    set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+    add_compile_options(-fwasm-exceptions)
+    add_link_options(-fwasm-exceptions)
+endif()
 set(CUSTOMIZE_BUILD ON CACHE BOOL "" FORCE)
 # Kingdom uses PNG and WAV/OGG. Omit raylib's unused tracker decoder.
 set(SUPPORT_FILEFORMAT_MOD OFF CACHE BOOL "" FORCE)
@@ -31,7 +37,7 @@ endif()
 set_property(TARGET raylib PROPERTY COMPILE_DEFINITIONS "${raylib_defs}")
 
 add_library(arena_sim src/arena/Goals.cpp src/arena/Weapons.cpp src/arena/Exploration.cpp src/arena/Run.cpp src/arena/Foes.cpp src/arena/Omens.cpp
-    src/arena/Levels.cpp src/arena/Evolution.cpp src/arena/Records.cpp src/arena/Score.cpp src/arena/Modes.cpp)
+    src/arena/Levels.cpp src/arena/Evolution.cpp src/arena/Records.cpp src/arena/Score.cpp src/arena/Modes.cpp src/arena/Web.cpp)
 target_include_directories(arena_sim PUBLIC src)
 target_link_libraries(arena_sim PUBLIC nlohmann_json::nlohmann_json)
 if(MINGW)
@@ -54,6 +60,26 @@ if(KINGDOM_DEV)
 endif()
 
 # A local launch can use the sibling assets_local directory. Never bundle extracted images.
+if(EMSCRIPTEN)
+    set_target_properties(Kingdom PROPERTIES OUTPUT_NAME index SUFFIX .html
+        LINK_DEPENDS "${CMAKE_SOURCE_DIR}/web/shell.html;${CMAKE_SOURCE_DIR}/data/arena.json;${CMAKE_SOURCE_DIR}/data/music.json")
+    target_link_options(Kingdom PRIVATE -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=64MB -sSTACK_SIZE=1MB
+        -sFORCE_FILESYSTEM -sEXPORTED_RUNTIME_METHODS=HEAPF32 -sENVIRONMENT=web --shell-file "${CMAKE_SOURCE_DIR}/web/shell.html")
+    # Named one by one, so that nothing from assets_local can ever get in.
+    foreach(part data/arena.json data/music.json assets_custom/maps assets_custom/cast assets_custom/foes
+                 assets_custom/fonts assets_custom/heroes assets_custom/fx)
+        target_link_options(Kingdom PRIVATE "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/${part}@/${part}\"")
+    endforeach()
+    # The music is not in index.data. The game fetches each track when it is first needed.
+    install(FILES "${CMAKE_BINARY_DIR}/index.html" "${CMAKE_BINARY_DIR}/index.js" "${CMAKE_BINARY_DIR}/index.wasm"
+        "${CMAKE_BINARY_DIR}/index.data" web/_headers DESTINATION . COMPONENT Web)
+    install(DIRECTORY assets_cc0/music DESTINATION assets_cc0 COMPONENT Web)
+    install(FILES "${raylib_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME raylib.txt COMPONENT Web)
+    install(FILES "${json_SOURCE_DIR}/LICENSE.MIT" DESTINATION licenses RENAME nlohmann-json.txt COMPONENT Web)
+    install(FILES assets_custom/fonts/OFL.txt DESTINATION licenses RENAME VT323.txt COMPONENT Web)
+    install(FILES assets_custom/foes/LICENSE.txt DESTINATION licenses RENAME ninja-adventure.txt COMPONENT Web)
+    return()
+endif()
 install(TARGETS Kingdom RUNTIME DESTINATION . COMPONENT Game)
 install(FILES data/arena.json data/music.json DESTINATION data COMPONENT Game)
 # Drawn for this project by tools/draw_maps.py, so these may ship.

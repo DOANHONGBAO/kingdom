@@ -1,4 +1,5 @@
 #include "Jukebox.hpp"
+#include "Web.hpp"
 #include <algorithm>
 #include <cmath>
 #include <exception>
@@ -54,7 +55,8 @@ void Jukebox::update(const Run &r, bool front, float wanted, float dt) {
     dt = std::min(dt, .1f);
     volume = volume < 0 ? wanted : approach(volume, wanted, dt / .5f);
     const auto &key = score->pick(r, front);
-    if (!broken.contains(key) && std::none_of(voices.begin(), voices.end(), [&](const auto &v) { return v->key == key; })) {
+    if (!broken.contains(key) && std::none_of(voices.begin(), voices.end(), [&](const auto &v) { return v->key == key; }) &&
+        web::fetch(folder / score->tracks().at(key).file) != web::Fetch::Loading) { // The old track plays on meanwhile.
         if (auto voice = open(key)) {
             SetMusicVolume(voice->stream, 0);
             PlayMusicStream(voice->stream);

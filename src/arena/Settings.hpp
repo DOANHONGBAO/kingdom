@@ -1,4 +1,5 @@
 #pragma once
+#include "Web.hpp"
 #include <algorithm>
 #include <array>
 #include <filesystem>
@@ -44,7 +45,7 @@ struct Settings {
                               {"speed", speed},     {"music", music}}
                    .dump(2);
         out.close();
-        return bool(out);
+        return bool(out) && web::keep(file);
     }
 };
 } // namespace arena

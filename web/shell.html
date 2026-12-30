@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Kingdom · Cổng Nhật Thực: game sinh tồn chơi ngay trong trình duyệt.">
+<title>Kingdom · Cổng Nhật Thực</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='8' fill='%23ffc861'/><circle cx='8' cy='8' r='6' fill='%2312111b'/></svg>">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #12111b; color: #f3e6d0; font: 18px system-ui, sans-serif; }
+/* The game sets the canvas resolution. The page always stretches it to the window. */
+canvas { position: fixed; inset: 0; width: 100% !important; height: 100% !important; display: block; outline: none; touch-action: none; }
+#cover { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; text-align: center; background: #12111b; }
+#cover[hidden] { display: none; }
+h1 { margin: 0; color: #ffc861; letter-spacing: .12em; }
+progress { width: min(320px, 80vw); accent-color: #ffc861; }
+p { margin: 0; max-width: 34em; line-height: 1.5; }
+small { color: #b9b3cc; }
+button { font: inherit; padding: 10px 24px; border: 0; background: #efad4e; color: #12111b; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1"></canvas>
+<div id="cover">
+  <h1>KINGDOM</h1>
+  <progress id="bar" max="1"></progress>
+  <p id="status" role="status">Đang tải game…</p>
+  <button id="again" hidden onclick="location.reload()">Tải lại</button>
+  <small id="keys" hidden>Game cần bàn phím để di chuyển. Hãy mở trên máy tính để chơi.</small>
+</div>
+<script>
+const get = id => document.getElementById(id);
+const canvas = get("canvas");
+function fail(message) {
+  get("status").textContent = message;
+  get("bar").hidden = true;
+  get("again").hidden = false;
+  get("cover").hidden = false;
+}
+canvas.addEventListener("contextmenu", e => e.preventDefault()); // The right button places the soldiers.
+canvas.addEventListener("webglcontextlost", e => {
+  e.preventDefault();
+  fail("Trình duyệt đã ngắt đồ họa. Tiến trình đã lưu vẫn còn.");
+});
+if (matchMedia("(hover: none) and (pointer: coarse)").matches) get("keys").hidden = false;
+var Module = {
+  canvas,
+  setStatus(text) {
+    const part = text.match(/\((\d+(?:\.\d+)?)\/(\d+)\)/);
+    if (part) get("bar").value = part[1] / part[2];
+  },
+  onRuntimeInitialized() { get("status").textContent = "Đang mở cổng…"; },
+  postRun() { if (get("again").hidden) get("cover").hidden = true; },
+  onAbort() { fail("Game gặp lỗi và phải dừng. Tiến trình đã lưu vẫn còn."); },
+};
+window.addEventListener("error", e => {
+  if (e.target === window) fail("Game gặp lỗi và phải dừng. Tiến trình đã lưu vẫn còn.");
+  else if (e.target.tagName === "SCRIPT") fail("Không tải được game. Hãy kiểm tra mạng.");
+}, true);
+if (!document.createElement("canvas").getContext("webgl")) fail("Trình duyệt này không hỗ trợ WebGL.");
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>
