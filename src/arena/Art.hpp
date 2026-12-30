@@ -35,6 +35,7 @@ class Art {
               Color tint = WHITE) const;
     static void weaponIcon(Weapon type, Vector2 at, float size);
     void weaponEffects(const Run &r) const;
+    static void adorn(int style, Vector2 at, float scale, float time);
     void landmarks(const Run &r) const;
     void minimap(const Run &r, Rectangle area) const;
     void field(const Run &r, float t);

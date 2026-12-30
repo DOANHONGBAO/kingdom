@@ -236,6 +236,8 @@ void Views::recap() {
             text(r.news, 860, 588, 19, mint);
         }
     }
+    if (r.pending() && (chest || boss || r.phase == Phase::Victory))
+        text("Có quà nhiệm vụ   ·   Nhấn Q tại đại sảnh", 860, 563, 16, gold);
     if (boss) {
         panel({146, 556, 400, 48}, gold, rgb(0x2c2440));
         text("Boss rơi", 166, 580, 18, soft, 0);

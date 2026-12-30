@@ -87,6 +87,10 @@ class Views {
     void secretRoom();
     void recap();
     bool pactOpen{};
+    bool goalsOpen{};
+    int goalCursor{};
+    void goalBoard();
+    void goalButton(Rectangle box);
     void pact();
     void curseList();
     void saveNow();

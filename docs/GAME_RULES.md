@@ -117,6 +117,15 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | C3 | Theo thứ tự ải, nhận thêm 20% sát thương từ địch, chạy chậm 12%, hồi lướt lâu hơn 30%. Lời nguyền đã nhận đi qua các phòng và ải, giữ nguyên khi thử lại và tải lại. | Trang, mức phạt đề xuất |
 | C4 | Bắt đầu chiến dịch mới xóa lời nguyền cùng thẻ trong lượt cũ, giữ cổ vật. | Đề xuất |
 
+## 4d. Nhiệm vụ và thành tựu
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| N1 | Chốt tiến độ khi thắng phòng, chỉ tính số tinh anh và phòng bí mật tăng thêm từ đầu phòng. Thua, tải lại rương và thử lại không cộng trùng. | Đề xuất |
+| N2 | Ở màn hình chính hoặc đại sảnh, Q mở bảng nhận thưởng. Hero được mở qua cùng `unlockHero` như mua bằng xu. Khi đạt mục tiêu thì giá bằng 0, có thể nhận tại bảng hoặc màn chọn hero, mỗi thưởng chỉ một lần. | Trang |
+| N3 | Nếu đã có hero hoặc cổ vật, nhận 2 xu. Nếu không còn chỗ cho 2 xu thì giữ quyền nhận. | Đề xuất |
+| N4 | Nhiệm vụ, thành tựu, quyền nhận quà và ngoại hình được giữ qua chiến dịch mới. Nhận ngoại hình sẽ trang bị ngay, chọn lại để tháo. Ngoại hình chỉ đổi hình vẽ. | Đề xuất |
+
 ## 5. Thua, thoát và chơi tiếp
 
 | Mã | Quy định | Nguồn |

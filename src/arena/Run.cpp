@@ -235,6 +235,19 @@ bool Run::restore(const Progress &saved) {
             return false;
     for (int id : saved.heroes)
         if (id < 0 || id >= heroCount || std::count(saved.heroes.begin(), saved.heroes.end(), id) != 1) return false;
+    if (saved.claimed < 0 || saved.claimed >= (1 << goals.size()) || saved.style < 0 || saved.style > 2)
+        return false;
+    bool wearable = saved.style == 0;
+    for (int i = 0; i < int(goals.size()); ++i) {
+        const auto &g = goals[i];
+        if (saved.milestones[i] < 0 || saved.milestones[i] > g.target) return false;
+        if (!(saved.claimed & (1 << i))) continue;
+        if (saved.milestones[i] != g.target) return false;
+        if (g.prize == Prize::Hero && heroCost[g.item] && !owns(saved.heroes, g.item)) return false;
+        if (g.prize == Prize::Artifact && !owns(saved.artifacts, g.item)) return false;
+        if (g.prize == Prize::Style && saved.style == g.item) wearable = true;
+    }
+    if (!wearable) return false;
     progress = saved;
     return true;
 }
@@ -416,9 +429,14 @@ bool Run::heroOpen(int id) const {
 }
 
 bool Run::unlockHero(int id) {
-    if (phase != Phase::Menu || id < 0 || id >= heroCount || heroOpen(id) || progress.points < heroCost[id]) return false;
-    progress.points -= heroCost[id];
+    if (phase != Phase::Menu || id < 0 || id >= heroCount || heroOpen(id)) return false;
+    const int price = heroPrice(id);
+    if (progress.points < price) return false;
+    progress.points -= price;
     progress.heroes.push_back(id);
+    for (int i = 0; i < int(goals.size()); ++i)
+        if (goals[i].prize == Prize::Hero && goals[i].item == id && ready(i))
+            progress.claimed |= 1 << i;
     return true;
 }
 
@@ -1522,6 +1540,7 @@ void Run::tick(float dx, float dy, bool dash) {
         nextDraft(); // The end of the room, if this was it, waits for one more tick.
     } else if (bossRoom() && !boss()) {
         sweep();
+        recordGoals();
         phase = Phase::Artifacts;
         earn(bossCoins[progress.stage - 1]);
         deal(true);
@@ -1531,6 +1550,7 @@ void Run::tick(float dx, float dy, bool dash) {
             return;
         }
         if (room > progress.bestRoom) {
+            recordGoals();
             earn(roomCoins);
             progress.bestRoom = room;
         }

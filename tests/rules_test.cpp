@@ -256,6 +256,62 @@ void files() {
          "P6 oversized experience and gold are cut to their limits");
 }
 
+void milestones() {
+    Run r = playing(42);
+    r.journal.elites = 1;
+    r.journal.secrets = 1;
+    lose(r);
+    rule(r.progress.milestones[1] == 0 && r.progress.milestones[3] == 0, "N1 loss never banks a mission");
+    r.journal.elites = 2;
+    r.journal.secrets = 1;
+    r.progress.milestones[0] = 2;
+    r.player.invulnerable = 600;
+    for (int i = 0; i < 18000; ++i) {
+        r.enemies.clear();
+        r.tick();
+    }
+    rule(r.ready(0) && r.progress.milestones[1] == 2 && r.progress.milestones[3] == 1 &&
+         !r.claim(0) && !r.wear(1), "N1 victory banks only this room, no claiming in combat or at the chest");
+    r.menu();
+    const int coins = r.progress.points;
+    rule(r.heroCost[6] > 0 && r.heroPrice(6) == 0 && !r.heroOpen(6) && r.claim(0) && r.heroOpen(6) &&
+         r.progress.points == coins && !r.claim(0), "N2 normal hero gate, one free unlock");
+    r.progress.milestones[1] = goals[1].target;
+    rule(r.unlockHero(5) && !r.ready(1) && !r.claim(1) && r.progress.points == coins,
+         "N2 choosing a hero directly consumes the same reward");
+    r.progress.milestones[3] = goals[3].target;
+    rule(r.claim(3) && r.count(10) == 1 && !r.claim(3), "N2 permanent relic once");
+    r.progress.milestones[2] = goals[2].target;
+    r.progress.heroes.push_back(4);
+    r.progress.points = Run::maxPoints;
+    rule(!r.claim(2) && r.ready(2), "N3 do not discard duplicate compensation at coin cap");
+    r.progress.points = 0;
+    rule(r.claim(2) && r.progress.points == Run::spareCoins && !r.claim(2),
+         "N3 duplicate reward pays once");
+
+    Run boss = atBoss();
+    boss.progress.curses = 1;
+    felled(boss);
+    boss.tick();
+    rule(boss.phase == Phase::Artifacts && boss.ready(4) && boss.ready(5) && boss.ready(6) &&
+         !boss.ready(7) && boss.pending() == 3, "N1 boss achievements respect stage, time and curse");
+    boss.menu();
+    rule(!boss.wear(2) && boss.claim(6) && boss.progress.style == 1 && boss.wear(0) && boss.wear(1),
+         "N4 only a claimed style can be worn");
+    Save save;
+    save.file = folder / "save.json";
+    Run restored(data, 83);
+    rule(boss.newCampaign() && save.write(boss) && save.read(restored) && restored.pending() == 2 &&
+         restored.progress.style == 1 && !restored.claim(6) && !restored.progress.curses,
+         "N4 goals and appearance survive restart and reload");
+    Run copy(data, 11);
+    rule(save.write(r) && save.read(copy) && copy.heroOpen(6) && copy.heroOpen(5) && copy.heroOpen(4) &&
+         copy.count(10) == 1 && !copy.claim(0), "N2 one shared saved hero list");
+    auto bad = reward("1");
+    bad.insert(1, R"("style":2,)");
+    rule(!loads(bad) && loads(reward("1")), "N4 reject unearned styles, accept legacy saves");
+}
+
 void pacts() {
     auto chest = [](int stage) {
         Run r(data, 45);
@@ -446,6 +502,7 @@ int main(int argc, char **argv) try {
     retries();
     rewards();
     files();
+    milestones();
     pacts();
     exploration();
     crowd();

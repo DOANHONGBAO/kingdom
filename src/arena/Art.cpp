@@ -381,6 +381,7 @@ void Art::actors(const Run &r, float t) const {
     const int frame = row == 2   ? std::clamp(int((.24f - p.swing) * 25), 0, 5)
                       : row == 1 ? int(t * 12) % 8
                                  : int(t * 6) % 6;
+    adorn(r.progress.style, {p.x, p.y}, 2, t);
     hero(r.hero, r.evolved(Run::heroCard(r.hero)), {p.x, p.y}, 2, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
     if (p.dash > 0) DrawRing({p.x, p.y}, 26, 29, 0, 360, 40, SKYBLUE);
     fx.beams(r);

@@ -196,6 +196,7 @@ void Views::menu() {
     } else if (button({793, 551, 276, 59}, "Nâng cấp   ·   " + num(p.points) + " xu") ||
                IsKeyPressed(KEY_K))
         skills = true;
+    goalButton({30, 85, 238, 46});
     if (button({1040, 85, 210, 46}, "Vũ khí   ·   V") || IsKeyPressed(KEY_V)) showArmory(true);
     if (r.weapon != Weapon::None) Art::weaponIcon(r.weapon, {1068, 108}, 34);
     bagButton({1040, 26, 210, 46});
@@ -695,6 +696,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         bag();
     else if (skills)
         abilities();
+    else if (goalsOpen && r.phase == Phase::Menu)
+        goalBoard();
     else if (armoryOpen && r.phase == Phase::Menu)
         armory();
     else if (choosing && r.phase == Phase::Menu)

@@ -146,6 +146,7 @@ void Views::title() {
     mouse = pointer;
     text("↑ ↓ chọn    ·    Enter xác nhận    ·    F11 toàn màn hình", 330, 664, 16, soft);
 
+    if (!confirming && pressed < 0) goalButton({800, 640, 312, 50});
     if (pressed == 0) {
         if (r.weapon == Weapon::None && save.waiting == Phase::Menu) showArmory(true, true);
         else enterRun();
