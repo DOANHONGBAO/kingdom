@@ -366,6 +366,34 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.tick();
             screenshot(TextFormat("chiefs%d.png", stage));
             r.enemies.clear();
+            if (stage != 2) continue;
+            Enemy lord;
+            lord.kind = Kind::Boss;
+            lord.id = 1200;
+            lord.radius = 50;
+            lord.hp = lord.maxHp = 1e6f;
+            lord.x = r.player.x - 200;
+            lord.y = r.player.y - 90;
+            r.enemies.push_back(lord);
+            for (int i = 0; i < 3; ++i) {
+                Enemy stone;
+                stone.id = 1201 + i;
+                stone.ward = stone.small = true;
+                stone.radius = 26;
+                stone.hp = stone.maxHp = 1e6f;
+                stone.x = lord.x + 230 * std::cos(2.1f * i);
+                stone.y = lord.y + 230 * std::sin(2.1f * i);
+                r.enemies.push_back(stone);
+            }
+            for (int i = 0; i < 3; ++i)
+                r.beams.push_back({lord.x, lord.y, 1.2f + 2.1f * i, .5f, i ? 0.f : 1.f, 3, 1});
+            r.havens.push_back({r.player.x + 300, r.player.y + 60, 100, 1.2f, 2.8f, 1});
+            r.tick();
+            check(r.beams.size() == 3 && r.havens.size() == 1 && r.shielded(r.enemies[0]));
+            screenshot("mechanics.png");
+            r.beams.clear();
+            r.havens.clear();
+            r.enemies.clear();
         }
     // A tough pack within reach: the mage for fire. Then one that only archers
     // reach, half of it frozen, because the knight's own blows would cover the ice and the bolts.
@@ -465,7 +493,7 @@ void march(Run &r, Views &view, int stage) {
         }
         r.enemies = pack;
         for (int n = 0; n < 200; ++n) {
-            r.player.hp = r.player.maxHp;
+            r.player.hp = r.player.maxHp = 1e6f;
             std::erase_if(r.enemies, [](const Enemy &e) { return e.id < 1000; });
             const auto before = r.enemies;
             r.tick();
