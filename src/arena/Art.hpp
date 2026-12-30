@@ -39,6 +39,11 @@ class Art {
                   Color tint = WHITE) const; // Cloak: 0 red, 1 blue, 2 gold.
     void hero(int id, bool evolved, Vector2 at, float size, int row, int frame, bool flip,
               Color tint = WHITE) const;
+    // The standing hero cut to a box, so that wide wings and weapons never spill over a frame.
+    void heroIn(int id, bool evolved, Rectangle box, float size, int frame) const;
+    // Sheets of tools/draw_cast.py: 8 columns, 3 rows, body at midX and feet at foot.
+    static constexpr float cellW = 72, cellH = 60, midX = 34.5f, foot = 53;
+    bool sheeted(int id) const { return size("hero" + std::to_string(id)).x == cellW; }
     void shot(const Shot &s, float t) const;
     void actors(const Run &r, float t) const;
     float foeHeight(int stage, const Enemy &e) const; // Every enemy but bosses.

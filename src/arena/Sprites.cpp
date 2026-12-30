@@ -363,8 +363,29 @@ void Art::paintOriginals() {
     add("flame", {flame[0], flame[1], flame[2], flame[3]});
 }
 
+void Art::heroIn(int id, bool evolved, Rectangle box, float size, int frame) const {
+    const Vector2 mid{box.x + box.width / 2, box.y + box.height / 2};
+    if (!sheeted(id)) {
+        hero(id, evolved, {mid.x, mid.y + 2}, evolved ? size : size + 1, 0, frame, false);
+        return;
+    }
+    const float w = std::min(cellW, std::floor(box.width / size)), h = std::min(cellH, std::floor(box.height / size));
+    const float x = std::floor(std::clamp(midX + 1 - w / 2, 0.f, cellW - w));
+    const float y = std::floor(std::clamp((evolved ? 31.f : 38.f) - h / 2, 0.f, cellH - h));
+    DrawTexturePro(images.at("hero" + std::to_string(id) + (evolved ? "e" : "")).tex, {cellW * float(frame) + x, y, w, h},
+                   {std::round(mid.x - w * size / 2), std::round(mid.y - h * size / 2), w * size, h * size}, {}, 0, WHITE);
+}
+
 void Art::hero(int id, bool evolved, Vector2 at, float size, int row, int frame, bool flip,
                Color tint) const {
+    if (sheeted(id)) {
+        const float left = flip ? cellW - midX : midX;
+        DrawTexturePro(images.at("hero" + std::to_string(id) + (evolved ? "e" : "")).tex,
+                       {cellW * float(frame), cellH * float(row), flip ? -cellW : cellW, cellH},
+                       {std::round(at.x - left * size), std::round(at.y + (10 - foot) * size), cellW * size, cellH * size},
+                       {}, 0, tint);
+        return;
+    }
     if (evolved) {
         const float beat = row == 1 ? float(frame / 2 % 2) : 0;
         const float y = at.y - (4 + beat) * size;

@@ -196,7 +196,7 @@ void Views::heroes() {
                     ColorLerp(ink, glow, on ? .2f : .08f), false);
         skin::glow(x, 196, on ? 62.f : 44.f, Fade(glow, on ? .5f : .28f));
         skin::disc(x, 240, 44, 7, Fade(shadow, .8f), 2);
-        art.hero(i, false, {x, 208}, 3, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
+        art.hero(i, false, {x, 218}, 2, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
         text(r.catalog[Run::heroCard(i)].name, x, 266, 15, on ? gold : paper);
         text(num(i + 1), b.x + 14, b.y + 17, 15, on ? gold : soft);
         Art::emblem(r.element(Run::heroCard(i)), {b.x + b.width - 18, b.y + 18}, 2);
@@ -217,7 +217,7 @@ void Views::heroes() {
     // He shows his attack every other second.
     const float beat = std::fmod(time, 2.4f);
     const bool strike = beat < .36f;
-    art.hero(r.hero, false, {176, 462}, 6, strike ? 2 : 0, strike ? int(beat / .06f) : int(time * 6) % 6, false);
+    art.hero(r.hero, false, {176, 482}, 4, strike ? 2 : 0, strike ? int(beat / .06f) : int(time * 6) % 6, false);
     text(card.name, 176, 578, 19, paper);
     elementTag(base, 70, 336);
 
@@ -247,7 +247,7 @@ void Views::heroes() {
         const Rectangle slot{682, y, 78, 84};
         skin::frame(slot, k == 2 ? gold : glow, ColorLerp(ink, k == 2 ? gold : glow, .28f), ink, false);
         if (k == 2)
-            art.hero(r.hero, true, {721, y + 44}, 2, 0, 0, false);
+            art.heroIn(r.hero, true, {684, y + 2, 74, 80}, 1, int(time * 6) % 6);
         else
             portrait(c, {721, y + 42}, 64, false);
         text(k == 2 ? card.evolvedName : r.catalog[c].name, 778, y + 15, 19, k == 2 ? gold : paper, 0);

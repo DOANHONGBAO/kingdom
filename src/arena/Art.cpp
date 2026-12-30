@@ -30,6 +30,8 @@ void Art::loadSet(const fs::path &dir) {
                 load(dir / (key + ".png"), n.get<int>());
 }
 Art::Art(const fs::path &dir, const fs::path &maps) {
+    // The first sprite of a name wins, so the game's own cast comes before a local set.
+    loadSet(maps.parent_path() / "cast");
     loadSet(dir);
     loadSet(maps);
     if (fs::is_directory(dir / "ui"))
@@ -301,7 +303,9 @@ void Art::shot(const Shot &s, float t) const {
 float Art::foeHeight(int stage, const Enemy &e) const {
     static constexpr float zoom[]{2.5f, 3, 3, 3, 3, 4, 2, 2, 3};
     const int id = 3 * (stage - 1) + int(e.kind);
-    return size("enemy" + std::to_string(id)).y * zoom[id] * (e.affix == Affix::None ? 1 : 1.7f);
+    const std::string key = "enemy" + std::to_string(id);
+    if (sheeted(0)) return size(key).y * (e.affix == Affix::None ? 2.f : 3.f); // Whole pixels, like the heroes.
+    return size(key).y * zoom[id] * (e.affix == Affix::None ? 1 : 1.7f);
 }
 void Art::actors(const Run &r, float t) const {
     fx.ground(r);
@@ -323,9 +327,12 @@ void Art::actors(const Run &r, float t) const {
         bool big = e.kind == Kind::Boss;
         int i = r.progress.stage - 1;
         auto key = big ? "boss" + std::to_string(i) : "enemy" + std::to_string(3 * i + int(e.kind));
-        float h = big ? e.radius * 3.7f : foeHeight(r.progress.stage, e);
-        const float y = e.y - (big ? h * .14f : 0); // A boss towers over its unchanged hit circle.
-        DrawEllipse(int(e.x), int(y + h * .39f), h * .43f, h * .14f, Fade(BLACK, .35f));
+        if (big && !r.warnings.empty() && has(key + "c")) key += "c"; // The pose while he calls an attack.
+        const bool own = !big || has(key + "c") || key.back() == 'c';
+        float h = big ? (own ? size(key).y * 2 : e.radius * 3.7f) : foeHeight(r.progress.stage, e);
+        const float y = std::round(e.y - (big ? h * .14f : 0)); // A boss towers over its unchanged hit circle.
+        const float wide = std::min(big ? 88.f : 60.f, size(key).x / size(key).y * h * .36f);
+        DrawEllipse(int(e.x), int(y + h * .5f - 3), wide, wide * .3f, Fade(BLACK, .35f));
         draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft,
              e.flash > 0 ? rgb(0xff957c) : e.chill > 0 ? rgb(0x8ccfff) : WHITE);
         if (e.chill > 0) // Ice clings to the feet.
@@ -360,12 +367,13 @@ void Art::actors(const Run &r, float t) const {
         const Color rank = metal[a.star - 1];
         DrawEllipse(int(a.x), int(a.y + 14), evo ? 17 : 14, 5, Fade(rank, .7f));
         for (int i = 0; i < a.star; ++i) {
-            const int px = int(a.x) - a.star * 4 + i * 8 + 1, py = int(a.y) - (evo ? 27 : 22);
+            const int px = int(a.x) - a.star * 4 + i * 8 + 1, py = int(a.y) + 23;
             DrawRectangle(px - 1, py - 1, 7, 7, rgb(0x100f1f));
             DrawRectangle(px, py, 5, 5, rank);
         }
-        draw((evo ? "evo" : "ally") + std::to_string(a.card), {a.x, a.y - (evo ? 3.f : 0.f)},
-             evo ? 34 : 30, int(t * 7), p.aimX < 0);
+        const std::string key = (evo ? "evo" : "ally") + std::to_string(a.card);
+        const float tall = sheeted(0) ? size(key).y * 2 : evo ? 34.f : 30.f; // Feet stay on the ring.
+        draw(key, {a.x, a.y + 17 - tall / 2}, tall, int(t * 7) + a.card, p.aimX < 0);
         if (a.card == 5 && evo && a.guard > .75f)
             DrawRing({a.x, a.y}, 18, 21, 0, 360, 24, Fade(SKYBLUE, (a.guard - .75f) * 4));
     }
