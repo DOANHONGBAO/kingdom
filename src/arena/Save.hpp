@@ -12,7 +12,8 @@ struct Save {
     std::array<int, 2> dice{};
     bool reroll = false, rolled = false;
     std::filesystem::path file;
-    bool read(Run &run);
+    bool read(Run &run); // False for an unusable file, which is then copied to .bak.
+    bool parse(Run &run);
     bool write(const Run &run);
     void enter(Run &run) const;
     void setHero(Run &run, int id); // In the lobby. Carries collected hero copies over.

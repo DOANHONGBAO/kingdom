@@ -1,4 +1,5 @@
 #include "Save.hpp"
+#include "Records.hpp"
 #include <fstream>
 #include <algorithm>
 #include <nlohmann/json.hpp>
@@ -9,7 +10,12 @@ bool real(int card, int star = 1) {
 }
 } // namespace
 using Json = nlohmann::json;
-bool Save::read(Run &r) try {
+bool Save::read(Run &r) {
+    if (parse(r)) return true;
+    keepCopy(file);
+    return false;
+}
+bool Save::parse(Run &r) try {
     if (file.empty() || !std::filesystem::exists(file)) return true;
     std::ifstream in(file);
     const auto j = Json::parse(in);
@@ -76,6 +82,8 @@ bool Save::read(Run &r) try {
     if (artifacts && tmp.room != 4) return false;
     if ((tmp.waiting == Phase::Cards || tmp.waiting == Phase::Chest) && tmp.room > 3)
         return false;
+    // Only a cleared room pays, and clearing it is what raises bestRoom.
+    if ((tmp.waiting == Phase::Cards || tmp.waiting == Phase::Chest) && tmp.room > p.bestRoom) return false;
     if (tmp.waiting == Phase::Cards && tmp.rolled &&
         (std::min(tmp.dice[0], tmp.dice[1]) < 1 || std::max(tmp.dice[0], tmp.dice[1]) > 6)) return false;
     if (artifacts || tmp.waiting == Phase::Cards)
@@ -95,10 +103,10 @@ bool Save::read(Run &r) try {
 
 void Save::enter(Run &r) const {
     r.setHero(hero);
-    if (!r.resume(picks, room)) return;
-    r.banned = banned;
+    r.banned = banned; // Before resume(), which notes what the hero carries into the room.
     r.locked = locked;
     r.lockedStar = lockedStar;
+    if (!r.resume(picks, room)) return;
     if (waiting != Phase::Menu) {
         r.await(waiting);
         r.rolled = rolled;
@@ -123,10 +131,11 @@ bool Save::write(const Run &r) try {
         const bool over = r.phase == Phase::Victory;
         hero = r.hero;
         room = over ? 1 : r.room;
-        picks = over ? std::vector<Pick>{} : r.keptCards();
-        banned = over ? std::vector<int>{} : r.banned;
-        locked = over ? -1 : r.locked;
-        lockedStar = r.lockedStar;
+        Deck deck = over ? Deck{} : r.kept();
+        picks = std::move(deck.cards);
+        banned = std::move(deck.banned);
+        locked = deck.locked;
+        lockedStar = deck.lockedStar;
         waiting = (r.phase == Phase::Chest || (r.phase == Phase::Cards && !r.midRoom()) || r.phase == Phase::Artifacts)
                       ? r.phase
                       : Phase::Menu;
