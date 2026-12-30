@@ -140,7 +140,7 @@ bool Views::button(Rectangle b, const std::string &label, bool primary, bool ena
     return hover && click;
 }
 void Views::enterRun() {
-    if (renewing) save.restart(r);
+    if (renewing) save.restart(r, newEclipse);
     front = renewing = false;
     save.enter(r);
     intro = 3;
@@ -148,6 +148,7 @@ void Views::enterRun() {
     saveNow();
 }
 void Views::saveNow() {
+    if (r.trial()) return; // Only its result is kept.
     saveError = !save.write(r);
     saveError |= !records.write(r, save.picks.size(), save.waiting);
 }
@@ -197,6 +198,7 @@ void Views::menu() {
                IsKeyPressed(KEY_K))
         skills = true;
     bagButton({1040, 26, 210, 46});
+    if (button({820, 26, 208, 46}, "Thử thách   ·   C") || IsKeyPressed(KEY_C)) showTrials(true);
     if (button({30, 26, 210, 46}, "Màn hình chính") || IsKeyPressed(KEY_ESCAPE)) showTitle(true);
     text("3 phòng sinh tồn   ·   5 phút mỗi phòng   ·   1 trận boss", 640, 649, 21, paper);
     text("WASD hoặc phím mũi tên để di chuyển     /     Space để lướt     /     Tự động tấn công", 640,
@@ -244,8 +246,7 @@ void Views::hud() {
     frameBox({534, -8, 212, 98}, rgb(0xd08a3c), rgb(0x2c2440), rgb(0x211a31));
     for (int x : {534, 746})
         skin::stud(float(x), 66, 5, rgb(0xd08a3c));
-    text("ẢI " + num(r.progress.stage) + (r.bossRoom() ? "  ·  BOSS" : "  ·  PHÒNG " + num(r.room)), 640,
-         14, 17, soft);
+    text(roomTitle(), 640, 14, 17, soft);
     int left = int(std::ceil(r.duration - r.elapsed));
     Color clock = left >= 30 ? gold : r.bossRoom() ? ColorLerp(ORANGE, blood, pulse) : mint;
     skin::digits(TextFormat("%02d:%02d", left / 60, left % 60), 640, 43, 4, clock);
@@ -298,7 +299,7 @@ void Views::hud() {
     if (surge || intro > 0) {
         frameBox({430, 101, 420, 42}, surge ? ColorLerp(gold, blood, pulse) : rim, Fade(ink, .92f),
                  Fade(ink, .92f), 2);
-        text(surge ? "Bầy quái đang áp sát!" : "Sống sót 5 phút   ·   Né đòn bằng Space", 640, 122,
+        text(surge ? "Bầy quái đang áp sát!" : r.bossRoom() ? "Hạ boss trước khi hết giờ" : "Sống sót tới hết giờ   ·   Né đòn bằng Space", 640, 122,
              surge ? 22 : 19, surge ? gold : paper);
     }
 }
@@ -530,9 +531,9 @@ void Views::choices() {
             toss();
             saveNow();
         }
-        const bool tree = button({840, 584, 300, 54}, "Nâng cấp   ·   " + num(r.progress.points) + " xu");
-        keycap("K", 1108, 611);
-        if (ready && (tree || IsKeyPressed(KEY_K))) skills = true;
+        const bool tree = !r.trial() && button({840, 584, 300, 54}, "Nâng cấp   ·   " + num(r.progress.points) + " xu");
+        if (!r.trial()) keycap("K", 1108, 611);
+        if (ready && !r.trial() && (tree || IsKeyPressed(KEY_K))) skills = true;
     }
     text(relic ? "Cổ vật có hiệu lực vĩnh viễn." : !hint.empty() ? hint
                  : "Ba bản giống nhau, cùng số sao sẽ ghép lên một sao.",
@@ -579,6 +580,8 @@ void Views::reward() {
     }
     if (r.phase == Phase::Event)
         secretRoom();
+    else if (r.trial())
+        trialRecap();
     else
         recap();
 }
@@ -625,7 +628,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
                 if (r.phase == Phase::Cards) // A level-up. The room goes on afterwards.
                     toss();
                 else {
-                    if (r.phase != Phase::Event) records.submit(r);
+                    if (r.phase != Phase::Event) r.trial() ? endTrial() : records.submit(r);
                     recapped = false;
                     saveNow();
                 }
@@ -660,6 +663,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         bag();
     else if (skills)
         abilities();
+    else if (trialsOpen && r.phase == Phase::Menu)
+        trials();
     else if (choosing && r.phase == Phase::Menu)
         heroes();
     else if (r.phase == Phase::Menu && front)
@@ -683,15 +688,21 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         synergies(560, 588);
         text("TẠM DỪNG", 640, 196, 34, gold);
         text("WASD / mũi tên   ·   Space lướt   ·   F11 toàn màn hình", 640, 257, 20, paper);
-        text("Về sảnh sẽ lưu đội hình và bắt đầu lại phòng này.", 640, 300, 19, soft);
+        text(r.trial() ? "Về sảnh sẽ kết thúc lượt thử thách này." : "Về sảnh sẽ lưu đội hình và bắt đầu lại phòng này.", 640, 300, 19, soft);
+        lawBanner();
         if (button({466, 349, 348, 48}, "Tiếp tục   ·   P", true)) paused = false;
         bagButton({466, 408, 348, 48});
         if (button({649, 467, 165, 48}, "Cài đặt")) options = true;
         if (button({466, 467, 173, 48}, "Về đại sảnh")) {
-            saveNow();
-            r.menu();
-            paused = false;
-            accumulator = 0;
+            if (r.trial()) {
+                endTrial();
+                leaveTrial();
+            } else {
+                saveNow();
+                r.menu();
+                paused = false;
+                accumulator = 0;
+            }
         }
     }
     if (debug)

@@ -32,6 +32,8 @@ bool Save::parse(Run &r) try {
         if (perks.size() > p.perks.size()) return false;
         std::copy(perks.begin(), perks.end(), p.perks.begin());
     }
+    p.eclipse = j.value("eclipse", 0); // Added later, as is the next one.
+    p.eclipseOpen = j.value("eclipseOpen", 0);
     Save tmp;
     tmp.file = file;
     const auto ids = j.at("picks").get<std::vector<int>>();
@@ -102,6 +104,8 @@ bool Save::parse(Run &r) try {
                           : !real(c, tmp.stars[i]) || Run::skillOf(c, tmp.hero) != c)
                 return false;
         }
+    // A campaign won before the eclipse levels existed opens the first one.
+    if (!j.contains("eclipseOpen") && tmp.finished(p)) p.eclipseOpen = 1;
     if (!r.restore(p)) return false;
     r.setHero(tmp.hero);
     *this = std::move(tmp);
@@ -131,8 +135,8 @@ bool Save::untouched(const Progress &p) const {
 bool Save::finished(const Progress &p) const {
     return p.stage == 3 && p.bestRoom == 3 && room == 1 && picks.empty() && waiting == Phase::Menu;
 }
-void Save::restart(Run &r) {
-    if (!r.newCampaign()) return;
+void Save::restart(Run &r, int eclipse) {
+    if (!r.newCampaign(eclipse)) return;
     // Everything but the hero and the file belongs to the old campaign, later fields included.
     Save next;
     next.hero = hero;
@@ -150,6 +154,7 @@ void Save::setHero(Run &r, int id) {
     if (locked >= 0) locked = Run::skillOf(locked, id);
 }
 bool Save::write(const Run &r) try {
+    if (r.trial()) return true; // The campaign waits untouched.
     if (r.phase != Phase::Menu) {
         const bool over = r.phase == Phase::Victory;
         hero = r.hero;
@@ -185,7 +190,7 @@ bool Save::write(const Run &r) try {
         {"dice", dice}, {"rolled", rolled}, {"stars", levels}, {"offerStars", stars}, {"lockedStar", lockedStar},
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},
         {"points", p.points}, {"skills", p.skills}, {"artifacts", p.artifacts},
-        {"perks", p.perks}};
+        {"perks", p.perks}, {"eclipse", p.eclipse}, {"eclipseOpen", p.eclipseOpen}};
     auto temp = file;
     temp += ".tmp";
     std::ofstream out(temp);

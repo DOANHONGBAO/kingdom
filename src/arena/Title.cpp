@@ -82,7 +82,8 @@ void Views::backdrop() {
     DrawRectangleGradientH(0, 0, 700, 720, Fade(shadow, .82f), Fade(shadow, 0));
 }
 
-void Views::beginAnew() {
+void Views::beginAnew(int eclipse) {
+    newEclipse = eclipse;
     confirming = false;
     priorHero = r.hero;
     renewing = choosing = launching = true;
@@ -102,7 +103,7 @@ void Views::title() {
         std::string label, note;
         bool enabled;
     };
-    const std::array<Item, 5> items{{
+    const std::array<Item, 6> items{{
         {"Tiếp tục",
          going ? "Ải " + num(p.stage) +
                      (save.waiting == Phase::Artifacts ? "  ·  Rương cổ vật"
@@ -112,7 +113,8 @@ void Views::title() {
          : save.finished(p) ? "Đã khải hoàn"
                             : "Chưa có lượt chơi",
          going},
-        {"Bắt đầu mới", "", true},
+        {"Bắt đầu mới", p.eclipseOpen ? "Chọn bậc Nhật thực" : "", true},
+        {"Thử thách", "Boss, vô tận, mỗi ngày", true},
         {"Cây nâng cấp", num(p.points) + " xu", true},
         {"Cài đặt", "", true},
         {"Thoát", "", true},
@@ -120,42 +122,45 @@ void Views::title() {
     int pressed = -1;
     if (!confirming) {
         const int step = IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S) ? 1
-                         : IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W) ? 4
+                         : IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W) ? 5
                                                                        : 0;
-        cursor = (cursor + step) % 5;
-        if (!items[cursor].enabled) cursor = (cursor + (step ? step : 1)) % 5;
+        cursor = (cursor + step) % 6;
+        if (!items[cursor].enabled) cursor = (cursor + (step ? step : 1)) % 6;
         if (IsKeyPressed(KEY_ENTER)) pressed = cursor;
-        if (IsKeyPressed(KEY_K)) pressed = 2;
+        if (IsKeyPressed(KEY_K)) pressed = 3;
     }
     const Vector2 pointer = mouse;
     if (confirming) mouse = {-1, -1};
-    for (int i = 0; i < 5; ++i) {
-        const Rectangle b{130, 248.f + 76 * i, 400, 58};
+    for (int i = 0; i < 6; ++i) {
+        const Rectangle b{130, 236.f + 70 * i, 400, 54};
         if (items[i].enabled && CheckCollisionPointRec(mouse, b)) cursor = i;
         const bool on = cursor == i;
         if (on) {
-            DrawRectangleRec({b.x - 5, b.y - 5, b.width + 10, b.height + 16}, Fade(gold, .3f));
-            skin::stud(b.x - 24, b.y + 29, 4, gold);
+            DrawRectangleRec({b.x - 5, b.y - 5, b.width + 10, b.height + 14}, Fade(gold, .3f));
+            skin::stud(b.x - 24, b.y + 27, 4, gold);
         }
         if (button(b, "", on, items[i].enabled)) pressed = i;
         const bool lone = items[i].note.empty();
-        text(items[i].label, lone ? 330.f : 156.f, b.y + 29, 24, !items[i].enabled ? soft : on ? ink : paper,
+        text(items[i].label, lone ? 330.f : 156.f, b.y + 27, 24, !items[i].enabled ? soft : on ? ink : paper,
              lone ? 1 : 0);
-        text(items[i].note, 506, b.y + 29, 17, !items[i].enabled ? rgb(0x8d88a3) : on ? ink : gold, 2);
+        text(items[i].note, 506, b.y + 27, 17, !items[i].enabled ? rgb(0x8d88a3) : on ? ink : gold, 2);
     }
     mouse = pointer;
-    text("↑ ↓ chọn    ·    Enter xác nhận    ·    F11 toàn màn hình", 330, 664, 16, soft);
+    text("↑ ↓ chọn    ·    Enter xác nhận    ·    F11 toàn màn hình", 330, 676, 16, soft);
 
     if (pressed == 0) enterRun();
     if (pressed == 1) {
-        if (going)
+        if (p.eclipseOpen)
+            showTrials(true); // Pick a level, which also warns about the campaign under way.
+        else if (going)
             confirming = true;
         else
             beginAnew();
     }
-    if (pressed == 2) skills = true;
-    if (pressed == 3) options = true;
-    if (pressed == 4) leaving = true;
+    if (pressed == 2) showTrials(true, r.progress.eclipseOpen ? 0 : 1);
+    if (pressed == 3) skills = true;
+    if (pressed == 4) options = true;
+    if (pressed == 5) leaving = true;
     if (!confirming || pressed == 1) return; // The same key press must not answer the dialog.
 
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .72f));

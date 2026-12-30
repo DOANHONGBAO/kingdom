@@ -211,9 +211,11 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         if (c.name.empty() || c.description.empty()) throw std::runtime_error("Missing card text");
         catalog.push_back(std::move(c));
     }
+    readModes(cfg);
 }
 
 bool Run::restore(const Progress &saved) {
+    if (saved.eclipse < 0 || saved.eclipse > saved.eclipseOpen || saved.eclipseOpen > lawCount) return false;
     if (phase != Phase::Menu || saved.stage < 1 || saved.stage > 3 || saved.bestRoom < 0 ||
         saved.bestRoom > 3 || saved.points < 0 || saved.points > maxPoints)
         return false;
@@ -253,10 +255,12 @@ void Run::menu() {
     allies.clear();
     turrets.clear();
     mines.clear();
+    unpark();
 }
 
-bool Run::newCampaign() {
-    if (phase != Phase::Menu) return false;
+bool Run::newCampaign(int eclipse) {
+    if (phase != Phase::Menu || eclipse < 0 || eclipse > progress.eclipseOpen) return false;
+    progress.eclipse = eclipse;
     progress.stage = 1;
     progress.bestRoom = 0;
     journal = entry = {};
@@ -266,6 +270,10 @@ bool Run::newCampaign() {
 
 bool Run::start() {
     if (phase != Phase::Menu && phase != Phase::Lost) return false;
+    if (trial()) {
+        beginTrial(); // A trial starts over from its first room.
+        return true;
+    }
     if (phase == Phase::Menu) {
         room = 1;
         kills = 0;
@@ -501,6 +509,7 @@ void Run::beginRoom() {
     beat_ = 0;
     grazed_.clear();
     revived_ = false;
+    beginLaws();
     refresh();
     beginOmens();
     if (bossRoom()) spawn(Kind::Boss);
@@ -552,7 +561,7 @@ bool Run::unlocked(int node) const {
 }
 
 bool Run::upgrade(int node) {
-    if (node < 0 || node >= upgradeCount || phase == Phase::Playing || phase == Phase::Victory ||
+    if (trial() || node < 0 || node >= upgradeCount || phase == Phase::Playing || phase == Phase::Victory ||
         !unlocked(node) || level(node) >= tree[node].levels || progress.points < tree[node].cost)
         return false;
     ++(node < 3 ? progress.skills[node] : progress.perks[node - 3]);
@@ -563,6 +572,8 @@ bool Run::upgrade(int node) {
 float Run::random(float min, float max) { return std::uniform_real_distribution<float>(min, max)(rng_); }
 
 void Run::deal(bool artifacts, bool fresh) {
+    // The n-th offer of a day is the same for everybody, whatever happened on the field.
+    if (mode == Mode::Daily) rng_.seed(unsigned(plan.date) * 1000u + unsigned(2 * (drafts_ += fresh) + !fresh));
     if (artifacts) {
         std::vector<int> pool;
         for (int c = 9; c < 15; ++c)
@@ -668,8 +679,10 @@ bool Run::choose(int slot) {
             cards = deck;
             banned = out;
             locked = held;
-        } else
+        } else {
+            progress.eclipseOpen = std::max(progress.eclipseOpen, std::min(lawCount, progress.eclipse + 1));
             phase = Phase::Victory;
+        }
     } else
         return false;
     return true;
@@ -762,7 +775,7 @@ void Run::hurt(float amount) {
         effects.push_back({player.x, player.y, 60, .4f, .4f, false});
         return;
     }
-    player.hp = std::max(0.f, player.hp - amount * armor_);
+    player.hp = std::max(0.f, player.hp - amount * menace_ * armor_);
     player.invulnerable = immunity_;
     if (player.hp <= 0 && evolved(8) && !revived_) {
         revived_ = true;
@@ -1349,6 +1362,7 @@ void Run::tick(float dx, float dy, bool dash) {
         phase = Phase::Lost;
         return;
     }
+    const float health = player.hp;
     elapsed = ++ticks_ / 60.f;
     move(dx, dy, dash);
     std::erase_if(effects, [](Effect &fx) { return (fx.remaining -= dt) <= 0; });
@@ -1359,8 +1373,9 @@ void Run::tick(float dx, float dy, bool dash) {
     });
     // A fresh pack converges from the margins. Allow a short lull before new singles.
     if (!bossRoom() && ticks_ % (surgePeriod * 60) == 0 && ticks_ < limit_) {
-        for (int i = 0; i < surgeSize; ++i)
-            spawn(i % 4 == 0 ? Kind::Runner : Kind::Walker);
+        const bool swarm = law(Law::Swarm);
+        for (int i = 0; i < (swarm ? surgeSize * 8 / 5 : surgeSize); ++i)
+            spawn(i % 4 == 0 ? Kind::Runner : swarm && i % 4 == 1 ? Kind::Shooter : Kind::Walker);
         spawnClock_ = spawnPeriod_ * 3;
     }
     if ((spawnClock_ -= dt) <= 0) {
@@ -1374,9 +1389,11 @@ void Run::tick(float dx, float dy, bool dash) {
     tickGems();
     tickOmens();
     if (phase != Phase::Playing) return;
+    tickLaws();
     updateEnemies();
     shoot();
     updateShots();
+    secondLife();
     std::erase_if(enemies, [this](const Enemy &e) {
         if (e.hp > 0) return false;
         ++kills;
@@ -1385,14 +1402,17 @@ void Run::tick(float dx, float dy, bool dash) {
         cue({Cue::Kill, e.x, e.y, 1, 0, e.radius});
         return true;
     });
+    if (law(Law::Wounds) && player.hp > health) player.hp = (player.hp + health) / 2;
     if (player.hp <= 0) {
         phase = Phase::Lost;
     } else if (journal.rolls > 0) {
         nextDraft(); // The end of the room, if this was it, waits for one more tick.
+    } else if (trial() && (bossRoom() ? !boss() : ticks_ >= limit_)) {
+        nextWave();
     } else if (bossRoom() && !boss()) {
         sweep();
         phase = Phase::Artifacts;
-        earn(bossCoins[progress.stage - 1]);
+        earn(bossPay());
         deal(true);
     } else if (ticks_ >= limit_) {
         if (bossRoom()) {

@@ -30,6 +30,13 @@
     "room_scaling": 0.4, "time_scaling": 1.65, "stage_health": 6.0, "stage_damage": 1.15,
     "hostile_shot_speed": 194, "warning_seconds": 1.15
   },
+  "modes": {
+    "eclipse": { "enemy_hp": 0.1, "enemy_damage": 0.06 },
+    "rush": { "level": 12, "level_step": 8, "rolls": 12, "rolls_next": 8, "heal": 0.35 },
+    "endless": {
+      "seconds": 90, "start_rolls": 2, "rolls": 2, "boss_rolls": 4, "heal": 0.2, "lap_hp": 0.6, "lap_damage": 0.2
+    }
+  },
   "omens": {
     "elite_first": 0.32, "elite_second": 0.66, "elite_hp": 12, "dusk": 0.3,
     "enemy_hp": 0.05, "enemy_hp_per_room": 0.55, "enemy_speed": 0.18, "enemy_damage": 0.3,

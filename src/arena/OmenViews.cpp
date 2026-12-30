@@ -240,7 +240,7 @@ void Views::recap() {
         panel({146, 556, 400, 48}, gold, rgb(0x2c2440));
         text("Boss rơi", 166, 580, 18, soft, 0);
         art.coin({258, 580}, 3);
-        text("+" + num(r.bossCoins[r.progress.stage - 1]) + " xu", 278, 580, 20, gold, 0);
+        text("+" + num(r.bossPay()) + " xu", 278, 580, 20, gold, 0);
         art.chest({362, 579}, 2);
         text("Rương cổ vật", 386, 580, 20, gold, 0);
     }
