@@ -173,7 +173,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     maxLevel = integer(l, "max_level", 999);
     rollEvery = integer(l, "roll_every", maxLevel);
     growth_ = {positive(l, "first"), positive(l, "step"), positive(l, "curve"), positive(l, "magnet"),
-               positive(l, "damage"), positive(l, "energy"), {}};
+               positive(l, "damage"), integer(l, "hp_every", maxLevel), {}};
     if (l.at("worth").size() != growth_.worth.size()) throw std::runtime_error("Arena requires 5 gem values");
     for (std::size_t i = 0; i < growth_.worth.size(); ++i) {
         growth_.worth[i] = l.at("worth").at(i).get<int>();
@@ -215,8 +215,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         if (heroCost[i] < 0 || heroCost[i] > maxPoints) throw std::runtime_error("Invalid hero price");
     }
     const auto &ev = cfg.at("evolution");
-    evolution_ = {positive(ev, "hp"), positive(ev, "damage"), positive(ev, "energy"),
-                  positive(ev, "reach"), positive(ev, "burst"), positive(ev, "blow"),
+    evolution_ = {positive(ev, "damage"), positive(ev, "burst"), positive(ev, "blow"),
                   positive(ev, "eclipse_period")};
     shapeSpan = positive(ev, "shape_seconds");
     ev.at("levels").get_to(evolveAt);
@@ -696,7 +695,7 @@ void Run::refresh() {
     const float before = player.maxHp, guarded = player.maxShield, relic = 1 + bonus(Refining);
     // The hero itself already grants one bronze copy of its own card.
     auto own = [&](int c) { return might(c) + (c == heroCard(hero) ? catalog[c].amount : 0); };
-    // Only the form of the hero raises his health, and nothing raises the shield. The rest softens blows.
+    // Only the level of the hero raises his health, and nothing raises the shield. The rest softens blows.
     player.maxHp = base_.hp * h.hp + levelBonus(0);
     player.maxShield = shields_[hero];
     immune_ = immunity_ * (1 + bonus(Vitality));
@@ -707,7 +706,7 @@ void Run::refresh() {
         base_.damage * h.damage * (1 + bonus(Power) + own(2) + .55f * relic * count(9)) *
         (1 + levelBonus(1)) * (hunted() ? firstDamage_[hero] : 1);
     player.firePeriod = base_.period * h.period / (1 + own(0) + .55f * relic * count(11)) / (1 + bonus(Tempo));
-    dashPeriod = dashBase_ * (1 - .45f * relic * count(12)) * (1 - bonus(Gale)) / (1 + levelBonus(2));
+    dashPeriod = dashBase_ * (1 - .45f * relic * count(12)) * (1 - bonus(Gale));
     dashPeriod = std::max(dashPeriod, shortestDash());
     knack_ = hero < 3 ? 0 : own(heroCard(hero));
     regen_ = (might(8) + 3 * relic * count(13)) / 60; // The cards count per minute.
@@ -1426,7 +1425,7 @@ void Run::castSpells() {
     if (aftershock_ > 0 && (aftershock_ -= dt) <= 0)
         explode(player.x, player.y, quake, force * .5f, false, 6, active(4));
     if ((spellClock_ -= dt) > 0) return;
-    spellClock_ = spellPeriod_ / (1 + levelBonus(2));
+    spellClock_ = spellPeriod_;
     if (count(6)) {
         explode(player.x, player.y, quake, force, false, 6, active(4));
         if (active(7)) aftershock_ = .5f;
@@ -1466,7 +1465,7 @@ void Run::volley(int n, float arc, float power, int card) {
 // The timed skill of each hero, half a beat away from the spells.
 void Run::heroSkill() {
     if ((skillClock_ -= dt) > 0) return;
-    skillClock_ = spellPeriod_ / (1 + levelBonus(2));
+    skillClock_ = spellPeriod_;
     const int card = heroCard(hero, 1);
     if (!count(card)) return;
     const bool evo = evolved(card);

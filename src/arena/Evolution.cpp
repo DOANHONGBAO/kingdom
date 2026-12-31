@@ -42,9 +42,9 @@ bool Run::useStone() {
     return true;
 }
 
-// Blades and blasts widen with every form, and the dragon reaches farther still.
+// The dragon reaches farther. The forms do not.
 float Run::formReach() const {
-    return (1 + evolution_.reach * float(form())) * (shifted() && hero == 1 ? 1.25f : 1.f);
+    return shifted() && hero == 1 ? 1.25f : 1.f;
 }
 
 // The burst comes from the hero, so it counts as the hero's own attack.

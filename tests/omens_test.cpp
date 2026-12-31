@@ -171,7 +171,7 @@ void levels(const Path &data) {
             sum += g.value;
         return sum;
     };
-    const float hp = run.player.maxHp, damage = run.player.damage, dash = run.dashPeriod;
+    const float hp = run.player.maxHp, damage = run.player.damage, dash = run.dashPeriod, speed = run.player.speed;
     for (int i = 0; i < 40; ++i) {
         Enemy e;
         e.x = run.player.x + 400 + 40 * (i % 8);
@@ -198,8 +198,8 @@ void levels(const Path &data) {
         step(run);
     }
     check(run.journal.level == 2 && run.levelTime > 0 && run.allies.size() == soldiers, "Gem gave no level");
-    check(run.player.maxHp == hp && run.player.damage > damage && run.dashPeriod < dash,
-          "Level did not raise damage and energy, or raised health between two forms");
+    check(run.player.maxHp == hp && run.player.damage > damage && run.dashPeriod == dash && run.player.speed == speed,
+          "Level did not raise damage, raised health too early, or changed dash or speed");
     const float grownHp = run.player.maxHp, grownDamage = run.player.damage, grownDash = run.dashPeriod;
     run.addCard(4); // Rebuilding stats must agree with raising them in place.
     check(std::abs(run.player.maxHp - grownHp) < .01f && std::abs(run.player.damage - grownDamage) < .01f &&

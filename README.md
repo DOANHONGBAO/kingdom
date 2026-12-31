@@ -129,7 +129,7 @@ Vùng có vân màu trên nền là vùng nguy hiểm. Dòng ở góc dưới hi
 
 ### Kinh nghiệm và cấp
 
-Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh dưới HUD cho biết còn bao xa tới cấp sau. Lính thường cho 2–4 điểm, quái tinh anh 45, boss 150. Hết phòng thì mọi ngọc còn trên sân được gom hộ. Mỗi cấp tăng 1 máu, 0,3% sát thương và 0,2% năng lượng, tức là lướt và phép hồi nhanh hơn. Tối đa cấp 120.
+Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh dưới HUD cho biết còn bao xa tới cấp sau. Lính thường cho 2–4 điểm, quái tinh anh 45, boss 150. Hết phòng thì mọi ngọc còn trên sân được gom hộ. Mỗi cấp tăng 0,6% sát thương, cứ 15 cấp tăng 1 máu tối đa. Tốc chạy, hồi lướt và hồi phép không đổi theo cấp. Tối đa cấp 120.
 
 Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước lành. Thử lại phòng thì cấp và thẻ trở về lúc vào phòng. Điểm kỹ năng vẫn nhận riêng khi vượt phòng. Chỉ số nằm ở mục `levels` của [cấu hình](data/arena.json).
 

@@ -555,7 +555,7 @@ class Run {
     [[nodiscard]] int tradeCost() const; // Rises with every boon already held.
     bool trade();             // Chest: spend tradeCost() shards on a random boon.
     [[nodiscard]] int xpNeeded() const; // For the next level.
-    [[nodiscard]] float levelBonus(int stat) const; // Health, then damage and energy as fractions.
+    [[nodiscard]] float levelBonus(int stat) const; // Points of health, then damage as a fraction. Nothing else grows with levels.
     // Level whose dice are on the table, while a roll is being chosen. 0 for a roll that no level brought:
     // the gifts of a trial, and those left from when every level had one.
     [[nodiscard]] int rollLevel() const {
@@ -607,14 +607,15 @@ class Run {
         float burn{}, burnTime{}, slow{}, slowTime{}, bossSlow{}, arc{}, arcRange{}, kindred{};
     } elements_;
     struct Growth {
-        float first{}, step{}, curve{}, magnet{}, damage{}, energy{};
+        float first{}, step{}, curve{}, magnet{}, damage{};
+        int hpEvery{1}; // Levels for one more point of health.
         std::array<int, 5> worth{}; // Walker, runner, shooter, elite, boss.
     } growth_;
     float shieldDelay_{}, shieldPeriod_{}, push_{};
     std::array<float, heroCount> shields_{};
     float mend_{}, chip_{.5f}; // Parts of a point: of healing still to come, and of damage not yet dealt.
     struct Evolution {
-        float hp{}, damage{}, energy{}, reach{}, burst{}, blow{}, eclipse{};
+        float damage{}, burst{}, blow{}, eclipse{};
     } evolution_;
     int firstShape_{}, cuts_{}, volleys_{};
     float guardClock_{}, eclipseClock_{}, lastDash_{};
