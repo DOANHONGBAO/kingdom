@@ -48,7 +48,7 @@ void Views::abilities() {
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .95f));
     panel({22, 18, 1252, 684}, gold, ink);
     text("CÂY KỸ NĂNG", 640, 52, 32, gold);
-    text(std::to_string(r.progress.points) + " xu", 1218, 56, 22, gold, 2);
+    text(treeLabel(), 1218, 56, 22, gold, 2);
     const bool next = IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_DOWN);
     const bool prev = IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_UP);
     if (next || prev)
@@ -101,6 +101,7 @@ void Views::abilities() {
     if (!r.unlocked(id))
         note = "Cần " + r.upgradeNode(up.parent).name + " bậc " + std::to_string(id < upgradeCount ? r.unlockLevel : 2);
     else if (have == up.levels) note = "Đã tối đa";
+    else if (r.bossTree) note = r.budget() ? "Dùng 1 lượt nâng   ·   Enter" : "Thắng một boss chính để có 1 lượt nâng";
     else note = "Giá " + std::to_string(up.cost) + " xu   ·   Enter để mua";
     text(note, 640, 587, 17, soft);
     text("Cổ vật", 67, 623, 16, gold, 0);

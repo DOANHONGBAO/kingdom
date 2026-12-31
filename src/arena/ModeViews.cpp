@@ -127,9 +127,9 @@ void Views::trials() {
                                 num(eclipseLevel) + " xu."
                           : "Chiến dịch gốc, chưa có luật thêm.",
              mid, 536, 18, mint);
-        const bool going = !save.untouched(r.progress) && !save.finished(r.progress);
-        text(going ? "Bắt đầu sẽ bỏ lượt đang chơi ở ải " + num(r.progress.stage) + " cùng vật phẩm hóa hình. Xu, nâng cấp và cổ vật vẫn giữ."
-                   : "Xu, nâng cấp và cổ vật vẫn giữ.",
+        const bool going = underway();
+        text(going ? "Bắt đầu là bỏ cuộc ở ải " + num(r.progress.stage) + ". " + forfeits()
+                   : "Cây kỹ năng, cổ vật và đá tiến hóa đi theo bạn sang lượt mới.",
              mid, 566, 17, going ? blood : soft);
         label = "Bắt đầu bậc " + num(eclipseLevel) + "   ·   Enter";
     } else {

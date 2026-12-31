@@ -46,7 +46,7 @@ void Views::pact() {
     text(curse.effect, 374, 419, 20, paper);
     describe(relic ? card.description : r.blurb(pick), 905, 411, 425, 17);
     text("Đến hết chiến dịch", 374, 474, 17, soft);
-    text(relic ? "Giữ vĩnh viễn" : "Đến hết chiến dịch", 905, 474, 17, soft);
+    text(relic ? "Giữ đến khi bỏ cuộc" : "Đến hết chiến dịch", 905, 474, 17, soft);
     text("Dù chọn cách nào, bạn vẫn nhận đủ phần thưởng vượt phòng.", 640, 543, 20, paper);
     const bool decline = button({223, 588, 396, 58}, "Từ chối   ·   Esc") || IsKeyPressed(KEY_ESCAPE);
     const bool accept = button({661, 588, 396, 58}, "Nhận lời nguyền   ·   Y", true) || IsKeyPressed(KEY_Y);

@@ -19,7 +19,8 @@ struct Save {
     void enter(Run &run);
     [[nodiscard]] bool untouched(const Progress &p) const; // No campaign under way yet.
     [[nodiscard]] bool finished(const Progress &p) const;  // The last boss fell and was rewarded.
-    void restart(Run &run, int eclipse = 0); // In the lobby. Drops the deck and the position, keeps upgrades.
+    // In the lobby. Drops the deck and the position. A campaign under way counts as given up, see newCampaign().
+    void restart(Run &run, int eclipse = 0, bool forfeit = false);
     // One hero per campaign: refused while one is under way, unless a new campaign is being set up.
     bool setHero(Run &run, int id, bool anew = false);
     [[nodiscard]] bool underway(const Progress &p) const { return !untouched(p) && !finished(p); }

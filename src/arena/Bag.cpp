@@ -249,14 +249,14 @@ void Views::bag() {
             if (troop && !hall)
                 line("Ra trận", num(int(std::count_if(r.allies.begin(), r.allies.end(), [&](auto &a) { return a.card == e.id; }))) + " lính", paper);
         }
-        if (card->category == Category::Artifact) line("Thời hạn", "Vĩnh viễn", paper);
+        if (card->category == Category::Artifact) line("Thời hạn", "Đến khi bỏ cuộc", paper);
         if (e.id == self) {
             line("Cấp", num(r.journal.level) + "/" + num(r.maxLevel), paper);
             const int form = r.form(), last = int(r.evolveAt.size());
             line("Tiến hóa", form < last ? "Dạng tiếp theo ở cấp " + num(r.evolveAt[form]) : "Đã đạt dạng cuối", form < last ? paper : mint);
             line("Thức tỉnh", grown ? "Đã đạt" : "Cần một kỹ năng sao Vàng", grown ? mint : paper);
             if (r.shapeOf(r.shapeCard(r.hero)) >= 0)
-                line("Vật phẩm đặc biệt", !r.ownsShape(r.hero) ? "Chưa có, thắng boss chính để chọn" : r.catalog[r.shapeCard(r.hero)].name + (r.shifted() ? "" : " (đang cất)"),
+                line("Đá tiến hóa", r.shifted() ? "Đang hóa hình" : r.ownsShape(r.hero) ? num(r.progress.stones[r.hero]) + " viên, nhấn E trong trận" : "Chưa có, thắng boss cả sáu ải",
                      r.shifted() ? mint : soft);
         }
         if (tag && !tag->effect.empty()) line("", tag->effect, tag->color); // The scene above names it.

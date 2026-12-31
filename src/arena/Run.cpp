@@ -103,6 +103,9 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
             throw std::runtime_error("Invalid upgrade");
         tree.push_back(std::move(node));
     }
+    const std::string pay = cfg.at("tree").at("pay_with");
+    if (pay != "boss" && pay != "coins") throw std::runtime_error("The tree is paid with boss or coins");
+    bossTree = pay == "boss";
     roomCoins = integer(cfg.at("tree"), "room_coins", 20);
     for (int i = 0; i < stageCount; ++i) {
         bossCoins[i] = cfg.at("tree").at("boss_coins").at(i);
@@ -121,6 +124,16 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     stageGrowth_ = positive(s, "stage_growth");
     firstHaste_ = positive(s, "first_haste");
     firstAttackers_ = integer(s, "first_attackers", 20);
+    const auto &stages = s.at("stages");
+    for (int i = 0; i < stageCount; ++i) {
+        auto at = [&](const char *key) {
+            const float x = stages.at(key).at(i);
+            if (!(x >= .1f && x <= 10)) throw std::runtime_error("Invalid stage strength");
+            return x;
+        };
+        climb_[i] = {at("foe_health"), at("elite_health"), at("sub_health"), at("main_health"), at("haste"), stages.at("attackers").at(i)};
+        if (climb_[i].attackers < 0 || climb_[i].attackers > 20) throw std::runtime_error("Invalid stage strength");
+    }
     surgePeriod = integer(s, "surge_seconds", 3600);
     surgeSize = integer(s, "surge_count", 100);
     waveGrowth_ = positive(s, "time_scaling");
@@ -190,6 +203,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         blade_[i] = row.contains("blade") ? positive(row, "blade") : 1.f;
         crowd_[i] = row.contains("crowd") ? positive(row, "crowd") : 1.f;
         firstCrowd_[i] = row.contains("first_crowd") ? positive(row, "first_crowd") : crowd_[i];
+        firstDamage_[i] = row.contains("first_damage") ? positive(row, "first_damage") : 1.f;
         // A hero with an arc cuts only to the front. The others turn all the way around.
         const float arc = row.value("arc", 0.f);
         if (!(arc >= 0 && arc <= 360)) throw std::runtime_error("Invalid blade arc");
@@ -201,7 +215,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     const auto &ev = cfg.at("evolution");
     evolution_ = {positive(ev, "hp"), positive(ev, "damage"), positive(ev, "energy"),
                   positive(ev, "reach"), positive(ev, "burst"), positive(ev, "blow"),
-                  positive(ev, "fury_kills"), positive(ev, "fury_seconds"), positive(ev, "eclipse_period")};
+                  positive(ev, "eclipse_period")};
     shapeSpan = positive(ev, "shape_seconds");
     ev.at("levels").get_to(evolveAt);
     if (evolveAt.empty() || evolveAt[0] < 2 || evolveAt.back() > maxLevel ||
@@ -277,9 +291,10 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
 bool Run::restore(const Progress &saved) {
     if (saved.eclipse < 0 || saved.eclipse > saved.eclipseOpen || saved.eclipseOpen > lawCount) return false;
     if (phase != Phase::Menu || saved.stage < 1 || saved.stage > stageCount || saved.bestRoom < 0 ||
-        saved.bestRoom >= lastRoom || saved.points < 0 || saved.points > maxPoints || saved.shapes < 0 ||
-        saved.shapes >> looks.size() || (saved.worn & ~saved.shapes))
+        saved.bestRoom >= lastRoom || saved.points < 0 || saved.points > maxPoints || saved.merits < 0 || saved.merits > maxPoints)
         return false;
+    for (int n : saved.stones)
+        if (n < 0 || n > maxStones) return false;
     if (saved.curses < 0 || saved.curses >= (1 << std::min(saved.stage, int(curseInfo.size())))) return false;
     for (int n : saved.skills)
         if (n < 0 || n > maxSkill) return false;
@@ -299,7 +314,6 @@ bool Run::restore(const Progress &saved) {
         if (!(saved.claimed & (1 << i))) continue;
         if (saved.milestones[i] != g.target) return false;
         if (g.prize == Prize::Hero && heroCost[g.item] && !owns(saved.heroes, g.item)) return false;
-        if (g.prize == Prize::Artifact && !owns(saved.artifacts, g.item)) return false;
         if (g.prize == Prize::Style && saved.style == g.item) wearable = true;
     }
     if (!wearable) return false;
@@ -348,13 +362,20 @@ void Run::menu() {
     unpark();
 }
 
-bool Run::newCampaign(int eclipse) {
+bool Run::newCampaign(int eclipse, bool forfeit) {
     if (phase != Phase::Menu || eclipse < 0 || eclipse > progress.eclipseOpen) return false;
     progress.eclipse = eclipse;
     progress.stage = 1;
     progress.curses = 0;
     progress.bestRoom = 0;
-    progress.shapes = progress.worn = 0; // Special items belong to one run and are won again from a boss.
+    if (forfeit) { // Coins, heroes, missions and records stay.
+        progress.skills.fill(0);
+        progress.perks.fill(0);
+        progress.trees.reset();
+        progress.merits = 0;
+        progress.stones.fill(0);
+        progress.artifacts.clear();
+    }
     journal = entry = {};
     menu();
     return true;
@@ -644,7 +665,7 @@ void Run::beginRoom() {
     grazed_.clear();
     wells.clear();
     bolts.clear();
-    evolveTime = shapeTime = fury = eclipseTime = guardClock_ = lastDash_ = 0;
+    evolveTime = shapeTime = eclipseTime = guardClock_ = lastDash_ = 0;
     eclipseClock_ = 4;
     cuts_ = 0;
     revived_ = fallen_ = false;
@@ -676,7 +697,7 @@ void Run::refresh() {
                    (1 + bonus(Agility) + (count(5) ? .1f : 0) + .2f * relic * count(12));
     player.damage =
         base_.damage * h.damage * (1 + bonus(Power) + own(2) + .55f * relic * count(9)) *
-        (1 + levelBonus(1));
+        (1 + levelBonus(1)) * (hunted() ? firstDamage_[hero] : 1);
     player.firePeriod = base_.period * h.period / (1 + own(0) + .55f * relic * count(11)) / (1 + bonus(Tempo));
     dashPeriod = dashBase_ * (1 - .45f * relic * count(12)) * (1 - bonus(Gale)) / (1 + levelBonus(2));
     dashPeriod = std::max(dashPeriod, shortestDash());
@@ -733,8 +754,6 @@ void Run::deal(bool artifacts, bool fresh) {
             pool.insert(pool.end(), old.begin(), old.end());
         }
         std::copy_n(pool.begin(), 3, choices.begin());
-        // The last place goes to the special item of this hero until it is owned.
-        if (shapeOf(shapeCard(hero)) >= 0 && !ownsShape(hero)) choices[2] = shapeCard(hero);
         return;
     }
     // A level-up rolls for a troop, a spell and a hero skill. A cleared room gives silver
@@ -837,12 +856,11 @@ bool Run::choose(int slot) {
         ++room;
         beginRoom();
     } else if (phase == Phase::Artifacts) {
-        if (count(c))
+        if (const int owner = shapeOf(c); owner >= 0) // Only a chest from an older save holds one.
+            progress.stones[owner] = std::min(maxStones, progress.stones[owner] + 1);
+        else if (count(c))
             earn(spareCoins);
-        else if (const int owner = shapeOf(c); owner >= 0) {
-            progress.shapes |= 1 << owner;
-            progress.worn |= 1 << owner;
-        } else
+        else
             progress.artifacts.push_back(c);
         if (progress.stage < stageCount) {
             ++progress.stage;
@@ -902,7 +920,7 @@ void Run::spawn(Kind kind) {
         e.chief = finalRoom() ? -1 : 3 * stageCount + progress.stage - 1;
         const Boss &b = bossOf(e);
         e.radius = b.radius;
-        e.hp = e.maxHp = b.hp;
+        e.hp = e.maxHp = b.hp * (finalRoom() ? climb().main : climb().sub);
         e.speed = b.speed;
         e.x = player.x;
         e.y = player.y - 230;
@@ -914,7 +932,7 @@ void Run::spawn(Kind kind) {
         const Breed &b = breeds[e.breed];
         e.radius = s.radius * b.radius;
         e.cooldown = s.period * random(.45f, 1.f);
-        e.hp = e.maxHp = s.hp * b.hp * (1 + extra + stageHealth_ * float(progress.stage - 1)) * std::pow(stageGrowth_, float(progress.stage - 1));
+        e.hp = e.maxHp = s.hp * b.hp * (1 + extra + stageHealth_ * float(progress.stage - 1)) * std::pow(stageGrowth_, float(progress.stage - 1)) * climb().foe;
         e.speed = s.speed * b.speed * (1 + extra * .32f);
         placeOutsideView(e);
         empower(e);
@@ -1786,7 +1804,6 @@ void Run::tick(float dx, float dy, bool dash) {
     std::erase_if(enemies, [&](const Enemy &e) {
         if (e.hp > 0) return false;
         ++kills;
-        enrage(e);
         defeated(e);
         lastBreath(e, young);
         effects.push_back({e.x, e.y, e.radius * 1.35f, .18f, .18f, false});
@@ -1808,6 +1825,9 @@ void Run::tick(float dx, float dy, bool dash) {
         recordGoals();
         phase = Phase::Artifacts;
         earn(bossPay());
+        progress.merits = std::min(maxPoints, progress.merits + 1);
+        if (progress.stage == stageCount && shapeOf(shapeCard(hero)) >= 0) // The way here led past every other main boss.
+            progress.stones[hero] = std::min(maxStones, progress.stones[hero] + 1);
         deal(true);
     } else if (ticks_ >= limit_) {
         if (bossRoom()) {

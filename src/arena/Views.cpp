@@ -153,10 +153,18 @@ bool Views::button(Rectangle b, const std::string &label, bool primary, bool ena
     text(label, b.x + b.width * .5f, b.y + b.height * .5f, 22, enabled ? (primary ? ink : paper) : soft);
     return hover && click;
 }
+std::string Views::treeLabel() const { return num(r.budget()) + (r.bossTree ? " lượt nâng" : " xu"); }
+bool Views::underway() const { return !save.finished(r.progress) && (!save.untouched(r.progress) || history.going()); }
+std::string Views::forfeits() const {
+    int stones = 0;
+    for (int n : r.progress.stones) stones += n;
+    return "Mất hết cây kỹ năng của bảy tướng, " + num(int(r.progress.artifacts.size())) + " cổ vật và " + num(stones) + " đá tiến hóa.";
+}
 void Views::enterRun() {
     if (renewing) {
+        const bool dropped = underway();
         history.abandon();
-        save.restart(r, newEclipse);
+        save.restart(r, newEclipse, dropped);
     }
     front = renewing = false;
     save.enter(r);
@@ -169,7 +177,7 @@ void Views::giveUp() {
     if (r.trial() || r.phase != Phase::Lost) return;
     history.abandon(Outcome::Lost);
     r.menu();
-    save.restart(r, r.progress.eclipse);
+    save.restart(r, r.progress.eclipse, true);
     front = false;
     saveNow();
 }
@@ -223,7 +231,7 @@ void Views::menu() {
     } else if (swap) {
         choosing = true;
         launching = false;
-    } else if (button({793, 551, 276, 59}, "Nâng cấp   ·   " + num(p.points) + " xu") ||
+    } else if (button({793, 551, 276, 59}, "Nâng cấp   ·   " + treeLabel()) ||
                IsKeyPressed(KEY_K))
         skills = true;
     goalButton({30, 85, 238, 46});
@@ -500,8 +508,7 @@ void Views::choices() {
 
     if (ready) bagButton({1090, 22, 156, 44});
     if (relic)
-        text(r.shapeOf(r.choices[2]) >= 0 ? "Cổ vật được giữ mãi. Vật phẩm đặc biệt chỉ theo bạn hết lượt chơi này."
-                                           : "Chọn một cổ vật để giữ mãi, kể cả ở chiến dịch mới.", 640, 118, 23, paper);
+        text("Chọn một cổ vật. Cổ vật được giữ đến khi bạn bỏ cuộc.", 640, 118, 23, paper);
     else if (!r.rolled)
         text("Chọn một kỹ năng hoặc phép sao Bạc.", 640, 118, 24, paper);
     else {
@@ -591,11 +598,11 @@ void Views::choices() {
             toss();
             saveNow();
         }
-        const bool tree = !r.trial() && button({840, 584, 300, 54}, "Nâng cấp   ·   " + num(r.progress.points) + " xu");
+        const bool tree = !r.trial() && button({840, 584, 300, 54}, "Nâng cấp   ·   " + treeLabel());
         if (!r.trial()) keycap("K", 1108, 611);
         if (ready && !r.trial() && (tree || IsKeyPressed(KEY_K))) skills = true;
     }
-    text(relic ? "Cổ vật có hiệu lực vĩnh viễn." : !hint.empty() ? hint
+    text(relic ? "Cổ vật có hiệu lực ở mọi phòng, đến khi bạn bỏ cuộc." : !hint.empty() ? hint
                  : "Ba bản giống nhau, cùng số sao sẽ ghép lên một sao.",
          640, 682, 19, hint.empty() ? soft : gold);
     if (relic || !r.rolled || settled) return;
@@ -696,6 +703,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             float dy =
                 (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)) - (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W));
             dash |= IsKeyPressed(KEY_SPACE);
+            if (IsKeyPressed(KEY_E) && r.useStone()) saveNow(); // Spent for good, also when the game closes now.
             if (IsKeyPressed(KEY_TAB)) setSpeed(settings.speed % 3 + 1);
             if (IsMouseButtonPressed(MOUSE_RIGHT_BUTTON) && !r.allies.empty()) {
                 const Vec at = r.cameraCenter();

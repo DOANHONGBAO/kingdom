@@ -25,6 +25,7 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 | R | Tung lại một lần khi mở thẻ |
 | B | Mở hoặc đóng túi đồ trong trận, ở đại sảnh và lúc nhận thưởng |
 | K | Mở cây nâng cấp ở màn hình khởi đầu, đại sảnh hoặc lúc chọn thẻ |
+| E | Dùng một đá tiến hóa trong trận, hóa hình 10 giây |
 | Tab hoặc nút x1 / x2 / x3 | Đổi tốc độ trận đấu, được nhớ cho lần sau |
 | Chuột phải | Chọn chỗ đứng cho lính, bấm lên anh hùng để đặt lại |
 | P hoặc Esc | Tạm dừng hoặc tiếp tục trận |
@@ -33,7 +34,7 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 
 ### Màn hình khởi đầu
 
-- **Tiếp tục** trở về trận đang đánh dở, phòng hoặc rương đang chờ. Với bản lưu cũ chưa trang bị vũ khí, game cho chọn trước khi vào phòng. **Bắt đầu mới** chọn anh hùng và vũ khí rồi chơi lại từ ải 1. Bộ thẻ cũ và vật phẩm hóa hình mất khi trận mới bắt đầu, còn xu, cây nâng cấp và cổ vật được giữ.
+- **Tiếp tục** trở về trận đang đánh dở, phòng hoặc rương đang chờ. Với bản lưu cũ chưa trang bị vũ khí, game cho chọn trước khi vào phòng. **Bắt đầu mới** chọn anh hùng và vũ khí rồi chơi lại từ ải 1. Nếu lượt cũ chưa xong thì đây là bỏ cuộc: mất bộ thẻ, cây kỹ năng, cổ vật và đá tiến hóa, chỉ giữ xu, anh hùng đã mở và kỷ lục. Thắng cả sáu ải rồi mới bắt đầu thì giữ hết, trừ bộ thẻ.
 - **Lịch sử** (phím **L**) liệt kê 60 lượt chơi gần nhất với anh hùng, chỗ đi xa nhất, kết quả và thời gian. Lưu ở `saves/arena-history.json`, trên web thì trong trình duyệt.
 - **Cài đặt** gồm toàn màn hình, kích thước cửa sổ, giới hạn khung hình, rung màn hình, tự dừng khi rời cửa sổ, hiện FPS và âm lượng nhạc. Có thể mở lúc tạm dừng. Lựa chọn lưu ở `saves/arena-settings.json`.
 - **Nhạc nền** đổi theo màn hình đầu, đại sảnh, từng phòng và từng boss, giữ nhịp bình thường ở tốc độ x2, x3. Nhạc nhỏ lại khi tạm dừng hoặc chọn thẻ, tắt dần khi rời cửa sổ nếu bật tự dừng. Danh sách và tác giả ở [assets_cc0/music](assets_cc0/music/README.md).
@@ -67,7 +68,7 @@ Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 
 
 Nhấn **M** để ẩn hoặc hiện bản đồ nhỏ. Chấm xanh trắng là bạn, khung trắng là vùng nhìn thấy. Chấm đỏ là quái, vòng tím là cổng. Biểu tượng thành đỏ đánh dấu nơi có kho báu.
 
-- Phòng 1 của mọi ải có một pháo đài ở vị trí ngẫu nhiên. Hộ vệ ở ải 1 yếu hơn để người mới đánh được. Bước vào vòng đỏ để đánh thức ba hộ vệ. Rút khỏi vòng lớn khi chưa thắng sẽ đặt lại trận đánh. Hạ cả ba rồi chạm rương giữa sân để nhận 30 vàng, một phước lành và 5 cấp. Vật phẩm hóa hình chỉ có khi thắng boss chính. Có thể bỏ qua pháo đài.
+- Phòng 1 của mọi ải có một pháo đài ở vị trí ngẫu nhiên. Hộ vệ ở ải 1 yếu hơn để người mới đánh được. Bước vào vòng đỏ để đánh thức ba hộ vệ. Rút khỏi vòng lớn khi chưa thắng sẽ đặt lại trận đánh. Hạ cả ba rồi chạm rương giữa sân để nhận 30 vàng, một phước lành và 5 cấp. Pháo đài không cho đá tiến hóa. Có thể bỏ qua pháo đài.
 - Phòng 1 của mỗi ải có **hai** rương gỗ, một hình tim và một nam châm, xuất hiện vào thời điểm ngẫu nhiên từ giây 60 đến 255. Ở vô tận và thử thách ngày, mỗi đêm có 60% cơ hội sinh một rương. Chạm rương hình tim để hồi 25% máu tối đa. Nếu đầy máu, rương vẫn còn. Rương nam châm hút toàn bộ ngọc và vàng rời, để nguyên rương tinh anh.
 - Phần thưởng khám phá phải nhặt trước khi hết giờ. Phòng boss không có pháo đài hay rương gỗ.
 
@@ -123,7 +124,7 @@ Vùng có vân màu trên nền là vùng nguy hiểm. Dòng ở góc dưới hi
 - **Quái tinh anh** xuất hiện ba lần trong phòng 1. Cuồng Nộ lao thẳng, Hỏa Ấn đánh dấu vùng nổ quanh bạn, Chiêu Hồn gọi thêm lính. Mỗi con rơi một rương hồi 20% máu, cho vàng và một phước lành ngẫu nhiên.
 - **Phước lành** cộng dồn đến hết lượt chơi. Ở màn tổng kết sau mỗi phòng, nhấn T để đổi vàng lấy phước lành. Giá tăng 10 vàng theo mỗi phước lành đang có.
 - **Phòng bí mật** nằm sau cánh cổng tím. Phòng 1 của mỗi ải luôn mở một cổng ngoài tầm nhìn trong 55 giây. Mũi tên mờ ở mép màn hình chỉ hướng. Trận đấu dừng lại khi bạn ở trong phòng. Có bốn phòng: thương nhân, bàn thờ máu, hầm kho báu và suối ánh trăng.
-- **Bảng tổng kết** hiện khi vượt phòng, thua hoặc hạ boss, gồm sát thương theo từng thẻ, số hạ gục và kỷ lục. Kỷ lục lưu ở `saves/arena-records.json`. Thử lại phòng sẽ bỏ vàng và phước lành nhặt được trong lần thua. **Bỏ cuộc** (X) ở bảng thua kết thúc lượt chơi sau khi hỏi lại, ghi vào lịch sử là gục ngã rồi về đại sảnh. Xu, nâng cấp và cổ vật được giữ.
+- **Bảng tổng kết** hiện khi vượt phòng, thua hoặc hạ boss, gồm sát thương theo từng thẻ, số hạ gục và kỷ lục. Kỷ lục lưu ở `saves/arena-records.json`. Thử lại phòng sẽ bỏ vàng và phước lành nhặt được trong lần thua. **Bỏ cuộc** (X) ở bảng thua kết thúc lượt chơi sau khi hỏi lại, ghi vào lịch sử là gục ngã rồi về đại sảnh. Mất bộ thẻ, cây kỹ năng, cổ vật và đá tiến hóa, chỉ giữ xu, anh hùng đã mở và kỷ lục.
 
 ### Kinh nghiệm và cấp
 
@@ -133,9 +134,9 @@ Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước là
 
 **Tiến hóa anh hùng** ở cấp 30, 60, 90 và 120. Trận đấu dừng lại cho màn biến hình, rồi anh hùng có hình mới, tên mới và một chiêu mới: đòn phụ ở mỗi lần đánh, vật hộ vệ bay quanh người, lướt gây nổ, và nhật thực đánh cả màn hình mỗi 15 giây. Ô cạnh thanh máu cho biết còn bao lâu tới lần sau. Trỏ vào từng dạng ở màn chọn anh hùng để đọc chiêu. Chỉ số ở mục `evolution`.
 
-**Vật phẩm hóa hình** nằm ở ô thứ ba của rương boss khi chơi đúng anh hùng, và chỉ theo bạn đến hết lượt chơi. Bỏ cuộc hoặc bắt đầu mới thì phải hạ boss để nhận lại. Hạ quái để đầy thanh, rồi anh hùng tự hóa hình trong 12 giây và đánh nhanh hơn hẳn. Nhấn T ở màn chọn anh hùng để dùng hoặc cất.
+**Đá tiến hóa** nhận được khi thắng boss chính của cả sáu ải trong một lượt, một viên cho anh hùng đang chơi. Nhấn **E** trong trận để hóa hình 10 giây và đánh nhanh hơn hẳn. Mỗi viên dùng một lần. Viên chưa dùng còn nguyên khi thua hoặc chơi lượt mới, nhưng mất khi bỏ cuộc. Mỗi anh hùng có viên đá riêng:
 
-| Anh hùng | Vật phẩm | Hình dạng | Lối đánh |
+| Anh hùng | Đá tiến hóa | Hình dạng | Lối đánh |
 |---|---|---|---|
 | Nữ xạ thủ | Mặt nạ Linh Hồ | Linh hồ xạ thủ | Mỗi lần bắn ra ba lửa hồ ly vào ba quái, thiêu cháy. |
 | Kỵ sĩ bình minh | Ngọc Rồng Cổ | Long kỵ sĩ | Chém rộng 25%, thiêu cháy, cứ ba nhát phun lửa một lần. |
@@ -204,11 +205,11 @@ Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, 
   | Lôi | Nữ xạ thủ, Chiến tướng búa sấm, Thợ máy, Xạ thủ | Sét lan sang một quái gần nhất trong 140 điểm ảnh, gây 30% sát thương của đòn |
 - **Giữ và loại:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thẻ lính đang giữ chờ tới lần tung xúc xắc kế tiếp. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
 
-Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật để giữ mãi, kể cả khi bắt đầu chiến dịch mới. Chọn cổ vật đã có sẽ đổi thành 2 xu.
+Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật, giữ được đến khi bỏ cuộc. Chọn cổ vật đã có sẽ đổi thành 2 xu.
 
-**Cây kỹ năng từng tướng** mở bằng K. Chân dung nối bốn nhánh chung và một nhánh riêng theo lối chơi của tướng. Mỗi tướng giữ bậc riêng và dùng chung xu. Bản lưu cũ giữ toàn bộ bậc đã mua trên cả bảy tướng.
+**Cây kỹ năng từng tướng** mở bằng K. Chân dung nối bốn nhánh chung và một nhánh riêng theo lối chơi của tướng. Mỗi tướng giữ bậc riêng và dùng chung số lượt nâng. Bản lưu cũ giữ toàn bộ bậc đã mua trên cả bảy tướng.
 
-**Cây nâng cấp** có hiệu lực mãi và mua bằng xu. Xu cũng dùng để mở khóa anh hùng. Boss ải 1, 2, 3 trả 3, 4, 5 xu, mỗi phòng vượt lần đầu trong chiến dịch trả 1 xu. Vàng thì khác: chỉ tiêu trong chiến dịch, ở phòng bí mật và lúc đổi phước lành. Ô bên dưới mở khi ô bên trên đạt bậc 2.
+**Cây nâng cấp:** mỗi lần thắng một boss chính được nâng một ô. Bỏ cuộc thì mất cả cây. Xu dùng để mở khóa anh hùng. Boss ải 1, 2, 3 trả 3, 4, 5 xu, mỗi phòng vượt lần đầu trong chiến dịch trả 1 xu. Vàng thì khác: chỉ tiêu trong chiến dịch, ở phòng bí mật và lúc đổi phước lành. Ô bên dưới mở khi ô bên trên đạt bậc 2.
 
 | Nhánh | Ô 1 | Ô 2 | Ô 3 |
 |---|---|---|---|

@@ -304,14 +304,15 @@ inline constexpr std::array<Goal, 8> goals{{
     {"Đêm vĩnh hằng", "Hạ boss ải 3", 1, Prize::Style, 2},
 }};
 struct Progress {
-    int stage{1}, points{};      // Stage 1..stageCount. Points are the coins (xu) that buy upgrades.
+    int stage{1}, points{};      // Stage 1..stageCount. Points are the coins (xu) that open heroes.
+    int merits{};                // Steps of the tree still to take, one for every main boss beaten.
     std::array<int, 3> skills{}; // Power, Vitality, Agility. Each level costs one point.
     std::vector<int> artifacts;  // Persistent indices into catalog.
     int curses{};
     int bestRoom{};              // Normal rooms credited for skill points in this stage.
     std::optional<HeroTrees> trees; // Legacy ranks below seed all heroes when the first purchase is made.
     std::array<int, upgradeCount - 3> perks{}; // Levels of the upgrades after the three skills.
-    int shapes{}, worn{}; // One bit per hero: the special item was won in this run, and is in use.
+    std::array<int, arenaHeroCount> stones{}; // Evolution stones of each hero. Won from the last boss, spent on use.
     std::vector<int> heroes;     // Unlocked by coins or missions. Those without a price are always open.
     std::array<int, goals.size()> milestones{};
     int claimed{}, style{};
@@ -369,6 +370,9 @@ class Run {
     std::vector<Node> tree;       // Indexed by Upgrade.
     int unlockLevel{};            // Levels a parent needs before its child opens.
     int roomCoins{};
+    bool bossTree{}; // Main bosses open the steps of the tree. Otherwise coins buy them.
+    [[nodiscard]] int budget() const { return bossTree ? progress.merits : progress.points; }
+    [[nodiscard]] int stepCost(int node) const { return bossTree ? 1 : upgradeNode(node).cost; }
     std::array<int, stageCount> bossCoins{}; // Paid when the boss falls, beside the artifact chest.
     static constexpr int maxPoints = 99, spareCoins = 2; // Spare: for an artifact already owned.
     std::array<int, 3> choices{}; // A troop, a spell and a hero skill. Or artifacts, at 9..14.
@@ -501,7 +505,8 @@ class Run {
     [[nodiscard]] bool unlocked(int node) const;
     [[nodiscard]] const Node &upgradeNode(int node) const;
     [[nodiscard]] float bonus(int node) const { return tree.at(node).value * float(level(node)); }
-    bool newCampaign(int eclipse = 0); // Menu only. Back to stage 1 with upgrades, points and artifacts kept, special items lost.
+    // Menu only. Back to stage 1. A forfeited campaign also costs the trees, the stones and the artifacts.
+    bool newCampaign(int eclipse = 0, bool forfeit = false);
     [[nodiscard]] float darkness() const;     // 0 in daylight, 1 at full eclipse.
     [[nodiscard]] int price(int slot) const;  // Shards for a secret room option.
     bool decide(int slot);    // 0..2. Event -> Playing.
@@ -519,14 +524,14 @@ class Run {
     [[nodiscard]] int shapeCard(int id) const { return firstShape_ + id; } // Special item of a hero.
     [[nodiscard]] int shapeOf(int card) const;      // Hero of a special item, or -1 for other cards.
     [[nodiscard]] bool ownsShape(int id) const;
-    [[nodiscard]] bool wears(int id) const { return ownsShape(id) && (progress.worn >> id & 1); }
-    // The worn item fills with kills and time, then turns the hero for a while.
     [[nodiscard]] bool shifted() const { return shapeTime > 0; }
-    float fury{}, shapeTime{}, shapeSpan{};
+    [[nodiscard]] bool canShift() const; // A stone is at hand in a fight of the campaign.
+    bool useStone();                     // Spends one stone and turns the hero for a while.
+    float shapeTime{}, shapeSpan{};
+    static constexpr int maxStones = 9;
     float eclipseTime{}; // Counts down during the great strike of the last form.
     static constexpr float eclipseSpan = 1.5f;
     [[nodiscard]] std::vector<Vec> guards() const; // Blades that circle the hero from the second form on.
-    bool wear(int id, bool on);         // Menu only.
     void await(Phase reward); // After resume(): go back to the reward of a finished room.
     void menu();              // Abandon stage to Menu, preserve permanent progress.
 
@@ -541,6 +546,7 @@ class Run {
     std::array<float, heroCount> blade_{};  // Multiplies the hero's own attack only, not soldiers or spells.
     std::array<float, heroCount> crowd_{};  // Multiplies the hero's own attack against everybody but bosses.
     std::array<float, heroCount> firstCrowd_{}; // The same in the first stage of a campaign.
+    std::array<float, heroCount> firstDamage_{}; // Factor on all of his damage there.
     struct Traits {
         float crit{}, stun{}, rest{}, bossStun{}, bossRest{}, drain{}, rage{}, steal{}, turret{},
             turretPeriod{}, turretLife{}, build{};
@@ -566,7 +572,7 @@ class Run {
     std::array<float, heroCount> shields_{};
     float mend_{}, chip_{.5f}; // Parts of a point: of healing still to come, and of damage not yet dealt.
     struct Evolution {
-        float hp{}, damage{}, energy{}, reach{}, burst{}, blow{}, furyKills{}, furySeconds{}, eclipse{};
+        float hp{}, damage{}, energy{}, reach{}, burst{}, blow{}, eclipse{};
     } evolution_;
     int firstShape_{}, cuts_{}, volleys_{};
     float guardClock_{}, eclipseClock_{}, lastDash_{};
@@ -602,6 +608,14 @@ class Run {
     float aftershock_{}, skillClock_{}, armor_{1}, stageHealth_{}, stageGrowth_{1};
     float firstHaste_{1}; // Stage 1 against a hero who fights from afar, see hunted().
     int firstAttackers_{};
+    // How much harder each stage of a campaign is made. Trials have their own scales.
+    struct Climb {
+        float foe{1}, elite{1}, sub{1}, main{1}, haste{1};
+        int attackers{};
+    };
+    std::array<Climb, stageCount> climb_{};
+    [[nodiscard]] Climb climb() const { return trial() ? Climb{} : climb_.at(progress.stage - 1); }
+    [[nodiscard]] float haste() const { return climb().haste * (hunted() ? firstHaste_ : 1); }
     bool revived_{}, cleared_{}, fallen_{};
     Deck entryDeck_; // As it was at this room's entrance.
     [[nodiscard]] Deck deck() const { return {cards, banned, locked, lockedStar, kills}; }
@@ -682,7 +696,7 @@ class Run {
     // Foes.cpp.
     void driveFoe(Enemy &enemy, float gap, float power, float &forward, float &strafe, float &look);
     int busy_{}; // Foes attacking right now. The rest wait for their turn.
-    [[nodiscard]] int crowd() const { return 4 + progress.stage / 2 + (hunted() ? firstAttackers_ : 0); }
+    [[nodiscard]] int crowd() const { return 4 + progress.stage / 2 + climb().attackers + (hunted() ? firstAttackers_ : 0); }
     float driveBoss(Enemy &enemy, Vec &toward, float &look); // Forward speed.
     bool driveCharge(Enemy &enemy, Vec &toward, float &forward, float &look);
     void readFoes(const std::filesystem::path &dataDir);
@@ -749,7 +763,6 @@ class Run {
     void formStrike();
     void circleGuards();
     void eclipse();
-    void enrage(const Enemy &fallen);
     void dragonCut(float reach);
     void openWell(float x, float y, float radius);
     void enterSecret();

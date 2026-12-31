@@ -28,10 +28,11 @@ bool Save::parse(Run &r) try {
     j.at("points").get_to(p.points);
     j.at("skills").get_to(p.skills);
     j.at("artifacts").get_to(p.artifacts);
-    p.shapes = j.value("shapes", 0); // Absent before special items existed.
-    p.worn = j.value("worn", 0);
-    // Special items once outlived their run. No boss chest was opened yet in stage 1, so one held there is a leftover.
-    if (!j.value("runShapes", false) && p.stage == 1) p.shapes = p.worn = 0;
+    p.merits = j.value("merits", 0);
+    if (j.contains("stones"))
+        j.at("stones").get_to(p.stones);
+    else // An item from before stones were spent becomes one stone.
+        for (int i = 0, owned = j.value("shapes", 0); i < arenaHeroCount; ++i) p.stones[i] = owned >> i & 1;
     if (j.contains("perks")) { // Added later. A shorter list leaves new upgrades at zero.
         const auto perks = j.at("perks").get<std::vector<int>>();
         if (perks.size() > p.perks.size()) return false;
@@ -197,8 +198,8 @@ bool Save::finished(const Progress &p) const {
     // Stage 3 was the last one once, and a campaign won back then is still over.
     return p.stage >= 3 && p.bestRoom == Run::lastRoom - 1 && room == 1 && picks.empty() && waiting == Phase::Menu;
 }
-void Save::restart(Run &r, int eclipse) {
-    if (!r.newCampaign(eclipse)) return;
+void Save::restart(Run &r, int eclipse, bool forfeit) {
+    if (!r.newCampaign(eclipse, forfeit || underway(r.progress))) return;
     // Everything but the hero and the file belongs to the old campaign, later fields included.
     Save next;
     next.hero = hero;
@@ -259,7 +260,7 @@ bool Save::write(const Run &r) try {
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},
         {"points", p.points}, {"skills", p.skills}, {"artifacts", p.artifacts},
         {"goals", p.milestones}, {"claimed", p.claimed}, {"style", p.style}, {"curses", p.curses},
-        {"perks", p.perks},   {"heroes", p.heroes},      {"shapes", p.shapes},   {"worn", p.worn}, {"runShapes", true},
+        {"perks", p.perks},   {"heroes", p.heroes},      {"stones", p.stones},   {"merits", p.merits},
         {"eclipse", p.eclipse}, {"eclipseOpen", p.eclipseOpen}};
     if (!field.empty()) state["field"] = Json::parse(field);
     if (p.trees) state["trees"] = *p.trees;

@@ -322,7 +322,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.setHero(hero);
             r.progress.stage = 1 + look % 3;
             r.progress.bestRoom = 2;
-            r.progress.shapes = r.progress.worn = look == 5 ? 1 << hero : 0;
+            r.progress.stones.fill(look == 5);
             r.journal.level = look == 5 ? 60 : r.evolveAt[look - 1];
             check(r.resume({3, 5}, 2) && r.form() == (look == 5 ? 2 : look) && !r.shifted());
             check(!art.sheet(hero, art.look(r)).empty());
@@ -348,7 +348,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     for (int hero = 3; hero < Run::heroCount; ++hero) {
         r.menu();
         r.journal = {};
-        r.progress.shapes = r.progress.worn = 0;
+        r.progress.stones.fill(0);
         r.setHero(hero);
         r.progress.bestRoom = 0;
         check(r.resume({Run::heroCard(hero, 2)}, 1));
@@ -381,7 +381,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         screenshot(TextFormat("blow%d.png", hero));
     }
     r.menu();
-    r.progress.shapes = r.progress.worn = 3;
+    r.progress.stones = {1, 2};
     r.progress.bestRoom = 0;
     r.setHero(0);
     view.showHeroes(true);
@@ -389,7 +389,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     view.showHeroes(false);
     r.setHero(2);
     r.progress.stage = 1;
-    r.progress.shapes = r.progress.worn = 0;
+    r.progress.stones.fill(0);
     r.journal.level = 119;
     check(r.start());
     for (int j = 0; j < 300; ++j) {
@@ -413,7 +413,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     for (int hero = 0; hero < Run::heroCount; ++hero) { // Every power of every hero.
         r.menu();
         r.journal = {};
-        r.progress.shapes = r.progress.worn = 0;
+        r.progress.stones.fill(0);
         r.setHero(hero);
         view.showMorph(hero % 4 + 1, 2.4f);
         screenshot(TextFormat("morph%d.png", hero));
@@ -422,11 +422,15 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             r.menu();
             r.journal = {};
             r.journal.level = scene == 1 ? 120 : scene ? 70 : 30;
-            r.progress.shapes = r.progress.worn = scene == 2 ? 1u << hero : 0;
+            r.progress.stones.fill(scene == 2);
             r.progress.bestRoom = 0;
             check(r.start());
             settle(r);
-            if (scene == 2) r.fury = 1;
+            if (scene == 2) {
+                draw(view, false);
+                screenshot(TextFormat("stone%d.png", hero));
+                check(r.useStone() && !r.useStone() && !r.progress.stones[hero]);
+            }
             const int least = scene == 1 ? 210 : scene ? 100 : 90;
             for (int j = 0; j < 900; ++j) {
                 r.gems.clear();
@@ -456,7 +460,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             screenshot(TextFormat("power%d%d.png", hero, scene));
         }
     }
-    r.progress.shapes = r.progress.worn = 0;
+    r.progress.stones.fill(0);
     r.menu();
     r.journal = {};
     r.setHero(1);
@@ -490,11 +494,11 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             view.showTitle(true);
             screenshot("title-continue.png");
             view.showTitle(false);
-            // A new campaign keeps the coins and artifacts but not the deck.
+            // Dropping a campaign under way keeps the coins but not the artifacts.
             const int coins = r.progress.points;
             loaded.restart(r);
             check(loaded.untouched(r.progress) && r.progress.points == coins && loaded.write(r));
-            check(loaded.read(r) && loaded.untouched(r.progress) && r.progress.artifacts.size() == 1);
+            check(loaded.read(r) && loaded.untouched(r.progress) && r.progress.artifacts.empty() && !r.progress.merits);
         }
     }
     for (int i = 0; i < secretCount; ++i) {
@@ -507,9 +511,10 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     view.showGiveUp(true);
     screenshot("give-up.png");
     const int purse = r.progress.points;
-    r.progress.shapes = r.progress.worn = 2;
-    view.quitRun(); // Back in the hall, at the first stage and without the special item.
-    check(r.phase == Phase::Menu && save.untouched(r.progress) && !r.progress.shapes && r.progress.points == purse);
+    r.progress.stones = {0, 1};
+    r.progress.merits = 2;
+    view.quitRun(); // Back in the hall, at the first stage and without upgrades, stones and artifacts.
+    check(r.phase == Phase::Menu && save.untouched(r.progress) && !r.progress.stones[1] && !r.progress.merits && r.progress.artifacts.empty() && r.progress.points == purse);
     screenshot("gave-up.png");
     check(r.start());
     r.player.hp = r.player.maxHp = 100000;
@@ -859,7 +864,7 @@ void blows(Run &r, Views &view, int look, int hero) {
     r.progress.heroes = {3, 4, 5, 6};
     r.setHero(hero);
     r.journal.level = look == 5 ? 70 : look ? std::min(120, 30 * look) : 1;
-    r.progress.shapes = r.progress.worn = look == 5 ? 1u << hero : 0;
+    r.progress.stones.fill(look == 5);
     r.progress.bestRoom = 0;
     check(r.resume(look == 6 ? std::vector<Pick>{Run::heroCard(hero, 1), Run::heroCard(hero, 2)} : std::vector<Pick>{}, 1));
     for (int i = 0; i < 330; ++i) { // Past the banner of the room.
@@ -868,7 +873,7 @@ void blows(Run &r, Views &view, int look, int hero) {
         r.tick(.5f, .2f);
         settle(r);
     }
-    if (look == 5) r.fury = 1;
+    if (look == 5) check(r.useStone());
     for (int i = 0; i < (look == 6 ? 1000 : 420); ++i) {
         r.gems.clear();
         if (i % 60 == 0) {

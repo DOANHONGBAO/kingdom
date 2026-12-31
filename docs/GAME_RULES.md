@@ -30,15 +30,15 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | X6 | Hero tiến hóa ở các cấp 30, 60, 90 và 120. Trận đấu dừng lại cho màn biến hình (nhấp chuột hoặc Enter để bỏ qua): hình mới, tên mới và chiêu mới. Sau đó hero hồi đầy máu, bất tử 2,6 giây và tung một vụ nổ quanh mình. | Trang muốn thấy rõ hơn, cách làm là đề xuất |
 | X7 | Mỗi lần tiến hóa cộng 10% sát thương, 5% năng lượng và một ít máu. Hero cận chiến và pháp sư đánh rộng thêm 8%. Cứ hai lần tiến hóa thì tên của xạ thủ xuyên thêm một quái và thợ máy dựng thêm một ụ súng. | Đề xuất |
 | X8 | Mỗi lần tiến hóa mở một chiêu và giữ các chiêu trước. Lần 1: mọi đòn đánh kèm đòn phụ riêng của hero. Lần 2: vật hộ vệ bay quanh người. Lần 3: lướt gây nổ ở hai đầu, đòn phụ nhiều hơn. Lần 4: cứ 15 giây nhật thực đánh mọi quái trên màn hình. | Đề xuất |
-| X9 | Vật phẩm hóa hình có thanh riêng, đầy sau khoảng 60 lần hạ quái hoặc 75 giây. Đầy thì hero tự hóa hình 12 giây, đánh nhanh hơn và có đòn mạnh hơn, rồi trở lại dạng tiến hóa. Thua hoặc sang phòng mới thì thanh về 0. | Đề xuất |
+| X9 | Bấm **E** trong trận để dùng một đá tiến hóa: hero hóa hình 10 giây, đánh nhanh hơn và có đòn mạnh hơn, rồi trở lại dạng tiến hóa. Viên đá mất ngay khi bấm. | Trang, phím là đề xuất |
 
-## 2a. Vật phẩm đổi hình dạng
+## 2a. Đá tiến hóa
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| B1 | Mỗi hero có một vật phẩm hóa hình riêng. Hạ boss bằng hero đó thì ô thứ ba của rương cổ vật là vật phẩm này, cho tới khi đã có. Chỉ boss chính cho vật phẩm này. | Trang, cách nhận là đề xuất |
-| B2 | Vật phẩm theo người chơi hết lượt: qua các phòng, các ải, khi thử lại và khi chơi tiếp. Bỏ cuộc hoặc bắt đầu chiến dịch mới thì mất, phải hạ boss để nhận lại. Bản lưu cũ còn vật phẩm ở ải 1 thì vật phẩm đó bị bỏ. Đấu boss liên tiếp và vô tận chỉ dùng được vật phẩm của lượt chiến dịch đang có. | Trang, bản lưu cũ và thử thách là đề xuất |
-| B3 | Dùng hoặc cất vật phẩm ở màn chọn anh hùng, không đổi được giữa trận. | Đề xuất |
+| B1 | Mỗi hero có đá tiến hóa riêng. Thắng boss chính của cả sáu ải trong một lượt thì được một viên cho hero đang chơi, trả ngay khi boss ải 6 chết. Các boss khác và pháo đài không cho đá. | Trang |
+| B2 | Đá chưa dùng được giữ qua thua, thử lại và lượt chơi mới sau khi thắng cả sáu ải. Bỏ cuộc thì mất (S10). Có thể cộng dồn, tối đa chín viên mỗi hero. Bản lưu cũ: mỗi vật phẩm đã có thành một viên. | Trang, cộng dồn và bản lưu cũ là đề xuất |
+| B3 | Đá đã dùng thì không lấy lại được, kể cả khi thua, thoát game hay vào lại phòng. Thoát giữa phòng 1 lúc đang hóa hình thì vào lại hóa hình tiếp phần còn lại. Đang hóa hình thì không dùng được viên nữa. Thử thách ngoài chiến dịch không dùng được đá. | Đề xuất |
 | B4 | Đang hóa hình thì hero vẫn lên cấp và giữ mọi chiêu tiến hóa. | Đề xuất |
 
 ## 3. Lính, sao và thẻ
@@ -116,14 +116,15 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | B4 | Trùm phụ chỉ xuất hiện ở giữa đêm của vô tận và thử thách ngày. Hạ được thì rơi rương. Hết giờ mà chưa hạ thì vẫn qua đêm. | Đề xuất |
 | B5 | Lượt chơi đã thắng từ thời game có ba ải vẫn tính là đã thắng. Lượt đang chơi dở đi tiếp sang ải 4 sau boss thứ ba. | Đề xuất |
 | B6 | Qua mỗi ải, quái có thêm máu, tốc độ, số lượng và nhịp bắn. Sát thương tính theo thang máu nhỏ: quái thường 1, tinh anh 2, boss phụ 2–3, boss chính 2–7. | Trang, con số là đề xuất |
+| B7 | Từ ải 2, chiến dịch khó thêm theo từng ải: boss phụ nhiều máu hơn 15% đến 110%, boss chính tới 40%, quái thường và tinh anh dai hơn, ra đòn dày hơn. Chỉ số ở mục `spawn.stages` của `data/arena.json`. Không áp dụng cho thử thách. | Trang, con số là đề xuất |
 
 ## 4. Phần thưởng
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
 | P1 | Vượt một phòng thì được chọn một phép hoặc một kỹ năng. | Trang |
-| P2 | Hạ boss được xu và một rương cổ vật. | Trang |
-| P3 | Xu dùng để nâng cây kỹ năng vĩnh viễn và mở khóa anh hùng. Xu và các bậc đã nâng không mất khi thua hay bắt đầu chiến dịch mới. | Trang, phần không mất là đề xuất |
+| P2 | Hạ boss chính được xu, một lượt nâng cây kỹ năng và một rương cổ vật. Boss ải 6 cho thêm một đá tiến hóa. | Trang |
+| P3 | Mỗi lần thắng boss chính được nâng một ô của cây kỹ năng, không tốn xu. Boss phụ không cho lượt nâng. Lượt chưa dùng được để dành. Xu chỉ để mở khóa anh hùng, và không mất khi thua, bỏ cuộc hay bắt đầu chiến dịch mới. Đổi `tree.pay_with` thành `coins` trong `data/arena.json` để mua bằng xu như trước. | Trang, tạm thời |
 | P4 | Xu của boss trả đúng một lần cho mỗi lần hạ, ngay khi boss chết. Thoát ở màn cổ vật rồi vào lại không được trả lần nữa. | Đề xuất |
 | P5 | Không cổ vật nào được nhận hai lần. Chọn cổ vật đã có thì đổi thành 2 xu. | Đề xuất |
 | P6 | Không được âm xu, âm vàng, hay mua khi chưa đủ. Xu tối đa 99. Vàng trong tệp lưu được cắt về tối đa 99.999. | Đề xuất |
@@ -133,10 +134,10 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | Mã | Quy định | Nguồn |
 |---|---|---|
 | K1 | Phòng 1 của mọi ải có đúng một pháo đài tùy chọn ở vị trí ngẫu nhiên. Hộ vệ ở ải 1 ít máu hơn và mỗi đòn chỉ trừ 1 điểm. Ở vô tận và thử thách ngày, mọi đêm đều có. Tới gần đánh thức ba hộ vệ. Rời xa khi chưa thắng thì pháo đài đặt lại. | Trang, chỉ số là đề xuất |
-| K2 | Hạ hết hộ vệ rồi chạm rương giữa sân để nhận vàng, một phước lành và 5 cấp. Pháo đài không cho vật phẩm hóa hình. Vô tận và thử thách ngày chỉ cho vàng và phước lành. Hộ vệ không rơi đồ riêng. | Trang |
+| K2 | Hạ hết hộ vệ rồi chạm rương giữa sân để nhận vàng, một phước lành và 5 cấp. Pháo đài không cho đá tiến hóa. Vô tận và thử thách ngày chỉ cho vàng và phước lành. Hộ vệ không rơi đồ riêng. | Trang |
 | K3 | Phòng 1 của mỗi ải có hai rương gỗ từ giây 60 đến 255: một rương hồi 25% máu tối đa, một rương hút ngọc và vàng rời, thứ tự ngẫu nhiên. Ở vô tận và thử thách ngày, mỗi đêm có 60% cơ hội sinh một rương. Rương khám phá chưa mở không được tự thu khi hết giờ. | Trang, chi tiết là đề xuất |
 | K4 | Phòng 1 của mỗi ải luôn mở đúng một cổng bí mật ở vị trí ngẫu nhiên, trong 55 giây. Ở vô tận và thử thách ngày, cổng có 75% cơ hội mở mỗi đêm. | Trang, thời gian là đề xuất |
-| K5 | Ở ải 1 của chiến dịch, khi chơi tướng bắn xa (Nữ xạ thủ, Pháp sư lửa, Thợ máy), nhiều quái tấn công cùng lúc hơn và ra đòn dày hơn. Sức đánh cộng thêm lên quái thường của ba tướng này cũng thấp hơn các ải sau. Tướng cận chiến không bị ảnh hưởng. | Trang muốn ải 1 khó hơn, cách làm và chỉ số là đề xuất |
+| K5 | Ở ải 1 của chiến dịch, khi chơi tướng bắn xa (Nữ xạ thủ, Pháp sư lửa, Thợ máy), nhiều quái tấn công cùng lúc hơn và ra đòn dày hơn. Sức đánh cộng thêm lên quái thường của ba tướng này cũng thấp hơn các ải sau. Từ ải 2, Nữ xạ thủ và Pháp sư lửa đánh yếu hơn khoảng 12%, ở ải 1 giữ sức đánh cũ. Tướng cận chiến không bị ảnh hưởng. | Trang muốn ải 1 khó hơn, cách làm và chỉ số là đề xuất |
 | K6 | Thụ vương mục rữa liên tục cho rễ trồi lên dưới chân người đứng xa, kể cả lúc nó đang mệt. Ở thanh máu thứ hai, rễ nhanh hơn và để lại vũng độc. Đứng gần thì không bị rễ đuổi. | Trang muốn boss phụ khó hơn, cách làm là đề xuất |
 
 ## 4c. Giao ước Nhật thực
@@ -146,7 +147,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | C1 | Sau khi hạ boss phụ của ải 1, 2 và 3, xem rõ bất lợi, quà và thời hạn rồi nhận bằng Y hoặc từ chối bằng Esc. Cả hai cách đều cho đủ phần thưởng vượt phòng. | Trang |
 | C2 | Ải 1 cho kỹ năng tự động Vàng, ải 2 cho một cổ vật chưa sở hữu hoặc kỹ năng lướt Vàng nếu đủ bộ, ải 3 cho kỹ năng lướt Bạch kim. Mỗi giao ước chỉ nhận một lần trong chiến dịch. | Đề xuất |
 | C3 | Theo thứ tự ải, nhận thêm 20% sát thương từ địch, chạy chậm 12%, hồi lướt lâu hơn 30%. Lời nguyền đã nhận đi qua các phòng và ải, giữ nguyên khi thử lại và tải lại. | Trang, mức phạt đề xuất |
-| C4 | Bắt đầu chiến dịch mới xóa lời nguyền cùng thẻ trong lượt cũ, giữ cổ vật. | Đề xuất |
+| C4 | Bắt đầu chiến dịch mới xóa lời nguyền cùng thẻ trong lượt cũ. Cổ vật theo luật S10. | Đề xuất |
 
 ## 4d. Nhiệm vụ và thành tựu
 
@@ -161,9 +162,9 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định |
 |---|---|
-| U1 | Bảy tướng dùng chung xu nhưng có bậc nâng cấp riêng. Bản lưu cũ cấp toàn bộ bậc đã mua cho cả bảy tướng, giữ nguyên xu. |
+| U1 | Bảy tướng dùng chung số lượt nâng nhưng có bậc nâng cấp riêng. Bản lưu cũ cấp toàn bộ bậc đã mua cho cả bảy tướng, giữ nguyên xu. |
 | U2 | Chân dung là gốc miễn phí. Bốn nhánh giữ 12 nâng cấp cũ. Nhánh riêng có sáu nút, mở nút con khi nút cha đạt bậc 2. |
-| U3 | Kỹ năng riêng tăng chỉ số theo vai trò. Nút cuối có một bậc, giá 5 xu. Nút sinh lực và giáp tăng máu cho 1 máu tối đa mỗi bậc. |
+| U3 | Kỹ năng riêng tăng chỉ số theo vai trò. Nút cuối có một bậc. Nút sinh lực và giáp tăng máu cho 1 máu tối đa mỗi bậc. |
 | U4 | Nút hồi phục cộng 1 máu mỗi bậc cho một lần hồi mỗi 15 giây khi thiếu máu. Tro nóng làm chậm nhịp hồi. |
 
 ## Hiểm họa địa hình
@@ -187,7 +188,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | S7 | Lịch sử chơi ghi 60 lượt gần nhất: một lượt cho mỗi chiến dịch hoặc thử thách, gồm anh hùng, chỗ xa nhất, kết quả, thời gian đánh, số hạ gục, sát thương. Ghi 10 giây một lần khi đang đánh, nên tắt giữa phòng vẫn còn. Chơi lại phòng không làm giảm số đã đạt. | Trang, chi tiết là đề xuất |
 | S8 | Rời game giữa phòng đầu tiên thì lần sau vẫn hiện **Tiếp tục** ở ải 1 phòng 1. Bản web hỏi lại khi người chơi đóng trang giữa trận boss hoặc thử thách. | Trang, chi tiết là đề xuất |
 | S9 | Bản lưu từ lúc mỗi ải có bốn phòng được chuyển sang ba phòng: phòng 3 cũ thành phòng 2 và phòng boss cũ thành phòng 3. Thẻ, cấp, xu và cổ vật giữ nguyên. | Đề xuất |
-| S10 | Bảng thua có nút **Bỏ cuộc** (X), hỏi lại trước khi làm. Bỏ cuộc kết thúc lượt chơi, ghi vào lịch sử là gục ngã, rồi về đại sảnh ở ải 1. Thẻ, cấp, lời nguyền và vật phẩm hóa hình mất. Xu, nâng cấp và cổ vật được giữ. | Trang, phần hỏi lại là đề xuất |
+| S10 | Bảng thua có nút **Bỏ cuộc** (X), hỏi lại trước khi làm. Bắt đầu mới khi lượt cũ chưa xong cũng là bỏ cuộc và cũng hỏi lại. Bỏ cuộc thì mất thẻ, cấp, lời nguyền, cây kỹ năng của cả bảy tướng, lượt nâng chưa dùng, mọi cổ vật và đá tiến hóa. Xu, anh hùng đã mở, nhiệm vụ, lịch sử và kỷ lục được giữ. Thắng cả sáu ải không phải bỏ cuộc: mọi thứ đó đi theo sang lượt mới. | Trang, phần được giữ là đề xuất |
 
 ## 5b. Cấp độ Nhật thực
 

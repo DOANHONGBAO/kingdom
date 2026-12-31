@@ -95,11 +95,11 @@ void Views::growth() {
         DrawRectangleRec({441, 8, 38, 36}, Fade(ink, .45f));
         text("Cấp " + num(to), 460, 50, 13, paper);
     }
-    if (r.wears(r.hero)) {
+    if (r.shifted() || r.canShift()) { // A stone waits for its key, then the box runs empty.
         const bool on = r.shifted();
-        box(486, on ? r.shapeTime / r.shapeSpan : r.fury, on ? gold : Fade(sky, .9f));
+        box(486, on ? r.shapeTime / r.shapeSpan : 1, on ? gold : Fade(sky, .9f));
         portrait(r.shapeCard(r.hero), {508, 26}, 24, false);
-        text(on ? TextFormat("%.0fs", std::ceil(r.shapeTime)) : num(int(100 * std::min(1.f, r.fury))) + "%", 508, 50, 13, on ? gold : paper);
+        text(on ? TextFormat("%.0fs", std::ceil(r.shapeTime)) : "E  x" + num(r.progress.stones[r.hero]), 508, 50, 13, on ? gold : paper);
     }
 }
 } // namespace arena

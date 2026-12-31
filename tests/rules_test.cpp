@@ -192,9 +192,9 @@ void rewards() {
     rule(save.read(next) && next.progress.stage == 2 && next.progress.points == pay && next.progress.artifacts.size() == 1,
          "P4 the next stage opens with the same coins");
     save.restart(next);
-    rule(next.progress.stage == 1 && next.progress.points == pay && next.progress.artifacts.size() == 1 &&
+    rule(next.progress.stage == 1 && next.progress.points == pay && next.progress.artifacts.empty() && !next.progress.merits &&
              save.picks.empty() && save.untouched(next.progress),
-         "P3 a new campaign keeps coins and artifacts");
+         "S10 a new campaign in place of an unfinished one keeps only the coins");
 
     next.progress.points = 0;
     const auto skills = next.progress.skills;
@@ -477,12 +477,12 @@ void randomPlay() {
         std::array<int, 3> skills{};
         std::array<int, upgradeCount - 3> perks{};
         std::optional<HeroTrees> trees;
-        int stage{}, room{}, worn{};
+        int stage{}, room{};
         std::size_t soldiers{};
     };
     auto entrance = [](const Run &r) {
         return Entrance{{r.player.maxHp, r.player.damage, r.player.speed, r.player.firePeriod, r.dashPeriod},
-                        r.progress.skills, r.progress.perks, r.progress.trees, r.progress.stage, r.room, r.progress.worn, r.allies.size()};
+                        r.progress.skills, r.progress.perks, r.progress.trees, r.progress.stage, r.room, r.allies.size()};
     };
     auto expect = [&](bool ok, const char *what) {
         if (!ok && ++broken < 6) std::cout << "      random play: " << what << '\n';
@@ -507,7 +507,7 @@ void randomPlay() {
         Entrance door = entrance(run);
         auto same = [&](const Run &r) {
             const Entrance now = entrance(r);
-            if (now.stage != door.stage || now.room != door.room || now.skills != door.skills || now.perks != door.perks || now.trees != door.trees || now.worn != door.worn) return;
+            if (now.stage != door.stage || now.room != door.room || now.skills != door.skills || now.perks != door.perks || now.trees != door.trees) return;
             ++repeats;
             bool equal = now.soldiers == door.soldiers;
             for (int i = 0; i < 5; ++i) equal &= std::abs(now.stats[i] - door.stats[i]) <= .001f * door.stats[i];
@@ -524,6 +524,7 @@ void randomPlay() {
                 if (run.bossRoom() && run.elapsed > 6)
                     for (auto &e : run.enemies)
                         if (e.kind == Kind::Boss) e.hp = std::min(e.hp, 1.f);
+                if (pick(600) == 0) run.useStone();
                 run.tick(dx, dy, pick(30) == 0);
                 break;
             case Phase::Cards:
@@ -549,7 +550,6 @@ void randomPlay() {
             case Phase::Lost: ++losses; run.start(); same(run); keep(); break;
             case Phase::Menu:
                 if (pick(2)) run.claim(pick(int(goals.size())));
-                run.wear(run.hero, pick(2) == 0);
                 run.weapon = Weapon(pick(5));
                 if (pick(2)) { // A trial on the way changes nothing.
                     const Progress before = run.progress;
@@ -613,7 +613,7 @@ void randomPlay() {
                            run.progress.perks == copy.progress.perks && run.progress.trees == copy.progress.trees && run.progress.curses == copy.progress.curses &&
                            run.progress.milestones == copy.progress.milestones && run.progress.claimed == copy.progress.claimed && run.progress.heroes == copy.progress.heroes && run.progress.artifacts == copy.progress.artifacts,
                        "progress changed by a reload");
-                expect(run.progress.shapes == copy.progress.shapes && run.progress.worn == copy.progress.worn && run.weapon == copy.weapon &&
+                expect(run.progress.stones == copy.progress.stones && run.progress.merits == copy.progress.merits && run.weapon == copy.weapon &&
                            run.progress.eclipse == copy.progress.eclipse && run.progress.eclipseOpen == copy.progress.eclipseOpen,
                        "gear or eclipse level changed by a reload");
                 if (run.midRoom() && !inside) same(copy);
@@ -864,7 +864,7 @@ void heroTrees() {
     Save save;
     save.file = file;
     const bool legacy = save.read(r);
-    r.progress.points = 25;
+    r.progress.merits = 25;
     const bool seeded = r.level(Power) == 2 && r.setHero(0) && r.level(Power) == 2 &&
                         r.upgrade(Power) && r.level(Power) == 3 && r.setHero(1) && r.level(Power) == 2;
     rule(legacy && seeded, "U1 legacy ranks seed every hero, then purchases stay independent");
@@ -1203,69 +1203,98 @@ void evolution() {
     lose(back);
     rule(evolved && back.form() == 0 && back.phase == Phase::Playing, "S1 an evolution is lost with its room");
 
-    // The special item: offered by a boss, saved while offered, worn, put away, gone in a new campaign.
-    Run boss = atBoss();
-    boss.phase = Phase::Menu;
-    boss.setHero(0);
-    boss.resume({}, 3);
-    felled(boss);
-    boss.tick();
-    settle(boss);
-    boss.tick();
-    const int item = boss.shapeCard(0);
-    Save save;
-    save.file = folder / "save.json";
-    save.write(boss);
-    Run later(data, 5);
-    const bool read = save.read(later);
-    save.enter(later);
-    rule(boss.choices[2] == item && read && later.phase == Phase::Artifacts && later.choices == boss.choices,
-         "B1 a boss offers the special item, also after a reload");
-    later.choose(2);
-    save.write(later);
+    // The stone: only the last main boss gives one, once, for the hero who beat it.
+    auto beaten = [](int stage, int hero) {
+        Run r(data, 5);
+        r.setHero(hero);
+        r.progress.stage = stage;
+        r.progress.bestRoom = 2;
+        r.resume({}, 3);
+        felled(r);
+        r.tick();
+        settle(r);
+        r.tick();
+        return r;
+    };
+    bool early = true;
+    for (int stage = 1; stage < stageCount; ++stage) {
+        const Run r = beaten(stage, 1);
+        early = early && r.phase == Phase::Artifacts && r.progress.stones == Progress{}.stones && r.progress.merits == 1 &&
+                std::none_of(r.choices.begin(), r.choices.end(), [&](int c) { return r.shapeOf(c) >= 0; });
+    }
+    Run last = beaten(stageCount, 1);
+    rule(early && last.progress.stones[1] == 1 && last.progress.merits == 1, "B1 only the last main boss gives a stone, every main boss one step of the tree");
+    Save save, later;
+    save.file = later.file = folder / "save.json";
+    save.write(last);
     Run owner(data, 7);
-    const bool kept = save.read(owner) && owner.ownsShape(0) && owner.wears(0) && owner.progress.artifacts.empty();
-    rule(kept, "B2 the special item is kept in the save and in the next stage");
-    Run anew(data, 7);
-    Save second;
-    second.file = save.file;
-    second.read(anew);
-    anew.progress.points = 9;
-    second.restart(anew);
-    const bool gone = !anew.ownsShape(0) && !anew.wears(0) && anew.progress.points == 9;
-    second.write(anew);
+    const bool waits = later.read(owner);
+    later.enter(owner);
+    owner.tick();
+    rule(waits && owner.phase == Phase::Artifacts && owner.progress.stones[1] == 1 && owner.progress.merits == 1, "B1 a reload before the chest gives no second stone");
+
+    // Beating all six stages is no surrender. Leaving the next campaign halfway is.
+    owner.choose(0);
+    later.write(owner); // As the game does whenever the phase changes.
+    owner.menu();
+    owner.progress.points = 9;
+    owner.progress.heroes = {6};
+    const bool step = owner.upgrade(0) && !owner.upgrade(0) && owner.progress.points == 9;
+    later.write(owner);
+    later.restart(owner, 1);
+    rule(step && owner.progress.stage == 1 && owner.progress.stones[1] == 1 && owner.level(Power) == 1 && owner.progress.artifacts.size() == 1,
+         "S10 a finished campaign hands the tree, the stone and the artifact to the next one");
+    later.enter(owner);
+    owner.player.hp = 0;
+    owner.tick();
+    const bool again = owner.phase == Phase::Lost && owner.start() && owner.progress.stones[1] == 1 && owner.level(Power) == 1;
+    lose(owner);
+    owner.menu();
+    later.restart(owner, 0, true);
+    bool bare = owner.progress.stones == Progress{}.stones && owner.progress.artifacts.empty() && !owner.progress.merits;
+    for (int hero = 0; hero < Run::heroCount; ++hero)
+        for (int i = 0; i < heroUpgradeCount; ++i) bare = bare && (!owner.progress.trees || !(*owner.progress.trees)[hero][i]);
+    bare = bare && owner.level(Power) == 0;
+    later.write(owner);
     Run reread(data, 7);
-    rule(gone && second.read(reread) && !reread.progress.shapes && !reread.progress.worn, "B2 a new campaign starts without the special item and keeps the coins");
-    // A save from the time when items outlived their run.
-    const auto old = [&](int stage) {
+    rule(again && bare && owner.progress.points == 9 && owner.heroOpen(6) && owner.progress.eclipseOpen == 1 && save.read(reread) && !reread.level(Power),
+         "S10 a retry costs nothing, giving up costs tree, stones and artifacts but no coins and heroes");
+    // An artifact won from a mission can be lost, and the save still opens.
+    reread.progress.milestones[3] = goals[3].target;
+    const bool claimed = reread.claim(3) && reread.count(10);
+    reread.newCampaign(0, true);
+    save.write(reread);
+    Run poorer(data, 7);
+    rule(claimed && save.read(poorer) && !poorer.count(10) && poorer.progress.claimed == reread.progress.claimed, "S10 a save without its mission artifact opens");
+    { // An item from before stones were spent.
         std::ifstream in(save.file);
         auto j = nlohmann::json::parse(in);
         in.close();
-        j.erase("runShapes");
-        j["stage"] = stage;
-        j["shapes"] = j["worn"] = 2;
+        j.erase("stones");
+        j["shapes"] = 2;
         std::ofstream(save.file) << j;
         Run r(data, 7);
-        return second.read(r) ? r.progress.shapes : -1;
-    };
-    rule(old(1) == 0 && old(2) == 2, "B2 an old save loses a leftover item in stage 1 and keeps one won since");
-    const bool fire = owner.element(0) == Element::Storm && !owner.shifted(); // Only worn. The change comes in a fight.
-    rule(fire && owner.wear(0, false) && !owner.wears(0) && owner.wear(0, true) && !owner.wear(1, true) && !owner.wear(5, true),
-         "B3 the item is used or put away in the hall, and only when owned");
-    owner.start();
-    rule(!owner.wear(0, false) && owner.wears(0), "B3 the item cannot be put away during a fight");
+        rule(save.read(r) && r.progress.stones[1] == 1 && !r.progress.stones[0], "B2 an owned item becomes one stone");
+    }
 
-    // The item fills up, turns the hero for a while and lets go again. The form stays as it was.
+    // One stone, ten seconds, in the player's own time.
     bool filled = true;
     for (int hero = 0; hero < Run::heroCount; ++hero) {
         Run r(data, 9);
         for (int i = 3; i < Run::heroCount; ++i)
             if (r.heroCost[i]) r.progress.heroes.push_back(i);
-        r.progress.shapes = r.progress.worn = 1u << hero;
         r.setHero(hero);
+        filled = filled && !r.useStone();
         r.start();
+        filled = filled && !r.useStone();
+        r.progress.stones[hero] = 2;
+        for (int i = 0; i < 6000; ++i) {
+            r.enemies.clear();
+            r.tick();
+            filled = filled && !r.shifted();
+        }
         const Element own = r.element(Run::heroCard(hero));
-        r.fury = .999f;
+        filled = filled && r.useStone() && !r.useStone() && r.progress.stones[hero] == 1;
         float on = 0;
         for (int i = 0; i < 1200; ++i) {
             r.enemies.clear();
@@ -1274,12 +1303,32 @@ void evolution() {
             on += 1.f / 60;
             if (r.looks[hero].element != Element::None) filled = filled && r.element(Run::heroCard(hero)) == r.looks[hero].element;
         }
-        filled = filled && std::abs(on - r.shapeSpan) < .1f && !r.shifted() && r.element(Run::heroCard(hero)) == own && r.form() == 0;
-        r.fury = .5f;
+        filled = filled && std::abs(on - 10) < .1f && r.element(Run::heroCard(hero)) == own && r.form() == 0;
+        filled = filled && r.useStone();
         lose(r);
-        filled = filled && r.fury == 0 && !r.shifted();
+        filled = filled && !r.shifted() && !r.progress.stones[hero] && !r.useStone();
     }
-    rule(filled, "X9 a full item turns every hero for twelve seconds and then empties");
+    rule(filled, "X9 a stone turns every hero for ten seconds, by the key alone, and is gone");
+    // Leaving in the middle neither returns the stone nor cuts the shape short.
+    Run half(data, 9);
+    half.setHero(1);
+    half.start();
+    half.progress.stones[1] = 1;
+    for (int i = 0; i < 60; ++i) half.tick();
+    const bool used = half.useStone();
+    for (int i = 0; i < 180; ++i) {
+        half.player.hp = half.player.maxHp;
+        half.tick();
+    }
+    save.write(half);
+    Run rest(data, 9);
+    const bool open = save.read(rest);
+    save.enter(rest);
+    rule(used && open && !rest.progress.stones[1] && std::abs(rest.shapeTime - half.shapeTime) < .1f && rest.shapeTime > 6, "B3 leaving a fight neither returns nor wastes a stone");
+    Run contest(data, 9);
+    contest.progress.stones.fill(1);
+    contest.enter(Mode::Endless, 1);
+    rule(!contest.useStone() && !contest.canShift(), "B3 a trial takes no stone");
 
     // What each form adds.
     bool strikes = true, circles = true, dashes = true, darkens = true;

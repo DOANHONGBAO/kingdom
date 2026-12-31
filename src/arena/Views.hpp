@@ -118,6 +118,9 @@ class Views {
     int goalCursor{};
     void goalBoard();
     void goalButton(Rectangle box);
+    [[nodiscard]] std::string treeLabel() const; // Upgrades still to choose, or the coins that buy them.
+    [[nodiscard]] bool underway() const; // Starting anew would give up a campaign, even one lost in its first room.
+    [[nodiscard]] std::string forfeits() const;  // What the player loses with the campaign under way.
     void pact();
     void curseList();
     void saveNow();

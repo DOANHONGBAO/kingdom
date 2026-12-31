@@ -244,12 +244,18 @@ void Views::recap() {
     if (r.pending() && (chest || boss || r.phase == Phase::Victory))
         text("Có quà nhiệm vụ   ·   Nhấn Q tại đại sảnh", 860, 563, 16, gold);
     if (boss) {
-        panel({146, 556, 400, 48}, gold, rgb(0x2c2440));
-        text("Boss rơi", 166, 580, 18, soft, 0);
-        art.coin({258, 580}, 3);
-        text("+" + num(r.bossPay()) + " xu", 278, 580, 20, gold, 0);
-        art.chest({362, 579}, 2, ChestLook::Gold);
-        text("Rương cổ vật", 386, 580, 20, gold, 0);
+        const bool stone = r.progress.stage == r.stages() && r.shapeOf(r.shapeCard(r.hero)) >= 0;
+        panel({146, 556, 416, 48}, gold, rgb(0x2c2440));
+        art.coin({168, 580}, 3);
+        text("+" + num(r.bossPay()) + " xu", 184, 580, 18, gold, 0);
+        text(r.bossTree ? "+1 lượt nâng" : "", 254, 580, 18, mint, 0);
+        if (stone) {
+            portrait(r.shapeCard(r.hero), {396, 580}, 32, false);
+            text("+1 đá tiến hóa", 418, 580, 18, gold, 0);
+        } else {
+            art.chest({396, 579}, 2, ChestLook::Gold);
+            text("Rương cổ vật", 418, 580, 18, gold, 0);
+        }
     }
     const std::string label = r.pactReward().card >= 0 ? "Xem giao ước   ·   Enter"
                               : chest  ? "Nhận thưởng   ·   Enter"
@@ -279,17 +285,18 @@ void Views::recap() {
         return;
     }
     const Rectangle upgrades = lost ? Rectangle{358, 616, 280, 48} : Rectangle{146, 616, 400, 48};
-    if (tree && (button(upgrades, "Nâng cấp   ·   " + num(r.progress.points) + " xu") || (!asked && IsKeyPressed(KEY_K))))
+    if (tree && (button(upgrades, "Nâng cấp   ·   " + treeLabel()) || (!asked && IsKeyPressed(KEY_K))))
         skills = true;
     if (lost && (button({146, 616, 200, 48}, "Bỏ cuộc   ·   X") || (!asked && IsKeyPressed(KEY_X)))) quitting = true;
     mouse = pointer;
     if (!asked) return;
 
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .72f));
-    panel({350, 226, 580, 268}, accent, ink);
+    panel({330, 226, 620, 268}, accent, ink);
     text("BỎ CUỘC?", 640, 276, 30, accent);
-    text("Lượt này kết thúc. Thẻ, cấp và vật phẩm hóa hình sẽ mất.", 640, 326, 19, paper);
-    text("Xu, nâng cấp và cổ vật vẫn được giữ.", 640, 356, 19, soft);
+    text("Lượt này kết thúc, bộ thẻ và cấp sẽ mất.", 640, 314, 19, paper);
+    text(forfeits(), 640, 342, 18, accent);
+    text("Xu, anh hùng đã mở và kỷ lục vẫn được giữ.", 640, 370, 18, soft);
     // Enter retries on the screen behind, so here it is the safe answer.
     if (button({390, 406, 240, 56}, "Bỏ cuộc   ·   X") || IsKeyPressed(KEY_X))
         giveUp();

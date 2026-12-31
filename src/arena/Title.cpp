@@ -99,7 +99,7 @@ void Views::title() {
 
     const auto &p = r.progress;
     // Leaving before the first room is cleared leaves the save as good as new, but the run was begun.
-    const bool going = !save.finished(p) && (!save.untouched(p) || history.going());
+    const bool going = underway();
     struct Item {
         std::string label, note;
         bool enabled;
@@ -117,7 +117,7 @@ void Views::title() {
          going},
         {"Bắt đầu mới", p.eclipseOpen ? "Chọn bậc Nhật thực" : "", true},
         {"Thử thách", "Boss, vô tận, mỗi ngày", true},
-        {"Cây nâng cấp", num(p.points) + " xu", true},
+        {"Cây nâng cấp", treeLabel(), true},
         {"Cài đặt", "", true},
         {"Thoát", "", true},
     }};
@@ -174,13 +174,15 @@ void Views::title() {
     if (!confirming || pressed == 1) return; // The same key press must not answer the dialog.
 
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .72f));
-    panel({350, 226, 580, 268}, gold, ink);
+    panel({330, 226, 620, 268}, gold, ink);
     text("BẮT ĐẦU CHIẾN DỊCH MỚI?", 640, 276, 30, gold);
-    text("Lượt đang chơi ở ải " + num(p.stage) + " cùng bộ thẻ sẽ mất.", 640, 326, 19, paper);
-    text("Vật phẩm hóa hình cũng mất. Xu, nâng cấp và cổ vật được giữ.", 640, 356, 19, soft);
-    if (button({390, 406, 240, 56}, "Bắt đầu mới", true) || IsKeyPressed(KEY_ENTER))
+    text("Như vậy là bỏ cuộc lượt đang chơi ở ải " + num(p.stage) + ".", 640, 314, 19, paper);
+    text(forfeits(), 640, 342, 18, rgb(0xff7768));
+    text("Xu, anh hùng đã mở và kỷ lục vẫn được giữ.", 640, 370, 18, soft);
+    // Enter opened this question, so here it is the safe answer.
+    if (button({390, 406, 240, 56}, "Bắt đầu mới   ·   X") || IsKeyPressed(KEY_X))
         beginAnew();
-    else if (button({650, 406, 240, 56}, "Quay lại") || IsKeyPressed(KEY_ESCAPE))
+    else if (button({650, 406, 240, 56}, "Quay lại   ·   Enter", true) || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_ESCAPE))
         confirming = false;
 }
 

@@ -26,11 +26,19 @@ int Run::shapeOf(int card) const {
     return owner >= 0 && owner < int(looks.size()) && !looks[owner].shape.empty() ? owner : -1;
 }
 
-bool Run::ownsShape(int id) const { return id >= 0 && id < int(looks.size()) && (progress.shapes >> id & 1); }
+bool Run::ownsShape(int id) const { return id >= 0 && id < int(looks.size()) && progress.stones[id] > 0; }
 
-bool Run::wear(int id, bool on) {
-    if (phase != Phase::Menu || !ownsShape(id)) return false;
-    progress.worn = on ? progress.worn | 1 << id : progress.worn & ~(1 << id);
+// A trial gives the campaign back as it was, so a stone spent there would return.
+bool Run::canShift() const {
+    return phase == Phase::Playing && !trial() && !shifted() && player.hp > 0 && shapeOf(shapeCard(hero)) >= 0 && ownsShape(hero);
+}
+
+bool Run::useStone() {
+    if (!canShift()) return false;
+    --progress.stones[hero];
+    shapeTime = shapeSpan;
+    player.invulnerable = std::max(player.invulnerable, .8f);
+    explode(player.x, player.y, 200, player.damage * 2, false, heroCard(hero));
     return true;
 }
 
@@ -200,11 +208,6 @@ void Run::eclipse() {
     eclipseTime = eclipseSpan;
 }
 
-// Kills and time fill the special item.
-void Run::enrage(const Enemy &fallen) {
-    if (wears(hero) && !shifted()) fury += (fallen.affix != Affix::None ? 8.f : 1.f) / evolution_.furyKills;
-}
-
 // Shape of the knight: the cut sets everyone in front burning, and every third one breathes fire farther out.
 void Run::dragonCut(float reach) {
     for (auto &e : enemies)
@@ -231,12 +234,6 @@ void Run::tickEvolution() {
     evolveTime = std::max(0.f, evolveTime - dt);
     shapeTime = std::max(0.f, shapeTime - dt);
     std::erase_if(bolts, [](Bolt &b) { return (b.remaining -= dt) <= 0; });
-    if (wears(hero) && !shifted() && (fury += dt / evolution_.furySeconds) >= 1) {
-        fury = 0;
-        shapeTime = shapeSpan;
-        player.invulnerable = std::max(player.invulnerable, .8f);
-        explode(player.x, player.y, 200, player.damage * 2, false, heroCard(hero));
-    }
     // The third form: a blast where a dash begins and another where it ends.
     if (form() >= 3 && (player.dash > lastDash_ || (lastDash_ > 0 && player.dash <= 0)))
         explode(player.x, player.y, 120, player.damage * blade_[hero] * .8f, false, heroCard(hero));

@@ -45,11 +45,11 @@ void checkMenu(const Path &data) {
     save.skills[0] = run.maxSkill + 1;
     check(!run.restore(save), "Skill cap bypassed");
     save.skills[0] = 0;
-    save.points = 3;
+    save.merits = 3;
     check(run.restore(save) && !run.upgrade(-1) && !run.upgrade(3), "Invalid skill branch accepted");
     for (int branch = 0; branch < 3; ++branch)
         check(run.upgrade(branch) && run.level(branch) == 1, "Skill did not advance");
-    check(run.progress.points == 0 && !run.upgrade(0), "Spent skill points twice");
+    check(run.progress.merits == 0 && !run.upgrade(0), "Spent a boss twice");
     Run base(data, 1);
     check(base.start() && run.start() && !run.start() && !run.restore(save),
           "Start or restore bypassed an active room");
@@ -71,17 +71,17 @@ void checkMenu(const Path &data) {
 void upgrades(const Path &data) {
     Run plain(data, 3), run(data, 3);
     Progress save;
-    save.points = 60;
+    save.merits = 60;
     check(run.restore(save) && !run.upgrade(heroUpgradeCount) && !run.upgrade(Drill), "Opened a locked upgrade");
     check(run.upgrade(Power) && !run.unlocked(Drill) && run.upgrade(Power) && run.unlocked(Drill),
           "Parent level did not open its child");
     int spent = 2;
     for (int id = 0; id < upgradeCount; ++id)
         while (run.upgrade(id))
-            spent += run.tree[id].cost;
+            ++spent;
     for (int id = 0; id < upgradeCount; ++id)
         check(run.level(id) == run.tree[id].levels, "Could not finish the tree");
-    check(run.progress.points == 60 - spent, "Upgrade prices do not add up");
+    check(run.progress.merits == 60 - spent && run.progress.points == 0, "Every step costs one boss and no coins");
     Run copy(data, 3);
     check(copy.restore(run.progress) && copy.progress.perks == run.progress.perks, "Upgrades not restored");
     save.perks[0] = run.tree[Drill].levels + 1;
@@ -938,7 +938,7 @@ void campaign(const Path &data) {
                 check(repeat.phase == Phase::Chest && repeat.progress.points == run.progress.points,
                       "Reloading a credited room farmed extra skill points");
             }
-            check((stage > run.maxSkill || run.upgrade(room - 1)) && run.openChest(), "Could not spend point or open chest");
+            check(run.progress.merits == stage - 1 && run.openChest(), "Only main bosses open steps of the tree");
             while (run.rolled) check(run.choose(0), "Could not take a level-up card");
             offers(run, false);
             const auto size = run.cards.size();
@@ -986,12 +986,13 @@ void campaign(const Path &data) {
               "Artifact already owned");
         deckBefore = run.cards;
         check(run.choose(0) && run.progress.points == purse + run.bossCoins[stage - 1] &&
-                  static_cast<int>(run.progress.artifacts.size()) == stage &&
+                  static_cast<int>(run.progress.artifacts.size()) == stage && run.progress.merits == stage &&
+                  run.progress.stones[run.hero] == (stage == stageCount) &&
                   run.progress.artifacts.back() == pick,
               "Missing persistent artifact");
         check(run.phase == (stage == stageCount ? Phase::Victory : Phase::Menu), "Incorrect post-boss phase");
         Run loaded(data, 2026);
-        check(loaded.restore(run.progress) && loaded.progress.skills == run.progress.skills &&
+        check(loaded.restore(run.progress) && loaded.progress.skills == run.progress.skills && loaded.progress.merits == run.progress.merits && loaded.progress.stones == run.progress.stones &&
                   loaded.progress.points == run.progress.points &&
                   loaded.progress.artifacts == run.progress.artifacts &&
                   loaded.progress.stage == run.progress.stage,

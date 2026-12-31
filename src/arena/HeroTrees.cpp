@@ -82,7 +82,7 @@ bool Run::upgrade(int node) {
     if (trial() || node < 0 || node >= heroUpgradeCount || phase == Phase::Playing || phase == Phase::Victory ||
         !unlocked(node)) return false;
     const Node &up = upgradeNode(node);
-    if (level(node) >= up.levels || progress.points < up.cost) return false;
+    if (level(node) >= up.levels || budget() < stepCost(node)) return false;
     if (!progress.trees) {
         HeroTrees seeded{};
         for (auto &ranks : seeded)
@@ -90,7 +90,7 @@ bool Run::upgrade(int node) {
         progress.trees = seeded;
     }
     ++progress.trees->at(hero).at(node);
-    progress.points -= up.cost;
+    (bossTree ? progress.merits : progress.points) -= stepCost(node);
     return true;
 }
 

@@ -85,7 +85,7 @@ void Run::spawnElite(Affix affix) {
     e.radius = 32;
     e.cooldown = 3;
     // Elites share one health pool so the affix, not the body, sets the challenge.
-    e.hp = e.maxHp = stats_[0].hp * omen_.eliteHp * (1 + 4 * extra) * (1 + .5f * float(progress.stage - 1));
+    e.hp = e.maxHp = stats_[0].hp * omen_.eliteHp * (1 + 4 * extra) * (1 + .5f * float(progress.stage - 1)) * climb().elite;
     e.speed = std::max({82.f, s.speed * (1 + extra * .2f), player.speed * .8f});
     empower(e);
     e.power *= 1.5f;

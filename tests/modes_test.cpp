@@ -378,7 +378,7 @@ std::string bot(Mode mode, int hero, int rounds, int lag, int coins) {
     for (int seed = 0; seed < rounds; ++seed) {
         Run run(data, unsigned(100 + seed));
         run.progress.heroes = {3, 4, 5, 6};
-        run.progress.points = coins;
+        run.progress.merits = coins;
         for (int i : {0, 1, 3, 4, 2, 7, 5, 6})
             while (run.upgrade(i)) {}
         run.weapon = Weapon(1 + (hero + seed) % 4);

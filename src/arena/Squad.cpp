@@ -196,7 +196,7 @@ void Views::heroes() {
         if (eyed < 0) save.setHero(r, i, renewing);
         viewed = i;
     };
-    text("Phím T: dùng hoặc cất vật phẩm đổi hình dạng.", 84, 52, 15, soft, 0);
+    text("Phím E trong trận: dùng đá tiến hóa.", 84, 52, 15, soft, 0);
     text(num(r.progress.points) + " xu", 1196, 52, 22, paper, 2);
     art.coin({1216, 52}, 3);
     for (int i = 0; i < n; ++i) {
@@ -239,7 +239,7 @@ void Views::heroes() {
     const bool strike = beat < .36f;
     // Pointing at a form or at the special item shows it in full.
     const int forms = int(r.evolveAt.size()), item = r.shapeCard(viewed);
-    const bool special = r.shapeOf(item) >= 0, owned = special && !renewing && r.ownsShape(viewed), worn = owned && r.wears(viewed); // A new run starts without it.
+    const bool special = r.shapeOf(item) >= 0, owned = special && r.ownsShape(viewed) && !(renewing && underway()); // Giving up costs it.
     const Rectangle pocket{236, 324, 46, 46};
     const bool overItem = special && CheckCollisionPointRec(mouse, pocket);
     int shown = overItem ? Art::shapeLook : 0;
@@ -266,15 +266,11 @@ void Views::heroes() {
     text(name, 176, 520, 18, grown ? gold : paper);
     elementTag(base, 70, 336);
     if (special) {
-        tile(pocket, overItem ? paper : worn ? sky : dim, worn ? rgb(0x24405c) : ink);
+        tile(pocket, overItem ? paper : owned ? sky : dim, owned ? rgb(0x24405c) : ink);
         portrait(item, {pocket.x + 23, pocket.y + 23}, 24, false);
         if (!owned) DrawRectangleRec({pocket.x + 3, pocket.y + 3, 40, 40}, Fade(ink, .55f));
         if (overItem)
-            text(r.catalog[item].name + (!owned ? ": ở rương boss" : worn ? ": đang dùng" : ": đang cất"), 176, 498, 14, worn ? sky : soft);
-        if (owned && ((overItem && click) || IsKeyPressed(KEY_T))) {
-            r.wear(viewed, !worn);
-            saveNow();
-        }
+            text(r.catalog[item].name + (owned ? ": có " + num(r.progress.stones[viewed]) : ": chưa có"), 176, 498, 14, owned ? sky : soft);
     }
 
     if (overItem) power = r.catalog[item].description;
@@ -282,7 +278,7 @@ void Views::heroes() {
         describe(who.style, 480, 334, 340, 20);
         describe(who.trait, 480, 360, 340, 17);
     } else {
-        text(overItem ? "Hạ quái để đầy thanh, rồi hóa hình " + num(int(r.shapeSpan)) + " giây" : "Mở ở lần tiến hóa này", 480, 330, 17, gold);
+        text(overItem ? "Thắng boss cả sáu ải để có. Nhấn E: hóa hình " + num(int(r.shapeSpan)) + " giây" : "Mở ở lần tiến hóa này", 480, 330, 17, gold);
         describe(power, 480, 358, 340, 18);
     }
     text(elementInfo[int(r.element(base))].effect, 480, 410, 16, elementColor(r.element(base)));

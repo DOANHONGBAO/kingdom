@@ -152,10 +152,11 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
 
 int main(int argc, char **argv) try {
     check(argc >= 2, "Usage: balance_tests <dataDir> [campaigns] [loot]");
-    const int games = argc > 2 ? std::stoi(argv[2]) : Run::heroCount;
     looting = argc > 3; // Also walk to every reward.
     bool easy = false, hopeless = false, harsh = false;
     for (const int lag : {0, 15}) {
+        // Three campaigns for each hero, or luck decides whether anybody beats a boss.
+        const int games = argc > 2 ? std::stoi(argv[2]) : lag ? Run::heroCount : 3 * Run::heroCount;
         std::array<int, 2 * stageCount> wins{}, first{};
         std::array<int, stageCount> cleared{};
         for (int done = 0; done < games; done += 4) { // Four at a time leave the computer usable.

@@ -54,7 +54,7 @@ std::string Run::freeze() const {
     Json j = {{"stage", progress.stage}, {"hero", hero}, {"phase", int(phase)}, {"ticks", ticks_}, {"kills", kills},
               {"cards", write(cards)}, {"banned", banned}, {"locked", {locked, lockedStar}},
               {"player", {tenth(player.x), tenth(player.y), player.hp, player.shield}},
-              {"rest", {mend_, chip_, fury, shapeTime}}, {"revived", revived_},
+              {"rest", {mend_, chip_, 0, shapeTime}}, {"revived", revived_},
               {"foes", foes}, {"drops", loot}, {"gems", stones}, {"supplies", chests},
               {"supply", {supplyTick_, supplyMagnet_}},
               {"fort", {int(fort.state), tenth(fort.x), tenth(fort.y)}},
@@ -158,7 +158,7 @@ bool Run::thaw(const std::string &kept) try {
                 hp = number(j.at("player").at(2), .01f, 1e6f), shield = number(j.at("player").at(3), 0, 1e6f);
     std::array<float, 4> rest{};
     for (int i = 0; i < 4; ++i)
-        rest[i] = number(j.at("rest").at(i), 0, i == 3 ? shapeSpan : 1000);
+        rest[i] = number(j.at("rest").at(i), 0, 1000);
     std::array<int, 3> cardsShown{}, starsShown{1, 1, 1}, thrown{};
     bool again = false;
     if (was == Phase::Cards) {
@@ -200,8 +200,7 @@ bool Run::thaw(const std::string &kept) try {
     player.invulnerable = grace;
     mend_ = rest[0];
     chip_ = rest[1];
-    fury = rest[2];
-    shapeTime = wears(hero) ? rest[3] : 0;
+    shapeTime = std::min(rest[3], shapeSpan); // The third number was the bar of the item, now unused.
     revived_ = risen;
     for (std::size_t i = 0; i < allies.size(); ++i) {
         const Vec at = station(int(i));
