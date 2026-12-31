@@ -49,7 +49,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Thang máu của nâng cấp và địa hình | `health_tuning` trong `data/arena.json` chứa máu mỗi bậc, lượng và nhịp hồi, sát thương và nhịp trừ máu địa hình cùng thời gian cháy và hệ số đi bộ qua bụi gai. |
 | Hiểm họa | [Hazards.cpp](src/arena/Hazards.cpp) thuộc `arena_sim`. `sampleTerrain` cung cấp cùng ô nền cho va chạm và hình ảnh. `mapFor` quyết định bản đồ trước khi chọn loại hiểm họa. |
 | Bản đồ: màu nền, vật trang trí, phòng nào dùng bản đồ nào | [Terrain.hpp](src/arena/Terrain.hpp), [Terrain.cpp](src/arena/Terrain.cpp) và [draw_maps.py](tools/draw_maps.py) |
-| Cỡ tướng, lính trong trận | `foeTall`, `heroZoom`, `troopTall` ở [Art.hpp](src/arena/Art.hpp): tướng cao bằng quái thường, lính bằng 80% tướng. Chỉ đổi hình, vòng va chạm giữ nguyên. |
+| Cỡ tướng, lính trong trận | `foeTall`, `heroZoom`, `troopZoom` ở [Art.hpp](src/arena/Art.hpp): tướng cao bằng mức trung bình của quái thường, lính bằng 80% tướng, tính theo phần thân thấy được. Chỉ đổi hình, vòng va chạm giữ nguyên. |
 | Ô trắng thoáng hiện thay cho hình | Lỗi của raylib 5.5 khi bộ đệm vẽ đầy, được chặn ở [Batch.cpp](src/arena/Batch.cpp). `fullBatch` trong Main.cpp kiểm tra. |
 | Hiệu ứng đòn đánh, nổ, rung màn hình | [Fx.cpp](src/arena/Fx.cpp) đọc `Run::cues`, không đổi mô phỏng. Chạy `Kingdom.exe --effects 0..9` ở bản Dev để lưu ảnh từng cảnh và đo thời gian vẽ. |
 | Hệ của anh hùng và lính | `Run::element(card)`, `Run::kindred(card)`, `elementInfo` và hiệu ứng trong `Run::wound`. Hệ gán ở `heroes[].element` (`fire`, `ice`, `storm`) và `squad.elements` của `data/arena.json`, chỉ số ở `elements`. Đòn trực tiếp gọi `wound`, sát thương phụ gọi `strike`. Biểu tượng: `Art::emblem`, màu: `elementColor`. |
