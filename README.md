@@ -2,7 +2,7 @@
 
 <img src="docs/media/banner.webp" width="100%" alt="Kingdom · Cổng Nhật Thực: bảy anh hùng đứng trước nhật thực, tử thần và rồng băng ở hai bên">
 
-### KingDom.
+### KINGDOM.
 
 <a href="https://kingdom-eclipse.pages.dev"><img src="docs/media/nut-choi.png" width="260" alt="Chơi trên web"></a>
 &nbsp;
