@@ -284,14 +284,11 @@ void Run::tickOmens() {
     if (ticks_ == int(.9f * duration * 60)) announce("Nhật thực toàn phần!");
 
     if (ticks_ == portalTick_) {
-        // Beyond the view, reflected inward near a map edge.
-        const float angle = chance(0, circle), range = chance(950, 1250);
-        auto place = [](float from, float offset, float low, float high) {
-            const float at = from + offset;
-            return std::clamp(at < low || at > high ? from - offset : at, low, high);
-        };
-        portal = {place(p.x, range * std::cos(angle), left + 80, right - 80),
-                  place(p.y, range * std::sin(angle), top + 80, bottom - 80), omen_.portalSeconds, true};
+        // Anywhere beyond the view, and not inside the fort.
+        do {
+            portal = {chance(left + 80, right - 80), chance(top + 80, bottom - 80), omen_.portalSeconds, true};
+        } while (within(portal.x - p.x, portal.y - p.y, 950) ||
+                 (fort.state != FortState::Absent && within(portal.x - fort.x, portal.y - fort.y, 700)));
         announce("Một cánh cổng lạ vừa hé mở ở đâu đó…");
     }
     if (!portal.open) return;

@@ -583,6 +583,9 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
                 r.supplies = {{r.fort.x + 400, r.player.y + 80, stage % 2 == 1}};
                 r.tick();
                 check(r.fort.guards == 3);
+                r.enemies.erase(std::remove_if(r.enemies.begin(), r.enemies.end(), [](const Enemy &e) { return !e.sentinel; }), r.enemies.end());
+                for (auto &e : r.enemies)
+                    e.age = 1; // Past the moment they rise from the ground, at full size.
                 r.newsTime = 0;
                 screenshot(TextFormat("fort%d.png", stage));
                 continue;

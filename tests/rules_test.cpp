@@ -1061,6 +1061,26 @@ void exploration() {
     r.tick();
     rule(f.state == FortState::Cleared && r.journal.shards == 30 &&
              std::accumulate(r.journal.boons.begin(), r.journal.boons.end(), 0) == 1, "K2 reward paid once");
+    rule(r.journal.level == 4, "K2 three levels from the fort");
+    int items = 0;
+    bool whole = true;
+    std::array<int, 4> corner{};
+    for (unsigned seed = 1; seed <= 200; ++seed) {
+        Run s(data, seed);
+        rule(s.resume({}, 1), "K2 room opens");
+        ++corner[(s.fort.x > (s.left + s.right) / 2) + 2 * (s.fort.y > (s.top + s.bottom) / 2)];
+        whole &= std::hypot(s.fort.x - s.player.x, s.fort.y - s.player.y) >= 1000;
+        s.journal.level = 7;
+        s.journal.xp = 11;
+        s.fort.state = FortState::Unlocked;
+        s.player.x = s.fort.x;
+        s.player.y = s.fort.y;
+        s.tick();
+        items += s.ownsShape(s.hero) && s.wears(s.hero);
+        whole &= s.journal.level == 10 && s.journal.xp == 11 && s.phase == Phase::Cards;
+    }
+    rule(whole && items > 45 && items < 95, "K2 levels keep the experience and roll the dice, the item comes about a third of the time");
+    rule(*std::min_element(corner.begin(), corner.end()) > 25, "K1 the fort stands anywhere");
     r.player.hp = 0;
     r.tick();
     rule(r.start() && r.fort.state == FortState::Sealed && r.journal.shards == 0 &&

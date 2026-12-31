@@ -716,6 +716,8 @@ class Run {
         float heal{}, hp{}, damage{}, chance{};
         int gold{};
         float firstHp{}; // Guards of stage 1, met with a bare deck.
+        int levels{};
+        float item{}; // Chance of the special item of the hero.
     } exploration_;
     std::mt19937 mapRng_;
     int supplyTick_{};

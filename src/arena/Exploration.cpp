@@ -15,12 +15,10 @@ void Run::beginExploration() {
     supplyTick_ = !trial() ? between(60 * exploration_.earliest, supplyMiddle())
                   : lucky  ? between(60 * exploration_.earliest, 60 * exploration_.latest) : -1;
     supplyMagnet_ = between(0, 1) != 0;
-    // Keep a safe approach from spawn and leave space for dodging on all four sides.
-    auto offset = [&](float span) {
-        const float room = span * .5f - 350;
-        return room * between(56, 96) * .01f * (between(0, 1) ? 1 : -1);
-    };
-    fort = {player.x + offset(right - left), player.y + offset(bottom - top), FortState::Sealed};
+    // Anywhere with a safe approach from spawn and space for dodging on all four sides.
+    do {
+        fort = {float(between(int(left) + 350, int(right) - 350)), float(between(int(top) + 350, int(bottom) - 350)), FortState::Sealed};
+    } while (std::hypot(fort.x - player.x, fort.y - player.y) < 1000);
 }
 
 int Run::supplyMiddle() const { return 30 * (exploration_.earliest + exploration_.latest); }
@@ -104,8 +102,23 @@ void Run::tickExploration() {
         const int boon = pick(boonCount);
         grant(boon);
         journal.shards += exploration_.gold;
-        announce(std::string("Chiếm thành   ·   ") + boonInfo[boon].name + "   +" +
-                 std::to_string(exploration_.gold) + " vàng");
+        std::string loot = std::string("Chiếm thành   ·   ") + boonInfo[boon].name + "   +" +
+                           std::to_string(exploration_.gold) + " vàng";
+        if (!trial()) { // Trials have a fort every night, so theirs stay modest.
+            loot += "   +" + std::to_string(exploration_.levels) + " cấp";
+            for (int i = 0; i < exploration_.levels; ++i) {
+                const int had = journal.xp; // Whole levels, on top of the experience already gathered.
+                gainXp(xpNeeded() - had);
+                if (journal.level < maxLevel) journal.xp = had;
+            }
+            const int item = shapeCard(hero);
+            if (shapeOf(item) >= 0 && !ownsShape(hero) && std::bernoulli_distribution(exploration_.item)(mapRng_)) {
+                progress.shapes |= 1 << hero;
+                progress.worn |= 1 << hero;
+                loot += "   ·   " + catalog[item].name;
+            }
+        }
+        announce(loot);
     }
 }
 } // namespace arena
