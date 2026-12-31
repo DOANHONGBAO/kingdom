@@ -53,6 +53,9 @@ class Art {
     void heroIn(int id, bool evolved, Rectangle box, float size, int frame) const;
     // Sheets of tools/draw_heroes.py: 8 columns, 3 rows, body at midX and feet at foot.
     static constexpr float cellW = 72, cellH = 60, midX = 34.5f, foot = 53;
+    // Heights in a fight. An ordinary monster is about 41 sprite pixels tall and drawn twice as large.
+    // A hero, about 51 pixels from crown to sole, matches it, and a soldier has 80% of that.
+    static constexpr float foeTall = 82, heroZoom = foeTall / 51, troopTall = .8f * foeTall;
     // Everything in assets_custom/cast shares one pixel size, with the feet on the lower edge.
     bool drawn(const std::string &key) const { return cast.contains(key); }
     void bossGround(const Run &run, float time) const; // BossArt.cpp, with the next three.

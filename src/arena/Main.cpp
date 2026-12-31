@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iostream>
 #include <source_location>
+#include <rlgl.h>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
@@ -31,6 +32,31 @@ void check(bool ok, std::source_location at = std::source_location::current()) {
 void settle(Run &r) {
     while (r.phase == Phase::Cards && r.midRoom())
         check(r.choose(0));
+}
+// A sprite right after a triangle keeps its texture, also where the vertex buffer of raylib is full. See Batch.cpp.
+void fullBatch() {
+    Image clear = GenImageColor(4, 4, BLANK);
+    const Texture2D none = LoadTextureFromImage(clear);
+    UnloadImage(clear);
+    const RenderTexture2D target = LoadRenderTexture(64, 64);
+    for (int spare = 0; spare < 12; ++spare) {
+        BeginTextureMode(target);
+        ClearBackground(BLACK);
+        for (int i = 0; i < RL_DEFAULT_BATCH_BUFFER_ELEMENTS - spare; ++i)
+            DrawRectangle(0, 0, 2, 2, BLACK);
+        rlBegin(RL_TRIANGLES);
+        for (int i = 0; i < 3; ++i)
+            rlVertex2f(0, 0);
+        rlEnd();
+        DrawTexturePro(none, {0, 0, 4, 4}, {8, 8, 48, 48}, {}, 0, WHITE);
+        EndTextureMode();
+        Image seen = LoadImageFromTexture(target.texture);
+        const Color middle = GetImageColor(seen, 32, 32);
+        UnloadImage(seen);
+        check(middle.r == 0);
+    }
+    UnloadRenderTexture(target);
+    UnloadTexture(none);
 }
 void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     // raylib's TextFormat buffers may be reused by the HUD during draw().
@@ -1185,6 +1211,7 @@ int main(int argc, char **argv) try {
 #endif
     art.fx.steady = test;
     if (test) {
+        fullBatch();
         smoke(r, view, art, save, capture);
         listen(r, list, tracks);
         hear(r, list, tracks);
