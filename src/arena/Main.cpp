@@ -990,21 +990,9 @@ void captureBossVideo(const fs::path &data, const fs::path &sheet,
             constexpr Color glows[] = {{153, 56, 38, 58}, {54, 122, 109, 61}, {128, 68, 146, 65},
                                        {160, 104, 40, 54}, {50, 115, 165, 72}, {146, 77, 127, 62}};
             DrawCircleGradient(int(x + 55), int(y - 120), 260, glows[stage - 1], BLANK);
-            std::vector<Shot> shots;
-            shots.swap(run.shots);
-            for (const auto &shot : shots)
-                if (!shot.hostile) run.shots.push_back(shot);
             art.actors(run, time);
-            for (const auto &shot : shots) {
-                if (!shot.hostile) continue;
-                const float size = std::clamp(shot.radius * 3.5f, 35.f, 64.f);
-                DrawCircleGradient(int(shot.x), int(shot.y), size * .82f, {225, 38, 59, 132}, BLANK);
-                DrawTexturePro(orb, {0, 0, float(orb.width), float(orb.height)},
-                               {shot.x - size / 2, shot.y - size / 2, size, size}, {}, 0, WHITE);
-            }
-            peakShots = std::max(peakShots, shots.size() - run.shots.size());
+            peakShots = std::max(peakShots, std::size_t(std::count_if(run.shots.begin(), run.shots.end(), [](auto &shot) { return shot.hostile; })));
             peakMarks = std::max(peakMarks, run.warnings.size() + run.beams.size() + run.waves.size());
-            run.shots = std::move(shots);
             EndMode2D();
             EndTextureMode();
             Image image = LoadImageFromTexture(target.texture);
@@ -1112,22 +1100,75 @@ void styleSample(Run &r, Art &current, const fs::path &sample) {
     UnloadTexture(tile);
 }
 
+// Kingdom.exe --escorts N [hero] plays ten seconds against a herald, a shield bearer and their pack in stage N,
+// and saves every third frame.
+void escorts(Run &r, Views &view, int stage, int hero) {
+    r.progress.heroes = {3, 4, 5, 6};
+    r.progress.stage = stage;
+    check(r.setHero(hero) && r.start());
+    auto breed = [&](Trait trait, Kind kind) {
+        for (int i = 0; i < int(r.breeds.size()); ++i)
+            if (r.breeds[i].stage == stage && r.breeds[i].kind == kind && (trait == Trait::None ? r.breeds[i].trait < Trait::Herald : r.breeds[i].trait == trait)) return i;
+        return -1;
+    };
+    auto add = [&](int which, float x, float y, float hp) {
+        Enemy e;
+        e.kind = r.breeds[which].kind;
+        e.breed = which;
+        e.id = 1000 + int(r.enemies.size());
+        e.radius = 17 * r.breeds[which].radius;
+        e.hp = e.maxHp = hp;
+        e.speed = e.kind == Kind::Shooter ? 64 * r.breeds[which].speed : 70.f;
+        e.cooldown = 1;
+        e.x = r.player.x + x;
+        e.y = r.player.y + y;
+        if (r.breeds[which].trait == Trait::Guard) e.bulwark = e.maxBulwark = 420, e.facing = PI;
+        r.enemies.push_back(e);
+    };
+    r.fort = {};
+    r.enemies.clear();
+    add(breed(Trait::Guard, Kind::Walker), 250, 0, 150);
+    add(breed(Trait::Herald, Kind::Shooter), 400, -20, 200);
+    add(breed(Trait::None, Kind::Shooter), 440, 130, 160);
+    for (int i = 0; i < 6; ++i)
+        add(breed(Trait::None, i % 3 ? Kind::Walker : Kind::Runner), 330 + 40 * float(i % 3), -190 + 75 * float(i), 160);
+    for (int n = 0; n < 600; ++n) {
+        r.player.hp = r.player.maxHp;
+        if (n == 360) // Then those that blink, where the stage has them.
+            for (Kind kind : {Kind::Runner, Kind::Walker})
+                if (const int which = breed(Trait::Blink, kind); which >= 0) add(which, kind == Kind::Runner ? -260.f : 260.f, 60, 900);
+        r.tick();
+        std::erase_if(r.enemies, [](const Enemy &e) { return e.id < 1000; });
+        r.newsTime = 0;
+        draw(view, false);
+        if (n % 3) continue;
+        Image img = LoadImageFromScreen();
+        check(ExportImage(img, TextFormat("escorts%d-%03d.png", stage, n / 3)));
+        UnloadImage(img);
+    }
+}
+
 // Kingdom.exe --march N sends the foes of stage N, then its boss, at a standing player from both
 // sides and saves every fifth frame. It fails when a body that comes closer looks away.
 // A real fight with a boss at one of its health bars, as one picture every four ticks.
-void duel(Run &r, Views &view, int stage, int room, int bar, int shots) {
+// With ONLY the boss keeps to that cast of the bar, counted from 0. With -2 the hero stays near, to be struck at close range.
+void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only) {
     r.progress.stage = stage;
     r.progress.bestRoom = room - 1;
     check(r.resume({}, room) && r.boss());
     const int bars = int(r.bossOf(*r.boss()).phases.size());
     for (auto &e : r.enemies)
         if (e.kind == Kind::Boss) e.hp = e.maxHp * (1 - (float(bar) + .01f) / float(bars)), e.wrath = std::max(0, bar - 1);
+    if (only >= 0)
+        for (auto &b : r.bosses)
+            if (&b == &r.bossOf(*r.boss())) b.phases.at(bar) = {b.phases.at(bar).at(only)};
+    const float near = only == -2 ? 120.f : 250.f;
     r.player.damage = 0;
     for (int i = 0; i < shots * 4; ++i) {
         r.player.hp = r.player.maxHp = 1000;
         const Enemy *lord = r.boss();
         const float x = lord ? lord->x - r.player.x : 0, y = lord ? lord->y - r.player.y : 0, far = std::max(1.f, std::hypot(x, y));
-        const float in = far > 290 ? .8f : far < 210 ? -.8f : 0; // Circles at a distance that keeps both in sight.
+        const float in = far > near + 40 ? .8f : far < near - 40 ? -.8f : 0; // Circles at a distance that keeps both in sight.
         r.tick(-y / far * .7f + x / far * in, x / far * .7f + y / far * in);
         if (r.phase != Phase::Playing) break;
         draw(view, false);
@@ -1240,9 +1281,10 @@ int main(int argc, char **argv) try {
     const bool strike = mode == "--blows" && argc > 2;
     const bool parade = mode == "--march" && argc > 2;
     const bool dueling = mode == "--duel" && argc > 4;
+    const bool escorted = mode == "--escorts" && argc > 2;
     const bool style = mode == "--style-sample";
     const bool bossVideo = (mode == "--boss-video" || mode == "--boss-phases") && argc > 3;
-    test |= showcase || strike || parade || dueling || style || bossVideo;
+    test |= showcase || strike || parade || dueling || escorted || style || bossVideo;
 #endif
     SetConfigFlags(test ? FLAG_WINDOW_HIDDEN : FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Kingdom  |  Eclipse");
@@ -1305,7 +1347,11 @@ int main(int argc, char **argv) try {
     }
     if (dueling) {
         duel(r, view, std::clamp(std::atoi(argv[2]), 1, stageCount), std::clamp(std::atoi(argv[3]), 2, int(Run::lastRoom)), std::max(0, std::atoi(argv[4])),
-             argc > 5 ? std::atoi(argv[5]) : 90);
+             argc > 5 ? std::atoi(argv[5]) : 90, argc > 6 ? std::atoi(argv[6]) : -1);
+        return 0;
+    }
+    if (escorted) {
+        escorts(r, view, std::clamp(std::atoi(argv[2]), 1, stageCount), argc > 3 ? std::clamp(std::atoi(argv[3]), 0, Run::heroCount - 1) : 0);
         return 0;
     }
     if (parade) {

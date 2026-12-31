@@ -30,6 +30,7 @@ Cell act(const Run &r, const Enemy &e) {
         const float k = (e.tellSpan - e.tell) / std::max(.1f, e.tellSpan - .25f);
         return {row, k < 1 ? int(3 * k) : 3 + int(e.age * 16) % 2};
     }
+    if (e.swing > 0) return {Blow, std::min(4, int(5 * (1 - e.swing / e.swingSpan)))};
     if (e.strike > 0) {
         const float gone = e.strikeSpan - e.strike;
         const bool again = gone > .3f && std::fmod(gone, .6f) < .15f; // A long attack keeps striking.

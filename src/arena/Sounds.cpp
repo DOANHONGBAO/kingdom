@@ -72,7 +72,7 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
         case Cue::Cast: return cue.hostile ? Windup : Magic;
         case Cue::Arc: return Magic;
         case Cue::Dash: return Dash;
-        case Cue::Block: return Block;
+        case Cue::Block: return cue.hostile ? Impact : Block; // The shield of a foe, or of the hero.
         case Cue::Wounded: return Hurt;
         case Cue::Roar: return Roar;
         case Cue::Gem: return Gem;

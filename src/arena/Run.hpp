@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -25,8 +26,9 @@ enum class Category { Hero, Troop, Spell, Artifact };
 // What sets a breed of foes apart. Split: two small ones on death. Burst: a delayed blast on death.
 // Charge: stops, then rushes along a marked lane. Fan: three shots at once. Ring: eight around it.
 // Sniper: a line, then a ray along it. Bomb: lobs a blast ahead of the hero. Leap: jumps onto a marked spot.
-// Blink: vanishes and comes back in front of him. Foes up close without a trait of their own lunge or leap too.
-enum class Trait { None, Split, Burst, Charge, Fan, Ring, Sniper, Bomb, Leap, Blink };
+// Blink: vanishes, comes back right beside him and cuts along a marked line. Foes up close without a trait of their own lunge or leap too.
+// Herald: rouses the others. Guard: carries a great shield. Both only come through nextEscort().
+enum class Trait { None, Split, Burst, Charge, Fan, Ring, Sniper, Bomb, Leap, Blink, Herald, Guard };
 struct Breed {
     std::string sprite;
     int stage{}, room{}; // Joins the packs of this stage from this room on.
@@ -67,9 +69,12 @@ enum class Skill {
     Lattice, // Parallel rays, then rays across them.
     Spears,  // Rays from all around, ahead of the hero.
     Eclipse, // One safe circle, and it walks.
-    Dark     // The light goes out for a while.
+    Dark,    // The light goes out for a while.
+    Barrels  // Armor, and powder kegs around it. One that goes off beside the boss breaks the armor.
 };
 using Cast = std::vector<Skill>; // Skills used together.
+// The manner of a boss: how its shots fly, and what all its blows are made of. Rows of assets_custom/fx/bossfx.png.
+enum class Style { None, Ember, Abyss, Scythe, Sand, Frost, Sun, Rot, Silk, Blade, Rune, Crystal, Feather, Gale };
 struct Boss {
     std::string name, sprite;
     float hp{}, speed{}, radius{}, damage{}, period{}, zoom{}; // Zoom 0 scales with the radius.
@@ -78,6 +83,7 @@ struct Boss {
     std::string twin;   // Sprite of its second body. Its own if empty.
     int pool{};         // Pool::Kind its blows leave behind, or 0.
     bool rooted{};      // Does not walk until its first bar is empty.
+    Style style{};
 };
 // Heroes, their skills and soldiers each belong to one element. Spells and artifacts have none.
 enum class Element { None, Fire, Ice, Storm };
@@ -125,7 +131,7 @@ struct Enemy {
     int chief{-1}; // Index into Run::bosses, or -1 for the boss of the stage.
     bool small{};  // Half of a split foe or a ward. Leaves nothing behind.
     // A helper of the boss: crawls to it, waits to burst, only looks like it, or fights beside it.
-    enum Role { Plain, Leech, Block, Decoy, Second } role{};
+    enum Role { Plain, Leech, Block, Decoy, Second, Barrel } role{};
     float armor{}, maxArmor{}; // Takes the blows first.
     bool ward{};   // A standing stone. Its boss takes a tenth of all damage while one stands.
     int wrath{};   // Phase of a boss.
@@ -134,12 +140,24 @@ struct Enemy {
     float hop{}, hopSpan{}; // Jump time left and in all. In the air nothing touches it.
     float veil{};           // Seconds until it comes back at goal. Unseen and unhurt.
     Vec from{}, goal{};
+    // The blow of a foe that blinks: time until the blade falls along heading, and until its trail is gone.
+    float slash{}, trail{};
+    static constexpr float slashTime = .45f, trailTime = .28f, blinkTime = .5f;
+    [[nodiscard]] float slashReach() const { return affix == Affix::None ? 165.f : 215.f; }
+    [[nodiscard]] float slashHalf() const { return affix == Affix::None ? 21.f : 30.f; }
     float tell{}, tellSpan{}; // Gathers for the next attack. The last quarter second glows.
     float tired{};            // Worn out: stands still and takes half more damage.
     float guard{};            // Shrugs off nine tenths of all damage.
     bool bodily{};            // Its attack is a blow of the body, not a spell. Only the drawing asks.
     float strike{}, strikeSpan{}; // The attack is under way. Only the drawing asks.
+    float swing{}, swingSpan{};   // Winds up for a blow at close range.
     float orbit{-1};          // Angle of a companion around its boss, or -1.
+    // Escorts.cpp.
+    float fervor{};    // Seconds of frenzy left: faster, stronger, tougher and red.
+    int patron{-1};    // Id of the herald who called it.
+    float shout{};     // Of a herald: seconds the wave of its call is still seen.
+    float bulwark{}, maxBulwark{}, facing{}, clang{}; // Strength of a great shield, where it looks, and a fresh hit on it.
+    static constexpr float shieldArc = 1.15f, shieldReach = 25, shoutTime = .5f; // Half its angle, and its distance from the body.
     // Last volley of the stars, the timed skill and the dash skill that struck it, and how often.
     std::array<int, 3> volley{}, struck{};
 };
@@ -151,6 +169,7 @@ struct Pool {
 // A growing circle over the ground. It hurts where it passes, except through its door.
 struct Wave {
     float x{}, y{}, radius{}, speed{}, damage{}, door{}, half{}; // Angle of the door and half its width.
+    Style style{};
     static constexpr float edge = 13, reach = 760;
 };
 enum class FortState { Absent, Sealed, Fighting, Unlocked, Cleared };
@@ -181,16 +200,29 @@ struct Shot {
     int split{};          // Breaks into a ring of so many at its end.
     int bounce{};         // Times it still comes back from the wall of the arena.
     float turn{};         // Curve of its path, in radians per second.
+    Style style{};        // Of the boss who cast it. The speed above is only the mean, see Run::flight.
+    float sway{1}, age{}; // Side to which it swings first, and seconds in the air.
 };
 struct Warning {
     float x{}, y{}, radius{}, remaining{}, duration{}, damage{};
+    Style style{};
 };
 // A ray from the boss that turns around it. It only marks its line until warn runs out.
 struct Beam {
     float x{}, y{}, angle{}, spin{}, warn{}, life{}, damage{};
     float half{15};   // Half its width.
     bool pinned{};    // Stays where it was cast.
+    Style style{};
     static constexpr float length = 1300;
+};
+// A blow at close range: a sector around the boss, marked while it winds up.
+struct Swing {
+    float x{}, y{}, angle{}, half{}, reach{}, remaining{}, duration{}, damage{};
+    Style style{};
+    [[nodiscard]] bool covers(float px, float py, float margin) const {
+        const float dx = px - x, dy = py - y, far = std::hypot(dx, dy);
+        return far < reach + margin && std::abs(std::remainder(std::atan2(dy, dx) - angle, 6.2831853f)) < half + margin / std::max(40.f, far);
+    }
 };
 // When it closes, everybody outside all of them is struck.
 struct Haven {
@@ -218,6 +250,7 @@ struct Mine {
 struct Effect {
     float x{}, y{}, radius{}, remaining{}, duration{};
     bool hostile{};
+    Style style{};
 };
 // Something worth showing. The view drains these each frame and they never affect play.
 struct Cue {
@@ -228,6 +261,7 @@ struct Cue {
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
     bool minor{};
     float arc{}; // Of a Slash: half the angle it covers, or 0 for a full turn.
+    Style style{}; // Of the boss behind it.
 };
 struct Card {
     Category category{};
@@ -343,6 +377,7 @@ class Run {
     std::vector<Shot> shots;
     std::vector<Warning> warnings;
     std::vector<Beam> beams;
+    std::vector<Swing> swings;
     std::vector<Haven> havens;
     std::vector<Pool> pools;
     std::vector<Wave> waves;
@@ -442,12 +477,16 @@ class Run {
     [[nodiscard]] bool finalRoom() const { return room == lastRoom; }
     [[nodiscard]] int depth() const { return (progress.stage - 1) * 3 + (bossRoom() ? 2 : 1); } // How far into the campaign, for growth.
     [[nodiscard]] bool warded() const;
+    [[nodiscard]] static Vec flight(Style style, float age);
     [[nodiscard]] const Enemy *boss() const; // Also a chief on the field.
     [[nodiscard]] bool shielded(const Enemy &enemy) const { return enemy.shift > 0 || enemy.guard > 0 || (enemy.kind == Kind::Boss && warded()); }
     [[nodiscard]] static bool chief(const Enemy &enemy) { return enemy.chief >= stageCount && enemy.chief < 3 * stageCount; } // Of the first room.
     [[nodiscard]] const Boss &bossOf(const Enemy &enemy) const {
         return bosses.at(std::size_t(enemy.chief < 0 ? progress.stage - 1 : enemy.chief)); // The rivals too.
     }
+    [[nodiscard]] Trait escort(const Enemy &enemy) const; // Herald, Guard or None.
+    [[nodiscard]] bool raging(const Enemy &enemy) const;
+    [[nodiscard]] float fervorRange() const { return escorts_.range; }
     [[nodiscard]] Vec cameraCenter() const;
     bool restore(const Progress &saved);        // Menu only.
     bool resume(const std::vector<Pick> &picks, int atRoom); // Start a room with the saved deck.
@@ -671,6 +710,13 @@ class Run {
     void tickWeapon(bool dashed);
     void updateShots();
     // Bosses.cpp.
+    Style voice_{};  // Whose manner a new shot, mark, ray or wave takes.
+    float sway_{1};  // Changes sides with every cast, so that all shots of one cast keep their gaps.
+    [[nodiscard]] Style manner(const Enemy &enemy) const;
+    void ray(Beam b) {
+        b.style = voice_;
+        beams.push_back(b);
+    }
     struct Step {
         float time{};
         std::function<void(Run &, Enemy &)> act; // Must not add enemies. The caller iterates them.
@@ -687,6 +733,11 @@ class Run {
     float strafeClock_{}, pull_{}, gale_{};
     Vec wind_{};
     void later(float time, std::function<void(Run &, Enemy &)> act) { script_.push_back({time, std::move(act)}); }
+    bool close_{};    // The next attack is a blow at close range.
+    float hold_{};    // Stands still while it strikes.
+    float reachOf(const Enemy &enemy) const;
+    float strikeClose(Enemy &enemy); // Returns how long it lasts.
+    void swing(Enemy &enemy, float turn, float half, float reach, float wind, float lead = 0);
     void runScript(Enemy &enemy);
     void pickCast(Enemy &enemy);
     float perform(Skill skill, Enemy &enemy); // Returns how long it lasts.
@@ -707,7 +758,28 @@ class Run {
     float driveBoss(Enemy &enemy, Vec &toward, float &look); // Forward speed.
     bool driveCharge(Enemy &enemy, Vec &toward, float &forward, float &look);
     void readFoes(const std::filesystem::path &dataDir);
+    // Escorts.cpp.
+    struct Escorts {
+        struct Plan {
+            int first{}, every{}, heralds{}, guards{}; // Seconds until the first, between two, and how many at once.
+        };
+        std::array<Plan, stageCount> stages{};
+        float time{}, rest{}, range{}, speed{1}, damage{1}, taken{1}; // Of a frenzy.
+        float shield{}, blade{1}; // Strength of a shield per health of its bearer, and factor of a blade against it.
+    } escorts_;
+    int escortTick_{};
+    bool paired_{}; // A herald has come and waits for its shield bearer.
+    void readEscorts(const nlohmann::json &cfg);
+    [[nodiscard]] int nextEscort();
+    void rally(const Enemy &herald);
+    void calm();
+    bool parry(Enemy &enemy, Vec from, float power, int card, bool blade = false);
+    void driveEscort(Enemy &enemy, float power, Vec &toward, float &forward, float &strafe, float &look);
+    // Of the hero's own weapon against everybody but bosses.
+    [[nodiscard]] float foeFactor() const { return pressed() || (trial() && !melee(hero)) ? crowd_[hero] : firstCrowd_[hero]; }
     [[nodiscard]] int pickBreed(Kind kind);
+    void blink(Enemy &enemy);
+    void lash(Enemy &enemy, float power);
     void spawnChief();
     void tickHazards(); // Beams and havens.
 

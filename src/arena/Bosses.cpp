@@ -36,13 +36,44 @@ Vec Run::inside(Vec p, float margin) const {
 }
 
 void Run::mark(float x, float y, float radius, float time, float damage) {
-    if (warnings.size() < maxWarnings) warnings.push_back({x, y, radius, time, time, damage});
+    if (warnings.size() < maxWarnings) warnings.push_back({x, y, radius, time, time, damage, voice_});
 }
 
 Shot *Run::cast(Vec from, float angle, float speed, float damage, float radius) {
     if (std::size_t(std::count_if(shots.begin(), shots.end(), [](auto &s) { return s.hostile; })) >= maxHostile) return nullptr;
     shots.push_back({from.x, from.y, std::cos(angle) * speed, std::sin(angle) * speed, radius, damage, 6, true});
+    shots.back().style = voice_;
+    shots.back().sway = sway_;
     return &shots.back();
+}
+
+// Share of its speed that a shot has at this age, and its speed to the side. Nobody's shots stray from their mean
+// path for long, and shots of one cast move alike, so every gap stays as wide as it was cast.
+Vec Run::flight(Style style, float age) {
+    auto swing = [&](float wide, float rate) { return wide * rate * std::cos(rate * age); };
+    switch (style) {
+    case Style::Ember: return {.6f + .65f * std::min(1.f, age / .8f), 0}; // Catches fire and speeds up.
+    case Style::Abyss: return {1, swing(20, 5.2f)};                        // Swims like an eel.
+    case Style::Scythe: return {1, swing(44, 2.6f)};                      // Swings out wide and comes back.
+    case Style::Sand: return {1 - .4f * std::sin(9 * age), swing(13, 9)};  // Drills through the air.
+    case Style::Frost: return {age < .4f ? 1.7f - 2.75f * age : age < .6f ? .15f : 1.15f, 0}; // Freezes in the air, then goes on.
+    case Style::Sun: return {1 + .6f * std::sin(3.4f * age), 0};          // Swells and holds its breath.
+    case Style::Rot: return {.75f + .85f * std::exp(-2.2f * age), swing(10, 3)}; // Puffed out, then drifts.
+    case Style::Silk: return {1, std::fmod(age + .16f, .64f) < .32f ? 112.f : -112.f}; // Scurries left and right.
+    case Style::Blade: return {age > .35f && age < .47f ? .5f : 1.03f, age > .35f && age < .47f ? 280.f : 0}; // One quick step aside.
+    case Style::Rune: return {std::fmod(age, .4f) < .24f ? 1.6f : .1f, 0}; // Marches.
+    case Style::Crystal: return {1 - std::cos(circle * age / .55f), 0};    // Hops.
+    case Style::Feather:
+    case Style::Gale: return {1 - .3f * std::cos(6.8f * age), swing(28, 3.4f)}; // Sinks from side to side.
+    default: return {1, 0};
+    }
+}
+
+Style Run::manner(const Enemy &e) const {
+    if (e.kind != Kind::Boss && !e.role && e.orbit < 0) return Style::None;
+    const Enemy *lord = e.kind == Kind::Boss ? &e : boss();
+    const Style style = lord ? bossOf(*lord).style : Style::None;
+    return style == Style::Feather && e.role == Enemy::Second ? Style::Gale : style;
 }
 
 void Run::ring(Vec from, int count, float turn, float speed, float damage) {
@@ -61,6 +92,52 @@ void Run::spill(int kind, float x, float y, float radius, float power) {
     if (pools.size() >= maxPools) pools.erase(pools.begin());
     const float time = kind == Pool::Ice ? 7.f : 5.f;
     pools.push_back({Pool::Kind(kind), x, y, radius, time, time, power});
+}
+
+// How each manner strikes at close range. Every blow is marked before it lands, and there is always a way around it:
+// step out of reach, slip behind, or dash through.
+namespace {
+struct Blow {
+    float wait, turn, half, reach, wind; // Seconds until the wind-up, then the sector and the wind-up itself.
+};
+const std::vector<Blow> &blowsOf(Style style) {
+    static const std::vector<std::vector<Blow>> table{
+        {{0, 0, .9f, 180, .45f}},
+        {{0, -.25f, 1.05f, 200, .45f}, {.55f, .25f, 1.05f, 215, .4f}},                                    // Greatsword, left and right.
+        {{0, 0, 3.2f, 185, .6f}},                                                                          // Tentacles all around.
+        {{0, 0, 1.75f, 230, .55f}},                                                                        // One huge reap.
+        {{0, -.4f, .6f, 185, .4f}, {.35f, .4f, .6f, 185, .35f}, {.8f, 0, .2f, 330, .45f}},                 // Claw, claw, sting.
+        {{0, 0, .55f, 220, .45f}, {.6f, 0, 3.2f, 180, .55f}},                                              // Bite, then the tail.
+        {{0, 0, 3.2f, 175, .5f}, {.6f, 0, 3.2f, 235, .55f}},                                               // The corona flares twice.
+        {{0, 0, .3f, 330, .5f}, {.5f, 0, .3f, 330, .45f}},                                                 // Roots along the ground.
+        {{0, 0, .28f, 235, .38f}, {.32f, 0, .28f, 235, .32f}, {.64f, 0, .28f, 235, .32f}},                 // Three legs stab.
+        {{0, -.3f, .8f, 200, .38f}, {.38f, .3f, .8f, 200, .32f}, {.8f, 0, .3f, 300, .4f}},                 // Two cuts and a thrust.
+        {{0, -.2f, .5f, 230, .5f}, {.6f, .2f, .5f, 230, .45f}},                                            // Fists.
+        {{0, 0, 3.2f, 190, .55f}},                                                                         // Belly flop.
+        {{0, -.35f, .8f, 205, .4f}, {.3f, .35f, .8f, 205, .4f}},                                           // Fans that cross.
+        {{0, .35f, .8f, 205, .4f}, {.3f, -.35f, .8f, 205, .4f}}};
+    return table.at(std::size_t(style));
+}
+} // namespace
+
+float Run::reachOf(const Enemy &e) const { return blowsOf(bossOf(e).style).front().reach; }
+
+void Run::swing(Enemy &e, float turn, float half, float reach, float wind, float lead) {
+    const Vec to = ahead(lead);
+    const float hit = std::max(1.f, bossOf(e).damage - 1);
+    swings.push_back({e.x, e.y, std::atan2(to.y - e.y, to.x - e.x) + turn, half, reach, wind, wind, hit, voice_});
+    e.swing = e.swingSpan = wind;
+    e.bodily = true;
+    e.faceLeft = to.x < e.x;
+}
+
+float Run::strikeClose(Enemy &e) {
+    float time = 0;
+    for (const Blow &blow : blowsOf(bossOf(e).style)) {
+        later(blow.wait, [blow](Run &r, Enemy &self) { r.swing(self, blow.turn, blow.half, blow.reach, blow.wind, blow.half < 1 ? .15f : 0); });
+        time = std::max(time, blow.wait + blow.wind + .12f);
+    }
+    return hold_ = time;
 }
 
 // The hero and the boss are locked in, so walls count, and running away for good does not.
@@ -96,6 +173,9 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         e.cast = e.charge = e.tell = e.tired = e.guard = e.strike = 0;
         rushes_ = combo_ = 0;
         cast_ = -1;
+        close_ = false;
+        hold_ = e.swing = 0;
+        swings.clear();
         bossClock_ = .4f;
         script_.clear();
         std::erase_if(beams, [](auto &ray) { return !ray.pinned; });
@@ -123,10 +203,25 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         e.tired -= dt;
         return 0;
     }
+    e.swing = std::max(0.f, e.swing - dt);
+    if (hold_ > 0) {
+        hold_ -= dt;
+        return 0;
+    }
+    if (e.tell > 0 && close_) { // Closes in, then strikes.
+        const float gap = std::hypot(player.x - e.x, player.y - e.y), want = reachOf(e) * .6f;
+        if ((e.tell -= dt) <= 0 || gap < want) {
+            e.tell = 0;
+            close_ = false;
+            bossClock_ = strikeClose(e) + roll(.2f, .5f) / climb().tempo;
+        }
+        return b.rooted && e.wrath == 0 ? 0 : 430;
+    }
     if (e.tell > 0) { // It may creep on, so a held blow still finds its mark.
         if ((e.tell -= dt) <= 0) {
             const auto &casts = b.phases.at(e.wrath);
             float time = 0;
+            sway_ = -sway_;
             for (const Skill skill : casts.at(cast_))
                 time = std::max(time, perform(skill, e));
             // At the end of its strength a blow comes back once more.
@@ -190,6 +285,15 @@ void Run::pickCast(Enemy &e) {
         }
     }
     --combo_;
+    // Whoever comes near is met with steel, and now and then it comes near by itself.
+    const float space = std::hypot(player.x - e.x, player.y - e.y);
+    const bool stuck = b.rooted && e.wrath == 0;
+    if (b.style != Style::None && !fresh_ && space < reachOf(e) + (stuck ? 0.f : 150.f) && roll(0, 1) < (space < reachOf(e) ? .5f : .3f)) {
+        close_ = e.bodily = true;
+        e.tell = e.tellSpan = .5f;
+        cue({Cue::Cast, e.x, e.y, 1, 0, e.radius, -1, true});
+        return;
+    }
     const auto &casts = b.phases.at(e.wrath);
     const bool far = std::hypot(player.x - e.x, player.y - e.y) > 330;
     // Suited to the distance, and never the same twice in a row.
@@ -294,7 +398,7 @@ float Run::perform(Skill skill, Enemy &e) {
         const int n = 2 + wrath;
         const float spin = roll(0, 1) < .5f ? .5f : -.5f;
         for (int i = 0; i < n; ++i) // Starts with the player in the middle of a gap.
-            beams.push_back({e.x, e.y, std::atan2(player.y - e.y, player.x - e.x) + circle * (float(i) + .5f) / float(n), spin, 1.f, 3.f, hit});
+            ray({e.x, e.y, std::atan2(player.y - e.y, player.x - e.x) + circle * (float(i) + .5f) / float(n), spin, 1.f, 3.f, hit});
         return .3f;
     }
     case Skill::Ward:
@@ -345,19 +449,24 @@ float Run::perform(Skill skill, Enemy &e) {
         const float face = std::atan2(direction_.y, direction_.x) + (roll(0, 1) < .5f ? 0 : circle / 2);
         std::array<Vec, 3> spots;
         for (int i = 0; i < 3; ++i)
-            spots[i] = inside({player.x + 185 * std::cos(face + circle * float(i) / 3), player.y + 185 * std::sin(face + circle * float(i) / 3)}, e.radius);
+            spots[i] = inside({player.x + 140 * std::cos(face + circle * float(i) / 3), player.y + 140 * std::sin(face + circle * float(i) / 3)}, e.radius);
         const Vec goal = spots[std::uniform_int_distribution<int>(0, 2)(brawl_)];
         for (const Vec &s : spots)
             mark(s.x, s.y, 64, wait, half);
         e.veil = wait;
         e.goal = goal;
         const float hold = roll(0, 1) < .5f ? .28f : .75f; // Quick, or a moment late.
-        later(wait + hold, [fast, half](Run &r, Enemy &self) {
-            const float a = std::atan2(r.player.y - self.y, r.player.x - self.x);
-            for (int i = -5; i <= 5; ++i)
-                r.cast({self.x, self.y}, a + .15f * float(i), fast * 1.35f, half);
+        // It steps out beside the hero to cut him down, and the blade throws a few splinters after whoever got away.
+        later(wait + hold - .24f, [](Run &r, Enemy &self) {
+            r.hold_ = .6f;
+            r.swing(self, 0, 1.15f, 225, .42f);
         });
-        return wait + hold + .1f;
+        later(wait + hold + .2f, [fast, half](Run &r, Enemy &self) {
+            const float a = std::atan2(r.player.y - self.y, r.player.x - self.x);
+            for (int i = -2; i <= 2; ++i)
+                r.cast({self.x, self.y}, a + .22f * float(i), fast * 1.35f, half);
+        });
+        return wait + hold + .4f;
     }
     case Skill::Volley:
         for (int k = 0; k < 3 + wrath; ++k)
@@ -382,7 +491,7 @@ float Run::perform(Skill skill, Enemy &e) {
         for (int k = 0; k < n; ++k)
             later(.3f * float(k), [k, hit](Run &r, Enemy &self) {
                 const Vec to = k % 2 ? r.ahead(.55f) : Vec{r.player.x, r.player.y};
-                r.beams.push_back({self.x, self.y, std::atan2(to.y - self.y, to.x - self.x), 0, .6f, .16f, hit, 13, true});
+                r.ray({self.x, self.y, std::atan2(to.y - self.y, to.x - self.x), 0, .6f, .16f, hit, 13, true});
             });
         return .3f * float(n) + .5f;
     }
@@ -470,7 +579,7 @@ float Run::perform(Skill skill, Enemy &e) {
         for (int k = 0; k < 2 + wrath; ++k)
             later(.55f * float(k), [hit](Run &r, Enemy &self) {
                 r.waves.push_back({self.x, self.y, self.radius, 300, hit,
-                                   std::atan2(r.player.y - self.y, r.player.x - self.x) + r.roll(-1.1f, 1.1f), .42f});
+                                   std::atan2(r.player.y - self.y, r.player.x - self.x) + r.roll(-1.1f, 1.1f), .42f, r.voice_});
             });
         return .55f * float(2 + wrath) + .4f;
     case Skill::Pull:
@@ -481,10 +590,15 @@ float Run::perform(Skill skill, Enemy &e) {
         mark(e.x, e.y, 150, 1.8f, hit);
         return 2;
     case Skill::Sweep: {
-        const float to = std::atan2(player.y - e.y, player.x - e.x);
-        for (int side : {-1, 1})
-            beams.push_back({e.x, e.y, to + float(side) * 1.15f, -float(side) * (.55f + .06f * float(wrath)), .8f, 1.7f, hit});
-        return .4f;
+        // They snap shut on the hero and stop short of each other: stand in the gap, or dash through one. Then again.
+        const float spin = 1.6f + .2f * float(wrath), open = 1.15f, gap = .23f;
+        for (int k = 0; k < 2; ++k)
+            later(1.55f * float(k), [=](Run &r, Enemy &self) {
+                const float to = std::atan2(r.player.y - self.y, r.player.x - self.x);
+                for (int side : {-1, 1})
+                    r.ray({self.x, self.y, to + float(side) * open, -float(side) * spin, .7f, (open - gap) / spin, hit});
+            });
+        return 2.9f;
     }
     case Skill::Guard:
         e.guard = 1.7f;
@@ -594,7 +708,7 @@ float Run::perform(Skill skill, Enemy &e) {
             later(1.55f * float(k), [hit](Run &r, Enemy &self) {
                 const Vec to = r.roll(0, 1) < .5f ? r.ahead(.8f) : Vec{r.player.x, r.player.y};
                 const float a = std::atan2(to.y - self.y, to.x - self.x);
-                r.beams.push_back({self.x, self.y, a, 0, 1.1f, .3f, hit, 62, true});
+                r.ray({self.x, self.y, a, 0, 1.1f, .3f, hit, 62, true});
                 r.later(1.1f, [a](Run &w, Enemy &me2) {
                     const Vec from{me2.x, me2.y};
                     w.leap(me2, {from.x + 1200 * std::cos(a), from.y + 1200 * std::sin(a)}, .3f);
@@ -612,7 +726,7 @@ float Run::perform(Skill skill, Enemy &e) {
                 const float a = turn + circle * .25f * float(k), c = std::cos(a), s = std::sin(a), shift = r.roll(-90, 90);
                 for (int i = -3; i <= 3; ++i) {
                     const float off = 185 * float(i) + shift;
-                    r.beams.push_back({at.x - 650 * c - off * s, at.y - 650 * s + off * c, a, 0, .85f, .2f, hit, 14, true});
+                    r.ray({at.x - 650 * c - off * s, at.y - 650 * s + off * c, a, 0, .85f, .2f, hit, 14, true});
                 }
             });
         return .95f * float(2 + wrath) + .3f;
@@ -621,7 +735,7 @@ float Run::perform(Skill skill, Enemy &e) {
             later(.11f * float(k), [hit](Run &r, Enemy &) {
                 const Vec to = r.ahead(r.roll(.1f, .9f));
                 const float a = r.roll(0, circle);
-                r.beams.push_back({to.x - 480 * std::cos(a), to.y - 480 * std::sin(a), a, 0, .7f, .12f, hit, 9, true});
+                r.ray({to.x - 480 * std::cos(a), to.y - 480 * std::sin(a), a, 0, .7f, .12f, hit, 9, true});
             });
         return .11f * float(10 + 2 * wrath) + .5f;
     case Skill::Eclipse: {
@@ -635,6 +749,16 @@ float Run::perform(Skill skill, Enemy &e) {
     case Skill::Dark:
         dark = 7;
         return .2f;
+    case Skill::Barrels: {
+        if (e.armor > 0 || std::any_of(enemies.begin(), enemies.end(), [](auto &m) { return m.role == Enemy::Barrel && m.hp > 0; })) return 0;
+        e.armor = e.maxArmor = e.maxHp * .03f;
+        for (int i = 0; i < 4; ++i) {
+            const float a = turn + circle * float(i) / 4, far = roll(150, 260);
+            helper(Enemy::Barrel, {e.x + far * std::cos(a), e.y + far * std::sin(a)}, .0025f, 22);
+        }
+        announce("Đánh nổ thùng thuốc súng cạnh boss để phá giáp!");
+        return .5f;
+    }
     }
     return .5f;
 }
@@ -651,7 +775,7 @@ void Run::helper(Enemy::Role role, Vec at, float hp, float radius) {
     at = inside(at, radius);
     e.x = at.x;
     e.y = at.y;
-    e.cooldown = role == Enemy::Second ? 1.4f : role == Enemy::Block ? 5.f : 0;
+    e.cooldown = role == Enemy::Second ? 1.4f : role == Enemy::Block ? 5.f : role == Enemy::Barrel ? 12.f : 0;
     stones_.push_back(e);
 }
 
@@ -692,6 +816,9 @@ void Run::driveHelper(Enemy &e) {
             frosted_ = false;
             e.hp = 0;
         }
+        break;
+    case Enemy::Barrel: // In the end it goes off by itself.
+        if ((e.cooldown -= dt) <= 0) e.hp = 0;
         break;
     case Enemy::Decoy:
         e.faceLeft = dx < 0;
@@ -740,7 +867,10 @@ void Run::tickHazards() {
         std::erase_if(beams, [](auto &b) { return !b.pinned; });
         havens.clear();
         waves.clear();
+        swings.clear();
         script_.clear();
+        hold_ = 0;
+        close_ = false;
         pull_ = gale_ = rite_ = dark = 0;
         frosted_ = false;
         std::erase_if(enemies, [](auto &e) { return e.ward || e.orbit >= 0 || e.role; });
@@ -802,6 +932,18 @@ void Run::tickHazards() {
         if (along > 0 && along < Beam::length && off < b.half + p.radius * .7f) hurt(b.damage);
         return (b.life -= dt) <= 0;
     });
+    std::erase_if(swings, [&](Swing &s) {
+        if ((s.remaining -= dt) > 0) return false;
+        voice_ = s.style;
+        Cue cut{Cue::Slash, s.x, s.y, std::cos(s.angle), std::sin(s.angle), s.reach, -1, true};
+        cut.arc = std::min(s.half, circle / 2);
+        cue(cut);
+        voice_ = Style::None;
+        for (auto &e : enemies)
+            if (e.id == source->id) e.strike = e.strikeSpan = .3f;
+        if (s.covers(p.x, p.y, p.radius * .6f)) hurt(s.damage, {std::cos(s.angle), std::sin(s.angle)});
+        return true;
+    });
     std::erase_if(waves, [&](Wave &w) {
         w.radius += w.speed * dt;
         const float dx = p.x - w.x, dy = p.y - w.y;
@@ -830,7 +972,9 @@ void Run::tickHazards() {
     if (havens.front().remaining > 0) return;
     if (std::none_of(havens.begin(), havens.end(), [&](auto &h) { return std::hypot(p.x - h.x, p.y - h.y) < h.radius; }))
         hurt(havens.front().damage);
+    voice_ = source ? manner(*source) : Style::None;
     cue({Cue::Blast, p.x, p.y, 1, 0, 200, -1, true});
+    voice_ = Style::None;
     havens.clear();
 }
 } // namespace arena

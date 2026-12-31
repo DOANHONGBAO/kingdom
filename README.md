@@ -63,7 +63,7 @@ Boss rất khó. Mất một thanh máu, boss miễn sát thương 1,5 giây r�
 
 Trùm phụ chỉ xuất hiện trong chế độ vô tận và thử thách ngày, vào giữa đêm. Hạ được thì nhận rương như khi hạ quái tinh anh.
 
-Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 12 con xuất hiện cùng lúc. Tránh đứng lâu ở góc. Mỗi ải có 7 đến 8 loại quái, có loại tách đôi, nổ khi chết, húc hoặc bắn ba tia.
+Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 12 con xuất hiện cùng lúc. Tránh đứng lâu ở góc. Mỗi ải có 9 đến 10 loại quái, có loại tách đôi, nổ khi chết, húc, bắn ba tia hoặc dịch chuyển tới sát người rồi chém. Kẻ cầm cờ đỏ làm quái quanh nó nổi điên (đỏ rực, nhanh, mạnh và trâu hơn), hãy hạ nó trước. Quái mang khiên lớn chặn đạn từ phía trước: vòng ra sau lưng, hoặc chém vỡ khiên.
 
 ### Bản đồ và pháo đài
 

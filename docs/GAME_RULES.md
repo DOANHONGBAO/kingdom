@@ -107,9 +107,13 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| Q1 | Mỗi ải có 7 đến 8 loại quái riêng. Vài loại chỉ xuất hiện sau 30% thời gian của phòng 1 và trong các phòng boss. Danh sách nằm ở mục `breeds` của `data/arena.json`. | Trang, số lượng là đề xuất |
+| Q1 | Mỗi ải có 9 đến 10 loại quái riêng. Vài loại chỉ xuất hiện sau 30% thời gian của phòng 1 và trong các phòng boss. Danh sách nằm ở mục `breeds` của `data/arena.json`. | Trang, số lượng là đề xuất |
 | Q2 | Quái tách đôi sinh hai con nhỏ khi chết. Con nhỏ không tách tiếp và không rơi ngọc hay vàng. | Đề xuất |
 | Q3 | Quái nổ để lại một vòng báo đòn 0,8 giây rồi mới nổ. Quái húc dừng 0,6 giây, vạch đường đỏ rồi mới lao. | Đề xuất |
+| Q4 | Quái cầm cờ (mỗi ải một loại) không tự đánh, chỉ chạy giữ khoảng cách. Nó đứng lại 0,9 giây để gọi, vòng vàng báo tầm. Quái thường trong tầm nổi điên 5 giây: đỏ rực, nhanh hơn 30%, đánh đau gấp 1,5 lần và chỉ nhận 60% sát thương. Hạ kẻ cầm cờ thì cả bầy hết điên ngay. Không tác động lên tinh anh, hộ vệ pháo đài và boss. | Trang, con số là đề xuất |
+| Q5 | Quái mang khiên (mỗi ải một loại) đứng chắn giữa tướng và kẻ cầm cờ hoặc quái bắn xa. Cung xanh nhạt là phía được che, số mảnh còn lại là độ bền. Khiên chặn mọi viên đạn từ phía trước, kể cả đạn xuyên. Đòn chém phá khiên mạnh gấp 3 lần đạn. Khiên xoay chậm nên có thể vòng ra sau. Khiên vỡ thì quái choáng 1,8 giây. Đang choáng thì không chặn được. | Trang, con số là đề xuất |
+| Q6 | Kẻ cầm cờ và quái mang khiên chỉ ra ở phòng 1, đi thành cặp và thay chỗ quái thường nên tổng số quái không tăng. Ải 1 từ giây 75, ải 2 từ giây 40, mỗi lúc tối đa một cặp. Ải 3 đến 6 từ giây 25, tối đa hai cặp. Chỉ số ở `escorts` của `data/arena.json`. | Đề xuất |
+| Q7 | Quái dịch chuyển biến mất 0,5 giây (bóng trên đất báo chỗ hiện), hiện sát người, vạch đường đỏ 0,45 giây rồi chém dọc đường đó. Chém xong nó khựng 0,5 giây. Tinh anh hệ lửa cũng vậy, đường chém dài hơn. | Trang, con số là đề xuất |
 | B1 | Boss phụ có hai thanh máu, boss chính có năm. Mỗi thanh thêm chiêu mới. Khi mất một thanh, boss miễn sát thương 1,5 giây. Một đòn không thể bỏ qua cả thanh. | Trang, thời gian miễn sát thương là đề xuất |
 | B2 | Phòng boss là một vòng tròn bán kính 620, không ra ngoài được. Vòng hẹp lại 90 ở thanh cuối của boss chính. | Đề xuất |
 | B3 | Chiêu ra theo thứ tự ngẫu nhiên và có đòn nhử, nhưng mọi đòn mạnh đều báo trước: vòng đỏ, đường lao, vạch của tia quét, vòng sáng an toàn. `balance_test` cho một người chơi máy né đòn để chắc boss nào cũng thắng được với máu thường. | Đề xuất |
@@ -117,6 +121,10 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | B5 | Lượt chơi đã thắng từ thời game có ba ải vẫn tính là đã thắng. Lượt đang chơi dở đi tiếp sang ải 4 sau boss thứ ba. | Đề xuất |
 | B6 | Qua mỗi ải, quái có thêm máu, tốc độ, số lượng và nhịp bắn. Sát thương tính theo thang máu nhỏ: quái thường 1, tinh anh 2, boss phụ 2–3, boss chính 2–7. | Trang, con số là đề xuất |
 | B7 | Từ ải 2, chiến dịch khó hơn hẳn: boss phụ nhiều máu gấp 1,35 đến 4 lần, boss chính gấp 1,1 đến 2 lần, cả hai nghỉ giữa các chuỗi chiêu ngắn hơn. Quái thường và tinh anh dai hơn, ra đòn dày hơn. Tướng cận chiến bị nhiều quái đánh cùng lúc hơn, mỗi đòn ở phòng 1 đau hơn và sức đánh lên quái thường thấp hơn. Chỉ số ở `spawn.stages` và `pressure`, `pressers`, `crowd` của từng tướng trong `data/arena.json`. Không áp dụng cho thử thách. Mục tiêu cho ải 2 đến 6: máy né đòn tức thì, thẻ 3 sao, không dùng đá, thắng ngay lần đầu khoảng 60% với boss phụ và 30% với boss chính. | Trang đặt mục tiêu, các chỉ số là đề xuất |
+| B8 | Boss có đòn tay tầm gần, mỗi boss một bộ đòn. Hero đứng gần thì khoảng một nửa số lần ra chiêu là đòn tay. Vùng trúng được tô đỏ trước khi chém. | Trang, tỉ lệ là đề xuất |
+| B9 | Boss dịch chuyển hiện ra cạnh hero rồi chém ngay một nhát có báo trước 0,42 giây. | Trang, thời gian là đề xuất |
+| B10 | Hai tia kẹp khép lại nhanh, hai lượt liền nhau, luôn chừa một khe để đứng. | Trang, tốc độ là đề xuất |
+| B11 | Đại tướng hồng giáp, golem, bọ cạp và mặt trời đen có lúc mặc giáp và thả bốn thùng thuốc súng. Đánh vỡ thùng thì nó cháy 0,6 giây rồi nổ, kéo theo thùng gần đó. Nổ cạnh boss thì vỡ giáp, mất 1,2% máu và boss choáng 2,2 giây. Nổ cạnh hero thì hero mất máu. Thùng để quá 12 giây tự cháy. | Trang, boss và con số là đề xuất |
 
 ## 4. Phần thưởng
 
