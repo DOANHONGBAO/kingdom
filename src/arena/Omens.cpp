@@ -144,7 +144,7 @@ float Run::driveElite(Enemy &e, Vec toward) {
 
 float Run::strike(Enemy &e, float power, int card) {
     if (e.veil > 0) power = 0;
-    if (e.role == Enemy::Second) { // One life in two bodies.
+    if (e.shares()) { // One life in two bodies.
         e.flash = .1f;
         for (auto &lord : enemies)
             if (lord.kind == Kind::Boss && lord.hp > 0) return strike(lord, power, card);
@@ -159,7 +159,10 @@ float Run::strike(Enemy &e, float power, int card) {
         power *= .15f;
     }
     if (e.kind == Kind::Boss && e.hp > 0) {
-        if (e.guard > 0) power *= .1f;
+        if (e.guard > 0) {
+            if (bossOf(e).drinks && card == heroCard(hero)) mend(.0008f);
+            power *= .1f;
+        }
         if (e.tired > 0) power *= 1.5f;
         if (bossOf(e).pool == Pool::Poison && std::any_of(pools.begin(), pools.end(), [&](auto &p) { return within(p.x - e.x, p.y - e.y, p.radius); }))
             power *= .4f; // At home in its own venom.

@@ -36,7 +36,9 @@ void Run::readFoes(const std::filesystem::path &dataDir) {
                                        "rain",    "rush", "pincer", "summon", "vortex", "homing", "beam",   "ward",   "doom",
                                        "slam", "blink", "volley", "blades", "lances", "swirl", "bubbles", "hover", "shatter", "bounce",
                                        "cage", "curtain", "meteors", "quake", "pull", "sweep", "guard", "moons", "storm",
-                                       "checker", "inout", "leech", "ritual", "twin", "armor", "frost", "gale", "dive", "lattice", "spears", "eclipse", "dark"};
+                                       "checker", "inout", "leech", "ritual", "twin", "armor", "frost", "gale", "dive", "lattice", "spears", "eclipse", "dark",
+                                       "embers", "echo", "tentacles", "ray", "sink", "toll", "scythe", "hunt", "burrow", "pillars", "pit",
+                                       "flyby", "breath", "loom", "pursuit", "roots", "eggs", "web", "cuts", "rows", "blobs", "clash"};
     static constexpr std::array pools{"none", "fire", "poison", "ice"};
     std::ifstream file(dataDir / "arena.json");
     const auto cfg = Json::parse(file);
@@ -60,7 +62,7 @@ void Run::readFoes(const std::filesystem::path &dataDir) {
             Boss b{row.at("name"), row.at("sprite"), amount(row, "hp", 1e7f), amount(row, "speed", 300),
                    amount(row, "radius", 60), amount(row, "damage", 1000), amount(row, "period", 20),
                    row.value("zoom", 0.f), {}, row.value("spare", ""), row.value("twin", ""),
-                   int(named<Pool::Kind>(row.value("pool", "none"), pools)), row.value("rooted", false)};
+                   int(named<Pool::Kind>(row.value("pool", "none"), pools)), row.value("rooted", false), row.value("drinks", false)};
             bool idle = row.at("phases").empty();
             for (const auto &phase : row.at("phases")) {
                 auto &casts = b.phases.emplace_back();
@@ -114,6 +116,7 @@ void Run::spawnChief() {
 }
 
 void Run::lastBreath(const Enemy &e, std::vector<Enemy> &young) {
+    if (e.role) lastWish(e);
     if (e.breed < 0 || e.affix != Affix::None || e.small) return;
     const Trait trait = breeds[e.breed].trait;
     if (trait == Trait::Burst && warnings.size() < maxWarnings)

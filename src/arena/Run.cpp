@@ -607,7 +607,8 @@ void Run::beginRoom() {
     cast_ = -1;
     pull_ = strafeClock_ = gale_ = rite_ = healed_ = dark = 0;
     fresh_ = true;
-    frosted_ = false;
+    frosted_ = echoing_ = mooned_ = shrunk_ = twoTrails = false;
+    reeled_ = shadeTime = trailTime = pitTime = 0;
     script_.clear();
     pools.clear();
     waves.clear();

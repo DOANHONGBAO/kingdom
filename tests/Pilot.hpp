@@ -45,9 +45,15 @@ inline float danger(const Run &r, float vx, float vy, float reach) {
         for (const auto &q : r.pools)
             if (std::hypot(x - q.x, y + 12 - q.y) < q.radius + 6) cost += 5;
         for (const auto &b : r.beams) {
-            const float a = b.angle + b.spin * std::max(0.f, t - b.warn), c = std::cos(a), s = std::sin(a);
-            const float bx = x - b.x, by = y - b.y;
-            if (bx * c + by * s > 0 && std::abs(by * c - bx * s) < b.half + p.radius + 12) cost += b.warn > t ? 6 : 90 * k;
+            const float gone = std::max(0.f, t - std::max(0.f, b.warn) - (b.net ? std::max(0.f, b.hold) : 0.f));
+            const float a = b.angle + b.spin * gone, c = std::cos(a), s = std::sin(a);
+            Vec o{b.x, b.y};
+            if (b.net) {
+                const float ct = std::cos(b.spin * gone), st = std::sin(b.spin * gone), px = b.x - b.pivot.x, py = b.y - b.pivot.y;
+                o = {b.pivot.x + px * ct - py * st, b.pivot.y + px * st + py * ct};
+            }
+            const float bx = x - o.x, by = y - o.y;
+            if (bx * c + by * s > 0 && bx * c + by * s < b.reach && std::abs(by * c - bx * s) < b.half + p.radius + 12) cost += b.warn > t ? 6 : 90 * k;
         }
         for (const auto &e : r.enemies) {
             if (e.ward || e.veil > 0 || e.hop > 0 || e.tired > 0) continue;
