@@ -194,6 +194,16 @@ inline int favorite(const Run &r) {
     return slot;
 }
 
+// Spends a spell on a boss or a crowd.
+inline void cast(Run &r) {
+    if (r.ritual || (r.enemies.size() < 40 && !r.boss())) return;
+    for (int i = 0; i < spellCount; ++i)
+        if (r.spells[std::size_t(i)] > 0) {
+            r.castSpell(Spell(i));
+            return;
+        }
+}
+
 // Takes every step of the tree at hand, along the way that adds the most for its length.
 inline void grow(Run &r) {
     // Worth of a small node of each Upgrade.

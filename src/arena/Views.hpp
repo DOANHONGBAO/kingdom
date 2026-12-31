@@ -116,7 +116,9 @@ class Views {
     bool recapped{}; // The boss summary was seen, so show the artifacts.
     void pointer(Vec at, Color, bool strong); // Edge arrow for something out of view.
     void omenHud();
-    void secretRoom();
+    void pitScreen();
+    void spellBar(); // Held spells, keys 1 to 4.
+    void cast(Spell spell);
     void recap();
     bool pactOpen{};
     bool goalsOpen{};

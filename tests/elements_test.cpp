@@ -55,7 +55,7 @@ void owners(const Path &data) {
     const std::array<Element, Run::heroCount> heroes{Element::Storm, Element::Ice, Element::Fire, Element::Ice,
                                                      Element::Storm, Element::Fire, Element::Storm};
     for (int c = 0; c < int(run.catalog.size()); ++c) {
-        const Element expected = c < 6 ? all[c] : c < 15 ? Element::None : heroes[Run::ownerOf(c)];
+        const Element expected = c < 6 ? all[c] : c < 15 || c > 32 ? Element::None : heroes[Run::ownerOf(c)];
         if (c != 14) check(run.element(c) == expected, "Card has the wrong element");
     }
     check(run.element(-1) == Element::None, "Unknown source has an element");
@@ -141,7 +141,7 @@ void crowd(const Path &data) {
         run.setHero(hero);
         run.progress.stage = 3;
         run.progress.bestRoom = 1;
-        check(run.resume({{3, 4}, {3, 4}, {4, 4}, {4, 4}, {5, 4}, {5, 4}, {Run::heroCard(hero, 1), 4}}, 2), "No late room");
+        check(run.resume({{3, 4}, {3, 4}, {4, 4}, {4, 4}, {5, 4}, {5, 4}}, 2), "No late room");
         std::size_t shots = 0, arcs = 0;
         while (run.phase == Phase::Playing || (run.phase == Phase::Cards && run.rolled)) {
             if (run.phase == Phase::Cards) {

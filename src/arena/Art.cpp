@@ -396,8 +396,6 @@ void Art::actors(const Run &r, float t) const {
             DrawRectanglePro({e.x, e.y, (length + e.radius) * k, wide}, {0, e.radius}, turn, Fade(rgb(0xff6650), .3f));
         }
     auto &p = r.player;
-    for (auto &m : r.mines)
-        draw("mine", {m.x, m.y}, 14, m.age > .35f && int(m.age * 4) % 2, false, Fade(WHITE, std::min(1.f, m.life)));
     for (auto &b : r.turrets) {
         const float fade = std::min(1.f, b.life);
         DrawEllipse(int(b.x), int(b.y + 12), 17, 6, Fade(BLACK, .35f * fade));

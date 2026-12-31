@@ -76,6 +76,8 @@ void Views::portrait(int c, Vector2 at, float box, bool moving, int star) {
         art.figureIn(r.hero, art.look(r), evolved, {at.x - box / 2, at.y - box / 2, box, box}, std::max(1.f, std::floor(box / 40)), step % 6);
         return;
     }
+    for (int i = 0; i < spellCount; ++i)
+        if (c == Run::spellCard(Spell(i)) && art.fx.spells.icon(Spell(i), at, box)) return;
     if (Run::kindOf(c) == 0) {
         const float inner = box - 6;
         art.heroIn(Run::ownerOf(c), evolved, {at.x - inner / 2, at.y - inner / 2, inner, inner},
@@ -341,6 +343,7 @@ void Views::hud() {
         }
     }
     speedButtons();
+    spellBar();
     if (auto boss = r.boss()) {
         const float life = boss->hp / boss->maxHp;
         bossTrail = r.elapsed < .1f ? life : std::max(life, bossTrail - delta * .25f);
@@ -369,6 +372,30 @@ void Views::hud() {
                  Fade(ink, .92f), 2);
         text(surge ? "Bầy quái đang áp sát!" : r.bossRoom() ? "Hạ boss trước khi hết giờ" : "Sống sót tới hết giờ   ·   Né đòn bằng Space", 640, 122,
              surge ? 22 : 19, surge ? gold : paper);
+    }
+}
+void Views::cast(Spell spell) {
+    if (r.castSpell(spell)) saveNow(); // Spent for good, also when the game closes now.
+}
+void Views::spellBar() {
+    if (std::none_of(r.spells.begin(), r.spells.end(), [](int n) { return n > 0; })) return;
+    const float y = r.boss() && r.bossRoom() ? 586.f : 646.f;
+    for (int i = 0; i < spellCount; ++i) {
+        const Rectangle b{516.f + 64 * float(i), y, 56, 56};
+        const int held = r.spells[std::size_t(i)];
+        const bool can = held > 0 && !r.ritual, over = held && CheckCollisionPointRec(mouse, b);
+        frameBox(b, over ? paper : can ? colors[2] : rim, Fade(ink, held ? .92f : .55f), Fade(shadow, held ? .92f : .55f), 2);
+        portrait(Run::spellCard(Spell(i)), {b.x + 28, b.y + 27}, 44, false);
+        if (!can) DrawRectangleRec({b.x + 3, b.y + 3, 50, 50}, Fade(ink, held ? .45f : .72f));
+        if (held > 1) text("×" + num(held), b.x + 52, b.y + 12, 15, paper, 2);
+        if (held) keycap(num(i + 1), b.x + 28, b.y + 54, can);
+        if (over) {
+            const std::string label = r.catalog[Run::spellCard(Spell(i))].name + ":  " + r.catalog[Run::spellCard(Spell(i))].description;
+            const float w = measure(label, 16) + 28;
+            DrawRectangleRec({640 - w / 2, y - 36, w, 28}, Fade(ink, .94f));
+            text(label, 640, y - 22, 16, paper);
+            if (click) cast(Spell(i));
+        }
     }
 }
 void Views::describe(const std::string &s, float x, float y, float width, float size) {
@@ -511,7 +538,7 @@ void Views::choices() {
     if (relic)
         text("Chọn một cổ vật. Cổ vật được giữ đến khi bạn bỏ cuộc.", 640, 118, 23, paper);
     else if (!r.rolled)
-        text("Chọn một kỹ năng hoặc phép sao Bạc.", 640, 118, 24, paper);
+        text("Chọn một lính sao Bạc.", 640, 118, 24, paper);
     else {
         frameBox({250, 77, 780, 74}, rim, rgb(0x2b2940), ink, 2);
         for (float x : slot) skin::disc(x, 134, 20, 7, shadow, 2);
@@ -581,7 +608,7 @@ void Views::choices() {
     } else {
         text("Giữ:  " + (r.locked < 0 ? "chưa có" : r.catalog[r.locked].name + " (" + starNames[r.lockedStar - 1] + ")"), left + 16, 601, 17,
              r.locked < 0 ? soft : gold, 0);
-        text("Loại thẻ:  còn " + num(r.maxBanned - int(r.banned.size())) + " lượt", left + 16, 623, 17,
+        text("Phép: nhặt ở hố tím trong phòng 1", left + 16, 623, 17,
              soft, 0);
         text("Đội hình", 70, 196, 17, soft);
         squad(43, 212, 54, focus);
@@ -593,8 +620,8 @@ void Views::choices() {
     }
     if (!relic) {
         const bool can = ready && r.canReroll;
-        const bool pressed = button({490, 584, 300, 54}, r.canReroll ? "Tung lại" : "Đã tung lại", false, can);
-        keycap("R", 758, 611, can);
+        const bool pressed = r.rolled && button({490, 584, 300, 54}, r.canReroll ? "Tung lại" : "Đã tung lại", false, can);
+        if (r.rolled) keycap("R", 758, 611, can);
         if ((pressed || (can && IsKeyPressed(KEY_R))) && r.reroll()) {
             toss();
             saveNow();
@@ -660,7 +687,7 @@ void Views::reward() {
     if (pactOpen && r.pactReward().card >= 0)
         pact();
     else if (r.phase == Phase::Event)
-        secretRoom();
+        pitScreen();
     else if (r.trial())
         trialRecap();
     else
@@ -722,6 +749,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
                 (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)) - (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W));
             dash |= IsKeyPressed(KEY_SPACE);
             if (IsKeyPressed(KEY_E) && r.useStone()) saveNow(); // Spent for good, also when the game closes now.
+            for (int i = 0; i < spellCount; ++i)
+                if (IsKeyPressed(KEY_ONE + i)) cast(Spell(i));
             if (IsKeyPressed(KEY_TAB)) setSpeed(settings.speed % 3 + 1);
             if (IsMouseButtonPressed(MOUSE_RIGHT_BUTTON) && !r.allies.empty()) {
                 const Vec at = r.cameraCenter();

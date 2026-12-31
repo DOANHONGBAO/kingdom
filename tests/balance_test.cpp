@@ -53,10 +53,11 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
             std::map<int, std::array<float, 3>> seen; // Nearest gap, age, elite.
             while (run.phase == Phase::Playing || run.phase == Phase::Event) {
                 if (run.phase == Phase::Event) {
-                    if (looting) run.decide(1); // The boon, the healing, the theft or the bath.
+                    if (looting) run.decide(run.player.hp > run.player.maxHp * .7f ? 0 : 1); // Blood for a spell, or gold for health.
                     if (run.phase == Phase::Event) run.decide(2);
                 }
                 settle(run);
+                if (looting) pilot::cast(run);
                 // After two honest defeats the room is walked with extra health, to reach the boss at all.
                 if (falls > 1) run.player.hp = run.player.maxHp;
                 if (tick++ % (lag ? 8 : 4) == 0) move = dodge(run);

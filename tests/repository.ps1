@@ -26,7 +26,7 @@ try {
     if ($tracked.Count) { throw "Ignored files in Git index: $($tracked -join ', ')" }
 
     $arena = Get-Content -Raw -Encoding UTF8 -LiteralPath 'data/arena.json' | ConvertFrom-Json
-    if ($arena.room_seconds -ne 300 -or $arena.bosses.Count -ne 6 -or $arena.cards.Count -ne 33) {
+    if ($arena.room_seconds -ne 300 -or $arena.bosses.Count -ne 6 -or $arena.cards.Count -ne 34) {
         throw 'Unexpected campaign settings'
     }
     Write-Output "Passed $($probes.Count) ignore probes, Git index and campaign checks."

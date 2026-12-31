@@ -74,6 +74,7 @@ void Fx::load(const std::filesystem::path &atlas) {
     if (!std::filesystem::is_regular_file(atlas)) return;
     sheet = LoadTexture(atlas.string().c_str());
     if (sheet.id) SetTextureFilter(sheet, TEXTURE_FILTER_POINT);
+    spells.load(atlas.parent_path().parent_path() / "spells");
     if (const auto own = atlas.parent_path() / "bossfx.png"; std::filesystem::is_regular_file(own)) bossSheet = LoadTexture(own.string().c_str());
     if (bossSheet.id) SetTextureFilter(bossSheet, TEXTURE_FILTER_POINT);
     for (int i = 1; i < int(atlases.size()); ++i)
@@ -449,6 +450,7 @@ void Fx::update(Run &r, float linger) {
         eruptions.clear();
         scraps.clear();
         health.clear();
+        spells.clear();
         trauma = 0;
         if (dt < 0 || r.phase != Phase::Playing) {
             r.cues.clear();
@@ -459,6 +461,7 @@ void Fx::update(Run &r, float linger) {
     // Below about 50 FPS the effects thin out, and they recover slowly.
     if (!steady) detail = std::clamp(detail + (GetFrameTime() > .020f ? -.04f : .01f), .25f, 1.f);
     for (auto &c : r.cues) {
+        if (spells.react(c, r, *this)) continue;
         react(c, r);
         act(c, r);
     }
@@ -466,6 +469,7 @@ void Fx::update(Run &r, float linger) {
     if (dt <= 0) return;
     count(r);
     ambient(r, dt);
+    spells.update(dt);
     std::erase_if(eruptions, [&](Eruption &e) { return (e.life -= dt) <= 0; });
     std::erase_if(scraps, [&](Scrap &p) {
         if ((p.wait -= dt) > 0) return false;
@@ -511,6 +515,7 @@ void Fx::stamp(Rectangle src, Vector2 at, Vector2 size, float turn, Color tint, 
 }
 void Fx::ground(const Run &r) const {
     if (!ready()) return;
+    spells.ground(r);
     for (auto &m : marks)
         stamp({64.f * m.palette, 480, 64, 64}, {m.x, m.y}, {m.size, m.size}, 0,
               Fade(WHITE, std::min(1.f, m.life / m.span * 1.6f)));
@@ -572,6 +577,7 @@ void Fx::air(const Run &r) const {
             DrawCircleGradient(int(b.x), int(b.y), b.size * .95f, Fade(c, .55f * k), Fade(c, 0));
         }
     EndBlendMode();
+    spells.air(r);
     eruption(false);
     showScraps(false);
     for (auto &b : bursts) {

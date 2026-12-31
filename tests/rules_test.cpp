@@ -113,14 +113,14 @@ void levels() {
 
 void retries() {
     Run run(data, 1);
-    run.locked = 6;
+    run.locked = 4;
     run.lockedStar = 4;
     run.start();
     draft(run);
-    const int slot = slotOf(run, 6);
+    const int slot = slotOf(run, 4);
     const bool taken = slot < 3 && run.choose(slot);
     lose(run);
-    rule(taken && run.cards.empty() && run.locked == 6 && run.lockedStar == 4,
+    rule(taken && run.cards.empty() && run.locked == 4 && run.lockedStar == 4,
          "S1 a retry gives back the card held at the entrance");
 
     Run held = playing();
@@ -128,16 +128,6 @@ void retries() {
     const bool locked = held.lock(1) && held.choose(0);
     lose(held);
     rule(locked && held.locked == -1, "S1 a retry drops a card held in the lost attempt");
-
-    Run banned = playing();
-    draft(banned);
-    const bool out = banned.banish(0) && banned.choose(1);
-    settle(banned);
-    Save save;
-    save.write(banned);
-    rule(out && save.banned.empty(), "S2 a save inside a room leaves out its bans");
-    lose(banned);
-    rule(out && banned.banned.empty(), "S1 a retry drops a ban made in the lost attempt");
 
     Run counted = playing();
     Enemy e; // No health, so the next tick counts it.
@@ -200,15 +190,6 @@ void rewards() {
     const auto trees = next.progress.trees;
     rule(!next.upgrade(0) && next.progress.points == 0 && next.progress.trees == trees, "P6 nothing is sold on credit");
 
-    Run held = playing(3);
-    held.phase = Phase::Chest;
-    held.journal.rolls = 1;
-    held.locked = 6;
-    held.lockedStar = 4;
-    held.openChest();
-    const int slot = slotOf(held, 6), star = held.stars[(slot + 1) % 3];
-    rule(star < 4 && slot < 3 && held.banish(slot) && held.stars[slot] == star,
-         "L8 the card replacing a banished one has the star of the roll");
 }
 
 // Every node of the tree for the hero of this run.
@@ -349,7 +330,6 @@ void deaths() {
         Run run(data, 4);
         take(run, 5);
         run.start();
-        run.addCard({Run::heroCard(5, 1), 4});
         run.player.hp = run.player.maxHp * .5f;
         for (int i = 0; i < 120; ++i) {
             run.gems.clear();
@@ -364,7 +344,7 @@ void deaths() {
         }
         return run.player.hp;
     };
-    rule(std::abs(feast(true) - feast(false)) < .01f, "T7 dead enemies feed no skill");
+    rule(std::abs(feast(true) - feast(false)) < .01f, "T7 dead enemies feed no hero");
 }
 
 // Guards are the only soldiers here, so every loss of health is their work.
@@ -401,8 +381,6 @@ void immunity() {
         wholeTree(run);
         run.journal.level = level;
         run.start();
-        run.addCard({Run::heroCard(hero, 1), 4});
-        run.addCard({Run::heroCard(hero, 2), 4});
         int open = 0;
         for (int i = 0; i < 1200; ++i) {
             run.enemies.clear();
@@ -458,7 +436,7 @@ void meetings() {
     fast.gems = {{fast.player.x, fast.player.y, 5000}};
     fast.tick();
     const float leveled = fast.dashPeriod;
-    fast.addCard({6, 1});
+    fast.addCard({3, 1});
     rule(fast.journal.level > 105 && std::abs(leveled - fast.dashPeriod) < .001f, "C3 a level-up does not wear down a curse");
 }
 
@@ -526,11 +504,11 @@ void randomPlay() {
                     for (auto &e : run.enemies)
                         if (e.kind == Kind::Boss) e.hp = std::min(e.hp, 1.f);
                 if (pick(600) == 0) run.useStone();
+                if (pick(200) == 0) run.castSpell(Spell(pick(spellCount)));
                 run.tick(dx, dy, pick(30) == 0);
                 break;
             case Phase::Cards:
                 if (pick(4) == 0) run.lock(pick(3));
-                if (pick(6) == 0) run.banish(pick(3));
                 if (pick(3) == 0) run.reroll();
                 if (pick(3) == 0) run.upgrade(pick(int(run.tree.size())));
                 for (int i = 0; i < 3; ++i) {
@@ -582,7 +560,7 @@ void randomPlay() {
             expect(std::isfinite(p.hp) && std::isfinite(p.damage) && std::isfinite(p.x) && p.hp <= p.maxHp + .01f, "impossible stats");
             expect(run.phase != Phase::Playing || p.hp > 0, "fighting on after death");
             expect(run.journal.shards >= 0 && run.progress.points >= 0 && run.journal.rolls >= 0, "negative purse");
-            expect(int(run.allies.size()) <= run.maxSoldiers && run.turrets.size() <= 5 && run.mines.size() <= 15 && run.shots.size() < 1500,
+            expect(int(run.allies.size()) <= run.maxSoldiers && run.turrets.size() <= 5 && run.shots.size() < 1500,
                    "too much on the field");
             top = std::max(top, run.journal.level);
             if (run.phase == Phase::Playing && run.elapsed == 0) door = entrance(run);
@@ -603,9 +581,9 @@ void randomPlay() {
                 const Deck a = run.kept(), b = copy.kept();
                 const bool inside = !run.freeze().empty(); // The fight itself is kept, not only its entrance.
                 expect(inside == !again.field.empty(), "a fight was not taken back");
-                if (inside) expect(run.cards == copy.cards && run.phase == copy.phase && run.elapsed == copy.elapsed && run.kills == copy.kills, "fight changed by a reload");
+                if (inside) expect(run.cards == copy.cards && run.spells == copy.spells && run.phase == copy.phase && run.elapsed == copy.elapsed && run.kills == copy.kills, "fight changed by a reload");
                 const Journal &x = run.midRoom() && !inside ? run.entry : run.journal, &y = copy.journal;
-                expect(a.cards == b.cards && a.banned == b.banned && a.locked == b.locked && (a.locked < 0 || a.lockedStar == b.lockedStar),
+                expect(a.cards == b.cards && a.spells == b.spells && a.locked == b.locked && (a.locked < 0 || a.lockedStar == b.lockedStar),
                        "deck changed by a reload");
                 expect(x.shards == y.shards && x.level == y.level && x.xp == y.xp && x.rolls == y.rolls && x.boons == y.boons,
                        "totals changed by a reload");
@@ -819,19 +797,6 @@ void terrainHazards() {
                 const float beforeHit = p.hp;
                 exposed.tick();
                 all &= beforeHit - p.hp >= 9 && p.invulnerable > 0;
-                Run revived = atLava();
-                revived.cards.emplace_back(8, 3);
-                revived.player.hp = .01f;
-                revived.tick();
-                rule(revived.phase == Phase::Playing &&
-                         std::abs(revived.player.hp - std::ceil(revived.player.maxHp * .5f)) < .001f &&
-                         revived.player.invulnerable == 0,
-                     "DH3 lethal lava revives Suoi bat tu once without hit immunity");
-                revived.player.hp = .01f;
-                for (int i = 0; i < 75; ++i) revived.tick();
-                rule(revived.phase == Phase::Lost && revived.player.hp == 0,
-                     "DH3 lethal lava ends the room after revival has been used");
-
                 r.player.x = 640;
                 r.player.y = 400;
                 const float burning = r.player.hp;
@@ -988,7 +953,7 @@ void pacts() {
     auto full = chest(2);
     full.progress.artifacts = {9, 10, 11, 12, 13, 14};
     rule(full.pactReward().star == 3 && full.openChest(true) && full.progress.artifacts.size() == 6,
-         "C2 full collection gets a gold skill instead");
+         "C2 full collection gets a gold soldier instead");
     auto malformed = reward("1");
     malformed.insert(1, R"("curses":8,)");
     rule(!loads(malformed) && loads(reward("1")), "C3 reject corrupt mask, read old saves");
@@ -1141,6 +1106,104 @@ void exploration() {
     rule(r.fort.state == FortState::Absent && r.supplies.empty(), "K3 no exploration in boss rooms");
 }
 
+Enemy target(const Run &run, int id, float dx, float dy, float hp = 1e6f) {
+    Enemy e;
+    e.id = id;
+    e.x = run.player.x + dx;
+    e.y = run.player.y + dy;
+    e.radius = 15;
+    e.hp = e.maxHp = hp;
+    return e;
+}
+
+// The spells of the purple pit.
+void spells() {
+    for (int kind = 0; kind < spellCount; ++kind) {
+        const Spell spell = Spell(kind);
+        Run run = playing(3);
+        run.enemies.clear();
+        rule(!run.castSpell(spell), "V1 no spell without holding one");
+        run.spells[kind] = 2;
+        rule(!run.castSpell(spell) && run.spells[kind] == 2, "V2 an empty screen costs no spell");
+        // Ten all over the screen, and one far outside it.
+        for (int i = 0; i < 10; ++i) run.enemies.push_back(target(run, 900 + i, -540.f + 120 * float(i), i % 2 ? 240.f : -240.f));
+        run.enemies.push_back(target(run, 950, 1500, 0));
+        const bool cast = run.castSpell(spell), twice = run.castSpell(spell);
+        rule(cast && !twice && run.spells[kind] == 1, "V1 a cast spends one, and the next waits for its end");
+        std::size_t rocks = 0;
+        int seen = 0, frozen = 0;
+        for (int n = 0; n < 420; ++n) {
+            std::erase_if(run.enemies, [](auto &e) { return e.id < 900 || e.id > 950; });
+            for (auto &e : run.enemies)
+                if (e.id == 950) e.x = run.player.x + 1500;
+            run.player.hp = run.player.maxHp;
+            const std::size_t before = run.rocks.size();
+            run.tick();
+            settle(run);
+            if (run.rocks.size() > before) seen += int(run.rocks.size() - before);
+            rocks = std::max(rocks, run.rocks.size());
+            if (n == 10) frozen = int(std::count_if(run.enemies.begin(), run.enemies.end(), [](auto &e) { return e.ice > 0; }));
+        }
+        const float dealt = float(run.journal.damage[std::size_t(Run::spellCard(spell) + 1)]);
+        const auto far = std::find_if(run.enemies.begin(), run.enemies.end(), [](auto &e) { return e.id == 950; });
+        rule(dealt > 0 && far != run.enemies.end() && far->hp == far->maxHp && !run.ritual && run.rocks.empty(), "V3 a spell strikes the screen and nothing beyond it");
+        if (spell == Spell::Freeze) rule(frozen == 10, "V4 the cold holds every foe on the screen");
+        if (spell == Spell::Meteor) rule(seen >= 9 && rocks > 1, "V5 ten meteors fall");
+        lose(run);
+        rule(run.spells[kind] == 0, "V6 a retry gives back no spell cast, and keeps none won in the lost room");
+    }
+    Run kept = playing(3);
+    kept.menu();
+    kept.spells = {1, 1, 0, 0};
+    kept.start();
+    kept.enemies = {target(kept, 900, 100, 0)};
+    kept.castSpell(Spell::Freeze);
+    lose(kept);
+    rule(kept.spells == Spells{0, 1, 0, 0}, "V6 a retry keeps the spells brought along, less those cast");
+
+    // The pit: half of the health for a spell, or gold for half of all health.
+    auto pit = [&] {
+        Run run = playing(5);
+        run.phase = Phase::Event;
+        run.spellOffer = Spell::Quake;
+        run.player.hp = run.player.maxHp;
+        return run;
+    };
+    Run blood = pit();
+    const float full = blood.player.maxHp;
+    rule(blood.decide(0) && blood.player.hp == std::floor(full / 2) && blood.spells == Spells{0, 0, 0, 1} && blood.phase == Phase::Playing, "V7 half of the health buys the spell on offer");
+    Run weak = pit();
+    weak.player.hp = 1;
+    rule(!weak.canDecide(0) && !weak.decide(0) && weak.phase == Phase::Event && weak.decide(2), "V7 the last point of health buys nothing");
+    Run loaded = pit();
+    loaded.spells[int(Spell::Quake)] = Run::maxSpells;
+    rule(!loaded.decide(0), "V7 no more than nine of a kind");
+    Run gold = pit();
+    gold.journal.shards = gold.price(1);
+    rule(!gold.decide(1), "V8 no healing at full health");
+    gold.player.hp = 1;
+    rule(gold.decide(1) && gold.journal.shards == 0 && gold.player.hp == std::min(gold.player.maxHp, 1 + std::ceil(gold.player.maxHp * .5f)), "V8 gold heals half of all health");
+    Run poor = pit();
+    poor.player.hp = 1;
+    poor.journal.shards = poor.price(1) - 1;
+    rule(!poor.decide(1), "V8 no healing on credit");
+
+    // A save from before: a hero skill becomes a soldier, spell cards become spells, a held spell card is let go.
+    Run run(data, 1);
+    Save save;
+    save.file = folder / "save.json";
+    std::ofstream(save.file) << R"({"version":4,"weapon":0,"hero":1,"room":1,"rooms":3,"banned":[4,6],"locked":7,"picks":[3,6,7,7,17],
+        "phase":3,"offers":[6,17,4],"dice":[1,2,3],"rolled":true,"stars":[2,1,1,1,3],"offerStars":[2,2,2],"lockedStar":3,"reroll":true,"stage":1,
+        "points":0,"skills":[0,0,0],"artifacts":[],"bestRoom":1})";
+    const bool read = save.read(run);
+    save.enter(run);
+    rule(read && run.phase == Phase::Cards && run.choices == std::array{3, 4, 5} && run.locked == -1 && run.spells == Spells{0, 2, 0, 1} &&
+             run.cards == std::vector<Pick>{{3, 2}, {3, 3}} && run.choose(1), "V9 an old deck opens with its hero cards as soldiers and its spells as spells");
+    run.menu();
+    Run again(data, 2);
+    rule(save.write(run) && save.read(again) && save.spells == Spells{0, 2, 0, 1}, "V9 spells are saved");
+}
+
 // The richest deck in the last survival room, with enemies that hardly die.
 void crowd() {
     for (int hero = 0; hero < Run::heroCount; ++hero) {
@@ -1150,7 +1213,7 @@ void crowd() {
         run.progress.stage = 3;
         run.progress.bestRoom = 2;
         run.journal.level = std::min(29, run.maxLevel - 1);
-        std::vector<Pick> deck{{Run::heroCard(hero), 4}, {Run::heroCard(hero, 1), 4}, {Run::heroCard(hero, 2), 4}, {6, 4}, {7, 4}, {8, 4}};
+        std::vector<Pick> deck;
         for (int i = 0; i < 12; ++i)
             deck.push_back({3 + i % 3, 4});
         if (!run.resume(deck, 2)) throw std::runtime_error("Could not enter the crowded room");
@@ -1522,6 +1585,7 @@ int main(int argc, char **argv) try {
     heroTrees();
     pacts();
     exploration();
+    spells();
     crowd();
     evolution();
     foes(data);

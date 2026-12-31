@@ -104,6 +104,6 @@ class Art {
     void gems(const Run &r, float t) const; // LevelArt.cpp, as is levelUp.
     void levelUp(const Run &r) const;
     void eclipse(const Run &r, float t);
-    void secret(Secret kind, Rectangle box, float t) const;
+    void pit(Rectangle box, float t) const; // The purple pit up close.
 };
 } // namespace arena

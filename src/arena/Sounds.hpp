@@ -13,7 +13,8 @@ struct Cue;
 // Plays one-shots on the device owned by Jukebox. Construct after it and destroy before it.
 class Sounds {
     enum Clip { Slash, Impact, Arrow, Magic, Blast, Dash, Block, Hurt, Roar,
-                Windup, Gem, Chest, Level, Coin, Heal, Dice, Count };
+                Windup, Gem, Chest, Level, Coin, Heal, Dice,
+                SpellFreeze, SpellShatter, SpellFall, SpellHit, SpellStorm, SpellBolt, SpellQuake, SpellPit, Count };
     struct Sample {
         Sound sound{}, alias{};
         float gain{}, delay{}, cooldown{};
@@ -34,6 +35,7 @@ class Sounds {
     unsigned played{};
     float evolving{}, shaped{}; // As of the last update, to hear a change begin.
     int fort{};
+    bool below{}; // Standing at the purple pit.
 
   public:
     explicit Sounds(const std::filesystem::path &folder);

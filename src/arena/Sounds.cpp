@@ -16,6 +16,10 @@ Sounds::Sounds(const std::filesystem::path &folder) {
         {"windup.wav", .65f, .42f}, {"gem.wav", .48f, .14f}, {"chest.wav", .82f, .30f},
         {"level.wav", .69f, .45f}, {"coin.wav", .62f, .14f}, {"heal.wav", .66f, .25f},
         {"dice.wav", .64f, .23f},
+        // The spells. Bolts and rocks come thick, so each has a short rest. Their files are quiet, hence the gains. Without its file a spell uses a common sound.
+        {"spell-freeze.wav", 1.3f, .5f}, {"spell-shatter.wav", 1.f, .3f}, {"spell-meteor-fall.wav", 3.4f, .5f},
+        {"spell-meteor-hit.wav", 3.5f, .16f}, {"spell-storm.wav", 1.2f, .5f}, {"spell-bolt.wav", 4.4f, .2f},
+        {"spell-quake.wav", 1.2f, .5f}, {"spell-pit.wav", 1.1f, .5f},
     }};
     home = folder;
     for (std::size_t i = 0; i < samples.size(); ++i)
@@ -132,6 +136,8 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
     evolving = run.evolveTime;
     shaped = run.shapeTime;
     fort = int(run.fort.state);
+    const bool enters = run.phase == Phase::Event && !below;
+    below = run.phase == Phase::Event;
     if (const Enemy *lord = run.boss())
         if (const Style own = run.bossOf(*lord).style; own != Style::None) prepare(int(own));
     int playing = 0;
@@ -147,13 +153,14 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
     for (auto &sample : voices) follow(sample);
     if (volume <= 0) return;
     const bool cried = sing(run, volume, playing);
+    auto either = [&](Clip own, Clip common) { return IsSoundValid(samples[own].sound) ? own : common; };
     auto effect = [&](const Cue &cue) -> Clip {
         if (const Voice v = voiceOf(cue); v != VoiceCount && IsSoundValid(voices[v].sound)) return Count;
         switch (cue.type) {
         case Cue::Slash: return Slash;
         case Cue::Hit: return cue.minor ? Count : Impact;
         case Cue::Shot: return cue.minor ? Count : cue.burning || cue.card == Run::heroCard(2) ? Magic : Arrow;
-        case Cue::Blast: return Blast;
+        case Cue::Blast: return !cue.hostile && cue.card == Run::spellCard(Spell::Meteor) ? either(SpellHit, Blast) : Blast;
         case Cue::Cast: return cue.hostile ? Windup : Magic;
         case Cue::Arc: return Magic;
         case Cue::Dash: return Dash;
@@ -166,6 +173,12 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
         case Cue::Coin: return Coin;
         case Cue::Heal: return Heal;
         case Cue::Tell: return Windup;
+        case Cue::Magic:
+            return either(cue.card == Run::spellCard(Spell::Freeze) ? SpellFreeze : cue.card == Run::spellCard(Spell::Meteor) ? SpellFall
+                          : cue.card == Run::spellCard(Spell::Storm) ? SpellStorm : SpellQuake, Magic);
+        case Cue::Lightning: return either(SpellBolt, Blast);
+        case Cue::Shock: return Blast;
+        case Cue::Shatter: return either(SpellShatter, Impact);
         case Cue::Wave: return Blast;
         case Cue::Ray: return Magic;
         case Cue::Kill: return cue.style != Style::None ? Roar : Count;
@@ -192,14 +205,16 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
     if (shapes) add(Magic, self);
     if (guards) add(Windup, gate);
     if (opens) add(Block, gate); // The lock falls.
+    if (enters) add(either(SpellPit, Magic), self);
     if (best[Roar] || cried) best[Windup] = nullptr;
     if (best[Level]) best[Gem] = nullptr;
     // Reserve channels for player feedback and boss calls even in a crowded x3 fight.
     constexpr std::array roarPitch{.89f, 1.03f, .95f, .84f, 1.09f, .78f};
-    for (const Clip clip : {Roar, Hurt, Block, Level, Chest, Heal, Dice, Dash,
+    for (const Clip clip : {Roar, Hurt, Block, Level, Chest, Heal, Dice, SpellPit, SpellFreeze, SpellFall, SpellStorm, SpellQuake,
+                           SpellShatter, SpellHit, SpellBolt, Dash,
                            Windup, Blast, Slash, Impact, Magic, Arrow, Gem, Coin}) {
         const Cue *cue = best[clip];
-        const bool important = clip == Roar || clip == Hurt || clip == Block || clip == Level || clip == Chest;
+        const bool important = clip == Roar || clip == Hurt || clip == Block || clip == Level || clip == Chest || (clip >= SpellFreeze && clip <= SpellPit);
         if (!cue || playing >= (important ? 12 : 8)) continue;
         auto &sample = samples[clip];
         const float near = important ? 1.f : std::clamp(1.f - distance(*cue) / 880.f, 0.f, 1.f);

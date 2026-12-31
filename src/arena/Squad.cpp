@@ -1,4 +1,4 @@
-// Hero choice, squad column, stars and merging, synergies, and the lock and banish tools.
+// Hero choice, squad column, stars and merging, synergies, and the lock tool.
 #include "Views.hpp"
 #include "Skin.hpp"
 #include <algorithm>
@@ -6,7 +6,7 @@
 namespace arena {
 namespace {
 const Color gold = rgb(0xffcc67), paper = rgb(0xfff3d8), ink = rgb(0x181827), soft = rgb(0xc4c2d8),
-            dim = rgb(0x4a465f), shadow = rgb(0x100f1f), blood = rgb(0xf0475a), sky = rgb(0x6fd9ff);
+            dim = rgb(0x4a465f), shadow = rgb(0x100f1f), sky = rgb(0x6fd9ff);
 const Color mint = rgb(0x74ebce);
 std::string num(int n) { return std::to_string(n); }
 void tile(Rectangle b, Color line, Color fill) { skin::frame(b, line, fill, fill, false); }
@@ -91,48 +91,35 @@ void Views::announce(int card, int forged, unsigned before) {
 void Views::cardTools(int slot, Rectangle b) {
     const int c = r.choices[slot];
     if (!r.canTake(c)) return;
-    const bool held = r.locked == c, spare = int(r.banned.size()) < r.maxBanned && c >= 3 && c < 9;
-    Rectangle keep{b.x + 11, b.y + 12, 30, 30}, drop{b.x + b.width - 41, b.y + 12, 30, 30};
-    const bool overKeep = CheckCollisionPointRec(mouse, keep), overDrop = CheckCollisionPointRec(mouse, drop);
+    const bool held = r.locked == c;
+    const Rectangle keep{b.x + 11, b.y + 12, 30, 30};
+    const bool overKeep = CheckCollisionPointRec(mouse, keep);
     tile(keep, held ? gold : overKeep ? paper : dim, held ? rgb(0x7a5620) : ink);
     const int kx = int(keep.x) + 15, ky = int(keep.y) + 16;
     const Color metal = held ? paper : overKeep ? gold : soft;
     DrawRing({float(kx + (held ? 0 : 4)), float(ky - 3)}, 4, 6.5f, 180, 360, 16, metal);
     DrawRectangle(kx - 7, ky - 2, 14, 11, metal);
     DrawRectangle(kx - 1, ky + 1, 2, 5, ink);
-    if (c >= 3 && c < 9) {
-        tile(drop, overDrop && spare ? blood : dim, ink);
-        const Color cross = !spare ? dim : overDrop ? paper : blood;
-        DrawLineEx({drop.x + 9, drop.y + 9}, {drop.x + 21, drop.y + 21}, 4, cross);
-        DrawLineEx({drop.x + 21, drop.y + 9}, {drop.x + 9, drop.y + 21}, 4, cross);
-    }
     const std::string name = r.catalog[c].name;
     if (overKeep)
         hint = held ? "Bỏ giữ thẻ " + name : "Giữ " + name + ": thẻ này sẽ có mặt trong lượt sau.";
-    else if (overDrop && c >= 3 && c < 9)
-        hint = spare ? "Loại " + name + " khỏi rương đến hết chiến dịch. Còn " +
-                           num(r.maxBanned - int(r.banned.size())) + " lượt."
-                     : "Đã dùng hết lượt loại thẻ.";
 }
 
 // Returns true when the input belonged to a tool, so the card itself is not picked.
 bool Views::useTools(int slot, Rectangle b) {
-    const Rectangle keep{b.x + 11, b.y + 12, 30, 30}, drop{b.x + b.width - 41, b.y + 12, 30, 30};
+    const Rectangle keep{b.x + 11, b.y + 12, 30, 30};
     const bool key = IsKeyPressed(KEY_ONE + slot);
     const bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
-    const bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
     const bool onKeep = click && CheckCollisionPointRec(mouse, keep);
-    const bool onDrop = click && CheckCollisionPointRec(mouse, drop);
-    const bool dropping = onDrop || (key && ctrl), keeping = onKeep || (key && shift && !ctrl);
-    if (!keeping && !dropping) return false;
-    if (dropping ? r.banish(slot) : r.lock(slot)) saveNow();
+    if (!onKeep && !(key && shift)) return false;
+    if (r.lock(slot)) saveNow();
     return true;
 }
 
 void Views::elementTag(int card, float x, float y) {
     const Element e = r.element(card);
     if (e == Element::None) return;
-    // Beside a skill picture there is only room for the name.
+    // Beside a soldier there is only room for the name.
     const std::string label = std::string(Run::kindOf(card) < 1 ? "Hệ " : "") + elementInfo[int(e)].name;
     const float w = MeasureTextEx(art.font, label.c_str(), 16, .35f).x + 34;
     DrawRectangleRec({x, y - 12, std::round(w), 24}, Fade(shadow, .82f));
@@ -225,7 +212,7 @@ void Views::heroes() {
     if (IsKeyPressed(KEY_LEFT)) look((viewed + n - 1) % n);
     if (IsKeyPressed(KEY_RIGHT)) look((viewed + 1) % n);
 
-    // The chosen hero in full: stats, skills, evolution and pairs.
+    // The chosen hero in full: stats, evolution and pairs.
     const Profile &who = profiles[viewed];
     const int base = Run::heroCard(viewed);
     const Card &card = r.catalog[base];
@@ -246,7 +233,7 @@ void Views::heroes() {
     std::string name = shown ? r.looks[viewed].shape : card.name, power;
     for (int k = 0; k < forms; ++k) {
         const Rectangle tab{68.f + 54 * k, 538, 52, 62};
-        const bool over = CheckCollisionPointRec(mouse, tab);
+        const bool over = CheckCollisionPointRec(mouse, tab) || CheckCollisionPointRec(mouse, {682, 318.f + 72 * k, 540, 66});
         if (over) {
             shown = k + 1;
             if (k < int(r.looks[viewed].forms.size())) name = r.looks[viewed].forms[k];
@@ -257,13 +244,8 @@ void Views::heroes() {
         text(num(r.evolveAt[k]), tab.x + 26, 590, 14, over ? paper : soft);
     }
     const int row0 = strike ? 2 : 0, frame0 = strike ? int(beat / .06f) : int(time * 6) % 6;
-    const bool grown = CheckCollisionPointRec(mouse, {682, 510, 540, 92}); // So does the form of a gold skill.
-    if (grown) {
-        shown = 0;
-        name = card.evolvedName;
-    }
-    art.figure(viewed, shown, grown, {176, 452}, 3, row0, frame0, false);
-    text(name, 176, 520, 18, grown ? gold : paper);
+    art.figure(viewed, shown, false, {176, 452}, 3, row0, frame0, false);
+    text(name, 176, 520, 18, paper);
     elementTag(base, 70, 336);
     if (special) {
         tile(pocket, overItem ? paper : owned ? sky : dim, owned ? rgb(0x24405c) : ink);
@@ -299,18 +281,15 @@ void Views::heroes() {
         }
 
     DrawRectangle(662, 318, 2, 284, dim);
-    for (int k = 0; k < 3; ++k) {
-        const int c = Run::heroCard(viewed, k == 2 ? 0 : k + 1);
-        const float y = 318.f + 96 * k;
-        const Rectangle slot{682, y, 78, 84};
-        skin::frame(slot, k == 2 ? gold : glow, ColorLerp(ink, k == 2 ? gold : glow, .28f), ink, false);
-        if (k == 2)
-            art.heroIn(viewed, true, {684, y + 2, 74, 80}, 2, int(time * 6) % 6);
-        else
-            portrait(c, {721, y + 42}, 64, false);
-        text(k == 2 ? card.evolvedName : r.catalog[c].name, 778, y + 15, 19, k == 2 ? gold : paper, 0);
-        text(k == 0 ? "Tự kích hoạt" : k == 1 ? "Khi lướt" : "Khi có kỹ năng sao Vàng", 1214, y + 15, 15, soft, 2);
-        describe(r.blurb({c, k == 2 ? 3 : 1}), 996, y + 43, 420, 17);
+    // Heroes grow by level alone, so their four forms are all there is to learn.
+    for (int k = 0; k < std::min(forms, 4); ++k) {
+        const float y = 318.f + 72 * k;
+        const Rectangle slot{682, y, 66, 66};
+        skin::frame(slot, shown == k + 1 ? paper : glow, ColorLerp(ink, glow, .28f), ink, false);
+        art.figureIn(viewed, k + 1, false, {slot.x + 4, y + 4, 58, 58}, 1, int(time * 6) % 6);
+        text(r.looks[viewed].forms.at(k), 764, y + 14, 18, gold, 0);
+        text("Cấp " + num(r.evolveAt[k]), 1214, y + 14, 15, soft, 2);
+        describe(r.looks[viewed].powers.at(k), 989, y + 36, 440, 16);
     }
     if (eyed >= 0) {
         if (r.heroOpen(eyed)) {

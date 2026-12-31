@@ -164,13 +164,15 @@ void lawEffects() {
 
     Run hurt = level(5), fine = level(4);
     for (Run *run : {&hurt, &fine}) {
-        run->addCard({8, 4});
+        run->progress.artifacts = {13}; // Three points a minute.
+        run->addCard({3, 1});
         run->player.maxHp = 1000;
         run->player.hp = 20;
-        for (int n = 0; n < 3000; ++n) { // Fifty seconds, away from every foe.
+        for (int n = 0; n < 12000 && run->phase == Phase::Playing; ++n) { // Two hundred seconds, away from every foe.
             run->enemies.clear();
             run->warnings.clear();
             run->portal = {};
+            run->gems.clear();
             run->tick();
         }
     }
@@ -217,7 +219,7 @@ bool same(const Run &a, const Run &b) {
            a.progress.stage == b.progress.stage && a.progress.points == b.progress.points && a.progress.artifacts == b.progress.artifacts &&
            a.progress.bestRoom == b.progress.bestRoom && a.progress.trees == b.progress.trees && a.progress.eclipse == b.progress.eclipse &&
            a.journal.level == b.journal.level && a.journal.shards == b.journal.shards && a.journal.kills == b.journal.kills &&
-           a.hero == b.hero && a.weapon == b.weapon && a.cards == b.cards && a.banned == b.banned && a.locked == b.locked;
+           a.hero == b.hero && a.weapon == b.weapon && a.cards == b.cards && a.spells == b.spells && a.locked == b.locked;
 }
 
 void trials() {
@@ -232,8 +234,9 @@ void trials() {
     home.journal.shards = 33;
     home.setHero(2);
     home.weapon = Weapon::Spear;
-    home.cards = {3, {6, 2}};
-    home.locked = 7;
+    home.cards = {3, {5, 2}};
+    home.locked = 4;
+    home.spells = {0, 2, 1, 0};
     home.progress.curses = 1;
     home.progress.milestones[0] = 2;
     home.progress.style = 1;
@@ -333,7 +336,7 @@ void trials() {
         }
         if (a.phase != Phase::Cards || b.phase != Phase::Cards) continue;
         equal &= a.choices == b.choices && a.dice == b.dice && a.stars == b.stars;
-        if (offers == 2) equal &= a.reroll() && a.choices != b.choices && b.reroll() && a.choices == b.choices;
+        if (offers == 2) equal &= a.reroll() && b.reroll() && a.dice == b.dice && a.stars == b.stars;
         a.choose(offers % 3);
         b.choose(offers % 3);
         ++offers;
@@ -345,7 +348,8 @@ void trials() {
         const auto p = a.daily(20270100 + d), q = a.daily(20270101 + d);
         different += p.hero != q.hero || p.cards != q.cards || p.laws != q.laws || p.artifact != q.artifact;
         heroes |= 1u << p.hero;
-        if (Run::ownerOf(p.cards[1]) >= 0 && Run::ownerOf(p.cards[1]) != p.hero) different = -99;
+        for (int c : p.cards)
+            if (c < 3 || c > 5) different = -99;
     }
     rule(different >= 26 && std::popcount(heroes) >= 5, "R4 days differ and use the whole cast");
     // Pinned, so an accidental change of the draw is noticed. Update it when the cast changes.

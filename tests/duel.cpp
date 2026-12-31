@@ -35,10 +35,7 @@ float fight(const std::filesystem::path &data, int stage, int room, int hero, un
     std::vector<Pick> cards;
     const int count = std::max(0, decks[2 * stage + room - 4] + picks);
     while (int(cards.size()) < count) { // The better of two offers, as somebody would choose.
-        auto offer = [&] {
-            const int c = 3 + int(deal() % 8);
-            return Run::skillOf(c < 9 ? c : 15 + (c - 9), hero);
-        };
+        auto offer = [&] { return 3 + int(deal() % 3); };
         const int a = offer(), b = offer();
         cards.push_back({pilot::preference[a] >= pilot::preference[b] ? a : b, 3});
     }
