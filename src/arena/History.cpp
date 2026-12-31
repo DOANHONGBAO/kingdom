@@ -82,8 +82,8 @@ bool History::going() const {
     });
 }
 
-void History::abandon() {
-    if (Session *s = open(false)) s->outcome = Outcome::Left;
+void History::abandon(Outcome how) {
+    if (Session *s = open(false)) s->outcome = how;
 }
 
 bool History::follow(const Run &run, double played, std::int64_t now) {

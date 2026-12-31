@@ -86,6 +86,19 @@ int main(int, char **argv) {
     rule(again.follow(run, 0, 4001) && again.runs[0].outcome == Outcome::Won && !again.going(), "Victory closes the campaign");
     rule(!again.follow(run, 0, 4002) && again.runs.size() == 4, "The victory screen adds nothing");
 
+    // Giving up after a defeat.
+    run.menu();
+    run.newCampaign();
+    run.start();
+    again.follow(run, 1, 4100);
+    die(run);
+    again.follow(run, 0, 4101);
+    rule(run.phase == Phase::Lost && again.going(), "A defeat alone leaves the campaign open");
+    again.abandon(Outcome::Lost);
+    run.menu();
+    run.newCampaign();
+    rule(again.follow(run, 0, 4102) && !again.going() && again.runs[0].outcome == Outcome::Lost && again.runs[0].falls == 1, "Giving up closes the campaign as lost");
+
     // The oldest finished runs make room, never the campaign under way.
     History full;
     full.file = file;

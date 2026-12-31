@@ -177,7 +177,7 @@ void Views::title() {
     panel({350, 226, 580, 268}, gold, ink);
     text("BẮT ĐẦU CHIẾN DỊCH MỚI?", 640, 276, 30, gold);
     text("Lượt đang chơi ở ải " + num(p.stage) + " cùng bộ thẻ sẽ mất.", 640, 326, 19, paper);
-    text("Xu, cây nâng cấp và cổ vật vẫn được giữ.", 640, 356, 19, soft);
+    text("Vật phẩm hóa hình cũng mất. Xu, nâng cấp và cổ vật được giữ.", 640, 356, 19, soft);
     if (button({390, 406, 240, 56}, "Bắt đầu mới", true) || IsKeyPressed(KEY_ENTER))
         beginAnew();
     else if (button({650, 406, 240, 56}, "Quay lại") || IsKeyPressed(KEY_ESCAPE))

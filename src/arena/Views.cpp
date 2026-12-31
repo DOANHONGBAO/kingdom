@@ -164,6 +164,15 @@ void Views::enterRun() {
     toast = 0;
     saveNow();
 }
+void Views::giveUp() {
+    quitting = false;
+    if (r.trial() || r.phase != Phase::Lost) return;
+    history.abandon(Outcome::Lost);
+    r.menu();
+    save.restart(r, r.progress.eclipse);
+    front = false;
+    saveNow();
+}
 void Views::saveNow() {
     if (r.trial()) return; // Only its result is kept.
     saveError = !save.write(r);
@@ -491,7 +500,8 @@ void Views::choices() {
 
     if (ready) bagButton({1090, 22, 156, 44});
     if (relic)
-        text("Chọn một cổ vật để giữ mãi, kể cả ở chiến dịch mới.", 640, 118, 23, paper);
+        text(r.shapeOf(r.choices[2]) >= 0 ? "Cổ vật được giữ mãi. Vật phẩm đặc biệt chỉ theo bạn hết lượt chơi này."
+                                           : "Chọn một cổ vật để giữ mãi, kể cả ở chiến dịch mới.", 640, 118, 23, paper);
     else if (!r.rolled)
         text("Chọn một kỹ năng hoặc phép sao Bạc.", 640, 118, 24, paper);
     else {

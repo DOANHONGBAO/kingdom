@@ -52,6 +52,8 @@ class Views {
     void elementTag(int card, float x, float y); // Icon and name, from the left edge x.
     [[nodiscard]] std::string elementHint(int card) const; // Empty for cards without an element.
     void enterRun();
+    bool quitting{}; // The question before a lost run is given up.
+    void giveUp();   // Ends the run as a defeat and goes back to the hall.
     void menu();
     // Title.cpp
     bool front{true}, options{}, renewing{}, confirming{}, leaving{}; // front: title before the hall.
@@ -143,6 +145,8 @@ class Views {
     [[nodiscard]] const std::filesystem::path &boardFile() const { return board.file; }
     void showHistory(bool on);
     void fillHistory(std::vector<Session> runs) { history.runs = std::move(runs); } // For the capture test.
+    void showGiveUp(bool on) { quitting = on; } // For the capture test, as is the next one.
+    void quitRun() { giveUp(); }
     void skipRecap() { recapped = true; }
     [[nodiscard]] bool onTitle() const { return front; }
     [[nodiscard]] float loudness() const; // Music volume 0..1, lower while the fight waits.

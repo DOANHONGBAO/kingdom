@@ -36,8 +36,8 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| B1 | Mỗi hero có một vật phẩm hóa hình riêng. Hạ boss bằng hero đó thì ô thứ ba của rương cổ vật là vật phẩm này, cho tới khi đã có. Chỉ boss chính cho vật phẩm này. Ai đã có thì vẫn giữ. | Trang, cách nhận là đề xuất |
-| B2 | Vật phẩm giữ mãi, kể cả khi thua hay bắt đầu chiến dịch mới. | Đề xuất |
+| B1 | Mỗi hero có một vật phẩm hóa hình riêng. Hạ boss bằng hero đó thì ô thứ ba của rương cổ vật là vật phẩm này, cho tới khi đã có. Chỉ boss chính cho vật phẩm này. | Trang, cách nhận là đề xuất |
+| B2 | Vật phẩm theo người chơi hết lượt: qua các phòng, các ải, khi thử lại và khi chơi tiếp. Bỏ cuộc hoặc bắt đầu chiến dịch mới thì mất, phải hạ boss để nhận lại. Bản lưu cũ còn vật phẩm ở ải 1 thì vật phẩm đó bị bỏ. Đấu boss liên tiếp và vô tận chỉ dùng được vật phẩm của lượt chiến dịch đang có. | Trang, bản lưu cũ và thử thách là đề xuất |
 | B3 | Dùng hoặc cất vật phẩm ở màn chọn anh hùng, không đổi được giữa trận. | Đề xuất |
 | B4 | Đang hóa hình thì hero vẫn lên cấp và giữ mọi chiêu tiến hóa. | Đề xuất |
 
@@ -187,6 +187,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | S7 | Lịch sử chơi ghi 60 lượt gần nhất: một lượt cho mỗi chiến dịch hoặc thử thách, gồm anh hùng, chỗ xa nhất, kết quả, thời gian đánh, số hạ gục, sát thương. Ghi 10 giây một lần khi đang đánh, nên tắt giữa phòng vẫn còn. Chơi lại phòng không làm giảm số đã đạt. | Trang, chi tiết là đề xuất |
 | S8 | Rời game giữa phòng đầu tiên thì lần sau vẫn hiện **Tiếp tục** ở ải 1 phòng 1. Bản web hỏi lại khi người chơi đóng trang giữa trận boss hoặc thử thách. | Trang, chi tiết là đề xuất |
 | S9 | Bản lưu từ lúc mỗi ải có bốn phòng được chuyển sang ba phòng: phòng 3 cũ thành phòng 2 và phòng boss cũ thành phòng 3. Thẻ, cấp, xu và cổ vật giữ nguyên. | Đề xuất |
+| S10 | Bảng thua có nút **Bỏ cuộc** (X), hỏi lại trước khi làm. Bỏ cuộc kết thúc lượt chơi, ghi vào lịch sử là gục ngã, rồi về đại sảnh ở ải 1. Thẻ, cấp, lời nguyền và vật phẩm hóa hình mất. Xu, nâng cấp và cổ vật được giữ. | Trang, phần hỏi lại là đề xuất |
 
 ## 5b. Cấp độ Nhật thực
 

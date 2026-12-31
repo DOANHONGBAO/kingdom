@@ -128,7 +128,7 @@ void Views::trials() {
                           : "Chiến dịch gốc, chưa có luật thêm.",
              mid, 536, 18, mint);
         const bool going = !save.untouched(r.progress) && !save.finished(r.progress);
-        text(going ? "Bắt đầu sẽ bỏ lượt đang chơi ở ải " + num(r.progress.stage) + ". Xu, nâng cấp và cổ vật vẫn giữ."
+        text(going ? "Bắt đầu sẽ bỏ lượt đang chơi ở ải " + num(r.progress.stage) + " cùng vật phẩm hóa hình. Xu, nâng cấp và cổ vật vẫn giữ."
                    : "Xu, nâng cấp và cổ vật vẫn giữ.",
              mid, 566, 17, going ? blood : soft);
         label = "Bắt đầu bậc " + num(eclipseLevel) + "   ·   Enter";

@@ -1203,7 +1203,7 @@ void evolution() {
     lose(back);
     rule(evolved && back.form() == 0 && back.phase == Phase::Playing, "S1 an evolution is lost with its room");
 
-    // The special item: offered by a boss, saved while offered, worn, put away, kept in a new campaign.
+    // The special item: offered by a boss, saved while offered, worn, put away, gone in a new campaign.
     Run boss = atBoss();
     boss.phase = Phase::Menu;
     boss.setHero(0);
@@ -1225,8 +1225,30 @@ void evolution() {
     save.write(later);
     Run owner(data, 7);
     const bool kept = save.read(owner) && owner.ownsShape(0) && owner.wears(0) && owner.progress.artifacts.empty();
-    save.restart(owner);
-    rule(kept && owner.ownsShape(0), "B2 the special item is kept in the save and in a new campaign");
+    rule(kept, "B2 the special item is kept in the save and in the next stage");
+    Run anew(data, 7);
+    Save second;
+    second.file = save.file;
+    second.read(anew);
+    anew.progress.points = 9;
+    second.restart(anew);
+    const bool gone = !anew.ownsShape(0) && !anew.wears(0) && anew.progress.points == 9;
+    second.write(anew);
+    Run reread(data, 7);
+    rule(gone && second.read(reread) && !reread.progress.shapes && !reread.progress.worn, "B2 a new campaign starts without the special item and keeps the coins");
+    // A save from the time when items outlived their run.
+    const auto old = [&](int stage) {
+        std::ifstream in(save.file);
+        auto j = nlohmann::json::parse(in);
+        in.close();
+        j.erase("runShapes");
+        j["stage"] = stage;
+        j["shapes"] = j["worn"] = 2;
+        std::ofstream(save.file) << j;
+        Run r(data, 7);
+        return second.read(r) ? r.progress.shapes : -1;
+    };
+    rule(old(1) == 0 && old(2) == 2, "B2 an old save loses a leftover item in stage 1 and keeps one won since");
     const bool fire = owner.element(0) == Element::Storm && !owner.shifted(); // Only worn. The change comes in a fight.
     rule(fire && owner.wear(0, false) && !owner.wears(0) && owner.wear(0, true) && !owner.wear(1, true) && !owner.wear(5, true),
          "B3 the item is used or put away in the hall, and only when owned");

@@ -504,7 +504,13 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     }
     r.phase = Phase::Lost;
     screenshot("lost.png");
-    r.menu();
+    view.showGiveUp(true);
+    screenshot("give-up.png");
+    const int purse = r.progress.points;
+    r.progress.shapes = r.progress.worn = 2;
+    view.quitRun(); // Back in the hall, at the first stage and without the special item.
+    check(r.phase == Phase::Menu && save.untouched(r.progress) && !r.progress.shapes && r.progress.points == purse);
+    screenshot("gave-up.png");
     check(r.start());
     r.player.hp = r.player.maxHp = 100000;
     for (int i = 0; i < 8000; ++i) {
