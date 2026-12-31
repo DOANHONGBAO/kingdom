@@ -8,7 +8,7 @@
     "hp": 1, "speed": 238, "radius": 15, "damage": 35, "period": 0.36,
     "shield_delay": 5, "shield_period": 5, "push": 520,
     "invulnerability": 0.65, "dash_period": 1.8, "dash_duration": 0.2, "dash_speed": 765,
-    "shot_radius": 6, "shot_speed": 735, "shot_life": 2.0, "spell_period": 3.2
+    "shot_radius": 6, "shot_speed": 735, "shot_life": 2.0
   },
   "health_tuning": {
     "tree_heal_interval_seconds": 60,
@@ -119,7 +119,7 @@
     "elite_first": 0.32, "elite_second": 0.66, "elite_hp": 15, "dusk": 0.3,
     "enemy_hp": 0.22, "enemy_hp_per_room": 0.36, "enemy_speed": 0.18, "enemy_damage": 0.45,
     "shard_chance": 0.02, "shard_chance_dark": 0.04,
-    "portal_chance": 0.75, "portal_seconds": 55
+    "portal_chance": 0.75, "portal_seconds": 55, "pit_price": 15
   },
   "levels": {
     "max_level": 120, "roll_every": 5, "first": 19, "step": 3.5, "curve": 0.0001, "magnet": 165,
@@ -290,29 +290,26 @@
     "drain": 0.012, "rage": 1.0, "steal": 2,
     "turret_damage": 0.8, "turret_period": 0.45, "turret_life": 16, "turret_build": 5
   },
-  "squad": { "max_soldiers": 10, "max_banished": 3, "elements": ["storm", "fire", "ice"] },
+  "squad": { "max_soldiers": 10, "elements": ["storm", "fire", "ice"] },
   "elements": {
     "burn": 0.12, "burn_seconds": 3, "slow": 0.25, "slow_seconds": 1.5, "boss_slow": 0.4,
     "arc": 0.3, "arc_range": 140, "kindred": 1.5
   },
   "synergies": [
-    { "cards": [0, 7], "name": "Mũi tên lửa", "description": "Mũi tên và tia sao thiêu cháy quái trong 3 giây." },
     { "cards": [0, 3], "name": "Mắt đại bàng", "description": "Tên của hero và xạ thủ xuyên thêm 1 quái." },
-    { "cards": [1, 8], "name": "Thánh quang", "description": "Cứ 10 lần lướt hồi 1 máu." },
     { "cards": [1, 5], "name": "Tường khiên", "description": "Giảm 25% sát thương nhận vào." },
-    { "cards": [2, 6], "name": "Hỏa chấn", "description": "Sóng chấn động thiêu cháy mọi quái trúng đòn." },
     { "cards": [2, 4], "name": "Thuốc súng rồng", "description": "Cầu lửa và đạn pháo nổ rộng thêm 50%." },
-    { "cards": [3, 7], "name": "Mưa tên", "description": "Mưa sao bắn thêm 8 tia." },
-    { "cards": [4, 6], "name": "Dư chấn", "description": "Sóng chấn động dội lại lần nữa với nửa sát thương." },
-    { "cards": [5, 8], "name": "Hộ vệ bất khuất", "description": "Mỗi hai vệ binh giúp hồi thêm 1 máu mỗi phút." },
     { "cards": [5, 21], "name": "Thế thân", "description": "Vệ binh đỡ thay một đòn, mỗi 12 giây một lần." },
-    { "cards": [7, 21], "name": "Sao băng đen", "description": "Nhát chí mạng thiêu cháy quái." },
-    { "cards": [6, 22], "name": "Sấm động", "description": "Sóng chấn động làm choáng quái trúng đòn." },
     { "cards": [4, 22], "name": "Pháo sấm", "description": "Đạn pháo làm choáng quái trúng đòn." },
-    { "cards": [8, 23], "name": "Suối máu", "description": "Bá tước không còn tự mất máu." },
     { "cards": [5, 23], "name": "Huyết thệ", "description": "Vệ binh chém trúng quái cũng hồi máu cho bá tước." },
     { "cards": [3, 24], "name": "Lưới lửa", "description": "Ụ súng bắn nhanh hơn 43%." },
     { "cards": [4, 24], "name": "Xưởng pháo", "description": "Đạn của ụ súng nổ lan trong bán kính 46." }
+  ],
+  "spells": [
+    { "name": "freeze", "power": 2, "part": 0.35, "boss_part": 0.02, "seconds": 4, "stun": 1.5 },
+    { "name": "meteor", "power": 3, "part": 0.8, "boss_part": 0.015, "seconds": 2.2, "stun": 0.5 },
+    { "name": "storm", "power": 2, "part": 0.6, "boss_part": 0.004, "seconds": 4, "stun": 0.6 },
+    { "name": "quake", "power": 1.5, "part": 0.3, "boss_part": 0.012, "seconds": 2, "stun": 0.7 }
   ],
   "cards": [
     ["Nữ xạ thủ", "Tăng {%}% tốc đánh.",
@@ -327,12 +324,9 @@
      "Pháo rồng", "Một khẩu pháo rồng, đạn nổ rất rộng, sát thương ×{}.", 1.25, 0.92],
     ["Vệ binh", "Một lính cận chiến, sát thương ×{}. Tăng 10% tốc chạy.",
      "Vệ binh hoàng gia", "Một vệ binh sát thương ×{}, chặn 1 viên đạn mỗi giây.", 1.25, 0.92],
-    ["Sóng chấn động", "Định kỳ gây ×{} sát thương trong bán kính 230.",
-     "Địa chấn", "Định kỳ gây ×{} sát thương trong bán kính 330.", 1.7, 0.5],
-    ["Mưa sao", "Định kỳ bắn 16 tia theo mọi hướng, sát thương ×{}.",
-     "Bão sao", "Bắn 24 tia sao xuyên 2 quái, sát thương ×{}.", 1.4, 0.5],
-    ["Suối thiêng", "Hồi {} máu mỗi phút.",
-     "Suối bất tử", "Hồi {} máu mỗi phút, hồi sinh 1 lần mỗi phòng.", 2, 0.5],
+    ["Động đất", "Ba cơn chấn động làm bị thương, choáng và chậm mọi quái trên màn hình."],
+    ["Thiên thạch", "10 thiên thạch rơi ngẫu nhiên khắp màn hình, thiêu cháy quái trúng đòn."],
+    ["Đóng băng", "Đóng băng mọi quái trên màn hình trong 4 giây. Lớp băng vỡ ra gây sát thương."],
     ["Nanh rồng", "Tăng 55% sát thương đòn đánh."],
     ["Trái tim đá", "Cứ 25 giây đỡ trọn một đòn."],
     ["Đồng hồ cát", "Tăng 55% tốc đánh."],
@@ -374,6 +368,7 @@
     ["Tên lửa", "Định kỳ mỗi ụ súng phóng một tên lửa nổ, sát thương ×{}.",
      "Mưa tên lửa", "Định kỳ mỗi ụ súng phóng hai tên lửa nổ rộng, sát thương ×{}.", 1.6, 0.5],
     ["Gài mìn", "Mỗi lần lướt thả một quả mìn nổ trong bán kính 110, sát thương ×{}.",
-     "Bãi mìn", "Mỗi lần lướt thả ba quả mìn nổ trong bán kính 110, sát thương ×{}.", 3, 0.5]
+     "Bãi mìn", "Mỗi lần lướt thả ba quả mìn nổ trong bán kính 110, sát thương ×{}.", 3, 0.5],
+    ["Bão điện", "Sét đánh liên hồi xuống quái trên màn hình trong 4 giây, làm choáng quái trúng đòn."]
   ]
 }

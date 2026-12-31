@@ -65,7 +65,7 @@ void eclipse(const Path &data) {
 
     Run boss(data, 3);
     boss.progress.bestRoom = 2;
-    check(boss.resume({3, 6}, 3), "Could not enter boss room");
+    check(boss.resume({3, 5}, 3), "Could not enter boss room");
     for (int i = 0; i < 6000; ++i) {
         boss.player.hp = boss.player.maxHp = 100000;
         step(boss);
@@ -134,16 +134,17 @@ void secrets(const Path &data) {
         run.player.y = run.portal.y;
         step(run);
         if (run.phase == Phase::Playing) step(run); // A level-up may have taken the first one.
-        check(run.phase == Phase::Event && !run.portal.open, "Portal did not open the secret room");
+        check(run.phase == Phase::Event && !run.portal.open, "Portal did not open the pit");
         const float time = run.elapsed;
         step(run, 1, 1);
-        check(run.elapsed == time, "Room kept running behind the secret room");
+        check(run.elapsed == time, "Room kept running behind the pit");
         check(!run.decide(-1) && !run.decide(3), "Accepted an invalid option");
-        const int bit = 1 << int(run.secret);
+        const int bit = 1 << int(run.spellOffer);
         if (kinds & bit) continue;
         kinds |= bit;
         for (int slot = 0; slot < 3; ++slot) {
             Run branch = run;
+            branch.player.hp = branch.player.maxHp * .8f;
             const int cost = branch.price(slot);
             branch.journal.shards = cost - 1;
             if (cost) check(!branch.decide(slot), "Bought without enough shards");
@@ -153,11 +154,10 @@ void secrets(const Path &data) {
                   "Option did not return safely to the fight");
             step(branch);
             check(branch.elapsed > time, "Fight did not continue");
-            if (run.secret == Secret::Vault && slot == 0)
-                check(elitesIn(branch) >= elitesIn(run) + 2, "Vault woke no elites");
+            check(std::accumulate(branch.spells.begin(), branch.spells.end(), 0) == (slot == 0), "The pit gave the wrong thing");
         }
     }
-    check(kinds == 15, "Not every secret room appears");
+    check(kinds == 15, "Not every spell is offered");
     std::cout << "Portals in " << portals << "/60 rooms\n";
 }
 
@@ -221,14 +221,14 @@ void totals(const Path &data) {
     run.journal.shards = 7;
     run.journal.level = 6;
     run.journal.xp = 9;
-    check(run.resume({4, 7}, 3) && run.entry.shards == 7, "Entrance snapshot missing");
+    check(run.resume({4}, 3) && run.entry.shards == 7, "Entrance snapshot missing");
     double before = run.boss()->hp;
     for (int i = 0; i < 300 && run.boss(); ++i) {
         run.player.hp = run.player.maxHp = 100000;
         step(run);
     }
     const auto &d = run.journal.damage;
-    check(d[0] == 0 && d[2] > 0 && d[5] > 0 && d[8] > 0 && d[4] == 0, "Damage credited to the wrong card");
+    check(d[0] == 0 && d[2] > 0 && d[5] > 0 && d[8] == 0 && d[4] == 0, "Damage credited to the wrong card");
     if (run.boss()) {
         before -= run.boss()->hp;
         check(std::accumulate(d.begin(), d.end(), 0.) >= before - 1, "Boss damage missing from totals");

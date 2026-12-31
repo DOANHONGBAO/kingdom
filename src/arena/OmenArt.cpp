@@ -33,30 +33,6 @@ Color tone(char c) {
 }
 const std::vector<const char *> crownRows{"#...#...#", "g#.#g#.#g", "gg#ggg#gg", "ggggggggg", "GgrGgGrgG",
                                           "#########"};
-const std::vector<const char *> merchantRows{
-    ".......#####........", "......#VVVVV#.......", ".....#VVpVVVV#......", "....#VVpVVVVVv#.....",
-    "....#VVVV####v#.....", "....#VV######v#.....", "....#V##w##w#v#.....", "....#vv######v#.....",
-    ".....#vv####v#......", "....#VvgggggvV##....", "...#VVVvgwgvVVVV#...", "..#VVVVVvvvVVVVVv#..",
-    "..#VVvVVVVVVVVvVv#..", ".#VVv#VVVVVVVV#vVv#.", ".#VVv#BBBBBBBB#vVv##", ".#nn##GGgGGGGG##nn#g",
-    "..##.#VVVvVVVV#.##gw", ".....#VVVvVVVv#..#gg", ".....#VVvvVVVv#...##", "....#VVVvvVVVVv#....",
-    "....#VVvvvvVVVv#....", "...#vvvvvvvvvvvv#...", "...##############..."};
-const std::vector<const char *> altarRows{
-    ".........#........", "........#r#.......", "........#ro#......", ".......#rooo#.....", "......#roowo#.....",
-    "......#rowwor#....", ".......#owwo#.....", "...#####GggG#####.", "..#lllll####llllS#", "..#SSSSSSSSSSSSSs#",
-    "...##############.", "....#SSrSSSSrSs#..", "....#SSrSSSSrSs#..", "....#SSSrSSrSSs#..", "....#SSSrrrrSSs#..",
-    "....#SSSSrrSSSs#..", "...##SSSSRRSSSs##.", "..#lllllllllllllS#", "..#sssssssssssssss#", "..################"};
-const std::vector<const char *> vaultRows{
-    "......########......", "....##llllllll##....", "...#llSSSSSSSSll#...", "..#lSS########SSl#..",
-    ".#lSS#ssssssss#SSl#.", ".#lS#ssgssssgss#Sl#.", "#lS#ssss####ssss#Sl#", "#lS#sss#gggg#sss#Sl#",
-    "#lS#sss#gwwg#sss#Sl#", "#lS#sgs#gwwg#sgs#Sl#", "#lS#sss#g##g#sss#Sl#", "#lS#sss#G##G#sss#Sl#",
-    "#lS#sss#G##G#sss#Sl#", "#lS#ssss####ssss#Sl#", "#lS#sgssssssssgs#Sl#", "#lS#ssssssssssss#Sl#",
-    "#lS#ssgssssssgss#Sl#", "#SS#ssssssssssss#SS#", "####################"};
-const std::vector<const char *> springRows{
-    ".........##.........", "........#CC#........", "........#Cw#........", ".......#CwwC#.......",
-    ".......#cCwc#.......", "...##...#cc#...##...", "..#CC#...##...#CC#..", "..#cC#..C..C..#Cc#..",
-    "...##..C.ww.C..##...", ".....C.C.CC.C.C.....", "..####c#cCCc#c####..", ".#llllcCCwwCCcllll#.",
-    "#lSScCCCwwwwCCCcSSl#", "#lSccCCCCwwCCCCccSl#", ".#lSSccccccccccSSl#.", "..#sSSSSSSSSSSSSs#..",
-    "...#ssssssssssss#...", "....############...."};
 } // namespace
 
 void Art::stamp(const std::vector<const char *> &rows, Vector2 at, float size, Color tint) {
@@ -192,45 +168,7 @@ void Art::eclipse(const Run &r, float t) {
     }
 }
 
-void Art::secret(Secret kind, Rectangle b, float t) const {
-    const std::array<Color, secretCount> glow{rgb(0x9b6bf0), rgb(0xe23936), rgb(0xffbd3b), rgb(0x73faff)};
-    const Color accent = glow[int(kind)];
-    DrawRectangleRec(b, rgb(0x17162b));
-    const float floor = b.y + b.height * .78f;
-    // Masonry, with a few stones catching the light.
-    for (int row = 0; b.y + row * 22 < floor; ++row)
-        for (int col = -1; col * 44 < b.width; ++col) {
-            const float x = b.x + col * 44 + (row % 2) * 22, y = b.y + row * 22;
-            const float l = std::max(x + 1, b.x), rr = std::min(x + 43, b.x + b.width);
-            if (rr <= l) continue;
-            const int h = (row * 7 + col * 13 + 50) % 5;
-            DrawRectangleRec({l, y + 1, rr - l, std::min(20.f, floor - y - 1)},
-                             ColorLerp(rgb(0x211f38), rgb(0x322e50), h / 4.f));
-        }
-    DrawRectangleRec({b.x, floor, b.width, b.y + b.height - floor}, rgb(0x2a2540));
-    DrawRectangleRec({b.x, floor, b.width, 4}, rgb(0x4b456b));
-    const Vector2 mid{b.x + b.width / 2, b.y + b.height * .55f};
-    const float radius = std::min(b.width, b.height) * .5f;
-    DrawCircleGradient(int(mid.x), int(mid.y), radius + 5 * std::sin(t * 3), Fade(accent, .5f), Fade(accent, 0));
-    for (float x : {b.x + 38, b.x + b.width - 38}) {
-        const float y = b.y + b.height * .4f;
-        DrawCircleGradient(int(x), int(y), 42 + 3 * std::sin(t * 11 + x), Fade(rgb(0xff8442), .5f),
-                           Fade(rgb(0xff8442), 0));
-        DrawRectangle(int(x) - 3, int(y) + 6, 6, 26, rgb(0x8f5432));
-        DrawRectangle(int(x) - 6, int(y) - 6, 12, 12, rgb(0xff8442));
-        DrawRectangle(int(x) - 3, int(y) - 11 - int(t * 9) % 3, 6, 12, rgb(0xfff5af));
-    }
-    const auto &rows = kind == Secret::Merchant ? merchantRows
-                       : kind == Secret::Altar  ? altarRows
-                       : kind == Secret::Vault  ? vaultRows
-                                                : springRows;
-    const float size = 8, half = rows.size() * size / 2;
-    DrawEllipse(int(mid.x), int(floor + 20), 96, 12, Fade(BLACK, .45f));
-    stamp(rows, {mid.x, floor + 20 - half + (kind == Secret::Merchant ? 2 * std::sin(t * 2) : 0)}, size);
-    for (int i = 0; i < 18; ++i) {
-        const float x = b.x + 12 + (i * 83) % int(b.width - 24);
-        const float y = b.y + b.height - 12 - std::fmod(i * i * 31 + t * (12 + i % 6), b.height - 24);
-        DrawRectangle(int(x), int(y), 3, 3, Fade(accent, .6f));
-    }
+void Art::pit(Rectangle b, float t) const {
+    if (!fx.spells.pit(b, t)) gate({b.x + b.width / 2, b.y + b.height / 2}, t, 3);
 }
 } // namespace arena

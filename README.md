@@ -17,12 +17,12 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 | 1 / 2 / 3 | Chọn một trong ba thẻ hoặc cổ vật |
 | 1 đến 7 hoặc mũi tên trái / phải | Chọn anh hùng |
 | Shift + 1 / 2 / 3 | Giữ thẻ đó cho lượt sau (hoặc bấm ổ khóa trên thẻ) |
-| Ctrl + 1 / 2 / 3 | Loại thẻ đó đến hết chiến dịch (hoặc bấm dấu X trên thẻ) |
+| 1 / 2 / 3 / 4 trong trận | Tung phép Đóng băng, Thiên thạch, Bão điện, Động đất nếu đang có (hoặc bấm vào ô phép) |
 | Q | Nhiệm vụ và thành tựu ở màn hình chính hoặc đại sảnh |
 | H | Đổi anh hùng ở đại sảnh |
 | V | Mở kho vũ khí phụ ở đại sảnh, dùng 1–4 hoặc ← → rồi Enter để trang bị |
 | M | Bật hoặc tắt bản đồ nhỏ trong trận |
-| R | Tung lại một lần khi mở thẻ |
+| R | Tung lại xúc xắc một lần |
 | B | Mở hoặc đóng túi đồ trong trận, ở đại sảnh và lúc nhận thưởng |
 | K | Mở cây nâng cấp ở màn hình khởi đầu, đại sảnh hoặc lúc chọn thẻ |
 | E | Dùng một đá tiến hóa trong trận, hóa hình 10 giây |
@@ -82,7 +82,7 @@ Nhấn **Q** ở màn hình chính hoặc đại sảnh. Bấm một mục hoặ
 | Vượt 3 phòng sinh tồn | Thợ máy |
 | Hạ 10 quái tinh anh | Bá tước máu |
 | Chiếm 3 pháo đài | Chiến tướng búa sấm |
-| Ghé 3 phòng bí mật | Trái tim đá |
+| Ghé 3 hố tím | Trái tim đá |
 | Hạ một boss trong 2 phút | Sát thủ bóng đêm |
 | Hạ boss khi đang chịu lời nguyền | Đồng hồ cát |
 | Hạ boss ải 1 | Vương miện mặt trời |
@@ -96,9 +96,9 @@ Chỉ ghi tiến độ khi thắng phòng. Bạn giữ tiến độ qua các chi
 
 | Ải | Lời nguyền | Thưởng thêm |
 |---|---|---|
-| 1 | Da nứt, nhận thêm 20% sát thương từ địch | Kỹ năng tự động Vàng |
-| 2 | Chân chì, tốc chạy giảm 12% | Cổ vật vĩnh viễn chưa sở hữu, hoặc kỹ năng lướt Vàng nếu đã đủ bộ |
-| 3 | Dư ảnh, hồi lướt lâu hơn 30% | Kỹ năng lướt Bạch kim |
+| 1 | Da nứt, nhận thêm 20% sát thương từ địch | Một lính Vàng cùng hệ với anh hùng |
+| 2 | Chân chì, tốc chạy giảm 12% | Cổ vật vĩnh viễn chưa sở hữu, hoặc một lính Vàng nếu đã đủ bộ |
+| 3 | Dư ảnh, hồi lướt lâu hơn 30% | Một lính Bạch kim |
 
 ### Cấp độ Nhật thực và các thử thách
 
@@ -119,17 +119,18 @@ Vùng có vân màu trên nền là vùng nguy hiểm. Dòng ở góc dưới hi
 - Đầm lầy cản bước, thiên giới có luồng gió đẩy và dung nham trừ 1 máu mỗi 1,25 giây. Cháy kéo dài tối đa 2,5 giây sau khi rời dung nham.
 - Cát nóng rút ngắn lướt, hồ băng làm trượt và khe hư không tăng sát thương nhận vào.
 
-### Nhật thực, quái tinh anh và phòng bí mật
+### Nhật thực, quái tinh anh và hố tím
 
 - **Nhật thực** bắt đầu từ khoảng 30% thời gian của phòng sinh tồn rồi tối dần. Quái có thêm máu, tốc độ và sát thương, đồng thời dễ rơi vàng hơn. Phòng boss không có nhật thực.
 - **Quái tinh anh** xuất hiện ba lần trong phòng 1. Cuồng Nộ lao thẳng, Hỏa Ấn đánh dấu vùng nổ quanh bạn, Chiêu Hồn gọi thêm lính. Mỗi con rơi một rương hồi 20% máu, cho vàng và một phước lành ngẫu nhiên.
 - **Phước lành** cộng dồn đến hết lượt chơi. Ở màn tổng kết sau mỗi phòng, nhấn T để đổi vàng lấy phước lành. Giá tăng 10 vàng theo mỗi phước lành đang có.
-- **Phòng bí mật** nằm sau cánh cổng tím. Phòng 1 của mỗi ải luôn mở một cổng ngoài tầm nhìn trong 55 giây. Mũi tên mờ ở mép màn hình chỉ hướng. Trận đấu dừng lại khi bạn ở trong phòng. Có bốn phòng: thương nhân, bàn thờ máu, hầm kho báu và suối ánh trăng.
+- **Hố tím** mở một lần trong phòng 1 của mỗi ải, ngoài tầm nhìn, trong 55 giây. Mũi tên mờ ở mép màn hình chỉ hướng. Trận đấu dừng lại khi bạn đứng ở hố. Chọn một điều: mất 50% máu hiện có để lấy một phép, trả 15 vàng để hồi 50% máu, hoặc rời đi.
+- **Phép dùng một lần** đánh mọi quái trên màn hình: Đóng băng giữ quái 4 giây rồi vỡ, Thiên thạch thả 10 viên ngẫu nhiên, Bão điện đánh sét liên tục 4 giây, Động đất làm choáng ba lần. Phép chưa dùng đi theo bạn qua các phòng và các ải. Chỉ số ở mục `spells` của cấu hình.
 - **Bảng tổng kết** hiện khi vượt phòng, thua hoặc hạ boss, gồm sát thương theo từng thẻ, số hạ gục và kỷ lục. Kỷ lục lưu ở `saves/arena-records.json`. Thử lại phòng sẽ bỏ vàng và phước lành nhặt được trong lần thua. **Bỏ cuộc** (X) ở bảng thua kết thúc lượt chơi sau khi hỏi lại, ghi vào lịch sử là gục ngã rồi về đại sảnh. Mất bộ thẻ, cây kỹ năng, cổ vật và đá tiến hóa, chỉ giữ xu, anh hùng đã mở và kỷ lục.
 
 ### Kinh nghiệm và cấp
 
-Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh dưới HUD cho biết còn bao xa tới cấp sau. Lính thường cho 2–4 điểm, quái tinh anh 45, boss 150. Hết phòng thì mọi ngọc còn trên sân được gom hộ. Mỗi cấp tăng 0,6% sát thương, cứ 15 cấp tăng 1 máu tối đa. Tốc chạy, hồi lướt và hồi phép không đổi theo cấp. Tối đa cấp 120.
+Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh dưới HUD cho biết còn bao xa tới cấp sau. Lính thường cho 2–4 điểm, quái tinh anh 45, boss 150. Hết phòng thì mọi ngọc còn trên sân được gom hộ. Mỗi cấp tăng 0,6% sát thương, cứ 15 cấp tăng 1 máu tối đa. Tốc chạy và hồi lướt không đổi theo cấp. Tối đa cấp 120.
 
 Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước lành. Thử lại phòng thì cấp và thẻ trở về lúc vào phòng. Điểm kỹ năng vẫn nhận riêng khi vượt phòng. Chỉ số nằm ở mục `levels` của [cấu hình](data/arena.json).
 
@@ -151,15 +152,15 @@ Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước là
 
 Ba anh hùng đầu có sẵn. Mở khóa bốn anh hùng còn lại bằng xu ở màn chọn anh hùng: Thợ máy 4 xu, Bá tước máu 5, Chiến tướng búa sấm 6, Sát thủ bóng đêm 8. Giá nằm ở `cost` trong mục `heroes` của [cấu hình](data/arena.json).
 
-| Anh hùng | Cách đánh | Kỹ năng tự kích hoạt | Kỹ năng khi lướt |
-|---|---|---|---|
-| Nữ xạ thủ | Bắn tên rất nhanh, chạy nhanh | Mưa tiễn | Bước gió |
-| Kỵ sĩ bình minh | Chém xoay cận chiến, máu dày | Xoáy kiếm | Địa kích |
-| Pháp sư lửa | Cầu lửa chậm, nổ lan | Thiên thạch | Hỏa bộ |
-| Sát thủ bóng đêm | Chỉ có nửa lượng máu, nhát chém rất mạnh, nhát thứ tư chí mạng | Màn khói: bất tử trong chốc lát | Lướt chém: lướt xuyên quái |
-| Chiến tướng búa sấm | Búa chậm và nặng, làm choáng mọi quái trúng đòn | Sấm rền: choáng cả vùng | Nam châm sấm: hút quái lại rồi choáng |
-| Bá tước máu | Tự mất máu, chém trúng thì hút lại, càng ít máu càng mạnh | Tế máu | Hóa dơi |
-| Thợ máy | Súng yếu nhưng dựng ụ súng tự bắn | Tên lửa: phóng từ ụ súng | Gài mìn |
+| Anh hùng | Cách đánh |
+|---|---|
+| Nữ xạ thủ | Bắn tên rất nhanh, chạy nhanh |
+| Kỵ sĩ bình minh | Chém xoay cận chiến, máu dày |
+| Pháp sư lửa | Cầu lửa chậm, nổ lan |
+| Sát thủ bóng đêm | Chỉ có nửa lượng máu, nhát chém rất mạnh, nhát thứ tư chí mạng |
+| Chiến tướng búa sấm | Búa chậm và nặng, làm choáng mọi quái trúng đòn |
+| Bá tước máu | Tự mất máu, chém trúng thì hút lại, càng ít máu càng mạnh |
+| Thợ máy | Súng yếu nhưng dựng ụ súng tự bắn |
 
 Quái choáng đứng yên và không gây sát thương. Mỗi con có một khoảng nghỉ trước khi bị choáng tiếp, boss choáng ngắn hơn. Bá tước tự mất máu tới khoảng một phần ba máu thì dừng, nên không chết vì mất máu. Chỉ số nằm ở mục `heroes` và `traits` của [cấu hình](data/arena.json).
 
@@ -176,11 +177,11 @@ Sau khi chọn anh hùng, chọn một vũ khí phụ. Mỗi loại tự tấn c
 
 ### Túi đồ
 
-Nhấn B hoặc nút hình túi để xem anh hùng, kỹ năng, lính, phép, cổ vật và phước lành đang có. Trận đấu dừng lại khi túi mở. Rê chuột hoặc dùng phím mũi tên để xem hiệu ứng, số bản theo từng sao và các cộng hưởng của từng món. Phép và kỹ năng hiện sức mạnh gộp của mọi bản, còn lính hiện sức mạnh của người nhiều sao nhất.
+Nhấn B hoặc nút hình túi để xem anh hùng, lính, phép, cổ vật và phước lành đang có. Trận đấu dừng lại khi túi mở. Rê chuột hoặc dùng phím mũi tên để xem hiệu ứng, số bản theo từng sao và các cộng hưởng của từng món. Lính hiện sức mạnh của người nhiều sao nhất.
 
 ### Thẻ, cổ vật và điểm kỹ năng
 
-Cứ 5 cấp, trận đấu dừng lại để tung ba xúc xắc rồi chọn một trong ba thẻ: một lính, một phép và một kỹ năng của anh hùng đang chơi. Tổ hợp quyết định số sao của cả ba thẻ. Mỗi lượt được tung lại một lần. Nhấp chuột hoặc nhấn Enter để bỏ qua hoạt ảnh lắc.
+Cứ 5 cấp, trận đấu dừng lại để tung ba xúc xắc rồi chọn một trong ba lính: Xạ thủ, Lính pháo, Vệ binh. Anh hùng không nhận thẻ, chỉ mạnh lên theo cấp và tiến hóa ở cấp 30, 60, 90, 120. Tổ hợp quyết định số sao của cả ba thẻ. Mỗi lượt được tung lại một lần. Nhấp chuột hoặc nhấn Enter để bỏ qua hoạt ảnh lắc.
 
 | Tổ hợp | Sao | Tỷ lệ |
 |---|---|---|
@@ -190,21 +191,21 @@ Cứ 5 cấp, trận đấu dừng lại để tung ba xúc xắc rồi chọn m
 
 Sao Bạch kim chỉ có khi ghép ba bản Vàng.
 
-Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, không cần tung xúc xắc.
+Vượt một phòng thì chọn thêm một lính sao Bạc, không cần tung xúc xắc.
 
-- **Ghép sao:** ba bản giống nhau, cùng số sao tự ghép thành một bản cao hơn một sao, tối đa Bạch kim. Quy tắc này dùng cho lính, phép và kỹ năng. Mỗi thẻ lính gọi đúng một lính.
-- **Anh hùng và lính:** người chơi điều khiển một trong bảy anh hùng, chọn ở đại sảnh. Mỗi anh hùng có ba kỹ năng, gồm một tăng chỉ số, một tự kích hoạt và một kích hoạt khi lướt. Đổi anh hùng ở đại sảnh sẽ chuyển kỹ năng sang loại tương ứng. Tối đa 10 lính đi theo, ưu tiên lính nhiều sao. Lính còn lại chờ ghép.
+- **Ghép sao:** ba bản giống nhau, cùng số sao tự ghép thành một bản cao hơn một sao, tối đa Bạch kim. Mỗi thẻ lính gọi đúng một lính.
+- **Anh hùng và lính:** người chơi điều khiển một trong bảy anh hùng, chọn ở đại sảnh. Tối đa 10 lính đi theo, ưu tiên lính nhiều sao. Lính còn lại chờ ghép.
 - **Lính di chuyển:** lính tự chạy theo anh hùng rồi đứng vào chỗ. Xạ thủ và pháo chỉ bắn khi đứng, vệ binh chạy ra chém quái tới gần rồi quay về.
-- **Thẻ sao Vàng:** thẻ từ sao Vàng trở lên đổi tên, đổi hình và có thêm hiệu ứng. Anh hùng mạnh thêm khi có một kỹ năng sao Vàng.
-- **Cộng hưởng:** 17 cặp thẻ mở hiệu ứng riêng, liệt kê trong màn tạm dừng và `synergies` của cấu hình.
-- **Hệ:** mỗi anh hùng và loại lính thuộc một hệ, kỹ năng riêng theo hệ của anh hùng. Lính cùng hệ với anh hùng, chính đòn của anh hùng và kỹ năng riêng có hiệu ứng mạnh hơn 50%. Chỉ số ở mục `elements` của cấu hình.
+- **Thẻ sao Vàng:** thẻ từ sao Vàng trở lên đổi tên, đổi hình và có thêm hiệu ứng.
+- **Cộng hưởng:** 8 cặp thẻ và cổ vật mở hiệu ứng riêng, liệt kê trong màn tạm dừng và `synergies` của cấu hình.
+- **Hệ:** mỗi anh hùng và loại lính thuộc một hệ. Lính cùng hệ với anh hùng, và chính đòn của anh hùng có hiệu ứng mạnh hơn 50%. Chỉ số ở mục `elements` của cấu hình.
 
   | Hệ | Thuộc hệ | Hiệu ứng khi đánh trúng |
   |---|---|---|
   | Hỏa | Pháp sư lửa, Bá tước máu, Lính pháo | Đốt cháy 3 giây, mỗi giây 12% sát thương của đòn |
   | Băng | Kỵ sĩ bình minh, Sát thủ bóng đêm, Vệ binh | Làm chậm 25% trong 1,5 giây, boss chỉ chịu 40% mức đó |
   | Lôi | Nữ xạ thủ, Chiến tướng búa sấm, Thợ máy, Xạ thủ | Sét lan sang một quái gần nhất trong 140 điểm ảnh, gây 30% sát thương của đòn |
-- **Giữ và loại:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thẻ lính đang giữ chờ tới lần tung xúc xắc kế tiếp. Mỗi chiến dịch loại được ba thẻ lính hoặc phép.
+- **Giữ thẻ:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thẻ lính đang giữ chờ tới lần tung xúc xắc kế tiếp.
 
 Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật, giữ được đến khi bỏ cuộc. Chọn cổ vật đã có sẽ đổi thành 2 xu.
 
@@ -212,7 +213,7 @@ Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật, gi�
 
 Mỗi nút cộng một ít điểm, nút lớn cộng nhiều hơn: sức mạnh +3, +4, +6 trên nền 35. Sáu nhánh lớn là tốc đánh, phép, giáp, lính, sức mạnh và một nhánh riêng theo lối chơi của tướng. Giữa các nhánh có hồi lướt, hồi máu, vàng, cổ vật và tốc chạy.
 
-Xu dùng để mở khóa anh hùng. Boss ải 1, 2, 3 trả 3, 4, 5 xu, mỗi phòng vượt lần đầu trong chiến dịch trả 1 xu. Vàng thì khác: chỉ tiêu trong chiến dịch, ở phòng bí mật và lúc đổi phước lành.
+Xu dùng để mở khóa anh hùng. Boss ải 1, 2, 3 trả 3, 4, 5 xu, mỗi phòng vượt lần đầu trong chiến dịch trả 1 xu. Vàng thì khác: chỉ tiêu trong chiến dịch, ở hố tím và lúc đổi phước lành.
 
 Xem chi tiết trong [cấu hình chiến dịch](data/arena.json).
 
@@ -232,7 +233,7 @@ cmake --install build/release --component Game --prefix out/Kingdom-Eclipse
 
 Để kiểm tra Dev, dùng thư mục `build/dev` và thêm `-DKINGDOM_DEV=ON` khi cấu hình. Chạy `Kingdom.exe --capture` trong thư mục riêng để xuất ảnh thử nghiệm. Chế độ `--smoke` dùng file lưu tạm, tách khỏi người chơi.
 
-Bài kiểm thử `campaign` thử cả các lượt chơi theo chỉ số thật và các ca tăng máu để kiểm tra chuyển phòng. Bài `omens` kiểm tra nhật thực, quái tinh anh, phòng bí mật, sát thương theo thẻ và kỷ lục. Bài `arena_ui` dựng cảnh bằng OpenGL, chạy 300 giây thời gian mô phỏng, kiểm tra lưu rồi nạp lại, chọn thẻ và chuyển ải. Bài `repository` kiểm tra quy tắc Git và cấu hình ải.
+Bài kiểm thử `campaign` thử cả các lượt chơi theo chỉ số thật và các ca tăng máu để kiểm tra chuyển phòng. Bài `omens` kiểm tra nhật thực, quái tinh anh, hố tím, sát thương theo thẻ và kỷ lục. Bài `arena_ui` dựng cảnh bằng OpenGL, chạy 300 giây thời gian mô phỏng, kiểm tra lưu rồi nạp lại, chọn thẻ và chuyển ải. Bài `repository` kiểm tra quy tắc Git và cấu hình ải.
 
 ## Bản chơi trên trình duyệt
 

@@ -35,7 +35,7 @@ void Views::pact() {
     panel({141, 188, 467, 312}, red, plum);
     panel({672, 188, 467, 312}, gold, rgb(0x2c293b));
     text("LỜI NGUYỀN", 374, 224, 22, red);
-    text(relic ? "CỔ VẬT" : "THẺ KỸ NĂNG", 905, 224, 22, gold);
+    text(relic ? "CỔ VẬT" : "THẺ LÍNH", 905, 224, 22, gold);
     skin::glow(374, 301, 68, Fade(red, .35f));
     Art::stamp(seal, {374, 301}, 6);
     skin::glow(905, 301, 68, Fade(gold, .35f));

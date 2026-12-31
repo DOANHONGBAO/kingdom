@@ -46,9 +46,7 @@ DailyPlan Run::daily(int date) const {
     DailyPlan p;
     p.date = date;
     p.hero = deal.below(heroCount);
-    // One soldier, then a spell or a skill of the day's hero.
-    p.cards = {3 + deal.below(3), 6 + deal.below(5)};
-    if (p.cards[1] > 8) p.cards[1] = heroCard(p.hero, p.cards[1] - 8);
+    p.cards = {3 + deal.below(3), 3 + deal.below(3)}; // Two soldiers.
     p.artifact = 9 + deal.below(6);
     while (std::popcount(p.laws) < 2)
         p.laws |= 1u << deal.below(lawCount);
@@ -77,9 +75,7 @@ bool Run::enter(Mode next, int who, int date) {
 void Run::beginTrial() {
     phase = Phase::Menu;
     journal = entry = {};
-    cards.clear();
-    banned.clear();
-    locked = -1;
+    carry({});
     kills = wave = lap = drafts_ = 0;
     clock = 0;
     progress.stage = 1;
@@ -97,6 +93,7 @@ void Run::beginTrial() {
         mapRng_.seed(unsigned(plan.date) ^ 0x51f15eedu);
         herd_.seed(unsigned(plan.date) ^ 0xbcb1cd5du);
         brawl_.seed(unsigned(plan.date) ^ 0x2545f491u);
+        magic_.seed(unsigned(plan.date) ^ 0x3c6ef372u);
     }
     beginRoom();
 }
@@ -109,10 +106,7 @@ void Run::unpark() {
     progress = parked_.progress;
     journal = parked_.journal;
     entry = parked_.entry;
-    cards = parked_.deck.cards;
-    banned = parked_.deck.banned;
-    locked = parked_.deck.locked;
-    lockedStar = parked_.deck.lockedStar;
+    carry(parked_.deck);
     hero = parked_.hero;
     weapon = parked_.weapon;
 }

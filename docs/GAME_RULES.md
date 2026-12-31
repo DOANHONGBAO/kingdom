@@ -12,23 +12,23 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 |---|---|---|
 | T1 | Mỗi ải có ba phòng: phòng 1 sống sót 300 giây giữa quái thường và ba con tinh anh, phòng 2 hạ boss phụ, phòng 3 hạ boss chính. Mỗi phòng boss có 300 giây. Có sáu ải. | Trang, số ải và thời gian là đề xuất |
 | T2 | Mỗi thao tác chỉ được nhận ở đúng màn của nó. Thao tác sai màn hoặc sai ô bị từ chối và không thay đổi gì. | Đang có |
-| T3 | Hero chết cùng lúc hạ boss hoặc hết giờ thì tính là thua. Đã chết thì mọi nguồn hồi máu, lên cấp, rương hay cổng bí mật trong cùng khoảnh khắc đều không cứu được. Chỉ Suối bất tử hồi sinh được, mỗi phòng một lần. | Đang có, phần sau là đề xuất |
+| T3 | Hero chết cùng lúc hạ boss hoặc hết giờ thì tính là thua. Đã chết thì mọi nguồn hồi máu, lên cấp, rương hay hố tím trong cùng khoảnh khắc đều không cứu được. Không có cách hồi sinh. | Đang có, phần sau là đề xuất |
 | T4 | Boss chết đúng lúc hết giờ thì tính là thắng. | Đang có |
-| T5 | Trận đấu dừng hẳn khi đang chọn thẻ, ở phòng bí mật, mở túi đồ hoặc tạm dừng. | Đang có |
-| T6 | Sau khi chọn thẻ giữa trận, hero bất tử 1 giây. Rời phòng bí mật thì 2 giây. | Đang có |
+| T5 | Trận đấu dừng hẳn khi đang chọn thẻ, đứng ở hố tím, mở túi đồ hoặc tạm dừng. | Đang có |
+| T6 | Sau khi chọn thẻ giữa trận, hero bất tử 1 giây. Rời hố tím thì 2 giây. | Đang có |
 | T7 | Quái đã chết không đánh, không bắn và không được tính là quái trúng đòn. | Đề xuất |
 
 ## 2. Lên cấp và xúc xắc
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| X1 | Cứ 5 cấp hero được tung ba xúc xắc một lần, rồi chọn một trong ba thẻ: lính, phép, kỹ năng hero. Một chiến dịch có tối đa 24 lượt. | Trang, số 5 là đề xuất |
+| X1 | Cứ 5 cấp hero được tung ba xúc xắc một lần, rồi chọn một trong ba lính: Xạ thủ, Lính pháo, Vệ binh. Xúc xắc không ra phép và không ra thẻ cho hero. Hero giữ bộ kỹ năng mặc định và chỉ mạnh lên theo cấp, tiến hóa, cây kỹ năng, cổ vật và phước lành. Một chiến dịch có tối đa 24 lượt. | Trang, số 5 là đề xuất |
 | X2 | Ba mặt giống nhau ra 3 sao (vàng). Ba số liền nhau, thứ tự nào cũng được, ra 2 sao (bạc). Còn lại ra 1 sao (đồng). Tỉ lệ lần lượt là 6/216, 24/216 và 186/216. Bạch kim chỉ có khi ghép. | Trang |
 | X3 | Lên nhiều cấp cùng lúc thì được đủ mọi lượt tung đã kiếm, lần lượt từng lượt. Không lượt nào bị mất, kể cả khi lên cấp đúng lúc hết phòng hoặc hạ boss. | Đề xuất |
 | X4 | Mỗi lượt chọn được tung lại một lần. | Đang có |
 | X5 | Tối đa cấp 120 trong một chiến dịch. Chiến dịch mới bắt đầu lại từ cấp 1. Ở cấp tối đa không nhận thêm kinh nghiệm hay lượt tung. | Trang |
 | X6 | Hero tiến hóa ở các cấp 30, 60, 90 và 120. Trận đấu dừng lại cho màn biến hình (nhấp chuột hoặc Enter để bỏ qua): hình mới, tên mới và chiêu mới. Sau đó hero hồi đầy máu, bất tử 2,6 giây và tung một vụ nổ quanh mình. | Trang muốn thấy rõ hơn, cách làm là đề xuất |
-| X7 | Lên cấp chỉ tăng sát thương và máu: mỗi cấp cộng 0,6% sát thương, cứ 15 cấp cộng 1 máu tối đa, mỗi lần tiến hóa cộng thêm 15% sát thương. Tốc chạy, hồi lướt, hồi phép và tầm đánh không đổi theo cấp, chỉ đổi theo thẻ, cây kỹ năng, cổ vật và phước lành. Cứ hai lần tiến hóa thì tên của xạ thủ xuyên thêm một quái và thợ máy dựng thêm một ụ súng. | Trang, các con số là đề xuất |
+| X7 | Lên cấp chỉ tăng sát thương và máu: mỗi cấp cộng 0,6% sát thương, cứ 15 cấp cộng 1 máu tối đa, mỗi lần tiến hóa cộng thêm 15% sát thương. Tốc chạy, hồi lướt và tầm đánh không đổi theo cấp, chỉ đổi theo thẻ, cây kỹ năng, cổ vật và phước lành. Cứ hai lần tiến hóa thì tên của xạ thủ xuyên thêm một quái và thợ máy dựng thêm một ụ súng. | Trang, các con số là đề xuất |
 | X8 | Mỗi lần tiến hóa mở một chiêu và giữ các chiêu trước. Lần 1: mọi đòn đánh kèm đòn phụ riêng của hero. Lần 2: vật hộ vệ bay quanh người. Lần 3: lướt gây nổ ở hai đầu, đòn phụ nhiều hơn. Lần 4: cứ 15 giây nhật thực đánh mọi quái trên màn hình. | Đề xuất |
 | X9 | Bấm **E** trong trận để dùng một đá tiến hóa: hero hóa hình 10 giây, đánh nhanh hơn và có đòn mạnh hơn, rồi trở lại dạng tiến hóa. Viên đá mất ngay khi bấm. | Trang, phím là đề xuất |
 | X10 | Các nguồn tăng tốc đánh cộng vào nhau, không nhân chồng: mười phước lành +10% là gấp đôi. Nhịp đánh gốc là 0,36 giây, nhân với hệ số riêng của từng hero. | Trang muốn đánh chậm lại, con số là đề xuất |
@@ -47,13 +47,12 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | Mã | Quy định | Nguồn |
 |---|---|---|
 | L1 | Ba lính cùng loại, cùng sao ghép thành một lính cao hơn một sao. Bốn bậc: đồng, bạc, vàng, bạch kim. Bạch kim không ghép tiếp. | Trang |
-| L2 | Phép và kỹ năng hero cũng ghép theo quy tắc ba bản giống nhau. | Đang có |
+| L2 | Chỉ có thẻ lính. Phép không phải là thẻ, không có sao và không ghép. | Trang |
 | L3 | Mỗi thẻ lính cho đúng một lính, kể cả khi nạp lại bộ thẻ cũ. | Trang |
 | L4 | Chỉ có một hero và tối đa 10 lính ra trận. Lính nhiều sao ra trước. Lính dư vẫn được giữ để ghép. | Đề xuất, Trang đã được báo |
 | L5 | Ghép sao không bao giờ làm đội yếu đi. | Đề xuất |
-| L6 | Thẻ kỹ năng luôn thuộc về hero đang chọn. Đổi hero thì kỹ năng đổi theo, giữ nguyên số sao. | Đang có |
-| L7 | Giữ được một thẻ, kèm số sao của nó. Mỗi chiến dịch loại được ba thẻ, và mỗi nhóm luôn còn ít nhất một thẻ. | Đang có |
-| L8 | Thẻ thay cho thẻ vừa bị loại có số sao của lượt tung, không lấy số sao của thẻ đang giữ. | Đề xuất |
+| L6 | Thẻ hero và thẻ phép trong bản lưu cũ được đổi khi mở: mỗi bản thẻ phép thành một lần dùng (Suối bất tử cũ thành Đóng băng), mỗi thẻ hero thành một lính cùng số sao, chia lần lượt Xạ thủ, Lính pháo, Vệ binh. | Đề xuất |
+| L7 | Giữ được một thẻ lính, kèm số sao của nó. Không còn loại thẻ, vì mỗi lượt tung luôn có đủ ba loại lính. | Đề xuất |
 
 ## 3a. Lính di chuyển
 
@@ -70,12 +69,26 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | Mã | Quy định | Nguồn |
 |---|---|---|
 | H1 | Mỗi anh hùng và mỗi loại lính thuộc một hệ, hệ thêm hiệu ứng khi đánh trúng. | Trang |
-| H2 | Có ba hệ. Hỏa đốt cháy, Băng làm chậm, Lôi lan sét. Phép và cổ vật không có hệ. | Đề xuất |
-| H3 | Kỹ năng riêng theo hệ của anh hùng. Gương song sinh cũng vậy. | Đề xuất |
+| H2 | Có ba hệ. Hỏa đốt cháy, Băng làm chậm, Lôi lan sét. Phép và cổ vật không có hệ của hero. | Đề xuất |
+| H3 | Chiêu của hero theo hệ của hero. Gương song sinh cũng vậy. | Đề xuất |
 | H4 | Đòn cùng hệ với anh hùng đang chọn có hiệu ứng mạnh hơn 50%. | Đề xuất |
 | H5 | Lửa không cộng dồn, lửa mạnh hơn thắng. Lửa yếu không kéo dài lửa mạnh. Sát thương cháy không kích hoạt hệ. | Đề xuất |
 | H6 | Mỗi đòn trúng chỉ lan sét một lần, và tia sét không lan tiếp hay kích hoạt hệ. | Đề xuất |
 | H7 | Boss chỉ chịu 40% mức làm chậm. Không làm chậm chồng nhau. | Đề xuất |
+
+## 3b2. Phép dùng một lần
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| V1 | Có bốn phép: Đóng băng, Thiên thạch, Bão điện, Động đất (phím 1 đến 4, hoặc bấm vào ô phép). Mỗi lần tung tốn một phép. Phải chờ phép trước xong mới tung được phép sau. | Trang, phím là đề xuất |
+| V2 | Màn hình không có quái thì không tung được và không mất phép. | Đề xuất |
+| V3 | Phép đánh mọi quái trong màn hình, không đánh quái ngoài màn hình. Sát thương tính theo sức mạnh của hero cộng một phần máu tối đa của quái. Boss chịu phần nhỏ hơn nhiều. | Trang, các con số là đề xuất |
+| V4 | Đóng băng giữ mọi quái đứng yên 4 giây, boss 1,5 giây, rồi băng vỡ gây sát thương. | Trang, các con số là đề xuất |
+| V5 | Thiên thạch thả 10 viên xuống các điểm ngẫu nhiên trong màn hình, báo trước 0,8 giây, quái trúng đòn bị cháy. Bão điện đánh sét liên tục 4 giây. Động đất có ba cơn chấn động, làm choáng và chậm. | Trang, chi tiết là đề xuất |
+| V6 | Thua rồi thử lại thì phép đã dùng không quay về, và phép nhặt trong lần thua cũng mất. | Đề xuất |
+| V7 | Hố tím: mất 50% máu hiện có để lấy một phép. Hố cho biết trước là phép nào. Hero còn đúng 1 máu thì không đổi được. Giữ tối đa 9 phép mỗi loại. | Trang, tính theo máu hiện có và số 9 là đề xuất |
+| V8 | Hố tím: trả 15 vàng để hồi 50% máu tối đa. Máu đầy hoặc thiếu vàng thì không chọn được. Mỗi hố chỉ chọn một lần, hoặc rời đi mà không mất gì. | Trang, giá là đề xuất |
+| V9 | Số phép được lưu cùng chiến dịch. Bản lưu cũ vẫn mở được, xem L6. | Đề xuất |
 
 ## 3c. Nét riêng của anh hùng
 
@@ -84,7 +97,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | A1 | Sát thủ bóng đêm siêu mỏng nhưng sát thương lớn. Máu tính bằng 50% mức chung, kể cả phần máu tăng theo cấp. | Trang, con số là đề xuất |
 | A2 | Chiến tướng búa sấm làm choáng. Quái choáng đứng yên, không gây sát thương, và có khoảng nghỉ trước lần choáng sau. | Trang, khoảng nghỉ là đề xuất |
 | A3 | Bá tước tự mất máu nhưng dừng ở khoảng một phần ba máu tối đa. | Đề xuất |
-| A4 | Ụ súng và mìn chỉ tồn tại trong phòng hiện tại. | Đề xuất |
+| A4 | Ụ súng chỉ tồn tại trong phòng hiện tại. | Đề xuất |
 | A5 | Không tướng nào bất tử mãi nhờ lướt nhanh. Hai lần lướt cách nhau ít nhất 0,5 giây. Màn khói che tối đa nửa thời gian hồi của nó. | Đề xuất |
 
 ## 3d. Vũ khí phụ
@@ -133,7 +146,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| P1 | Vượt một phòng thì được chọn một phép hoặc một kỹ năng. | Trang |
+| P1 | Vượt một phòng thì được chọn một lính sao Bạc, không tung xúc xắc và không tung lại. | Trang muốn chỉ ra lính, sao Bạc là đề xuất |
 | P2 | Hạ boss chính được xu, một lượt nâng cây kỹ năng và một rương cổ vật. Hạ boss phụ cũng được một lượt nâng. Boss ải 6 cho thêm một đá tiến hóa. | Trang |
 | P3 | Mỗi lần thắng boss phụ hoặc boss chính được nâng một nút của cây kỹ năng, không tốn xu. Lượt được trả một lần, ngay khi boss chết. Số lượt ở `tree.sub_boss_steps` và `tree.boss_steps`. Lượt chưa dùng được để dành. Xu chỉ để mở khóa anh hùng, và không mất khi thua, bỏ cuộc hay bắt đầu chiến dịch mới. Đổi `tree.pay_with` thành `coins` trong `data/arena.json` để mua bằng xu như trước. | Trang |
 | P4 | Xu của boss trả đúng một lần cho mỗi lần hạ, ngay khi boss chết. Thoát ở màn cổ vật rồi vào lại không được trả lần nữa. | Đề xuất |
@@ -147,7 +160,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | K1 | Phòng 1 của mọi ải có đúng một pháo đài tùy chọn ở vị trí ngẫu nhiên. Hộ vệ ở ải 1 ít máu hơn và mỗi đòn chỉ trừ 1 điểm. Ở vô tận và thử thách ngày, mọi đêm đều có. Tới gần đánh thức ba hộ vệ. Rời xa khi chưa thắng thì pháo đài đặt lại. | Trang, chỉ số là đề xuất |
 | K2 | Hạ hết hộ vệ rồi chạm rương giữa sân để nhận vàng, một phước lành và 5 cấp. Pháo đài không cho đá tiến hóa. Vô tận và thử thách ngày chỉ cho vàng và phước lành. Hộ vệ không rơi đồ riêng. | Trang |
 | K3 | Phòng 1 của mỗi ải có hai rương gỗ từ giây 60 đến 255: một rương hồi 25% máu tối đa, một rương hút ngọc và vàng rời, thứ tự ngẫu nhiên. Ở vô tận và thử thách ngày, mỗi đêm có 60% cơ hội sinh một rương. Rương khám phá chưa mở không được tự thu khi hết giờ. | Trang, chi tiết là đề xuất |
-| K4 | Phòng 1 của mỗi ải luôn mở đúng một cổng bí mật ở vị trí ngẫu nhiên, trong 55 giây. Ở vô tận và thử thách ngày, cổng có 75% cơ hội mở mỗi đêm. | Trang, thời gian là đề xuất |
+| K4 | Phòng 1 của mỗi ải luôn mở đúng một hố tím ở vị trí ngẫu nhiên, trong 55 giây. Ở vô tận và thử thách ngày, hố có 75% cơ hội mở mỗi đêm. | Trang, thời gian là đề xuất |
 | K5 | Ở ải 1 của chiến dịch, khi chơi tướng bắn xa (Nữ xạ thủ, Pháp sư lửa, Thợ máy), nhiều quái tấn công cùng lúc hơn và ra đòn dày hơn. Sức đánh cộng thêm lên quái thường của ba tướng này cũng thấp hơn các ải sau. Từ ải 2, Nữ xạ thủ và Pháp sư lửa đánh yếu hơn khoảng 12%, ở ải 1 giữ sức đánh cũ. Tướng cận chiến ở ải 1 không bị ảnh hưởng. | Trang muốn ải 1 khó hơn, cách làm và chỉ số là đề xuất |
 | K6 | Thụ vương mục rữa liên tục cho rễ trồi lên dưới chân người đứng xa, kể cả lúc nó đang mệt. Ở thanh máu thứ hai, rễ nhanh hơn và để lại vũng độc. Đứng gần thì không bị rễ đuổi. | Trang muốn boss phụ khó hơn, cách làm là đề xuất |
 
@@ -156,7 +169,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | Mã | Quy định | Nguồn |
 |---|---|---|
 | C1 | Sau khi hạ boss phụ của ải 1, 2 và 3, xem rõ bất lợi, quà và thời hạn rồi nhận bằng Y hoặc từ chối bằng Esc. Cả hai cách đều cho đủ phần thưởng vượt phòng. | Trang |
-| C2 | Ải 1 cho kỹ năng tự động Vàng, ải 2 cho một cổ vật chưa sở hữu hoặc kỹ năng lướt Vàng nếu đủ bộ, ải 3 cho kỹ năng lướt Bạch kim. Mỗi giao ước chỉ nhận một lần trong chiến dịch. | Đề xuất |
+| C2 | Ải 1 cho một lính Vàng cùng hệ với hero, ải 2 cho một cổ vật chưa sở hữu hoặc một lính Vàng nếu đủ bộ, ải 3 cho một lính Bạch kim. Mỗi giao ước chỉ nhận một lần trong chiến dịch. | Đề xuất |
 | C3 | Theo thứ tự ải, nhận thêm 20% sát thương từ địch, chạy chậm 12%, hồi lướt lâu hơn 30%. Lời nguyền đã nhận đi qua các phòng và ải, giữ nguyên khi thử lại và tải lại. | Trang, mức phạt đề xuất |
 | C4 | Bắt đầu chiến dịch mới xóa lời nguyền cùng thẻ trong lượt cũ. Cổ vật theo luật S10. | Đề xuất |
 
@@ -164,7 +177,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| N1 | Chốt tiến độ khi thắng phòng, chỉ tính số tinh anh và phòng bí mật tăng thêm từ đầu phòng. Thua, tải lại rương và thử lại không cộng trùng. | Đề xuất |
+| N1 | Chốt tiến độ khi thắng phòng, chỉ tính số tinh anh và hố tím tăng thêm từ đầu phòng. Thua, tải lại rương và thử lại không cộng trùng. | Đề xuất |
 | N2 | Ở màn hình chính hoặc đại sảnh, Q mở bảng nhận thưởng. Hero được mở qua cùng `unlockHero` như mua bằng xu. Khi đạt mục tiêu thì giá bằng 0, có thể nhận tại bảng hoặc màn chọn hero, mỗi thưởng chỉ một lần. | Trang |
 | N3 | Nếu đã có hero hoặc cổ vật, nhận 2 xu. Nếu không còn chỗ cho 2 xu thì giữ quyền nhận. | Đề xuất |
 | N4 | Nhiệm vụ, thành tựu, quyền nhận quà và ngoại hình được giữ qua chiến dịch mới. Nhận ngoại hình sẽ trang bị ngay, chọn lại để tháo. Ngoại hình chỉ đổi hình vẽ. | Đề xuất |
@@ -185,13 +198,13 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 |---|---|
 | DH1 | Mỗi kiểu bản đồ xác định hiểm họa. Vùng tác dụng chính là các ô có vân màu trên nền. Đường mòn và vùng quanh điểm bắt đầu an toàn. |
 | DH2 | Bụi gai đồng cỏ giảm 15% tốc đi bộ. Lướt qua bình thường và không mất máu. Nghĩa địa có âm khí làm hồi lướt chậm một nửa. Tro nóng giảm 65% lượng hồi máu thụ động. Bùn lầy giảm 35% tốc đi bộ. Thiên giới có gió đẩy sang phải. |
-| DH3 | Dung nham trừ 1 máu mỗi nhịp 1,25 giây, cháy thêm tối đa 2,5 giây sau khi rời vùng. Bước ra rồi quay lại dung nham không rút ngắn nhịp trừ máu. Cát nóng rút ngắn lướt 28%. Băng khiến tướng trượt khi đổi hướng. Khe hư không tăng 15% sát thương nhận từ địch. Cháy vẫn gây sát thương trong lúc bất tử, không cấp bất tử và dùng đúng số lần hồi sinh của Suối bất tử. Hiệu ứng địa hình đặt lại khi vào phòng. |
+| DH3 | Dung nham trừ 1 máu mỗi nhịp 1,25 giây, cháy thêm tối đa 2,5 giây sau khi rời vùng. Bước ra rồi quay lại dung nham không rút ngắn nhịp trừ máu. Cát nóng rút ngắn lướt 28%. Băng khiến tướng trượt khi đổi hướng. Khe hư không tăng 15% sát thương nhận từ địch. Cháy vẫn gây sát thương trong lúc bất tử, không cấp bất tử. Hiệu ứng địa hình đặt lại khi vào phòng. |
 
 ## 5. Thua, thoát và chơi tiếp
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| S1 | Phòng boss chưa xong, hoặc phòng nào bị thua, thì chơi lại từ cửa phòng. Mọi thứ có trong phòng đó bị bỏ: thẻ, sao, cấp, vàng, phước lành, số hạ gục, **thẻ đang giữ và thẻ đã loại**. | Đề xuất, mở rộng cách đang có |
+| S1 | Phòng boss chưa xong, hoặc phòng nào bị thua, thì chơi lại từ cửa phòng. Mọi thứ có trong phòng đó bị bỏ: thẻ, sao, cấp, vàng, phước lành, số hạ gục, **thẻ đang giữ và phép vừa nhặt**. Phép mang vào phòng mà đã dùng thì không được trả lại. | Đề xuất, mở rộng cách đang có |
 | S2 | Rời phòng thường giữa trận, về sảnh hay tắt game, thì vào lại đánh tiếp: thời gian, máu, cấp, thẻ, xúc xắc đang tung, quái, đồ rơi. Đạn đang bay bị bỏ và tướng bất tử 3 giây. Rời phòng boss thì đánh lại từ cửa phòng, để thoát game không thành cách né boss. | Trang, phần boss là đề xuất |
 | S3 | Đã vượt phòng thì phần thưởng đang chờ được giữ nguyên khi thoát, gồm mặt xúc xắc, ba thẻ và quyền tung lại. | Đang có |
 | S4 | Bản lưu đời cũ phải mở được. Đổi ý nghĩa dữ liệu thì tăng số phiên bản và viết bước chuyển đổi. | Đang có |
@@ -218,7 +231,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | R1 | Đấu boss, vô tận và thử thách ngày không đụng tới chiến dịch đang chơi, không tính lời nguyền của giao ước, và không trả xu hay cổ vật. Thoát giữa chừng thì lượt đó kết thúc. | Đề xuất |
 | R2 | Đấu boss liên tiếp là mọi boss theo thứ tự. Tung thẻ trước mỗi boss, giữa hai boss hồi 50% máu. Boss có 18% máu và 30% sát thương so với chiến dịch vì bộ thẻ nhỏ hơn. Chỉ tính thời gian đánh, phải hạ đủ boss mới có kỷ lục. Hết giờ của một boss là thua. | Trang, cách chia là đề xuất |
 | R3 | Vô tận: một đêm 90 giây, một boss phụ rồi một boss chính, lặp mãi. Sau mỗi phòng quái thêm 12% máu cộng dồn và 8% sát thương. Hạ một boss chính thì thêm một luật Nhật thực. Đêm mới hồi 20% máu. Boss khởi điểm bằng 25% máu và 35% sát thương so với chiến dịch, rồi mạnh dần theo số phòng. Trùm phụ tới ở giữa mỗi đêm. | Trang, con số là đề xuất |
-| R4 | Thử thách ngày lấy đề từ ngày trên máy: anh hùng, vũ khí, hai thẻ, cổ vật, hai luật và mọi lượt tung thẻ. Không tính nâng cấp vĩnh viễn. Anh hùng chưa mở khóa được cho mượn riêng ở chế độ này. Phần còn lại chơi như vô tận. | Trang, chi tiết là đề xuất |
+| R4 | Thử thách ngày lấy đề từ ngày trên máy: anh hùng, vũ khí, hai lính, cổ vật, hai luật và mọi lượt tung thẻ. Không tính nâng cấp vĩnh viễn. Anh hùng chưa mở khóa được cho mượn riêng ở chế độ này. Phần còn lại chơi như vô tận. | Trang, chi tiết là đề xuất |
 | R5 | Kỷ lục lưu ở máy này: năm lượt nhanh nhất, năm lượt trụ lâu nhất, và điểm cao nhất của từng ngày. Lượt bắt đầu trước nửa đêm tính cho ngày bắt đầu. Về sảnh giữa lượt vô tận hoặc thử thách ngày vẫn được tính. | Trang, chi tiết là đề xuất |
 | R6 | Điểm ngày: quái 10, tinh anh 150, boss 2.000, mỗi giây trụ được 5. | Đề xuất |
 

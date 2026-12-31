@@ -14,7 +14,7 @@ for (const f of files) // The limit of Cloudflare Pages.
 const packed = [...fs.readFileSync(path.join(site, "index.js"), "utf8").matchAll(/["']?filename["']?:\s*["']([^"']+)/g)].map(m => m[1]);
 assert(packed.length > 50, "No list of packed files");
 for (const name of packed)
-  assert.match(name, /^\/(data\/(arena|music)\.json$|assets_custom\/(maps|bosses|cast|foes|fonts|heroes|fx|items|sfx)\/)/);
+  assert.match(name, /^\/(data\/(arena|music)\.json$|assets_custom\/(maps|bosses|cast|foes|fonts|heroes|fx|items|sfx|spells)\/)/);
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm" };
 const posted = []; // What the page tells the leaderboard. The real one is tried by scores_test.mjs.

@@ -31,3 +31,20 @@ Thư mục `boss` có 96 tệp OGG, mỗi boss 8 tiếng: tell (lấy đà), blo
 Ụ súng dùng tiếng pháo của Thợ máy ở mức nhỏ hơn. Xạ thủ, Lính pháo và Vệ binh lần lượt dùng scout, mortar và guard. Mỗi mẫu có thời gian chờ riêng để nhiều lính cùng loại không át tiếng cảnh báo.
 
 Bản Dev chạy `Kingdom.exe --signatures` trong thư mục trống để xuất 504 khung hình ở 30 FPS và tệp `events.txt`. Mỗi dòng ghi chỉ số tướng, nhịp mô phỏng trong cảnh (60 nhịp/giây) và loại âm thanh. Cảnh quay dùng đòn đánh trong mô phỏng với mục tiêu đứng yên và nền thử riêng.
+
+## Phép dùng một lần và hố hiến tế
+
+Chạy `python tools/spell_sfx.py` từ gốc dự án để tái tạo tám WAV PCM 16 bit, mono 24 kHz. Công cụ dùng NumPy để tổng hợp nhiễu lọc theo dải tần, dao động thay đổi cao độ và tiếng dội ngắn. Không đọc mẫu âm thanh bên ngoài. Mỗi tiếng chạy một lần. Các mốc khung bên dưới tính từ 0 theo [frames.json](../spells/frames.json).
+
+| Tệp | Giây | Mốc phát đề xuất |
+|---|---:|---|
+| spell-freeze.wav | 1,375 | Khi bắt đầu tung phép. Sau luồng gió, bốn đợt gai nổi bật ở nhịp 5, 8, 11 và 14 tính theo 16 fps. |
+| spell-shatter.wav | 0,730 | Khi chuyển sang khung 4 của freeze_block. Phát một tiếng cho cả đợt tan băng. |
+| spell-meteor-fall.wav | 0,714 | Từng viên, bắt đầu trước va chạm 10 khung ở 14 fps. |
+| spell-meteor-hit.wav | 0,778 | Từng viên, khung 0 của meteor_hit. Tiếng đá vụn theo sau quầng lửa ở khung 4. |
+| spell-storm.wav | 1,500 | Một lần khi mây xuất hiện. Sấm nền theo nhịp mây 6 fps. |
+| spell-bolt.wav | 0,580 | Khi từng tia chạm đất, cùng lúc storm_hit. Hai tiếng nổ phụ cách đầu tia 1 và 3 khung ở 20 fps. |
+| spell-quake.wav | 1,875 | Khi đất bắt đầu nứt. Các đợt đá rơi ở nhịp 8, 13, 17 và 22 tính theo 16 fps. |
+| spell-pit.wav | 1,167 | Khi mở cảnh hố tím. Không phát lại theo vòng lặp hình. |
+
+Âm lượng và khoảng nghỉ của từng tiếng đặt trong `Sounds.cpp`.

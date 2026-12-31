@@ -1,5 +1,6 @@
 #pragma once
 #include "Run.hpp"
+#include "SpellArt.hpp"
 #include <raylib.h>
 #include <array>
 #include <unordered_map>
@@ -34,6 +35,7 @@ class Fx {
     ~Fx();
     void load(const std::filesystem::path &atlas);
     bool ready() const { return sheet.id != 0; }
+    SpellArt spells; // The four spells of the pit.
     void update(Run &r, float linger = 0); // Drains r.cues. Time follows r.elapsed, so a pause freezes effects.
                                            // With linger they go on for that long though the fight is over.
     void ground(const Run &r) const; // Below the actors.

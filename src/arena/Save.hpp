@@ -5,7 +5,7 @@ namespace arena {
 struct Save {
     int hero = 1, room = 1; // Kept beside picks because a chest and a room both use them.
     std::vector<Pick> picks;
-    std::vector<int> banned;
+    Spells spells{};
     int locked = -1, lockedStar = 1;
     Phase waiting = Phase::Menu;
     std::array<int, 3> offers{}, stars{1, 1, 1};

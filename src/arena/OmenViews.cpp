@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numeric>
-// Screens for the eclipse, secret rooms and the end-of-battle summary.
+// Screens for the eclipse, the purple pit and the end-of-battle summary.
 namespace arena {
 namespace {
 const Color gold = rgb(0xffcc67), paper = rgb(0xfff3d8), ink = rgb(0x181827), soft = rgb(0xc4c2d8),
@@ -18,29 +18,6 @@ std::string grouped(double value) {
         s.insert(std::size_t(i), ".");
     return s;
 }
-struct Option {
-    const char *title, *detail;
-};
-struct Room {
-    const char *title, *story;
-    std::array<Option, 3> options;
-};
-const std::array<Room, secretCount> rooms{{
-    {"Thương nhân bóng đêm",
-     "Một kẻ trùm kín mặt mở chiếc áo choàng đầy hàng lạ.",
-     {{{"Bình máu", "Hồi đầy máu"}, {"Bùa phép", ""}, {"Rời đi", "Trở lại trận đấu"}}}},
-    {"Bàn thờ máu",
-     "Ngọn lửa đỏ thì thầm, đòi một lễ vật xứng đáng.",
-     {{{"Hiến máu", ""}, {"Dâng vàng", "Hồi 50% máu"}, {"Rời đi", "Trở lại trận đấu"}}}},
-    {"Hầm kho báu",
-     "Sau cánh cửa là vàng, và tiếng thở của thứ gì đó đang ngủ.",
-     {{{"Phá cửa", "Đấu 2 quái tinh anh, mỗi con rơi 1 rương"},
-       {"Lẻn vào trộm", "50% được 25 vàng, 50% gọi bầy quái"},
-       {"Rời đi", "Trở lại trận đấu"}}}},
-    {"Suối ánh trăng",
-     "Mặt nước sáng dịu giữa bóng tối. Bạn chỉ được chọn một điều.",
-     {{{"Uống nước", "Hồi đầy máu"}, {"Ngâm mình", "-6% sát thương nhận vào"}, {"Vớt đáy suối", "+15 vàng"}}}},
-}};
 } // namespace
 
 void Views::pointer(Vec at, Color c, bool strong) {
@@ -111,35 +88,40 @@ void Views::omenHud() {
     }
 }
 
-void Views::secretRoom() {
-    const auto &room = rooms[int(r.secret)];
+void Views::pitScreen() {
+    const Card &gift = r.catalog[Run::spellCard(r.spellOffer)];
+    const int cost = r.price(1), held = r.spells[std::size_t(r.spellOffer)];
+    const auto &p = r.player;
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .84f));
     panel({130, 88, 1020, 544}, violet, ink);
-    art.secret(r.secret, {150, 108, 420, 504}, time);
-    text("PHÒNG BÍ MẬT", 604, 134, 17, violet, 0);
-    text(room.title, 604, 172, 35, paper, 0);
-    text(room.story, 604, 220, 18, soft, 0);
-    text("Máu " + num(int(std::ceil(r.player.hp))) + " / " + num(int(std::ceil(r.player.maxHp))), 604, 285, 19, soft, 0);
+    art.pit({150, 108, 420, 504}, time);
+    text("HỐ TÍM", 604, 134, 17, violet, 0);
+    text("Hố hiến tế", 604, 172, 35, paper, 0);
+    text("Máu đổi lấy phép, vàng đổi lấy máu. Bạn chỉ được chọn một điều.", 604, 220, 18, soft, 0);
+    text("Máu " + num(int(std::ceil(p.hp))) + " / " + num(int(std::ceil(p.maxHp))), 604, 285, 19, soft, 0);
     art.shard({1096, 284}, 3);
     text(num(r.journal.shards) + " vàng", 1078, 285, 19, paper, 2);
-    const std::string boon =
-        std::string(boonInfo[r.boonOffer].name) + "  " + boonInfo[r.boonOffer].effect;
+    const std::array<std::string, 3> titles{"Hiến máu lấy phép " + gift.name, "Hồi máu", "Rời đi"};
+    const std::array<std::string, 3> details{
+        held >= Run::maxSpells ? "Bạn đã giữ đủ " + num(Run::maxSpells) + " phép này" : p.hp < 2 ? "Không đủ máu để hiến"
+            : "Máu còn " + num(int(std::floor(p.hp / 2))) + ". Phép dùng một lần, đánh cả màn hình.",
+        p.hp >= p.maxHp ? "Máu đang đầy" : "Hồi " + num(int(std::ceil(p.maxHp * .5f))) + " máu, bằng 50% máu tối đa", "Trở lại trận đấu"};
     for (int i = 0; i < 3; ++i) {
         const Rectangle b{604, 312.f + 98 * i, 518, 86};
-        const int cost = r.price(i);
-        const bool can = r.journal.shards >= cost;
+        const bool can = r.canDecide(i);
         const bool pressed = button(b, "", false, can);
-        std::string detail = room.options[i].detail;
-        if (r.secret == Secret::Merchant && i == 1) detail = boon;
-        if (r.secret == Secret::Altar && i == 0) detail = "Mất 40% máu hiện tại, nhận 2 lần " + boon;
         keycap(num(i + 1), b.x + 30, b.y + 44, can);
-        text(room.options[i].title, b.x + 58, b.y + 29, 23, can ? paper : soft, 0);
-        text(detail, b.x + 58, b.y + 58, 17, can ? soft : rim, 0);
-        if (cost) {
+        text(titles[i], b.x + 58, b.y + 29, 23, can ? paper : soft, 0);
+        text(details[i], b.x + 58, b.y + 58, 17, can ? soft : rim, 0);
+        if (i == 0) art.fx.spells.icon(r.spellOffer, {b.x + b.width - 42, b.y + 43}, 64, can ? WHITE : GRAY);
+        if (i == 1) {
             art.shard({b.x + b.width - 26, b.y + 29}, 2);
-            text(num(cost), b.x + b.width - 40, b.y + 29, 20, can ? gold : rgb(0xff7768), 2);
+            text(num(cost), b.x + b.width - 40, b.y + 29, 20, r.journal.shards >= cost ? gold : rgb(0xff7768), 2);
         }
-        if ((pressed || (can && IsKeyPressed(KEY_ONE + i))) && r.decide(i)) return;
+        if ((pressed || (can && IsKeyPressed(KEY_ONE + i))) && r.decide(i)) {
+            saveNow();
+            return;
+        }
     }
 }
 
@@ -176,7 +158,7 @@ void Views::recap() {
     std::vector<Row> rows{{"Hạ gục", grouped(log.kills), grouped(records.kills), Records::Kills},
                           {"Sát thương", grouped(total), grouped(records.damage), Records::Damage},
                           {"Quái tinh anh", num(log.elites), num(records.elites), Records::Elites},
-                          {"Phòng bí mật", num(log.secrets), "", 0}};
+                          {"Hố tím", num(log.secrets), "", 0}};
     if (const float best = records.bossTime[r.progress.stage - 1]; boss && best > 0)
         rows.push_back({"Hạ boss", clock(log.bossTime[r.progress.stage - 1]), clock(best), Records::Boss});
     float y = 164;

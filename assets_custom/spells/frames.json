@@ -1,0 +1,137 @@
+{
+  "freeze_spike": {
+    "w": 96,
+    "h": 96,
+    "frames": 8,
+    "fps": 16,
+    "loop": false,
+    "ax": 48,
+    "ay": 84
+  },
+  "freeze_block": {
+    "w": 48,
+    "h": 56,
+    "frames": 6,
+    "fps": 12,
+    "loop": false,
+    "ax": 24,
+    "ay": 50
+  },
+  "meteor_fall": {
+    "w": 64,
+    "h": 96,
+    "frames": 4,
+    "fps": 14,
+    "loop": true,
+    "ax": 20,
+    "ay": 76
+  },
+  "meteor_hit": {
+    "w": 128,
+    "h": 128,
+    "frames": 10,
+    "fps": 18,
+    "loop": false,
+    "ax": 64,
+    "ay": 84
+  },
+  "meteor_mark": {
+    "w": 96,
+    "h": 64,
+    "frames": 1,
+    "fps": 1,
+    "loop": false,
+    "ax": 48,
+    "ay": 32
+  },
+  "storm_bolt": {
+    "w": 64,
+    "h": 192,
+    "frames": 6,
+    "fps": 20,
+    "loop": false,
+    "ax": 32,
+    "ay": 186
+  },
+  "storm_hit": {
+    "w": 64,
+    "h": 64,
+    "frames": 6,
+    "fps": 18,
+    "loop": false,
+    "ax": 32,
+    "ay": 40
+  },
+  "storm_cloud": {
+    "w": 128,
+    "h": 64,
+    "frames": 4,
+    "fps": 6,
+    "loop": true,
+    "ax": 64,
+    "ay": 32
+  },
+  "quake_crack": {
+    "w": 128,
+    "h": 96,
+    "frames": 8,
+    "fps": 16,
+    "loop": false,
+    "ax": 64,
+    "ay": 48
+  },
+  "quake_rock": {
+    "w": 96,
+    "h": 96,
+    "frames": 8,
+    "fps": 16,
+    "loop": false,
+    "ax": 48,
+    "ay": 80
+  },
+  "icon_freeze": {
+    "w": 32,
+    "h": 32,
+    "frames": 1,
+    "fps": 1,
+    "loop": false,
+    "ax": 16,
+    "ay": 16
+  },
+  "icon_meteor": {
+    "w": 32,
+    "h": 32,
+    "frames": 1,
+    "fps": 1,
+    "loop": false,
+    "ax": 16,
+    "ay": 16
+  },
+  "icon_storm": {
+    "w": 32,
+    "h": 32,
+    "frames": 1,
+    "fps": 1,
+    "loop": false,
+    "ax": 16,
+    "ay": 16
+  },
+  "icon_quake": {
+    "w": 32,
+    "h": 32,
+    "frames": 1,
+    "fps": 1,
+    "loop": false,
+    "ax": 16,
+    "ay": 16
+  },
+  "pit_scene": {
+    "w": 210,
+    "h": 252,
+    "frames": 4,
+    "fps": 6,
+    "loop": true,
+    "ax": 0,
+    "ay": 0
+  }
+}

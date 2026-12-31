@@ -16,7 +16,8 @@ class Sounds {
                 Windup, Gem, Chest, Level, Coin, Heal, Dice,
                 Bow, Dawn, Inferno, Twin, Thunder, Siphon, Cannon,
                 ForestStep, Charge, FlameStep, Vanish, StormStep, Swarm, Jet,
-                Scout, Mortar, Guard, Count };
+                Scout, Mortar, Guard,
+                SpellFreeze, SpellShatter, SpellFall, SpellHit, SpellStorm, SpellBolt, SpellQuake, SpellPit, Count };
     struct Sample {
         Sound sound{}, alias{};
         float gain{}, delay{}, cooldown{};
@@ -37,6 +38,7 @@ class Sounds {
     unsigned played{};
     float evolving{}, shaped{}; // As of the last update, to hear a change begin.
     int fort{};
+    bool below{}; // Standing at the purple pit.
 
   public:
     explicit Sounds(const std::filesystem::path &folder);

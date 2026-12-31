@@ -5,8 +5,7 @@
 
 namespace arena {
 enum class Affix { None, Fury, Ember, Caller };
-enum class Secret { Merchant, Altar, Vault, Spring };
-constexpr int boonCount = 5, secretCount = 4;
+constexpr int boonCount = 5;
 constexpr int stageCount = 6;
 
 struct Drop {

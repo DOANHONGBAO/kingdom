@@ -1,4 +1,4 @@
-// The bag: everything the player holds now. Hero, skills, soldiers, spells, artifacts, blessings.
+// The bag: everything the player holds now. Hero, soldiers, spells, artifacts, blessings.
 #include "Bag.hpp"
 #include "Skin.hpp"
 #include "Views.hpp"
@@ -17,8 +17,13 @@ struct Entry {
 };
 std::string nameOf(const Run &r, int id) {
     const Card &card = r.catalog[id];
-    if (id == Run::skillOf(0, r.hero) && (r.form() || r.shifted())) return r.title();
+    if (id == Run::heroCard(r.hero) && (r.form() || r.shifted())) return r.title();
     return r.evolved(id) && !card.evolvedName.empty() ? card.evolvedName : card.name;
+}
+int spellsHeld(const Run &r, int card) {
+    for (int i = 0; i < spellCount; ++i)
+        if (Run::spellCard(Spell(i)) == card) return r.spells[std::size_t(i)];
+    return 0;
 }
 } // namespace
 
@@ -49,7 +54,11 @@ void Views::bag() {
     // In the hall the deck lives in the save, so lend it to the run while this frame is drawn.
     const bool hall = r.phase == Phase::Menu;
     std::vector<Pick> deck = hall ? save.picks : std::vector<Pick>{};
-    if (hall) std::swap(r.cards, deck);
+    Spells magic = save.spells;
+    if (hall) {
+        std::swap(r.cards, deck);
+        std::swap(r.spells, magic);
+    }
 
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .92f));
     panel({40, 20, 1200, 680}, gold, ink);
@@ -86,22 +95,15 @@ void Views::bag() {
             skin::diamond(b.x + cell / 2, b.y + cell / 2, 2, dim);
         }
     };
-    auto kinds = [&](const std::vector<int> &all) {
-        int n = 0;
-        for (int c : all)
-            n += r.count(c) > 0;
-        return num(n) + "/" + num(int(all.size()));
-    };
     // Read the cards from the catalog, so new heroes and cards appear without changes here.
-    const int self = Run::skillOf(0, r.hero);
-    const std::vector<int> skillCards{Run::skillOf(15, r.hero), Run::skillOf(16, r.hero)};
+    const int self = Run::heroCard(r.hero);
     auto of = [&](Category kind) {
         std::vector<int> all;
         for (int c = 0; c < int(r.catalog.size()); ++c)
             if (r.catalog[c].category == kind && r.shapeOf(c) < 0) all.push_back(c); // Special items belong to the hero.
         return all;
     };
-    const auto troops = of(Category::Troop), spells = of(Category::Spell), relics = of(Category::Artifact);
+    const auto troops = of(Category::Troop), relics = of(Category::Artifact);
     auto copies = [&](int c) {
         const Stock held = r.stock(c);
         return held[0] + held[1] + held[2] + held[3];
@@ -109,26 +111,26 @@ void Views::bag() {
     int owned = 0;
     for (int c : troops)
         owned += copies(c);
-    constexpr std::array<float, 4> rows{136, 266, 396, 526};
+    constexpr std::array<float, 3> rows{146, 306, 466};
     heading("ANH HÙNG", "", 0, rows[0], mint);
     entries.push_back({self, false, {72, rows[0], 300, cell}});
-    heading("KỸ NĂNG", kinds(skillCards), 3, rows[0], mint);
-    row(skillCards, 3, 2, rows[0]);
     heading("LÍNH", num(std::min(owned, r.maxSoldiers)) + "/" + num(r.maxSoldiers) + " ra trận", 0, rows[1], accents[1]);
     row(troops, 0, 3, rows[1]);
-    heading("PHÉP", kinds(spells), 3, rows[1], accents[2]);
-    row(spells, 3, 3, rows[1]);
+    heading("PHÉP", "Phím 1 đến 4", 3, rows[1], accents[2]);
+    for (int i = 0; i < spellCount; ++i)
+        entries.push_back({Run::spellCard(Spell(i)), false, {slot(3, 0).x + 76 * float(i), rows[1], 70, cell}});
     heading("CỔ VẬT", "", 0, rows[2], gold);
     text(num(int(r.progress.artifacts.size())) + "/" + num(int(relics.size())), slot(5, 0).x + cell, rows[2] - 15, 16, soft, 2);
     row(relics, 0, 6, rows[2]);
-    heading("PHƯỚC LÀNH", "", 0, rows[3], rgb(0xb48cff));
-    float at = 72;
+    heading("PHƯỚC LÀNH", "", 3, rows[0], rgb(0xb48cff));
+    const float start = slot(3, 0).x;
+    float at = start;
     for (int i = 0; i < boonCount; ++i)
         if (r.journal.boons[i]) {
-            entries.push_back({i, true, {at, rows[3], 60, 60}});
-            at += 72;
+            entries.push_back({i, true, {at, rows[0], 56, 60}});
+            at += 61;
         }
-    if (at == 72) text("Quái tinh anh và phòng bí mật cho phước lành.", 72, rows[3] + 24, 17, soft, 0);
+    if (at == start) text("Nhặt rương vàng để nhận phước lành.", start, rows[0] + 24, 17, soft, 0);
 
     // Choose with the mouse or the arrows. The nearest entry in that direction wins.
     auto same = [](const Entry &a, const Entry &b) { return a.id == b.id && a.boon == b.boon; };
@@ -162,13 +164,13 @@ void Views::bag() {
         if (on) DrawRectangleRec({b.x - 5, b.y - 5, b.width + 10, b.height + 10}, Fade(gold, .5f));
         if (e.boon) {
             skin::frame(b, on ? paper : rgb(0xb48cff), rgb(0x34304a), rgb(0x34304a), false);
-            art.boon(e.id, {b.x + 30, b.y + 28}, 5);
-            text("×" + num(r.journal.boons[e.id]), b.x + 54, b.y + 49, 16, paper, 2);
+            art.boon(e.id, {b.x + 28, b.y + 28}, 5);
+            text("×" + num(r.journal.boons[e.id]), b.x + 52, b.y + 49, 16, paper, 2);
             continue;
         }
         const Card &card = r.catalog[e.id];
         const int star = r.star(e.id);
-        const Color rank = card.category == Category::Artifact ? gold : star && e.id != self ? starColors[star - 1] : mint;
+        const Color rank = card.category == Category::Artifact ? gold : card.category == Category::Spell ? accents[2] : star && e.id != self ? starColors[star - 1] : mint;
         skin::frame(b, on ? paper : rank, star >= 3 ? rgb(0x57421f) : rgb(0x37334f), rgb(0x232136), false);
         const auto tag = elementOf(r, e.id);
         if (e.id == self) {
@@ -180,6 +182,13 @@ void Views::bag() {
                 text("Hệ " + tag->name + "   ·   Cấp " + num(r.journal.level), b.x + 122, b.y + 60, 16, tag->color, 0);
             } else
                 text("Cấp " + num(r.journal.level), b.x + 98, b.y + 60, 16, soft, 0);
+            continue;
+        }
+        if (card.category == Category::Spell) {
+            const int held = spellsHeld(r, e.id);
+            portrait(e.id, {b.x + b.width / 2, b.y + 36}, 64, false);
+            if (!held) DrawRectangleRec({b.x + 4, b.y + 4, b.width - 8, b.height - 8}, Fade(ink, .62f));
+            text("×" + num(held), b.x + b.width / 2, b.y + 78, 17, held ? paper : soft);
             continue;
         }
         portrait(e.id, {b.x + cell / 2, b.y + 42}, 66, on, star);
@@ -207,7 +216,7 @@ void Views::bag() {
     else
         portrait(e.id, {x, 190}, 120, true, star);
     static constexpr std::array<const char *, 4> names{"Anh hùng", "Lính", "Phép", "Cổ vật"};
-    text(e.boon ? "Phước lành" : card->category == Category::Hero && e.id != self ? "Kỹ năng" : names[int(card->category)], scene.x + 14, 138, 17, accent, 0);
+    text(e.boon ? "Phước lành" : names[int(card->category)], scene.x + 14, 138, 17, accent, 0);
     const auto tag = e.boon ? std::nullopt : elementOf(r, e.id);
     if (tag) {
         const std::string label = "Hệ " + tag->name;
@@ -249,12 +258,16 @@ void Views::bag() {
             if (troop && !hall)
                 line("Ra trận", num(int(std::count_if(r.allies.begin(), r.allies.end(), [&](auto &a) { return a.card == e.id; }))) + " lính", paper);
         }
+        if (card->category == Category::Spell) {
+            line("Đang có", "×" + num(spellsHeld(r, e.id)), paper);
+            line("Cách dùng", "Mỗi phép dùng một lần", paper);
+            line("Nhặt ở", "Hố tím trong phòng 1", paper);
+        }
         if (card->category == Category::Artifact) line("Thời hạn", "Đến khi bỏ cuộc", paper);
         if (e.id == self) {
             line("Cấp", num(r.journal.level) + "/" + num(r.maxLevel), paper);
             const int form = r.form(), last = int(r.evolveAt.size());
             line("Tiến hóa", form < last ? "Dạng tiếp theo ở cấp " + num(r.evolveAt[form]) : "Đã đạt dạng cuối", form < last ? paper : mint);
-            line("Thức tỉnh", grown ? "Đã đạt" : "Cần một kỹ năng sao Vàng", grown ? mint : paper);
             if (r.shapeOf(r.shapeCard(r.hero)) >= 0)
                 line("Đá tiến hóa", r.shifted() ? "Đang hóa hình" : r.ownsShape(r.hero) ? num(r.progress.stones[r.hero]) + " viên, nhấn E trong trận" : "Chưa có, thắng boss cả sáu ải",
                      r.shifted() ? mint : soft);
@@ -283,6 +296,9 @@ void Views::bag() {
 
     if (button({522, 642, 236, 44}, "Đóng   ·   B", true) || IsKeyPressed(KEY_ESCAPE)) bagOpen = false;
     text("Rê chuột hoặc dùng phím mũi tên để xem", 72, 664, 16, soft, 0);
-    if (hall) std::swap(r.cards, deck);
+    if (hall) {
+        std::swap(r.cards, deck);
+        std::swap(r.spells, magic);
+    }
 }
 } // namespace arena

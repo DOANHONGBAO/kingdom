@@ -131,13 +131,9 @@ bool Save::parse(Run &r) try {
     } else {
         j.at("hero").get_to(tmp.hero);
         j.at("room").get_to(tmp.room);
-        j.at("banned").get_to(tmp.banned);
         j.at("locked").get_to(tmp.locked);
-        if (tmp.hero < 0 || tmp.hero >= Run::heroCount || (tmp.locked != -1 && !real(tmp.locked)) ||
-            int(tmp.banned.size()) > r.maxBanned)
+        if (tmp.hero < 0 || tmp.hero >= Run::heroCount || (tmp.locked != -1 && !real(tmp.locked)))
             return false;
-        for (int c : tmp.banned)
-            if (c < 3 || c >= 9 || std::count(tmp.banned.begin(), tmp.banned.end(), c) != 1) return false;
     }
     if (version >= 3) {
         // Two dice until the rule of three. Such an offer keeps its cards and stars, and a reroll throws three.
@@ -153,9 +149,11 @@ bool Save::parse(Run &r) try {
         j.at("lockedStar").get_to(tmp.lockedStar);
         if (tmp.lockedStar < 1 || tmp.lockedStar > 4) return false;
     }
-    for (Pick &p : tmp.picks)
-        p.card = Run::skillOf(p.card, tmp.hero);
-    if (tmp.locked >= 0) tmp.locked = Run::skillOf(tmp.locked, tmp.hero);
+    if (j.contains("spells")) j.at("spells").get_to(tmp.spells);
+    for (int n : tmp.spells)
+        if (n < 0 || n > Run::maxSpells) return false;
+    Run::modernize(tmp.picks, tmp.spells);
+    if (!r.canTake(tmp.locked)) tmp.locked = -1;
     // Stages had three survival rooms once. The third is now the second, and the boss follows it.
     if (!j.contains("rooms")) {
         if (tmp.room > 4 || p.bestRoom > 3) return false;
@@ -180,9 +178,10 @@ bool Save::parse(Run &r) try {
         for (int i = 0; i < 3; ++i) {
             const int c = tmp.offers[i];
             if (artifacts ? (c < 9 || c > 14) && r.shapeOf(c) < 0
-                          : !real(c, tmp.stars[i]) || Run::skillOf(c, tmp.hero) != c)
+                          : !real(c, tmp.stars[i]))
                 return false;
         }
+    if (tmp.waiting == Phase::Cards) tmp.offers = {3, 4, 5}; // An older offer had spells and skills. Its stars stay.
     // Checked only when the fight goes on. A bad one costs the fight, not the save.
     if (j.contains("field") && tmp.waiting == Phase::Menu && tmp.room == 1) tmp.field = j.at("field").dump();
     // A campaign won before the eclipse levels existed opens the first one.
@@ -207,7 +206,7 @@ bool Save::parse(Run &r) try {
 
 void Save::enter(Run &r) {
     r.setHero(hero);
-    r.banned = banned; // Before resume(), which notes what the hero carries into the room.
+    r.spells = spells; // Before resume(), which notes what the hero carries into the room.
     r.locked = locked;
     r.lockedStar = lockedStar;
     if (!r.resume(picks, room)) return;
@@ -218,7 +217,7 @@ void Save::enter(Run &r) {
         r.choices = offers;
         r.stars = stars;
         r.dice = dice;
-        r.canReroll = reroll;
+        r.canReroll = reroll && rolled;
     }
 }
 bool Save::untouched(const Progress &p) const {
@@ -240,12 +239,6 @@ bool Save::setHero(Run &r, int id, bool anew) {
     if (!anew && id != hero && underway(r.progress)) return false;
     if (!r.setHero(id)) return false;
     hero = id;
-    for (Pick &p : picks)
-        p.card = Run::skillOf(p.card, id);
-    if (waiting == Phase::Cards)
-        for (int &c : offers)
-            c = Run::skillOf(c, id);
-    if (locked >= 0) locked = Run::skillOf(locked, id);
     return true;
 }
 bool Save::write(const Run &r) try {
@@ -256,7 +249,7 @@ bool Save::write(const Run &r) try {
         room = over ? 1 : r.room;
         Deck deck = over ? Deck{} : r.kept();
         picks = std::move(deck.cards);
-        banned = std::move(deck.banned);
+        spells = deck.spells;
         locked = deck.locked;
         lockedStar = deck.lockedStar;
         waiting = (r.phase == Phase::Chest || (r.phase == Phase::Cards && !r.midRoom()) || r.phase == Phase::Artifacts)
@@ -284,7 +277,7 @@ bool Save::write(const Run &r) try {
         levels.push_back(pick.star);
     }
     Json state = {
-        {"version", 4}, {"weapon", int(r.weapon)},       {"hero", hero},       {"room", room}, {"rooms", Run::lastRoom},            {"banned", banned},
+        {"version", 4}, {"weapon", int(r.weapon)},       {"hero", hero},       {"room", room}, {"rooms", Run::lastRoom},            {"spells", spells},
         {"locked", locked},   {"picks", ids},     {"phase", int(waiting)},   {"offers", shown},
         {"dice", dice}, {"rolled", rolled}, {"stars", levels}, {"offerStars", stars}, {"lockedStar", lockedStar},
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},

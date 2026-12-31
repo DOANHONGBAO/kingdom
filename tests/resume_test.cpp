@@ -33,7 +33,7 @@ void play(Run &run, int ticks, bool stop = false) { // Walks in circles and take
 bool same(const Run &a, const Run &b) {
     return a.journal.level == b.journal.level && a.journal.xp == b.journal.xp && a.journal.shards == b.journal.shards &&
            a.journal.boons == b.journal.boons && a.journal.kills == b.journal.kills && a.journal.rolls == b.journal.rolls &&
-           a.cards == b.cards && a.banned == b.banned && a.locked == b.locked && a.kills == b.kills;
+           a.cards == b.cards && a.spells == b.spells && a.locked == b.locked && a.kills == b.kills;
 }
 } // namespace
 
@@ -130,12 +130,12 @@ int main(int, char **argv) {
         play(event, 600);
         event.portal = {event.player.x, event.player.y, 10, true};
         event.tick();
-        rule(event.phase == Phase::Event && store(event, copy), "A secret room is open");
+        rule(event.phase == Phase::Event && store(event, copy), "The pit is open");
         Run next(argv[1], 78);
         Save back;
         load(next, back);
         back.enter(next);
-        rule(next.phase == Phase::Event && next.secret == event.secret && next.boonOffer == event.boonOffer && next.decide(2), "It is still open");
+        rule(next.phase == Phase::Event && next.spellOffer == event.spellOffer && next.decide(2), "It is still open");
     }
     { // Every stage, with forts, elites and every hero.
         bool ok = true;
