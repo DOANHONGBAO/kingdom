@@ -721,6 +721,83 @@ void effects(Run &r, Views &view, Art &art, int scene) {
     std::cout << "scene " << scene << ": " << total / frames << " ms average, " << worst << " ms worst, "
               << crowd << " actors, " << peak << " effects\n";
 }
+// Captures identical battle fixtures with the installed art and with an opt-in style sample.
+void styleSample(Run &r, Art &current, const fs::path &sample) {
+    Art candidate(fs::path{}, sample / "maps");
+    for (const auto key : {"hero1", "hero1e", "ally5", "enemy0", "boss0", "boss0c"})
+        check(candidate.drawn(key) && candidate.size(key).x == current.size(key).x &&
+              candidate.size(key).y == current.size(key).y);
+    const Texture2D tile = LoadTexture((sample / "floor.png").string().c_str());
+    const Texture2D orb = LoadTexture((sample / "bullet.png").string().c_str());
+    check(tile.id && orb.id);
+    SetTextureFilter(tile, TEXTURE_FILTER_POINT);
+    SetTextureFilter(orb, TEXTURE_FILTER_POINT);
+    r.progress.bestRoom = 3;
+    check(r.resume({5}, 4) && r.enemies.size() == 1 && r.allies.size() == 1);
+    auto &boss = r.enemies.front();
+    boss.x = 778; boss.y = 303; boss.age = 1.6f; boss.faceLeft = true;
+    r.enemies.reserve(2);
+    Enemy goblin;
+    goblin.kind = Kind::Walker;
+    goblin.breed = -1;
+    goblin.id = 9;
+    goblin.x = 525; goblin.y = 326;
+    goblin.hp = goblin.maxHp = 50;
+    goblin.radius = 17; goblin.age = 1.2f;
+    r.enemies.push_back(goblin);
+    r.allies.front().x = 542;
+    r.allies.front().y = 468;
+    r.player.aimX = 1;
+    for (Vec at : {Vec{710, 367}, {754, 396}, {819, 389}, {870, 355}, {691, 436}, {744, 462}, {803, 436}})
+        r.shots.push_back({at.x, at.y, -150, 100, 6, 1, 1, true});
+    const auto pattern = r.shots;
+    constexpr float time = 1.1f;
+    for (int phase : {100, 25})
+        for (bool sampleArt : {false, true}) {
+            auto &look = sampleArt ? candidate : current;
+            auto &lord = r.enemies.front();
+            lord.hp = lord.maxHp * phase / 100.f;
+            // Trigger the real second boss pose with a telegraph outside the capture area.
+            r.warnings = phase == 25 ? std::vector<Warning>{{r.left + 80, r.top + 80, 12, 1, 1, 0}}
+                                     : std::vector<Warning>{};
+            r.shots = sampleArt ? std::vector<Shot>{} : pattern;
+            // Flush both back buffers so the screenshot always belongs to this fixture.
+            for (int frame = 0; frame < 3; ++frame) {
+                BeginDrawing();
+                ClearBackground(rgb(0x171d24));
+                BeginMode2D({{640, 395}, {r.player.x, r.player.y}, 0, 1});
+                if (!sampleArt) look.field(r, time);
+                else {
+                    for (int y = 0; y < 14; ++y)
+                        for (int x = 0; x < 11; ++x)
+                            DrawTextureEx(tile, {float(x * 128), float(y * 96 - 16)}, 0, 2, WHITE);
+                    DrawCircleGradient(640, 410, 178, {54, 101, 106, 51}, BLANK);
+                    DrawCircleGradient(778, 292, 196, {134, 56, 36, 52}, BLANK);
+                    DrawRectangleGradientH(0, 0, 350, 750, {10, 12, 18, 165}, BLANK);
+                    DrawRectangleGradientH(980, 0, 300, 750, BLANK, {10, 12, 18, 165});
+                }
+                look.actors(r, time, sampleArt ? 1.27f : 1.f);
+                if (sampleArt)
+                    for (const Shot &s : pattern) {
+                        DrawCircleGradient(int(s.x), int(s.y), 20, {225, 38, 59, 119}, BLANK);
+                        DrawTextureEx(orb, {s.x - 12, s.y - 12}, 0, 1, WHITE);
+                    }
+                EndMode2D();
+                DrawRectangle(410, 646, 460, 41, Fade(rgb(0x0e141b), .93f));
+                DrawRectangle(424, 674, 432, 4, rgb(0x47343d));
+                DrawRectangle(424, 674, 432 * phase / 100, 4, rgb(0xda4a51));
+                const char *name = TextFormat("ASH LORD    %d%%", phase);
+                DrawText(name, 640 - MeasureText(name, 16) / 2, 655, 16, rgb(0xeae4d7));
+                EndDrawing();
+            }
+            Image image = LoadImageFromScreen();
+            check(ExportImage(image, TextFormat("%s-%d.png", sampleArt ? "sample" : "current", phase)));
+            UnloadImage(image);
+        }
+    UnloadTexture(orb);
+    UnloadTexture(tile);
+}
+
 // Kingdom.exe --march N sends the foes of stage N, then its boss, at a standing player from both
 // sides and saves every fifth frame. It fails when a body that comes closer looks away.
 void march(Run &r, Views &view, int stage) {
@@ -817,7 +894,8 @@ int main(int argc, char **argv) try {
 #ifdef KINGDOM_DEV
     const bool showcase = mode == "--effects" && argc > 2;
     const bool parade = mode == "--march" && argc > 2;
-    test |= showcase || parade;
+    const bool style = mode == "--style-sample";
+    test |= showcase || parade || style;
 #endif
     SetConfigFlags(test ? FLAG_WINDOW_HIDDEN : FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Kingdom  |  Eclipse");
@@ -860,6 +938,10 @@ int main(int argc, char **argv) try {
     auto tracks = base / "assets_cc0/music";
     if (!fs::is_directory(tracks)) tracks = source / "assets_cc0/music";
 #ifdef KINGDOM_DEV
+    if (style) {
+        styleSample(r, art, source / "assets_custom/style_sample");
+        return 0;
+    }
     if (showcase) {
         effects(r, view, art, std::clamp(std::atoi(argv[2]), 0, 9));
         return 0;

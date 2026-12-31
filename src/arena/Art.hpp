@@ -69,7 +69,7 @@ class Art {
     void evolution(const Run &r, float t) const;
     bool shapeShot(const Run &r, const Shot &s, float t) const;
     void shot(const Shot &s, float t) const;
-    void actors(const Run &r, float t) const;
+    void actors(const Run &r, float t, float bossVisualScale = 1.f) const;
     std::string foeKey(const Run &r, const Enemy &e) const;
     float foeHeight(const Run &r, const Enemy &e) const; // Screen pixels, bosses included.
     // OmenArt.cpp

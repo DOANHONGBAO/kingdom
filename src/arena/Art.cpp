@@ -337,7 +337,7 @@ void Art::numbers() const {
         DrawTextEx(face, text, {x, y}, px, 0, Fade(heavy ? rgb(0xffd23c) : WHITE, fade));
     }
 }
-void Art::actors(const Run &r, float t) const {
+void Art::actors(const Run &r, float t, float bossVisualScale) const {
     fx.ground(r);
     for (auto &w : r.warnings) {
         const float amount = 1 - w.remaining / w.duration;
@@ -413,6 +413,11 @@ void Art::actors(const Run &r, float t) const {
             const float feet = y + h / 2;
             key += "c";
             h = 2 * size(key).y;
+            y = std::round(feet - h / 2);
+        }
+        if (big && bossVisualScale != 1.f) {
+            const float feet = y + h / 2;
+            h = std::round(h * bossVisualScale);
             y = std::round(feet - h / 2);
         }
         if (cast && e.age < .4f) { // It rises out of a glowing seal.
