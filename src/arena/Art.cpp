@@ -323,6 +323,8 @@ std::string Art::foeKey(const Run &r, const Enemy &e) const {
         }
     if (e.ward) return "voidobelisk";
     const std::string key = e.breed >= 0 ? r.breeds[e.breed].sprite : "enemy" + std::to_string(3 * ((r.progress.stage - 1) % 3) + int(e.kind));
+    if (r.escort(e) == Trait::Herald && e.tell > 0 && drawn(key + "c")) return key + "c"; // Calling.
+    if (r.escort(e) == Trait::Guard && e.bulwark <= 0 && drawn(key + "b")) return key + "b"; // Without its shield.
     return e.affix != Affix::None && drawn(key + "x") ? key + "x" : key; // Elites have a larger drawing of their own.
 }
 // A beaten foe tips over backwards, slides and fades.
@@ -359,6 +361,7 @@ void Art::numbers() const {
 void Art::actors(const Run &r, float t) const {
     fx.ground(r);
     bossGround(r, t);
+    escortGround(r, t);
     for (auto &w : r.warnings) {
         const float amount = 1 - w.remaining / w.duration;
         DrawCircleV({w.x, w.y}, w.radius, Fade(rgb(0xff3b37), .18f + amount * .23f));
@@ -427,7 +430,7 @@ void Art::actors(const Run &r, float t) const {
         const Enemy *lord; // Drawn from its own sheet.
         float squash;
     };
-    std::vector<Lit> struck;
+    std::vector<Lit> struck, frenzied;
     for (auto &e : r.enemies) {
         bool big = e.kind == Kind::Boss;
         if (e.veil > 0 || helper(r, e, t)) continue;
@@ -442,6 +445,7 @@ void Art::actors(const Run &r, float t) const {
         const bool acts = staged(key); // Has a sheet of poses.
         // A boss towers over its unchanged hit circle.
         float y = std::round(acts ? e.y + std::min(84.f, h * .36f) - h / 2 : e.y - (big ? h * .14f : 0)), squash = 1;
+        if (cast && r.escort(e) != Trait::None) y = std::round(e.y + 35 - h / 2); // Its poses differ in height, its feet do not.
         if (e.hop > 0) y -= std::round((big ? 120.f : 46.f) * std::sin(PI * (1 - e.hop / e.hopSpan)));
         if (big && !acts && has(key + "c") && (e.tell > 0 || e.cast > 0 || e.guard > 0)) { // The pose while he calls an attack.
             const float feet = y + h / 2;
@@ -462,11 +466,13 @@ void Art::actors(const Run &r, float t) const {
                                  : std::min(h * .43f, e.radius * 1.25f);
         if (e.role != Enemy::Decoy && e.hop <= 0) // A copy has no shadow.
             DrawEllipse(int(e.x), int(y + (cast ? h * .5f - 3 : h * .39f)), girth, cast ? girth * .3f : h * .14f, Fade(BLACK, .35f));
-        const Color tint = e.role ? Fade(rgb(0xc9a6ff), e.role == Enemy::Decoy ? .8f : 1.f) : e.flash > 0 && !cast ? rgb(0xff957c) : e.chill > 0 ? rgb(0x8ccfff) : WHITE;
+        const Color tint = e.role ? Fade(rgb(0xc9a6ff), e.role == Enemy::Decoy ? .8f : 1.f) : e.flash > 0 && !cast ? rgb(0xff957c) : r.raging(e) ? rgb(0xff7468) : e.chill > 0 ? rgb(0x8ccfff) : WHITE;
         if (acts) lord(key, r, e, {e.x, y + h / 2}, 2, squash, tint);
         else draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft, tint);
         if (big) mood(e, acts ? y + h * .1f : y, acts ? h * .8f : h, t);
         if (e.flash > 0 && cast) struck.push_back({key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft, acts ? &e : nullptr, squash});
+        if (r.raging(e) && cast) frenzied.push_back({key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft, nullptr, squash});
+        escortMarks(r, e, t);
         if (e.chill > 0) // Ice clings to the feet.
             for (int k = -1; k <= 1; ++k) {
                 const float x = std::round(e.x + k * h * .2f), foot = std::round(y + h * .42f);
@@ -482,7 +488,7 @@ void Art::actors(const Run &r, float t) const {
             for (int k = 0; k < 2; ++k)
                 DrawRing({e.x, y}, h * .56f + 5 * k, h * .56f + 3 + 5 * k, t * 90 * (k ? -1 : 1), t * 90 * (k ? -1 : 1) + 290, 48,
                          Fade(e.shift > 0 ? rgb(0xffe07a) : rgb(0xe58aff), .85f));
-        if (e.daze > 0) // Stars circle over a stunned head.
+        if (e.daze > 0 || (!big && e.tired > 0)) // Stars circle over a stunned head.
             for (int k = 0; k < 3; ++k) {
                 const float turn = t * 6 + k * 2 * PI / 3;
                 const int x = int(e.x + h * .3f * std::cos(turn)), top = int(y - h * .56f + h * .08f * std::sin(turn));
@@ -497,8 +503,10 @@ void Art::actors(const Run &r, float t) const {
                           rgb(0xff9075));
         }
     }
-    if (!struck.empty()) {
+    if (!struck.empty() || !frenzied.empty()) {
         BeginBlendMode(BLEND_ADDITIVE);
+        for (auto &s : frenzied) // Blood-red all over, dark coats too.
+            draw(s.key, s.at, s.tall, s.frame, s.flip, rgb(0xb01408));
         for (auto &s : struck)
             if (s.lord) lord(s.key, r, *s.lord, {s.at.x, s.at.y + s.tall / 2}, 2, s.squash, Fade(rgb(0xffe0d0), .55f));
             else draw(s.key, s.at, s.tall, s.frame, s.flip, rgb(0xffe0d0));

@@ -118,6 +118,11 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
             if (e.ward || e.veil > 0 || e.hop > 0 || e.tired > 0) continue;
             const float gap = std::hypot(e.x - x, e.y - y) - e.radius - p.radius;
             if (gap < 14) cost += 40 * k;
+            if (e.slash > 0 && e.slash < t + .12f) { // The marked line of a foe that blinked.
+                const float ex = x - e.x, ey = y - e.y;
+                const float along = ex * e.heading.x + ey * e.heading.y, off = std::abs(ey * e.heading.x - ex * e.heading.y);
+                if (along > -30 && along < e.slashReach() + p.radius && off < e.slashHalf() + p.radius) cost += 60 * k;
+            }
             if (e.cast > 0 || e.charge > 0) {
                 const float ex = x - e.x, ey = y - e.y;
                 const float along = ex * e.heading.x + ey * e.heading.y, off = std::abs(ey * e.heading.x - ex * e.heading.y);

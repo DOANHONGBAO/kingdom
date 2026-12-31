@@ -674,6 +674,8 @@ void Run::beginRoom() {
     cuts_ = 0;
     revived_ = fallen_ = false;
     stones_.clear();
+    escortTick_ = 0;
+    paired_ = false;
     beginLaws();
     refresh();
     for (std::size_t i = 0; i < allies.size(); ++i) { // Already in place when the room opens.
@@ -934,9 +936,13 @@ void Run::spawn(Kind kind) {
         empower(e);
         cue({Cue::Roar, e.x, e.y});
     } else {
+        e.breed = pickBreed(kind);
+        if (const int helper = nextEscort(); helper >= 0) {
+            e.breed = helper;
+            e.kind = kind = breeds[helper].kind;
+        }
         const auto &s = stats_[static_cast<int>(kind)];
         const float extra = threat_ * float(depth());
-        e.breed = pickBreed(kind);
         const Breed &b = breeds[e.breed];
         e.radius = s.radius * b.radius;
         e.cooldown = s.period * random(.45f, 1.f);
@@ -944,6 +950,11 @@ void Run::spawn(Kind kind) {
         e.speed = s.speed * b.speed * (1 + extra * .32f);
         placeOutsideView(e);
         empower(e);
+        if (b.trait == Trait::Herald) e.cooldown = 1; // Its first call comes soon.
+        if (b.trait == Trait::Guard) {
+            e.bulwark = e.maxBulwark = e.maxHp * escorts_.shield;
+            e.facing = std::atan2(player.y - e.y, player.x - e.x);
+        }
     }
     enemies.push_back(e);
 }
@@ -1078,12 +1089,12 @@ void Run::stun(Enemy &e, float scale) {
     const bool big = e.kind == Kind::Boss;
     e.daze = std::min(2.f, traits_.stun * scale * (1 + knack_)) * (big ? traits_.bossStun : 1);
     e.steady = e.daze + (big ? traits_.bossRest : traits_.rest);
-    e.charge = 0;
+    e.charge = e.slash = 0;
 }
 
 void Run::wound(Enemy &e, float power, int card) {
     // Heroes who fight from afar thin out a pack faster. Bosses take the plain blow.
-    if (e.kind != Kind::Boss && card >= 0 && card == heroCard(hero)) power *= pressed() || (trial() && !melee(hero)) ? crowd_[hero] : firstCrowd_[hero];
+    if (e.kind != Kind::Boss && card >= 0 && card == heroCard(hero)) power *= foeFactor();
     strike(e, power, card);
     const float lift = kindred(card) ? elements_.kindred : 1;
     switch (element(card)) {
@@ -1135,6 +1146,7 @@ int Run::explode(float x, float y, float radius, float power, bool hostile, int 
         for (auto &e : enemies)
             if (e.hp > 0 && touches(x - e.x, y - e.y, radius + e.radius)) {
                 ++hit;
+                if (e.bulwark > 0 && parry(e, {x, y}, power * share(e, card, volley), card)) continue;
                 wound(e, power * share(e, card, volley), card);
                 if (burning) ignite(e, card);
                 if (ownerOf(card) == 4 || (hero == 4 && ((card == 6 && active(11)) || (card == 4 && active(12)))))
@@ -1147,7 +1159,7 @@ int Run::explode(float x, float y, float radius, float power, bool hostile, int 
 void Run::updateEnemies() {
     const Vec camera = cameraCenter();
     busy_ = int(std::count_if(enemies.begin(), enemies.end(), [](auto &e) {
-        return e.kind != Kind::Boss && (e.cast > 0 || e.charge > 0 || e.hop > 0 || e.veil > 0);
+        return e.kind != Kind::Boss && (e.cast > 0 || e.charge > 0 || e.hop > 0 || e.veil > 0 || e.slash > 0);
     }));
     for (Enemy &e : enemies) {
         voice_ = Style::None;
@@ -1157,6 +1169,7 @@ void Run::updateEnemies() {
         const Trait trait = e.breed < 0 || e.affix != Affix::None ? Trait::None : breeds[e.breed].trait;
         e.flash = std::max(0.f, e.flash - dt);
         e.steady = std::max(0.f, e.steady - dt);
+        e.fervor = std::max(0.f, e.fervor - dt);
         if (e.burn > 0) {
             const float flash = e.flash; // Burning has its own flames instead of a hit flash.
             strike(e, e.burnPower * dt, e.burnCard);
@@ -1189,10 +1202,25 @@ void Run::updateEnemies() {
                 e.x = e.goal.x;
                 e.y = e.goal.y;
                 e.faceLeft = player.x < e.x;
+                if (e.kind != Kind::Boss) {
+                    e.heading = unit(player.x - e.x, player.y - e.y);
+                    e.slash = Enemy::slashTime;
+                }
             }
             continue;
         }
-        e.cooldown -= dt;
+        if (e.kind != Kind::Boss) {
+            e.trail = std::max(0.f, e.trail - dt);
+            if (e.slash > 0) {
+                if ((e.slash -= dt) <= 0) lash(e, power);
+                continue;
+            }
+            if (e.tired > 0) { // After its own blow, or after a great shield broke.
+                e.tired -= dt;
+                continue;
+            }
+        }
+        e.cooldown -= raging(e) ? dt * escorts_.speed : dt;
         if (e.orbit >= 0) { // Circles its boss and shoots.
             const Enemy *lord = boss();
             if (!lord) continue;
@@ -1207,7 +1235,8 @@ void Run::updateEnemies() {
             }
             continue;
         }
-        const float stride = dt * (1 - e.slow);
+        // A marked rush keeps its length, or the lane would lie.
+        const float stride = dt * (1 - e.slow) * (raging(e) && e.cast <= 0 && e.charge <= 0 ? escorts_.speed : 1);
         if (!e.sentinel && e.kind != Kind::Boss && !touches(camera.x - e.x, camera.y - e.y, recycleRange_))
             placeOutsideView(e);
         const float dx = player.x - e.x, dy = player.y - e.y;
@@ -1223,6 +1252,8 @@ void Run::updateEnemies() {
                 d = e.heading;
                 look = d.x * 100;
             }
+        } else if (trait >= Trait::Herald) {
+            driveEscort(e, power, d, forward, strafe, look);
         } else if (trait == Trait::Charge && driveCharge(e, d, forward, look)) {
             // Winding up or rushing.
         } else if (e.breed >= 0 && !e.sentinel) {
@@ -1625,6 +1656,10 @@ int Run::slash(float x, float y, float reach, float power, int card, bool gold, 
     for (auto &e : enemies)
         if (e.hp > 0 && (arc > 0 ? faced(e, reach, arc) : touches(e.x - x, e.y - y, reach + e.radius))) {
             ++hit;
+            if (e.bulwark > 0 && parry(e, {x, y}, power, card, true)) {
+                if (owner == 4) stun(e); // The hammer shakes the arm behind the shield.
+                continue;
+            }
             wound(e, power, card);
             if (owner == 4) stun(e);
             if (owner == 3 && gold && active(10)) ignite(e, card);
@@ -1750,6 +1785,18 @@ void Run::updateShots() {
             hurt(shot.damage, unit(shot.vx, shot.vy));
             return true;
         }
+        for (auto &e : enemies) { // A great shield covers more than its bearer, and nothing pierces it.
+            if (e.bulwark <= 0 || e.hp <= 0 || shot.vx * std::cos(e.facing) + shot.vy * std::sin(e.facing) >= 0 ||
+                !touches(e.x - shot.x, e.y - shot.y, e.radius + Enemy::shieldReach + 8 + shot.radius))
+                continue;
+            if (shot.blast > 0) {
+                if (std::abs(std::remainder(std::atan2(shot.y - e.y, shot.x - e.x) - e.facing, circle)) > Enemy::shieldArc || e.daze > 0) continue;
+                explode(shot.x, shot.y, shot.blast, shot.damage, false, shot.card, shot.burning);
+                if (shot.card == 2 && shifted()) openWell(shot.x, shot.y, shot.blast * 2);
+                return true;
+            }
+            if (parry(e, {shot.x, shot.y}, shot.damage, shot.card)) return true;
+        }
         for (auto &e : enemies) {
             if (e.hp <= 0 || e.id == shot.hit ||
                 !touches(e.x - shot.x, e.y - shot.y, e.radius + shot.radius))
@@ -1838,6 +1885,7 @@ void Run::tick(float dx, float dy, bool dash) {
         cue({Cue::Kill, e.x, e.y, e.faceLeft ? -1.f : 1.f, 0, e.radius, e.kind == Kind::Boss || e.ward ? -1 : e.breed >= 0 ? e.breed : -2 - int(e.kind)});
         return true;
     });
+    calm();
     enemies.insert(enemies.end(), young.begin(), young.end());
     if (ended()) return;
     if (journal.rolls > 0) {

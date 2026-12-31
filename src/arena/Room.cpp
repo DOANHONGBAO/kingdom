@@ -42,7 +42,7 @@ std::string Run::freeze() const {
         if (e.hp <= 0 || e.kind == Kind::Boss || e.role != Enemy::Plain) continue;
         // By the name of its sprite, because the order of the breeds may change.
         foes.push_back({e.breed < 0 ? "" : breeds[e.breed].sprite, int(e.kind), int(e.affix), tenth(e.x), tenth(e.y), e.hp, e.maxHp,
-                        e.speed, e.radius, e.power, e.wrath, e.small, e.sentinel});
+                        e.speed, e.radius, e.power, e.wrath, e.small, e.sentinel, e.bulwark});
     }
     for (const Drop &d : drops)
         loot.push_back({tenth(d.x), tenth(d.y), tenth(d.age), d.chest});
@@ -129,6 +129,10 @@ bool Run::thaw(const std::string &kept) try {
         e.wrath = whole(f.at(10), 0, 1 << 30);
         e.small = f.at(11);
         e.sentinel = f.at(12);
+        if (escort(e) == Trait::Guard) {
+            e.maxBulwark = e.maxHp * escorts_.shield;
+            e.bulwark = f.size() > 13 ? number(f.at(13), 0, e.maxBulwark) : e.maxBulwark; // Absent in older saves.
+        }
         e.cooldown = 1 + .3f * float(foes.size() % 8); // Not all at once.
         foes.push_back(e);
     }
@@ -209,6 +213,8 @@ bool Run::thaw(const std::string &kept) try {
     }
     nextId_ = int(foes.size()) + 1;
     enemies = std::move(foes);
+    for (auto &e : enemies)
+        e.facing = std::atan2(player.y - e.y, player.x - e.x);
     drops = std::move(loot);
     gems = std::move(stones);
     supplies = std::move(chests);

@@ -107,9 +107,13 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| Q1 | Mỗi ải có 7 đến 8 loại quái riêng. Vài loại chỉ xuất hiện sau 30% thời gian của phòng 1 và trong các phòng boss. Danh sách nằm ở mục `breeds` của `data/arena.json`. | Trang, số lượng là đề xuất |
+| Q1 | Mỗi ải có 9 đến 10 loại quái riêng. Vài loại chỉ xuất hiện sau 30% thời gian của phòng 1 và trong các phòng boss. Danh sách nằm ở mục `breeds` của `data/arena.json`. | Trang, số lượng là đề xuất |
 | Q2 | Quái tách đôi sinh hai con nhỏ khi chết. Con nhỏ không tách tiếp và không rơi ngọc hay vàng. | Đề xuất |
 | Q3 | Quái nổ để lại một vòng báo đòn 0,8 giây rồi mới nổ. Quái húc dừng 0,6 giây, vạch đường đỏ rồi mới lao. | Đề xuất |
+| Q4 | Quái cầm cờ (mỗi ải một loại) không tự đánh, chỉ chạy giữ khoảng cách. Nó đứng lại 0,9 giây để gọi, vòng vàng báo tầm. Quái thường trong tầm nổi điên 5 giây: đỏ rực, nhanh hơn 30%, đánh đau gấp 1,5 lần và chỉ nhận 60% sát thương. Hạ kẻ cầm cờ thì cả bầy hết điên ngay. Không tác động lên tinh anh, hộ vệ pháo đài và boss. | Trang, con số là đề xuất |
+| Q5 | Quái mang khiên (mỗi ải một loại) đứng chắn giữa tướng và kẻ cầm cờ hoặc quái bắn xa. Cung xanh nhạt là phía được che, số mảnh còn lại là độ bền. Khiên chặn mọi viên đạn từ phía trước, kể cả đạn xuyên. Đòn chém phá khiên mạnh gấp 3 lần đạn. Khiên xoay chậm nên có thể vòng ra sau. Khiên vỡ thì quái choáng 1,8 giây. Đang choáng thì không chặn được. | Trang, con số là đề xuất |
+| Q6 | Kẻ cầm cờ và quái mang khiên chỉ ra ở phòng 1, đi thành cặp và thay chỗ quái thường nên tổng số quái không tăng. Ải 1 từ giây 75, ải 2 từ giây 40, mỗi lúc tối đa một cặp. Ải 3 đến 6 từ giây 25, tối đa hai cặp. Chỉ số ở `escorts` của `data/arena.json`. | Đề xuất |
+| Q7 | Quái dịch chuyển biến mất 0,5 giây (bóng trên đất báo chỗ hiện), hiện sát người, vạch đường đỏ 0,45 giây rồi chém dọc đường đó. Chém xong nó khựng 0,5 giây. Tinh anh hệ lửa cũng vậy, đường chém dài hơn. | Trang, con số là đề xuất |
 | B1 | Boss phụ có hai thanh máu, boss chính có năm. Mỗi thanh thêm chiêu mới. Khi mất một thanh, boss miễn sát thương 1,5 giây. Một đòn không thể bỏ qua cả thanh. | Trang, thời gian miễn sát thương là đề xuất |
 | B2 | Phòng boss là một vòng tròn bán kính 620, không ra ngoài được. Vòng hẹp lại 90 ở thanh cuối của boss chính. | Đề xuất |
 | B3 | Chiêu ra theo thứ tự ngẫu nhiên và có đòn nhử, nhưng mọi đòn mạnh đều báo trước: vòng đỏ, đường lao, vạch của tia quét, vòng sáng an toàn. `balance_test` cho một người chơi máy né đòn để chắc boss nào cũng thắng được với máu thường. | Đề xuất |
