@@ -658,7 +658,7 @@ class Run {
     int portalTick_{-1};
     std::mt19937 rng_;
     int ticks_{}, limit_{}, nextId_{}, maxEnemies_{};
-    float shotClock_{}, spawnClock_{}, spellClock_{}, bossClock_{}, regen_{};
+    float shotClock_{}, spawnClock_{}, spellClock_{}, bossClock_{}, regen_{}, haste_{1};
     float spawnPeriod_{}, shotSpeed_{}, hostileSpeed_{}, dashTime_{}, dashSpeed_{}, immunity_{};
     float threat_{}, waveGrowth_{}, shotRadius_{}, shotLife_{}, minSpawnPeriod_{};
     float warningTime_{}, spellPeriod_{}, dashBase_{};

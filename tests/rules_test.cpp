@@ -1234,6 +1234,13 @@ void evolution() {
                 high.player.maxHp == low.player.maxHp + 8 && high.player.damage > low.player.damage * 2.2f;
     }
     rule(plain, "X7 levels raise damage and health, never speed, dash or shield");
+    {
+        Run plainRun(data, 4), blessed(data, 4);
+        blessed.journal.boons[1] = 10;
+        plainRun.start();
+        blessed.start();
+        rule(std::abs(plainRun.player.firePeriod / blessed.player.firePeriod - 2) < .01f, "X10 ten blessings of +10% attack speed double it, and never multiply");
+    }
 
     Run back = playing(6);
     back.journal.level = back.entry.level = 29;

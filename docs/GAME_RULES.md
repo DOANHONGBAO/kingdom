@@ -31,6 +31,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | X7 | Lên cấp chỉ tăng sát thương và máu: mỗi cấp cộng 0,6% sát thương, cứ 15 cấp cộng 1 máu tối đa, mỗi lần tiến hóa cộng thêm 15% sát thương. Tốc chạy, hồi lướt, hồi phép và tầm đánh không đổi theo cấp, chỉ đổi theo thẻ, cây kỹ năng, cổ vật và phước lành. Cứ hai lần tiến hóa thì tên của xạ thủ xuyên thêm một quái và thợ máy dựng thêm một ụ súng. | Trang, các con số là đề xuất |
 | X8 | Mỗi lần tiến hóa mở một chiêu và giữ các chiêu trước. Lần 1: mọi đòn đánh kèm đòn phụ riêng của hero. Lần 2: vật hộ vệ bay quanh người. Lần 3: lướt gây nổ ở hai đầu, đòn phụ nhiều hơn. Lần 4: cứ 15 giây nhật thực đánh mọi quái trên màn hình. | Đề xuất |
 | X9 | Bấm **E** trong trận để dùng một đá tiến hóa: hero hóa hình 10 giây, đánh nhanh hơn và có đòn mạnh hơn, rồi trở lại dạng tiến hóa. Viên đá mất ngay khi bấm. | Trang, phím là đề xuất |
+| X10 | Các nguồn tăng tốc đánh cộng vào nhau, không nhân chồng: mười phước lành +10% là gấp đôi. Nhịp đánh gốc là 0,36 giây, nhân với hệ số riêng của từng hero. | Trang muốn đánh chậm lại, con số là đề xuất |
 
 ## 2a. Đá tiến hóa
 
@@ -114,7 +115,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | Q5 | Quái mang khiên (mỗi ải một loại) đứng chắn giữa tướng và kẻ cầm cờ hoặc quái bắn xa. Cung xanh nhạt là phía được che, số mảnh còn lại là độ bền. Khiên chặn mọi viên đạn từ phía trước, kể cả đạn xuyên. Đòn chém phá khiên mạnh gấp 3 lần đạn. Khiên xoay chậm nên có thể vòng ra sau. Khiên vỡ thì quái choáng 1,8 giây. Đang choáng thì không chặn được. | Trang, con số là đề xuất |
 | Q6 | Kẻ cầm cờ và quái mang khiên chỉ ra ở phòng 1, đi thành cặp và thay chỗ quái thường nên tổng số quái không tăng. Ải 1 từ giây 75, ải 2 từ giây 40, mỗi lúc tối đa một cặp. Ải 3 đến 6 từ giây 25, tối đa hai cặp. Chỉ số ở `escorts` của `data/arena.json`. | Đề xuất |
 | Q7 | Quái dịch chuyển biến mất 0,5 giây (bóng trên đất báo chỗ hiện), hiện sát người, vạch đường đỏ 0,45 giây rồi chém dọc đường đó. Chém xong nó khựng 0,5 giây. Tinh anh hệ lửa cũng vậy, đường chém dài hơn. | Trang, con số là đề xuất |
-| B1 | Boss phụ có hai thanh máu, boss chính có năm. Mỗi thanh thêm chiêu mới. Khi mất một thanh, boss miễn sát thương 1,5 giây. Một đòn không thể bỏ qua cả thanh. | Trang, thời gian miễn sát thương là đề xuất |
+| B1 | Boss phụ có hai thanh máu, boss chính có ba ở ải 1 và 2, năm ở ải 3–6. Ở ải 1 và 2, thanh đầu gộp mọi chiêu của ba thanh đầu trước đây. Mỗi thanh thêm chiêu mới. Khi mất một thanh, boss miễn sát thương 1,5 giây. Một đòn không thể bỏ qua cả thanh. | Trang, thời gian miễn sát thương là đề xuất |
 | B2 | Phòng boss là một vòng tròn bán kính 620, không ra ngoài được. Vòng hẹp lại 90 ở thanh cuối của boss chính. | Đề xuất |
 | B3 | Chiêu ra theo thứ tự ngẫu nhiên và có đòn nhử, nhưng mọi đòn mạnh đều báo trước: vòng đỏ, đường lao, vạch của tia quét, vòng sáng an toàn. `balance_test` cho một người chơi máy né đòn để chắc boss nào cũng thắng được với máu thường. | Đề xuất |
 | B4 | Trùm phụ chỉ xuất hiện ở giữa đêm của vô tận và thử thách ngày. Hạ được thì rơi rương. Hết giờ mà chưa hạ thì vẫn qua đêm. | Đề xuất |

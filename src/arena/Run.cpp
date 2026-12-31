@@ -670,7 +670,9 @@ void Run::refresh() {
     player.damage =
         base_.damage * h.damage * (1 + bonus(Power) / base_.damage + own(2) + .55f * relic * count(9)) *
         (1 + levelBonus(1)) * (hunted() ? firstDamage_[hero] : 1);
-    player.firePeriod = base_.period * h.period / (1 + own(0) + .55f * relic * count(11)) / (1 + bonus(Tempo));
+    // Every bonus adds to the same sum, so many of them never multiply into a blur.
+    haste_ = 1 + own(0) + .55f * relic * count(11) + bonus(Tempo);
+    player.firePeriod = base_.period * h.period / haste_;
     dashPeriod = (dashBase_ - bonus(Gale)) * (1 - .45f * relic * count(12));
     dashPeriod = std::max(dashPeriod, shortestDash());
     knack_ = hero < 3 ? 0 : own(heroCard(hero));

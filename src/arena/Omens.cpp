@@ -31,7 +31,10 @@ int Run::pick(int n) { return std::uniform_int_distribution<int>(0, n - 1)(fate_
 
 void Run::applyBoon(int boon) {
     if (boon == 0) player.damage *= 1.12f;
-    if (boon == 1) player.firePeriod /= 1.10f;
+    if (boon == 1) {
+        player.firePeriod *= haste_ / (haste_ + .1f);
+        haste_ += .1f;
+    }
     if (boon == 2) {
         armor_ *= .94f;
     }
