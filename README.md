@@ -244,3 +244,14 @@ GitHub Actions build bản WebAssembly ở mỗi lần đẩy mã và đăng `ma
 ## Hình ảnh cục bộ
 
 Bộ hình nằm trong `assets_local/`, không đưa vào Git hoặc gói cài đặt. Bản chạy trên máy phát triển tìm ảnh ở cạnh chương trình rồi tại gốc dự án khi biên dịch. Thiếu ảnh thì xuất hiện hình thế chỗ đơn giản. Không cần kết nối mạng để chơi. Chi tiết trong [ghi chú tài nguyên](docs/ARENA_ASSETS.md).
+
+## Giấy phép
+
+Copyright 2026 Đoàn Hồng Bảo. Mã nguồn và các hình tự vẽ của dự án được phát hành theo [Apache License 2.0](LICENSE).
+
+Các phần sau giữ giấy phép riêng, không thuộc Apache 2.0:
+
+- Nhạc trong `assets_cc0/music`: [CC0 1.0](assets_cc0/music/LICENSE.txt), nguồn và tác giả ở [README](assets_cc0/music/README.md).
+- Hình Ninja Adventure trong `assets_cc0/ninja_adventure` và các hình lấy từ đó trong `assets_custom/foes`: [CC0 1.0](assets_cc0/ninja_adventure/LICENSE.txt).
+- Phông VT323: [SIL Open Font License](assets_custom/fonts/OFL.txt).
+- raylib và nlohmann/json, được CMake tải lúc build: giấy phép đi kèm từng thư viện.
