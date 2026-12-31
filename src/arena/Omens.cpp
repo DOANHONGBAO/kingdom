@@ -213,6 +213,7 @@ void Run::defeated(const Enemy &e) {
 }
 
 void Run::collect(const Drop &drop) {
+    cue({drop.chest ? Cue::OpenChest : Cue::Coin, drop.x, drop.y});
     if (!drop.chest) {
         ++journal.shards;
         return;

@@ -1,5 +1,6 @@
 #include "Dice.hpp"
 #include "Jukebox.hpp"
+#include "Sounds.hpp"
 #include "Views.hpp"
 #include "Web.hpp"
 #include <algorithm>
@@ -751,13 +752,15 @@ void listen(Run &r, const fs::path &list, const fs::path &tracks) {
     lost.update(r, true, 1, .1f);
     check(lost.playing().empty());
 }
-void hear(Run &r, const fs::path &list, const fs::path &tracks) {
+void hear(Run &r, const fs::path &list, const fs::path &tracks, const fs::path &effects) {
     Jukebox box(list, tracks);
     if (!box.sounding()) {
         std::cout << "No sound device, music not played\n";
         return;
     }
     SetMasterVolume(0);
+    Sounds sounds(effects);
+    check(sounds.loaded() == 16);
     const Score score(list);
     for (const auto &[key, track] : score.tracks())
         check(box.opens(key));
@@ -773,6 +776,9 @@ void hear(Run &r, const fs::path &list, const fs::path &tracks) {
     r.progress.stage = 1;
     r.progress.bestRoom = 2;
     check(r.resume({}, 3));
+    check(std::any_of(r.cues.begin(), r.cues.end(), [](const Cue &c) { return c.type == Cue::Roar; }));
+    sounds.update(r, .6f, 1.f / 60);
+    sounds.update(r, 0, 1.f / 60);
     play(false, 15);
     check(box.count() == 2); // Fading.
     play(false, 75);
@@ -1080,8 +1086,10 @@ struct Page {
     Save save;
     Views view;
     Jukebox music{"/data/music.json", "/assets_cc0/music"};
+    Sounds sounds{"/assets_custom/sfx"};
     Page() : save(at("/saves/arena.json")), view(run, art, save, !save.read(run)) {
         art.fx.load("/assets_custom/fx/fx.png");
+        view.attachSounds(sounds);
     }
     static Save at(const fs::path &file) {
         web::restore(file.parent_path());
@@ -1160,6 +1168,8 @@ int main(int argc, char **argv) try {
     if (!fs::is_regular_file(list)) list = source / "data/music.json";
     auto tracks = base / "assets_cc0/music";
     if (!fs::is_directory(tracks)) tracks = source / "assets_cc0/music";
+    auto sfx = base / "assets_custom/sfx";
+    if (!fs::is_directory(sfx)) sfx = source / "assets_custom/sfx";
 #ifdef KINGDOM_DEV
     if (bossVideo) {
         captureBossVideo(data, sheet, argv[2], argv[3], mode == "--boss-phases");
@@ -1182,9 +1192,11 @@ int main(int argc, char **argv) try {
     if (test) {
         smoke(r, view, art, save, capture);
         listen(r, list, tracks);
-        hear(r, list, tracks);
+        hear(r, list, tracks, sfx);
     } else {
         Jukebox music(list, tracks);
+        Sounds sounds(sfx);
+        view.attachSounds(sounds);
         for (view.applySettings(); !WindowShouldClose() && !view.closing();) {
             draw(view, true);
             music.update(r, view.onTitle(), view.loudness(), GetFrameTime());

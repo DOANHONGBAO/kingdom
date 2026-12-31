@@ -5,6 +5,7 @@
 #include "Save.hpp"
 #include "Settings.hpp"
 namespace arena {
+class Sounds;
 // Bronze, silver, gold and platinum, for stars 1..4.
 inline const std::array<Color, 4> starColors{rgb(0xd08a56), rgb(0xc9d5ea), rgb(0xffcc67), rgb(0x9df3ea)};
 inline const std::array<const char *, 4> starNames{"Đồng", "Bạc", "Vàng", "Bạch kim"};
@@ -12,6 +13,8 @@ class Views {
     Run &r;
     Art &art;
     Save &save;
+    Sounds *sounds{};
+    bool audibleToss{};
     Vector2 mouse{};
     bool click{}, skills{}, paused{}, dash{}, debug{}, saveError{};
     float time{}, delta{}, accumulator{}, rolling{}, intro{};
@@ -145,6 +148,7 @@ class Views {
     void skipRecap() { recapped = true; }
     [[nodiscard]] bool onTitle() const { return front; }
     [[nodiscard]] float loudness() const; // Music volume 0..1, lower while the fight waits.
+    void attachSounds(Sounds &audio) { sounds = &audio; }
     [[nodiscard]] bool closing() const { return leaving; }
     void applySettings(); // Window, frame limit, and the file.
     void showTitle(bool on) {

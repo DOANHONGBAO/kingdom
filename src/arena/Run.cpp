@@ -808,6 +808,7 @@ bool Run::openChest(bool acceptPact) {
     }
     cleared_ = true;
     nextDraft();
+    cue({Cue::OpenChest, player.x, player.y});
     return true;
 }
 
@@ -902,6 +903,7 @@ void Run::spawn(Kind kind) {
         e.x = player.x;
         e.y = player.y - 230;
         empower(e);
+        cue({Cue::Roar, e.x, e.y});
     } else {
         const auto &s = stats_[static_cast<int>(kind)];
         const float extra = threat_ * float(depth());
@@ -932,6 +934,7 @@ void Run::move(float dx, float dy, bool dash) {
         p.dash = dashTime_;
         p.dashCooldown = dashPeriod;
         p.invulnerable = std::max(p.invulnerable, dashTime_);
+        cue({Cue::Dash, p.x, p.y});
         if (active(2)) heal(.1f);
         dashSkill();
     }
@@ -1004,6 +1007,7 @@ void Run::drain(float points) {
 
 bool Run::loseHealth(float points) {
     const float stopped = std::min(player.shield, points);
+    if (points > 0) cue({stopped < points ? Cue::Wounded : Cue::Block, player.x, player.y});
     player.calm = 0;
     player.shield -= stopped;
     player.hp = std::max(0.f, player.hp - (points - stopped));
@@ -1015,6 +1019,7 @@ bool Run::loseHealth(float points) {
     revived_ = true;
     player.hp = std::ceil(player.maxHp * .5f);
     player.shield = player.maxShield;
+    cue({Cue::Heal, player.x, player.y});
     effects.push_back({player.x, player.y, 160, .5f, .5f, false});
     return true;
 }

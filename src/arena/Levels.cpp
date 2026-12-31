@@ -45,6 +45,7 @@ void Run::dropGem(const Enemy &e) {
 void Run::gainXp(int amount) {
     if (journal.level >= maxLevel) return;
     journal.xp += amount;
+    const int level = journal.level;
     while (journal.level < maxLevel && journal.xp >= xpNeeded()) {
         journal.xp -= xpNeeded();
         const float health = levelBonus(0), damage = 1 + levelBonus(1), energy = 1 + levelBonus(2);
@@ -60,6 +61,7 @@ void Run::gainXp(int amount) {
         if (form() > before) evolve();
     }
     if (journal.level >= maxLevel) journal.xp = 0;
+    if (journal.level > level) cue({Cue::LevelUp, player.x, player.y});
 }
 
 void Run::tickGems() {
@@ -78,6 +80,9 @@ void Run::tickGems() {
         }
         return false;
     });
-    if (gained) gainXp(gained);
+    if (gained) {
+        cue({Cue::Gem, player.x, player.y});
+        gainXp(gained);
+    }
 }
 } // namespace arena

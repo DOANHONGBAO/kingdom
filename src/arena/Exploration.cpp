@@ -23,9 +23,11 @@ void Run::beginExploration() {
 }
 
 void Run::openSupply(bool magnet) {
+    cue({Cue::OpenChest, player.x, player.y});
     if (!magnet) {
         const float before = player.hp;
         heal(std::ceil(player.maxHp * exploration_.heal));
+        cue({Cue::Heal, player.x, player.y});
         announce("Bình máu   + " + std::to_string(int(std::round(player.hp - before))) + " HP");
         return;
     }
@@ -94,6 +96,7 @@ void Run::tickExploration() {
         const int boon = pick(boonCount);
         grant(boon);
         journal.shards += exploration_.gold;
+        cue({Cue::OpenChest, fort.x, fort.y});
         announce(std::string("Chiếm thành   ·   ") + boonInfo[boon].name + "   +" +
                  std::to_string(exploration_.gold) + " vàng");
     }

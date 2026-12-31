@@ -51,7 +51,7 @@ endif()
 add_executable(Kingdom src/arena/GoalBoard.cpp src/arena/Pacts.cpp src/arena/WeaponArt.cpp src/arena/Armory.cpp src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp
     src/arena/Fx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
     src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/BossArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/Morph.cpp src/arena/OmenViews.cpp
-    src/arena/ModeViews.cpp src/arena/HistoryViews.cpp src/arena/Jukebox.cpp)
+    src/arena/ModeViews.cpp src/arena/HistoryViews.cpp src/arena/Jukebox.cpp src/arena/Sounds.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)
 target_compile_definitions(Kingdom PRIVATE KINGDOM_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 option(KINGDOM_DEV "Show diagnostics with F1" OFF)
@@ -62,13 +62,14 @@ endif()
 # A local launch can use the sibling assets_local directory. Never bundle extracted images.
 if(EMSCRIPTEN)
     file(GLOB item_assets CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets_custom/items/*")
+    file(GLOB sound_assets CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets_custom/sfx/*")
     set_target_properties(Kingdom PROPERTIES OUTPUT_NAME index SUFFIX .html
-        LINK_DEPENDS "${CMAKE_SOURCE_DIR}/web/shell.html;${CMAKE_SOURCE_DIR}/data/arena.json;${CMAKE_SOURCE_DIR}/data/music.json;${item_assets}")
+        LINK_DEPENDS "${CMAKE_SOURCE_DIR}/web/shell.html;${CMAKE_SOURCE_DIR}/data/arena.json;${CMAKE_SOURCE_DIR}/data/music.json;${item_assets};${sound_assets}")
     target_link_options(Kingdom PRIVATE -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=64MB -sSTACK_SIZE=1MB
         -sFORCE_FILESYSTEM -sEXPORTED_RUNTIME_METHODS=HEAPF32 -sENVIRONMENT=web --shell-file "${CMAKE_SOURCE_DIR}/web/shell.html")
     # Named one by one, so that nothing from assets_local can ever get in.
     foreach(part data/arena.json data/music.json assets_custom/maps assets_custom/cast assets_custom/foes
-                 assets_custom/fonts assets_custom/heroes assets_custom/fx assets_custom/items)
+                 assets_custom/fonts assets_custom/heroes assets_custom/fx assets_custom/items assets_custom/sfx)
         target_link_options(Kingdom PRIVATE "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/${part}@/${part}\"")
     endforeach()
     # The music is not in index.data. The game fetches each track when it is first needed.
@@ -95,6 +96,7 @@ install(DIRECTORY assets_custom/fonts DESTINATION assets_custom COMPONENT Game)
 install(DIRECTORY assets_custom/heroes DESTINATION assets_custom COMPONENT Game)
 # Drawn for this project by tools/draw_effects.py, so it may ship.
 install(DIRECTORY assets_custom/fx DESTINATION assets_custom COMPONENT Game)
+install(DIRECTORY assets_custom/sfx DESTINATION assets_custom COMPONENT Game)
 # Public domain (CC0) music. Its README names the composers and sources.
 install(DIRECTORY assets_cc0/music DESTINATION assets_cc0 COMPONENT Game)
 install(FILES "${raylib_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME raylib.txt COMPONENT Game)

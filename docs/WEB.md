@@ -30,6 +30,7 @@ Mở `http://localhost:8000`. Mở thẳng tệp `index.html` thì trình duyệ
 - **Hình:** chỉ gồm tệp có trong repo. `CMakeLists.txt` kê từng thư mục được đóng gói và [web_smoke.mjs](../tests/web_smoke.mjs) báo lỗi nếu có tệp lạ. Phông VT323 thay cho phông của Windows.
 - **Tiến trình:** lưu trong `localStorage` của trình duyệt ngay khi game ghi tệp. Xóa dữ liệu trang hoặc đổi máy, đổi trình duyệt, đổi tên miền thì không còn tiến trình cũ. Lịch sử chơi ghi 10 giây một lần. Đóng trang giữa trận thì trình duyệt hỏi lại.
 - **Nhạc:** trình duyệt chỉ cho phát sau lần nhấp hoặc nhấn phím đầu tiên. Mỗi bản nhạc được tải khi cần, không nằm trong lần tải đầu.
+- **Hiệu ứng âm thanh** nằm trong `index.data` để phát ngay khi có sự kiện trong trận. Trình duyệt cho phát âm thanh sau lần tương tác đầu tiên.
 - **Màn hình:** tốc độ khung hình theo màn hình, kích thước theo cửa sổ, tối đa 2560 × 1440.
 - **Phím:** cần bàn phím, chưa có điều khiển cảm ứng. Ctrl + 1 / 2 / 3 bị trình duyệt giữ để đổi tab, nên loại thẻ bằng dấu X trên thẻ.
 

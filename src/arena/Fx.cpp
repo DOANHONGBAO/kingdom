@@ -219,6 +219,8 @@ void Fx::react(const Cue &c, const Run &r) {
         spray(c.x, c.y, 34, 420, .7f, 9, theme);
         trauma = std::max(trauma, .4f);
         break;
+    default: // Audio-only events.
+        break;
     }
 }
 void Fx::ambient(const Run &r, float dt) {

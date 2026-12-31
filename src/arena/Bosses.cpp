@@ -98,6 +98,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         if (e.wrath + 1 == phases && phases > 3) arena.radius -= 90; // The last bar is fought close.
         announce(b.name + (e.wrath + 1 < phases ? " nổi giận!" : " cuồng nộ tột cùng!"));
         cue({Cue::Cast, e.x, e.y, 1, 0, e.radius, -1, true});
+        if (!chief(e)) cue({Cue::Roar, e.x, e.y});
         mark(e.x, e.y, 170, 1.5f, b.damage);
         if (chief(e)) return 0;
         later(1.5f, [](Run &r, Enemy &self) { r.ring({self.x, self.y}, 22, r.roll(0, 1), 250, std::max(1.f, std::floor(r.bossOf(self).damage / 2))); });
