@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image
 
 from chibi import INK, TONES, Canvas, rgb, turn
+from redraw_heroes import KNIGHT_KEYS, knight_frame
 
 ROOT = Path(__file__).resolve().parents[1] / "assets_custom"
 W, H, CX, FOOT = 72, 60, 34, 52
@@ -570,7 +571,9 @@ def pack(c, p, level):
         c.fire(x, y + 9 + level, 2, 5, p.phase, tones=("ff8a2a", "ffe25c", "ffffff"))
 
 
-def frame(form, action, step):
+def frame(form, action, step, key=None):
+    if key in KNIGHT_KEYS:
+        return knight_frame(W, H, key, Pose(form, action, step))
     c, p = Canvas(W, H), Pose(form, action, step)
     f = form
     if f.get("halo"):
@@ -725,7 +728,7 @@ def sheet(key):
     out = Image.new("RGBA", (8 * W, 3 * H))
     for row, n in enumerate(COUNTS):
         for i in range(n):
-            out.paste(frame(FORMS[key], row, i).image(), (W * i, H * row))
+            out.paste(frame(FORMS[key], row, i, key).image(), (W * i, H * row))
     return out
 
 
@@ -737,16 +740,18 @@ if __name__ == "__main__":
         rows = (len(keys) + cols - 1) // cols
         page = Image.new("RGBA", (cols * W, rows * H), "#5b9a57")
         for i, k in enumerate(keys):
-            im = frame(FORMS[k], 2 if "hit" in sys.argv[at + 1] else 0, 3 if "hit" in sys.argv[at + 1] else 0).image()
+            im = frame(FORMS[k], 2 if "hit" in sys.argv[at + 1] else 0, 3 if "hit" in sys.argv[at + 1] else 0, k).image()
             page.alpha_composite(im, (i % cols * W, i // cols * H))
         page.resize((page.width * z, page.height * z), 0).save(sys.argv[at + 1])
     else:
-        for key in FORMS:
+        selected = sys.argv[2:] if len(sys.argv) > 1 and sys.argv[1] == "--only" else list(FORMS)
+        for key in selected:
             if key in ("1", "1e"):  # The knight comes from draw_style_sample.py.
                 continue
             folder = "cast" if len(key) == 1 or key.endswith("e") else "heroes"
             sheet(key).save(ROOT / folder / f"hero{key}.png", optimize=True)
-        for i, draw in enumerate(ITEMS):
-            c = Canvas(24, 24)
-            draw(c)
-            c.image().save(ROOT / "heroes" / f"item{i}.png", optimize=True)
+        if len(sys.argv) == 1:
+            for i, draw in enumerate(ITEMS):
+                c = Canvas(24, 24)
+                draw(c)
+                c.image().save(ROOT / "heroes" / f"item{i}.png", optimize=True)
