@@ -100,6 +100,18 @@ inline constexpr std::array<ElementInfo, 4> elementInfo{{{"", ""},
 struct Vec {
     float x{}, y{};
 };
+// Spent on use, and felt by every monster on the screen. Picked up in the purple pit. See Spells.cpp.
+enum class Spell { Freeze, Meteor, Storm, Quake };
+constexpr int spellCount = 4;
+using Spells = std::array<int, spellCount>; // How many of each are at hand.
+struct Rock { // A meteor on its way down.
+    float x{}, y{}, remaining{};
+};
+struct Ritual { // The spell at work.
+    Spell kind{};
+    float time{}, span{}; // Seconds left, and in all.
+    int beats{};          // Rocks, bolts or shocks so far.
+};
 enum class Weapon { None, Chakram, Spear, Lantern, Frost };
 struct WeaponFx {
     Weapon type{};
@@ -125,6 +137,7 @@ struct Enemy {
     int burnCard{-1};
     float daze{}, steady{}; // Seconds of stun left, and seconds until it can be stunned again.
     float chill{}, slow{}; // Seconds left and share of speed lost.
+    float ice{};           // Seconds left inside a block of ice. It wounds as it bursts.
     Affix affix{};
     float power{1}, cast{}, charge{}; // Damage multiplier, windup and rush time left.
     Vec heading{};                    // Direction of a rush.
@@ -160,8 +173,6 @@ struct Enemy {
     float shout{};     // Of a herald: seconds the wave of its call is still seen.
     float bulwark{}, maxBulwark{}, facing{}, clang{}; // Strength of a great shield, where it looks, and a fresh hit on it.
     static constexpr float shieldArc = 1.15f, shieldReach = 25, shoutTime = .5f; // Half its angle, and its distance from the body.
-    // Last volley of the stars, the timed skill and the dash skill that struck it, and how often.
-    std::array<int, 3> volley{}, struck{};
 };
 // Ground that harms or hinders the hero for a while.
 struct Pool {
@@ -195,7 +206,6 @@ struct Shot {
     bool burning{};
     int hit{}; // Last enemy id, so a piercing shot strikes each body once.
     bool minor{}; // From a turret. Shown without the weight of the hero's own attack.
-    int volley{};  // Shots of one cast share a number, so a large body does not take them all.
     float chase{}; // Seconds a hostile shot still bends towards the player.
     Rune rune{};   // A shot that a form adds, with its own look.
     float wait{}, dart{}; // Slows down for wait seconds, then flies at the hero with speed dart.
@@ -246,9 +256,6 @@ struct Turret {
     float x{}, y{}, life{}, cooldown{}, kick{};
     bool faceLeft{};
 };
-struct Mine {
-    float x{}, y{}, life{}, power{}, age{};
-};
 struct Effect {
     float x{}, y{}, radius{}, remaining{}, duration{};
     bool hostile{};
@@ -258,7 +265,8 @@ struct Effect {
 struct Cue {
     enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc,
                 Dash, Block, Wounded, Roar, Gem, OpenChest, LevelUp, Coin, Heal,
-                Tell, Volley, Wave, Ray, Break } type{}; // The last five come from bosses with a style.
+                Tell, Volley, Wave, Ray, Break, // These five come from bosses with a style.
+                Magic, Lightning, Shock, Shatter } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
@@ -303,8 +311,8 @@ struct Well { // Drags enemies to its center.
 // What a campaign carries from room to room, besides the journal.
 struct Deck {
     std::vector<Pick> cards;
-    std::vector<int> banned;
     int locked{-1}, lockedStar{1}, kills{};
+    Spells spells{};
 };
 // What the nodes of the skill tree raise, in the order of tree.stats in data/arena.json.
 enum Upgrade { Power, Vitality, Agility, Drill, Sorcery, Mending, Plating, Tempo, Gale, Purse, Greed, Refining };
@@ -396,7 +404,6 @@ class Run {
     } arena;
     std::vector<Ally> allies;
     std::vector<Turret> turrets;
-    std::vector<Mine> mines;
     std::vector<Effect> effects;
     std::vector<Cue> cues; // At most maxCues wait for the view, and later ones are dropped.
     static constexpr std::size_t maxCues = 192;
@@ -404,13 +411,15 @@ class Run {
     // Archer, knight, fire mage, assassin, hammer warlord, blood count, engineer.
     static constexpr int heroCount = arenaHeroCount;
     int hero{1};                  // The one hero. Its first copy of heroCard(hero) is free.
-    // Campaign picks. 0..2 heroes, 3..5 troops, 6..8 spells, 15..20 two more skills for each of
-    // those heroes. Heroes 3..6 have their own card at 21..24 and their skills at 25..32.
+    // Campaign picks, all of them soldiers. In the catalog, 0..2 are heroes, 3..5 soldiers, 9..14 relics and
+    // 21..24 heroes 3..6. The spells are 8, 7, 33 and 6, see spellCard(). 15..20 and 25..32 were skills
+    // of the heroes, which old records still name.
     // Three equal cards of one star count as a single one of the next star.
     std::vector<Pick> cards;
-    std::vector<int> banned;      // Cards removed from chests until the campaign ends.
+    Spells spells{};
+    static constexpr int maxSpells = 9; // Of each kind.
     int locked{-1}, lockedStar{1}; // Card held for the next offer, or -1.
-    int maxSoldiers{}, maxBanned{};
+    int maxSoldiers{};
     Vec post{}; // Where the soldiers stand, from the hero. {} is all around him.
     std::array<int, heroCount> heroCost{}; // Coins to unlock a hero, 0 for the open ones.
     std::vector<Synergy> pairs;
@@ -425,7 +434,7 @@ class Run {
     [[nodiscard]] int stepCost(int node) const { return bossTree ? 1 : 1 + tree.at(node).size; }
     std::array<int, stageCount> bossCoins{}; // Paid when the boss falls, beside the artifact chest.
     static constexpr int maxPoints = 99, spareCoins = 2; // Spare: for an artifact already owned.
-    std::array<int, 3> choices{}; // A troop, a spell and a hero skill. Or artifacts, at 9..14.
+    std::array<int, 3> choices{}; // The three soldiers. Or artifacts, at 9..14.
     std::array<int, 3> stars{1, 1, 1};
     std::vector<Breed> breeds;
     // The boss of each stage, then two chiefs per stage, then the sub-boss of each stage.
@@ -448,8 +457,7 @@ class Run {
     Portal portal;
     Fort fort;
     std::vector<Supply> supplies;
-    Secret secret{};
-    int boonOffer{};
+    Spell spellOffer{}; // What the pit gives.
     Journal journal, entry; // Running totals, and their state at this room's entrance.
     std::string news;       // Latest announcement, shown while newsTime lasts.
     float newsTime{};
@@ -514,7 +522,13 @@ class Run {
     void placeSquad(float x, float y); // World position of the post. On the hero himself it resets.
     [[nodiscard]] Vec station(int ally) const; // Where this soldier belongs now.
     bool lock(int slot);    // Cards only. Toggles the card kept for the next offer.
-    bool banish(int slot);  // Cards only. Removes a troop or spell and deals another of its kind.
+    static constexpr int spellCard(Spell spell) { return std::array{8, 7, 33, 6}[std::size_t(spell)]; } // In the catalog.
+    bool castSpell(Spell spell); // Playing only. False, with a word why, when there is nothing to cast or to hit.
+    std::optional<Ritual> ritual;
+    std::vector<Rock> rocks;
+    static constexpr float rockFall = .8f, rockRadius = 130;
+    // Decks from before the spells were spent: hero cards become soldiers, and spell cards become spells.
+    static void modernize(std::vector<Pick> &cards, Spells &spells);
     bool addCard(Pick pick); // Grants a card at any time and refreshes stats and soldiers.
     [[nodiscard]] int count(int card) const;
     static int quality(std::array<int, 3> roll); // Three alike give 3 stars, a run such as 1-2-3 gives 2, the rest 1.
@@ -536,14 +550,13 @@ class Run {
     static constexpr bool melee(int hero) { return hero == 1 || (hero >= 3 && hero <= 5); }
     // In the first stage a hero who shoots could keep every foe away, so there they attack in greater numbers and more often.
     [[nodiscard]] bool hunted() const { return progress.stage == 1 && !trial() && !melee(hero); }
-    static int skillOf(int card, int hero); // The same kind of hero card for another hero.
     [[nodiscard]] Stock stock(int card, Pick extra = {-1}) const; // Copies after merging.
     [[nodiscard]] int star(int card) const;   // Best star held, 0 without any.
     [[nodiscard]] int merges(Pick pick) const; // Best star this pick would forge, or 0.
     // The element a card strikes with. The twin shot relic copies the hero's own weapon.
     [[nodiscard]] Element element(int card) const;
     [[nodiscard]] bool kindred(int card) const; // Shares the hero's element, so its effect is stronger.
-    [[nodiscard]] bool evolved(int card) const; // Gold or better. A hero needs one such skill.
+    [[nodiscard]] bool evolved(int card) const; // Gold or better.
     [[nodiscard]] std::string blurb(Pick pick) const; // Description with its numbers filled in.
     [[nodiscard]] std::string holding(int card) const; // The same, for everything held of a card.
     [[nodiscard]] bool canTake(int card) const; // May come out of a chest.
@@ -566,8 +579,9 @@ class Run {
     // Menu only. Back to stage 1. A forfeited campaign also costs the trees, the stones and the artifacts.
     bool newCampaign(int eclipse = 0, bool forfeit = false);
     [[nodiscard]] float darkness() const;     // 0 in daylight, 1 at full eclipse.
-    [[nodiscard]] int price(int slot) const;  // Shards for a secret room option.
-    bool decide(int slot);    // 0..2. Event -> Playing.
+    [[nodiscard]] int price(int slot) const;  // Gold for an option of the pit.
+    [[nodiscard]] bool canDecide(int slot) const;
+    bool decide(int slot);    // 0..2 in the pit. Event -> Playing.
     [[nodiscard]] int tradeCost() const; // Rises with every boon already held.
     bool trade();             // Chest: spend tradeCost() shards on a random boon.
     [[nodiscard]] int xpNeeded() const; // For the next level.
@@ -612,12 +626,10 @@ class Run {
     float knack_{};     // Strength of the special trait of heroes 3..6, from copies of their card.
     int beat_{};        // Cuts since the last critical one.
     float decoy_{}, heart_{}, immune_{}, buildClock_{};
-    std::vector<int> grazed_; // Enemies already cut by this dash.
-    bool refunded_{};
     struct Omen {
         std::array<float, 2> elites{};
         float eliteHp{}, dusk{}, hp{}, hpRoom{}, speed{}, damage{}, shard{}, shardDark{}, portalChance{},
-            portalSeconds{};
+            portalSeconds{}, pitPrice{};
     } omen_;
     struct Elements {
         float burn{}, burnTime{}, slow{}, slowTime{}, bossSlow{}, arc{}, arcRange{}, kindred{};
@@ -633,7 +645,7 @@ class Run {
     struct Evolution {
         float damage{}, burst{}, blow{}, eclipse{};
     } evolution_;
-    int firstShape_{}, cuts_{}, volleys_{};
+    int firstShape_{}, cuts_{};
     float guardClock_{}, eclipseClock_{}, lastDash_{};
     struct Trial {
         float hp{}, damage{}, rushHeal{}, nightHeal{}, waveHp{}, waveDamage{};
@@ -652,18 +664,24 @@ class Run {
     bool raged_{}, risen_{};
     std::mt19937 fate_; // Separate stream, so events do not shift spawns or card offers.
     std::mt19937 herd_; // Picks breeds, apart from both.
+    std::mt19937 magic_; // Where rocks and bolts fall.
+    struct SpellTuning {
+        float power{}, part{}, bossPart{}; // Of one blow: times the hero's damage, and shares of all health.
+        float seconds{}, stun{};           // Of the whole spell, and of a stun. Bosses shake off half of it.
+    };
+    std::array<SpellTuning, spellCount> magics_{};
     std::vector<Vec> summons_;
     std::vector<Enemy> stones_; // Wards wait for the next tick, because the caller iterates enemies.
     int rushes_{}; // Rushes that still follow this one.
     int portalTick_{-1};
     std::mt19937 rng_;
     int ticks_{}, limit_{}, nextId_{}, maxEnemies_{};
-    float shotClock_{}, spawnClock_{}, spellClock_{}, bossClock_{}, regen_{};
+    float shotClock_{}, spawnClock_{}, bossClock_{}, regen_{};
     float spawnPeriod_{}, shotSpeed_{}, hostileSpeed_{}, dashTime_{}, dashSpeed_{}, immunity_{};
     float threat_{}, waveGrowth_{}, shotRadius_{}, shotLife_{}, minSpawnPeriod_{};
-    float warningTime_{}, spellPeriod_{}, dashBase_{};
+    float warningTime_{}, dashBase_{};
     float recycleRange_{}, spawnMargin_{}, pursuitRange_{};
-    float aftershock_{}, skillClock_{}, armor_{1}, stageHealth_{}, stageGrowth_{1};
+    float armor_{1}, stageHealth_{}, stageGrowth_{1};
     float firstHaste_{1}; // Stage 1 against a hero who fights from afar, see hunted().
     int firstAttackers_{};
     // How much harder each stage of a campaign is made. Trials have their own scales.
@@ -678,9 +696,10 @@ class Run {
     [[nodiscard]] bool pressed() const { return progress.stage > 1 && !trial(); }
     std::array<float, heroCount> pressure_{};
     std::array<int, heroCount> pressers_{};
-    bool revived_{}, cleared_{}, fallen_{};
+    bool cleared_{}, fallen_{};
     Deck entryDeck_; // As it was at this room's entrance.
-    [[nodiscard]] Deck deck() const { return {cards, banned, locked, lockedStar, kills}; }
+    [[nodiscard]] Deck deck() const { return {cards, locked, lockedStar, kills, spells}; }
+    void carry(const Deck &deck);
     [[nodiscard]] int rollStar() const;
     Vec direction_{1, 0};
     void recordGoals();
@@ -701,20 +720,17 @@ class Run {
     void updateSquad();
     bool march(Ally &ally, Vec to, float near); // True once within near of the goal.
     void guard(Ally &ally, Vec home);
-    void castSpells();
+    void tickSpells();
+    void blastOf(Enemy &enemy, Spell spell); // One blow of a spell.
+    void daze(Enemy &enemy, float seconds);
+    [[nodiscard]] bool inView(const Enemy &enemy) const;
     void earn(int coins) { progress.points = std::min(maxPoints, progress.points + coins); }
     void deal(bool artifacts, bool fresh = true);
     void nextDraft();
-    [[nodiscard]] bool shown(int card) const;
-    void heroSkill();
     void cut();
     void stun(Enemy &enemy, float scale = 1);
-    void dashCut();
-    void dashEnd();
     void heal(float amount); // Parts of a point add up. A negative amount bleeds, past the shield.
     void tickGadgets();
-    void dashSkill();
-    void volley(int count, float arc, float power, int card);
     [[nodiscard]] std::string filled(int card, bool evolved, float value) const;
     [[nodiscard]] float might(int card) const; // Effect of all copies of a card together.
     void spawn(Kind kind);
@@ -801,7 +817,7 @@ class Run {
     [[nodiscard]] float menace(const Enemy &enemy) const; // Damage of its touch and its shots.
     void lastBreath(const Enemy &enemy, std::vector<Enemy> &young);
     void hurt(float points, Vec push = {}); // The push is a direction, for shots.
-    bool loseHealth(float points); // The shield first. Returns true when Suối bất tử revives the player.
+    void loseHealth(float points); // The shield first.
     bool ended(); // Turns a death into Lost.
     // Leaves a gap after every dash, so that no haste makes the hero immune for good.
     [[nodiscard]] float shortestDash() const { return 2.5f * dashTime_; }
@@ -812,7 +828,7 @@ class Run {
     void ignite(Enemy &enemy, int card);
     void scorch(Enemy &enemy, float power, float seconds, int card);
     int explode(float x, float y, float radius, float power, bool hostile, int card = -1,
-                bool burning = false, int volley = 0); // Returns how many enemies it hit.
+                bool burning = false); // Returns how many enemies it hit.
     bool fire(float x, float y, Shot shot, bool main);
     void readModes(const nlohmann::json &cfg);
     void readTree(const nlohmann::json &cfg);
@@ -867,8 +883,6 @@ class Run {
     float chance(float min, float max);
     int pick(int n);
     int slash(float x, float y, float reach, float power, int card, bool gold, float arc = 0);
-    // Share of the power that a further hit of the same volley still has.
-    static float share(Enemy &enemy, int card, int volley);
     // Whether a body stands within reach and within half an angle of where the hero looks.
     [[nodiscard]] bool faced(const Enemy &enemy, float reach, float half) const;
     void cue(const Cue &c);

@@ -254,8 +254,7 @@ void Run::sweep() {
 
 void Run::enterSecret() {
     portal = {};
-    secret = Secret(pick(secretCount));
-    boonOffer = pick(boonCount);
+    spellOffer = Spell(pick(spellCount));
     ++journal.secrets;
     phase = Phase::Event;
 }
@@ -313,63 +312,31 @@ void Run::tickOmens() {
         enterSecret();
 }
 
-int Run::price(int slot) const {
-    if (secret == Secret::Merchant) return slot == 0 ? 10 : slot == 1 ? 20 : 0;
-    return secret == Secret::Altar && slot == 1 ? 15 : 0;
+int Run::price(int slot) const { return slot == 1 ? int(omen_.pitPrice) : 0; }
+
+// 0: half of the health that is left buys the spell. 1: gold buys half of all health. 2: leave.
+bool Run::canDecide(int slot) const {
+    if (phase != Phase::Event || slot < 0 || slot > 2) return false;
+    if (slot == 0) return player.hp >= 2 && spells[std::size_t(spellOffer)] < maxSpells;
+    return slot == 2 || (journal.shards >= price(1) && player.hp < player.maxHp);
 }
 
 bool Run::decide(int slot) {
-    if (phase != Phase::Event || slot < 0 || slot > 2 || journal.shards < price(slot)) return false;
-    journal.shards -= price(slot);
+    if (!canDecide(slot)) return false;
     phase = Phase::Playing;
     auto &p = player;
-    const std::string gift = std::string(boonInfo[boonOffer].name) + "  " + boonInfo[boonOffer].effect;
-    auto heal = [&](float part) { p.hp = std::min(p.maxHp, p.hp + std::ceil(p.maxHp * part)); };
     news.clear();
     newsTime = 0;
-    if (slot == 2 && secret != Secret::Spring) {
-        // Leave without a trade.
-    } else if (secret == Secret::Merchant) {
-        if (slot == 0) {
-            heal(1);
-            announce("Máu đã hồi đầy");
-        } else {
-            grant(boonOffer);
-            announce(gift);
-        }
-    } else if (secret == Secret::Altar) {
-        if (slot == 0) {
-            p.hp = std::max(1.f, std::ceil(p.hp * .6f));
-            grant(boonOffer);
-            grant(boonOffer);
-            announce(gift + "  ×2");
-        } else {
-            heal(.5f);
-            announce("Bàn thờ nhận lễ vật và hồi 50% máu");
-        }
-    } else if (secret == Secret::Vault) {
-        if (slot == 0) {
-            const int first = pick(3);
-            spawnElite(Affix(1 + first));
-            spawnElite(Affix(1 + (first + 1) % 3));
-            announce("Hai quái tinh anh đã bị đánh thức!");
-        } else if (chance(0, 1) < .5f) {
-            journal.shards += 25;
-            announce("Trộm thành công  ·  +25 vàng");
-        } else {
-            for (int i = 0; i < 14; ++i)
-                spawn(Kind::Runner);
-            announce("Báo động! Bầy quái lao tới");
-        }
-    } else if (slot == 0) {
-        heal(1);
-        announce("Máu đã hồi đầy");
+    if (slot == 0) {
+        p.hp = std::floor(p.hp / 2);
+        ++spells[std::size_t(spellOffer)];
+        cue({Cue::OpenChest, p.x, p.y});
+        announce("Nhận phép " + catalog[spellCard(spellOffer)].name);
     } else if (slot == 1) {
-        grant(2);
-        announce(std::string(boonInfo[2].name) + "  " + boonInfo[2].effect);
-    } else {
-        journal.shards += 15;
-        announce("+15 vàng");
+        journal.shards -= price(1);
+        p.hp = std::min(p.maxHp, p.hp + std::ceil(p.maxHp * .5f));
+        cue({Cue::Heal, p.x, p.y});
+        announce("Đã hồi 50% máu");
     }
     p.invulnerable = std::max(p.invulnerable, 2.f);
     return true;
@@ -382,9 +349,9 @@ int Run::tradeCost() const {
 bool Run::trade() {
     if (phase != Phase::Chest || journal.shards < tradeCost()) return false;
     journal.shards -= tradeCost();
-    boonOffer = pick(boonCount);
-    grant(boonOffer);
-    announce(std::string(boonInfo[boonOffer].name) + "  " + boonInfo[boonOffer].effect);
+    const int boon = pick(boonCount);
+    grant(boon);
+    announce(std::string(boonInfo[boon].name) + "  " + boonInfo[boon].effect);
     return true;
 }
 } // namespace arena

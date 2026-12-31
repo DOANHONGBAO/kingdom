@@ -52,9 +52,9 @@ std::string Run::freeze() const {
         chests.push_back({tenth(s.x), tenth(s.y), s.magnet});
     const Journal &log = journal;
     Json j = {{"stage", progress.stage}, {"hero", hero}, {"phase", int(phase)}, {"ticks", ticks_}, {"kills", kills},
-              {"cards", write(cards)}, {"banned", banned}, {"locked", {locked, lockedStar}},
+              {"cards", write(cards)}, {"spells", spells}, {"locked", {locked, lockedStar}},
               {"player", {tenth(player.x), tenth(player.y), player.hp, player.shield}},
-              {"rest", {mend_, chip_, 0, shapeTime}}, {"revived", revived_},
+              {"rest", {mend_, chip_, 0, shapeTime}},
               {"foes", foes}, {"drops", loot}, {"gems", stones}, {"supplies", chests},
               {"supply", {supplyTick_, supplyMagnet_}},
               {"fort", {int(fort.state), tenth(fort.x), tenth(fort.y)}},
@@ -62,7 +62,7 @@ std::string Run::freeze() const {
               {"journal", {{"shards", log.shards}, {"kills", log.kills}, {"elites", log.elites}, {"secrets", log.secrets},
                            {"level", log.level}, {"xp", log.xp}, {"rolls", log.rolls}, {"boons", log.boons}, {"damage", log.damage}}}};
     if (phase == Phase::Cards) j["offer"] = {{"cards", choices}, {"stars", stars}, {"dice", dice}, {"reroll", canReroll}};
-    if (phase == Phase::Event) j["event"] = {int(secret), boonOffer};
+    if (phase == Phase::Event) j["event"] = int(spellOffer);
     return j.dump();
 }
 
@@ -77,19 +77,17 @@ bool Run::thaw(const std::string &kept) try {
     std::vector<Pick> deck;
     for (const auto &p : j.at("cards")) {
         deck.emplace_back(p.at(0).get<int>(), whole(p.at(1), 1, 4));
-        need(ownerOf(deck.back().card) >= 0 ? skillOf(deck.back().card, hero) == deck.back().card
-                                            : deck.back().card >= 3 && deck.back().card < 9);
+        need(ownerOf(deck.back().card) >= 0 || (deck.back().card >= 3 && deck.back().card < 9));
     }
     need(deck.size() <= maxPicks);
-    const auto out = j.at("banned").get<std::vector<int>>();
-    need(int(out.size()) <= maxBanned);
-    for (int c : out)
-        need(c >= 3 && c < 9 && std::count(out.begin(), out.end(), c) == 1);
-    const auto real = [&](int c) {
-        return ((c >= 3 && c < 9) || ownerOf(c) == hero) && std::find(out.begin(), out.end(), c) == out.end();
-    };
-    const int held = j.at("locked").at(0), heldStar = whole(j.at("locked").at(1), 1, 4);
-    need(held == -1 || real(held));
+    Spells held{};
+    if (j.contains("spells")) j.at("spells").get_to(held);
+    for (int n : held)
+        need(n >= 0 && n <= maxSpells);
+    modernize(deck, held); // Fights kept before the spells were spent.
+    int saved = j.at("locked").at(0);
+    const int savedStar = whole(j.at("locked").at(1), 1, 4);
+    if (!canTake(saved)) saved = -1;
 
     const auto &log = j.at("journal");
     Journal now = journal;
@@ -157,7 +155,7 @@ bool Run::thaw(const std::string &kept) try {
     const int gateTick = gate.at(0);
     const Portal door{number(gate.at(2), left, right), number(gate.at(3), top, bottom), number(gate.at(4), 0, 600), gate.at(1)};
     const int supply = j.at("supply").at(0);
-    const bool magnet = j.at("supply").at(1), risen = j.at("revived");
+    const bool magnet = j.at("supply").at(1);
     const float x = number(j.at("player").at(0), left + 20, right - 20), y = number(j.at("player").at(1), top + 20, bottom - 20),
                 hp = number(j.at("player").at(2), .01f, 1e6f), shield = number(j.at("player").at(3), 0, 1e6f);
     std::array<float, 4> rest{};
@@ -172,22 +170,22 @@ bool Run::thaw(const std::string &kept) try {
         offer.at("dice").get_to(thrown);
         again = offer.at("reroll");
         for (int i = 0; i < 3; ++i)
-            need(real(cardsShown[i]) && starsShown[i] >= 1 && starsShown[i] <= 4 && thrown[i] >= 1 && thrown[i] <= 6);
+            need(starsShown[i] >= 1 && starsShown[i] <= 4 && thrown[i] >= 1 && thrown[i] <= 6);
+        cardsShown = {3, 4, 5}; // An older offer had a spell and a skill in it. The stars stay.
     }
-    Secret place{};
-    int boon = 0;
-    if (was == Phase::Event) {
-        place = Secret(whole(j.at("event").at(0), 0, secretCount - 1));
-        boon = whole(j.at("event").at(1), 0, boonCount - 1);
+    Spell gift{};
+    if (was == Phase::Event) { // It was one of four secret rooms once, with a blessing in it.
+        const auto &event = j.at("event");
+        gift = Spell(event.is_array() ? event.at(1).get<int>() & 3 : whole(event, 0, spellCount - 1));
     }
 
     // The room is built once more with the present deck and level, and still remembers its entrance.
     const Journal door0 = entry;
     const Deck deck0 = entryDeck_;
     cards = std::move(deck);
-    banned = out;
-    locked = held;
-    lockedStar = heldStar;
+    spells = held;
+    locked = saved;
+    lockedStar = savedStar;
     journal = std::move(now);
     if (journal.level >= maxLevel) journal.xp = 0;
     else journal.xp = std::min(journal.xp, xpNeeded() - 1);
@@ -205,7 +203,6 @@ bool Run::thaw(const std::string &kept) try {
     mend_ = rest[0];
     chip_ = rest[1];
     shapeTime = std::min(rest[3], shapeSpan); // The third number was the bar of the item, now unused.
-    revived_ = risen;
     for (std::size_t i = 0; i < allies.size(); ++i) {
         const Vec at = station(int(i));
         allies[i].x = at.x;
@@ -230,8 +227,7 @@ bool Run::thaw(const std::string &kept) try {
         dice = thrown;
         canReroll = again;
     }
-    secret = place;
-    boonOffer = boon;
+    spellOffer = gift;
     phase = was;
     return true;
 } catch (const std::exception &) {

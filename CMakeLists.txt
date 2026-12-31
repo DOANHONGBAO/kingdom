@@ -36,7 +36,7 @@ else()
 endif()
 set_property(TARGET raylib PROPERTY COMPILE_DEFINITIONS "${raylib_defs}")
 
-add_library(arena_sim src/arena/Hazards.cpp src/arena/Terrain.cpp src/arena/HeroTrees.cpp src/arena/Goals.cpp src/arena/Weapons.cpp src/arena/Exploration.cpp src/arena/Run.cpp src/arena/Foes.cpp src/arena/Escorts.cpp src/arena/Bosses.cpp src/arena/Omens.cpp
+add_library(arena_sim src/arena/Hazards.cpp src/arena/Terrain.cpp src/arena/HeroTrees.cpp src/arena/Goals.cpp src/arena/Weapons.cpp src/arena/Exploration.cpp src/arena/Run.cpp src/arena/Spells.cpp src/arena/Foes.cpp src/arena/Escorts.cpp src/arena/Bosses.cpp src/arena/Omens.cpp
     src/arena/Levels.cpp src/arena/Evolution.cpp src/arena/Records.cpp src/arena/Room.cpp src/arena/History.cpp src/arena/Score.cpp src/arena/Modes.cpp src/arena/Web.cpp)
 target_include_directories(arena_sim PUBLIC src)
 target_link_libraries(arena_sim PUBLIC nlohmann_json::nlohmann_json)
