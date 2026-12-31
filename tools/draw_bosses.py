@@ -424,7 +424,8 @@ def spider_queen(c, s):
 
 
 KINDS = [ash_lord, abyss_queen, reaper, scorpion, ice_dragon, black_sun, golem, tree_king, slime_king, spider_queen]
-BOSSES = {f"boss{i}{pose}": (draw, pose == "c") for i, draw in enumerate(KINDS) for pose in ("", "c")}
+# The game shows boss0 to boss5 from draw_style_sample.py and draw_boss_video.py, so those are not written here.
+BOSSES = {f"boss{i}{pose}": (draw, pose == "c") for i, draw in enumerate(KINDS) if i > 5 for pose in ("", "c")}
 
 
 def drawn(key, n):

@@ -742,6 +742,8 @@ if __name__ == "__main__":
         page.resize((page.width * z, page.height * z), 0).save(sys.argv[at + 1])
     else:
         for key in FORMS:
+            if key in ("1", "1e"):  # The knight comes from draw_style_sample.py.
+                continue
             folder = "cast" if len(key) == 1 or key.endswith("e") else "heroes"
             sheet(key).save(ROOT / folder / f"hero{key}.png", optimize=True)
         for i, draw in enumerate(ITEMS):
