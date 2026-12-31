@@ -1,4 +1,5 @@
 #include "Views.hpp"
+#include "Sounds.hpp"
 #include "Dice.hpp"
 #include "Skin.hpp"
 #include <algorithm>
@@ -626,6 +627,7 @@ void Views::choices() {
 void Views::toss() {
     ++throws;
     rolling = r.phase == Phase::Cards && r.rolled ? dice::toss : 0;
+    audibleToss = rolling > 0;
     dealt = 0;
 }
 void Views::showToss(float age) {
@@ -729,6 +731,12 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         }
     }
     if (interactive) follow(r.phase == Phase::Playing && !paused && !options && !bagOpen ? dt : 0);
+    if (sounds) {
+        const float level = float(settings.effects) / 10;
+        const bool quiet = front || (settings.autoPause && !(IsWindowFocused() && web::focused()));
+        sounds->update(r, quiet ? 0.f : level * level, dt, audibleToss);
+    }
+    audibleToss = false;
     art.fx.update(r);
     auto c = r.cameraCenter();
     const Vector2 jolt = art.fx.shake();

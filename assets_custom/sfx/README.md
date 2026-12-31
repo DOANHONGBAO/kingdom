@@ -1,0 +1,11 @@
+# Hiệu ứng âm thanh Kingdom
+
+16 hiệu ứng được tạo bằng AI cho Kingdom, dùng công cụ OpenAI Sound trong Codex ngày 31/12/2026. Không tệp nào lấy từ game khác hay thư viện âm thanh. Theo mục "Ownership of content" trong [điều khoản của OpenAI](https://openai.com/policies/row-terms-of-use/), người tạo sở hữu kết quả. Từng bản được cắt riêng, thêm fade ngắn và cân mức âm lượng. Khoảng lặng đầu tệp đã được cắt để tiếng khớp với đòn đánh. Định dạng WAV PCM 16 bit, mono, 24 kHz. Xem cách gắn tệp với sự kiện trong [Sounds.cpp](../../src/arena/Sounds.cpp).
+
+- Đòn đánh và di chuyển gồm slash, impact, arrow, magic, blast và dash.
+- Phản hồi chiến đấu gồm block, hurt, roar và windup.
+- Phần thưởng và tương tác gồm gem, chest, level, coin, heal và dice.
+
+Tiến hóa và biến hình dùng level, magic. Hộ vệ pháo đài xuất hiện dùng windup, cửa pháo đài mở khóa dùng block.
+
+Tiếng gầm phát khi boss vào sân, chuyển thanh hoặc sống lại. Sáu ải dùng các cao độ khác nhau từ cùng một mẫu gầm.

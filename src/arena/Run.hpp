@@ -219,7 +219,8 @@ struct Effect {
 };
 // Something worth showing. The view drains these each frame and they never affect play.
 struct Cue {
-    enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc } type{};
+    enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc,
+                Dash, Block, Wounded, Roar, Gem, OpenChest, LevelUp, Coin, Heal } type{};
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
