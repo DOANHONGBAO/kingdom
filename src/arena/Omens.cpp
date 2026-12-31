@@ -57,7 +57,8 @@ void Run::beginOmens() {
         for (int n = 0; n < journal.boons[b]; ++n)
             applyBoon(b);
     portalTick_ = -1;
-    if (!bossRoom() && chance(0, 1) < omen_.portalChance)
+    // The first room of a stage is where a campaign gathers its strength, so its gate always opens.
+    if (!bossRoom() && (chance(0, 1) < omen_.portalChance || !trial()))
         portalTick_ = int(duration * chance(.2f, .62f) * 60);
 }
 

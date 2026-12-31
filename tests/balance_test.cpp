@@ -8,6 +8,7 @@
 #include <future>
 #include <iostream>
 #include <map>
+#include <numeric>
 #include <sstream>
 #include <stdexcept>
 
@@ -52,7 +53,10 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
             int tick = 0;
             std::map<int, std::array<float, 3>> seen; // Nearest gap, age, elite.
             while (run.phase == Phase::Playing || run.phase == Phase::Event) {
-                if (run.phase == Phase::Event) run.decide(2);
+                if (run.phase == Phase::Event) {
+                    if (looting) run.decide(1); // The boon, the healing, the theft or the bath.
+                    if (run.phase == Phase::Event) run.decide(2);
+                }
                 settle(run);
                 // After two honest defeats the room is walked with extra health, to reach the boss at all.
                 if (falls > 1) run.player.hp = run.player.maxHp;
@@ -82,6 +86,8 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
                 ++row[1];
                 row[2] += s[1];
             }
+            log << "  r" << stage << " level " << run.journal.level << " gold " << run.journal.shards << " boons "
+                << std::accumulate(run.journal.boons.begin(), run.journal.boons.end(), 0) << " fort " << int(run.fort.state) << " gates " << run.journal.secrets;
             result.falls += falls;
             result.lost[stage - 1] = falls;
             check(run.phase == Phase::Chest && run.openChest(), "No chest after a room");
@@ -145,8 +151,9 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
 } // namespace
 
 int main(int argc, char **argv) try {
-    check(argc >= 2, "Usage: balance_tests <dataDir> [campaigns]");
+    check(argc >= 2, "Usage: balance_tests <dataDir> [campaigns] [loot]");
     const int games = argc > 2 ? std::stoi(argv[2]) : Run::heroCount;
+    looting = argc > 3; // Also walk to every reward.
     bool easy = false, hopeless = false, harsh = false;
     for (const int lag : {0, 15}) {
         std::array<int, 2 * stageCount> wins{}, first{};

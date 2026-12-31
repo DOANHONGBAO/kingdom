@@ -9,11 +9,12 @@ void Run::beginExploration() {
     supplies.clear();
     if (bossRoom()) return;
     auto between = [&](int a, int b) { return std::uniform_int_distribution<int>(a, b)(mapRng_); };
-    // One independent roll per room. No timer repeats after the chest is opened.
-    supplyTick_ = std::bernoulli_distribution(exploration_.chance)(mapRng_)
-                      ? between(60 * exploration_.earliest, 60 * exploration_.latest) : -1;
+    // A campaign room holds one chest of each kind, the first before the middle of the span and the second
+    // after it. A trial rolls once for a single chest.
+    const bool lucky = std::bernoulli_distribution(exploration_.chance)(mapRng_);
+    supplyTick_ = !trial() ? between(60 * exploration_.earliest, supplyMiddle())
+                  : lucky  ? between(60 * exploration_.earliest, 60 * exploration_.latest) : -1;
     supplyMagnet_ = between(0, 1) != 0;
-    if (progress.stage == 1 && !trial()) return; // The first stage stays simple.
     // Keep a safe approach from spawn and leave space for dodging on all four sides.
     auto offset = [&](float span) {
         const float room = span * .5f - 350;
@@ -21,6 +22,8 @@ void Run::beginExploration() {
     };
     fort = {player.x + offset(right - left), player.y + offset(bottom - top), FortState::Sealed};
 }
+
+int Run::supplyMiddle() const { return 30 * (exploration_.earliest + exploration_.latest); }
 
 void Run::openSupply(bool magnet) {
     if (!magnet) {
@@ -44,7 +47,14 @@ void Run::openSupply(bool magnet) {
 
 void Run::tickExploration() {
     auto distance = [&](float x, float y) { return std::hypot(player.x - x, player.y - y); };
+    if (ticks_ == 3 * 60 && progress.stage == 1 && !trial() && fort.state == FortState::Sealed)
+        announce("Có pháo đài giấu kho báu. Tìm thành đỏ trên bản đồ nhỏ");
     if (ticks_ == supplyTick_ && ticks_ < limit_ - 10 * 60) {
+        const bool magnet = supplyMagnet_;
+        if (!trial() && ticks_ <= supplyMiddle()) { // The other kind follows.
+            supplyTick_ = std::uniform_int_distribution<int>(supplyMiddle() + 1, 60 * exploration_.latest)(mapRng_);
+            supplyMagnet_ = !magnet;
+        }
         // Reflect at the world edges. A chest never lands on top of the player or inside a fort.
         auto place = [](float at, float delta, float low, float high) {
             return at + delta < low + 45 || at + delta > high - 45 ? at - delta : at + delta;
@@ -54,8 +64,8 @@ void Run::tickExploration() {
             float x = place(player.x, 590 * std::cos(a), left, right);
             float y = place(player.y, 360 * std::sin(a), top, bottom);
             if (fort.state != FortState::Absent && std::hypot(x - fort.x, y - fort.y) < 380) continue;
-            supplies.push_back({x, y, supplyMagnet_});
-            announce(supplyMagnet_ ? "Rương gỗ chứa nam châm xuất hiện" : "Rương gỗ chứa bình máu xuất hiện");
+            supplies.push_back({x, y, magnet});
+            announce(magnet ? "Rương gỗ chứa nam châm xuất hiện" : "Rương gỗ chứa bình máu xuất hiện");
             break;
         }
     }
@@ -80,7 +90,7 @@ void Run::tickExploration() {
             e.x = fort.x + (i == 0 ? 0 : i == 1 ? -138 : 138);
             e.y = fort.y + (i == 0 ? -92 : 65);
             e.cooldown = 1 + i * .65f;
-            e.hp = e.maxHp *= exploration_.hp;
+            e.hp = e.maxHp *= progress.stage == 1 && !trial() ? exploration_.firstHp : exploration_.hp;
             e.power *= exploration_.damage;
         }
         announce("Pháo đài   ·   Hạ cả 3 hộ vệ để mở rương vàng");

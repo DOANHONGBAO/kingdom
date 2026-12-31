@@ -715,12 +715,14 @@ class Run {
         int earliest{}, latest{};
         float heal{}, hp{}, damage{}, chance{};
         int gold{};
+        float firstHp{}; // Guards of stage 1, met with a bare deck.
     } exploration_;
     std::mt19937 mapRng_;
     int supplyTick_{};
     bool supplyMagnet_{};
     void beginExploration();
     void tickExploration();
+    [[nodiscard]] int supplyMiddle() const;
     void openSupply(bool magnet);
     void beginOmens();
     void tickOmens();

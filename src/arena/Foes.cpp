@@ -87,6 +87,7 @@ int Run::pickBreed(Kind kind) {
 
 float Run::menace(const Enemy &e) const {
     if (e.kind == Kind::Boss) return bossOf(e).damage;
+    if (e.sentinel && progress.stage == 1 && !trial()) return 1; // A first fort is met with a bare deck.
     return e.affix == Affix::None ? 1.f : 2.f; // Ordinary foes cost one point, elites two.
 }
 

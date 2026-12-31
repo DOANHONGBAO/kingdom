@@ -549,7 +549,6 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
                         screenshot(TextFormat("boss%d-%d-%d.png", stage, fight, bar + 1));
                     }
                 }
-                if (stage == 1) continue;
                 r.menu();
                 r.progress.bestRoom = 0;
                 check(r.resume({}, 1) && r.fort.state == FortState::Sealed);

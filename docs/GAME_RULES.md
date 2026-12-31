@@ -132,9 +132,10 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| K1 | Phòng 1 từ ải 2 có pháo đài tùy chọn. Ở vô tận và thử thách ngày, mọi đêm đều có. Tới gần đánh thức ba hộ vệ. Rời xa khi chưa thắng thì pháo đài đặt lại. | Đề xuất |
+| K1 | Phòng 1 của mọi ải có pháo đài tùy chọn. Hộ vệ ở ải 1 ít máu hơn và mỗi đòn chỉ trừ 1 điểm. Ở vô tận và thử thách ngày, mọi đêm đều có. Tới gần đánh thức ba hộ vệ. Rời xa khi chưa thắng thì pháo đài đặt lại. | Trang, chỉ số là đề xuất |
 | K2 | Hạ hết hộ vệ rồi chạm rương giữa sân để nhận vàng và một phước lành. Hộ vệ không rơi đồ riêng. | Đề xuất |
-| K3 | Mỗi phòng sinh tồn có 60% cơ hội sinh một rương gỗ từ giây 60 đến 255, hồi 25% máu tối đa hoặc hút ngọc và vàng rời. Rương khám phá chưa mở không được tự thu khi hết giờ. | Đề xuất |
+| K3 | Phòng 1 của mỗi ải có hai rương gỗ từ giây 60 đến 255: một rương hồi 25% máu tối đa, một rương hút ngọc và vàng rời, thứ tự ngẫu nhiên. Ở vô tận và thử thách ngày, mỗi đêm có 60% cơ hội sinh một rương. Rương khám phá chưa mở không được tự thu khi hết giờ. | Trang, chi tiết là đề xuất |
+| K4 | Phòng 1 của mỗi ải luôn mở một cổng bí mật trong 55 giây. Ở vô tận và thử thách ngày, cổng có 75% cơ hội mở mỗi đêm. | Trang, thời gian là đề xuất |
 
 ## 4c. Giao ước Nhật thực
 

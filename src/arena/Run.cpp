@@ -138,7 +138,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     const auto &ex = cfg.at("exploration");
     exploration_ = {integer(ex, "supply_min_seconds", 600), integer(ex, "supply_max_seconds", 600),
                     positive(ex, "heal_fraction"), positive(ex, "guard_hp"), positive(ex, "guard_damage"), positive(ex, "supply_chance"),
-                    integer(ex, "fort_gold", 1000)};
+                    integer(ex, "fort_gold", 1000), positive(ex, "first_guard_hp")};
     if (exploration_.earliest > exploration_.latest || exploration_.heal > 1 || exploration_.chance > 1)
         throw std::runtime_error("Invalid exploration settings");
     const auto &o = cfg.at("omens");
