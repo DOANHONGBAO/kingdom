@@ -1,5 +1,5 @@
 """The six adventurers beside the Dawn Knight, with two outfits apiece."""
-from math import cos, sin
+from math import cos, sin, tau
 
 from draw_style_sample import Figure, PALETTE
 from redraw_heroes import diamond, lit, sword
@@ -15,7 +15,6 @@ PALETTE.update({
     "linen": ("46394f", "837089", "c7adac", "f3dbc8"),
 })
 
-ADVENTURER_KEYS = tuple(n+suffix for n in "023456" for suffix in ("","e"))
 OUTFITS = {
     "0": ("pine","leatherGreen","sungold","d2e9a0"),
     "0e": ("leaf","silver","sungold","e2ffe0"),
@@ -29,7 +28,32 @@ OUTFITS = {
     "5e": ("scarlet","ivorySteel","sungold","fff1dc"),
     "6": ("engine","silver","sungold","95f0ec"),
     "6e": ("sungold","ivorySteel","dawnsteel","acfff0"),
+    "01": ("pine","leatherGreen","sungold","c7e88d"),
+    "02": ("leaf","silver","dawnsteel","bdf5ef"),
+    "03": ("navycloth","orchid","dawnsteel","d5e5ff"),
+    "04": ("ivorySteel","dawnsteel","sungold","ffe6ad"),
+    "21": ("embercloth","firecloth","sungold","ffd985"),
+    "22": ("firecloth","rubySteel","sungold","ffda82"),
+    "23": ("navycloth","ivorySteel","sungold","ffebac"),
+    "24": ("rubySteel","embercloth","sungold","fff3bf"),
+    "31": ("scarlet","orchid","rubySteel","ffc6ac"),
+    "32": ("navycloth","dawnsteel","silver","c3f6ff"),
+    "33": ("starcloth","silver","rubySteel","ffd5eb"),
+    "34": ("orchid","ivorySteel","dawnsteel","ead5ff"),
+    "41": ("navycloth","silver","dawnsteel","a8efff"),
+    "42": ("engine","silver","sungold","ffe3ad"),
+    "43": ("navycloth","dawnsteel","sungold","ccfcff"),
+    "44": ("starcloth","sungold","ivorySteel","efebff"),
+    "51": ("scarlet","linen","rubySteel","ffa7aa"),
+    "52": ("embercloth","ivorySteel","rubySteel","ffbec4"),
+    "53": ("scarlet","silver","dawnsteel","ffa5be"),
+    "54": ("rubySteel","ivorySteel","sungold","ffe5ea"),
+    "61": ("engine","silver","sungold","9ff8ef"),
+    "62": ("rubySteel","ivorySteel","dawnsteel","b9f8ff"),
+    "63": ("sungold","dawnsteel","ivorySteel","e5fffb"),
+    "64": ("starcloth","dawnsteel","sungold","ffc0f4"),
 }
+ADVENTURER_KEYS = tuple(OUTFITS)
 
 
 def archer(c, k, armed, sw, cloth, plate, trim, light):
@@ -155,13 +179,117 @@ def engineer(c, k, armed, sw, cloth, plate, trim, light):
 DRAW = {"0":archer, "2":mage, "3":assassin, "4":hammer, "5":count, "6":engineer}
 
 
+def halo(c, x, y, radius, color, phase):
+    for i in range(16):
+        a = i*tau/16 + phase*.12
+        start = x+radius*cos(a), y+radius*.56*sin(a)
+        end = x+radius*cos(a+.27), y+radius*.56*sin(a+.27)
+        lit(c,start,end,color,1.25)
+
+
+def mantle(c, kind, metal, color, sway):
+    for side in (-1,1):
+        x = 48 + side*14
+        tip = x+side*25
+        if kind == "metal":
+            points = [(x,52),(x+side*12,26),(tip,20-sway),
+                      (tip-side*3,40),(x+side*14,47),(tip-side*7,54),(x,68)]
+        elif kind == "cloth":
+            points = [(x,39),(x+side*12,24),(tip,26-sway),(tip-side*3,45),
+                      (x+side*11,42),(tip-side*5,58),(x,64)]
+        else:
+            points = [(x,45),(x+side*12,19-sway),(tip,10-sway),(tip-side*3,31),
+                      (x+side*12,40),(tip-side*4,40),(x,66)]
+        c.shape(points,metal)
+        lit(c,points[1],points[2],color,1.1)
+        c.seam(color,points[1],(x+side*7,53),1.25)
+
+
+def evolution_back(c, hero, rank, cloth, plate, trim, light, pose):
+    if hero == "0":
+        if rank == 2:
+            mantle(c,"feather",plate,light,pose.sway)
+        elif rank >= 3:
+            halo(c,48,17,26,light,pose.phase)
+            if rank == 4:
+                mantle(c,"feather",cloth,light,pose.sway)
+    elif hero == "2":
+        if rank in (2,4):
+            mantle(c,"feather",cloth,light,pose.sway)
+        elif rank == 3:
+            halo(c,47,23,24,light,pose.phase)
+    elif hero in "35":
+        if rank >= 3 or hero == "5" and rank == 2:
+            mantle(c,"cloth",cloth,light,pose.sway)
+        if rank == 4:
+            halo(c,47,17,27,light,pose.phase)
+    elif hero == "4" and rank >= 3:
+        halo(c,48,23,26,light,pose.phase)
+        if rank == 4:
+            mantle(c,"cloth",trim,light,pose.sway)
+    elif hero == "6" and rank >= 2:
+        mantle(c,"metal",cloth if rank != 2 else plate,light,pose.sway)
+        if rank == 4:
+            halo(c,44,19,28,light,pose.phase)
+
+
+def evolution_trim(c, hero, rank, plate, trim, light, attack):
+    if hero == "0":
+        if rank == 1:
+            c.shape([(24,25),(17,14),(21,9),(28,18),(30,10),(35,9),(36,17),(30,25)],trim,1)
+        elif rank == 3:
+            c.shape([(29,22),(31,12),(40,8),(49,10),(42,12),(37,16),(38,21)],plate,1)
+        if rank >= 2:
+            diamond(c,77,49,trim,light,4+rank*.4)
+    elif hero == "2":
+        diamond(c,47,24,trim,light,3+rank*.4)
+        if rank >= 3:
+            lit(c,(31,53),(47,63),light,1.05)
+            lit(c,(47,63),(58,54),light,1.05)
+    elif hero == "3":
+        if rank >= 2:
+            lit(c,(50,31),(61,30),light,1.55)
+        if rank == 4:
+            c.shape([(36,26),(49,24),(61,26),(61,34),(52,42),(46,41),(40,35)],plate,1)
+            lit(c,(43,31),(55,29),light,1.2)
+            c.seam("443f61",(49,36),(54,36),.9)
+    elif hero == "4":
+        if rank == 2:
+            c.shape([(26,24),(23,12),(32,14),(39,18),(53,15),(62,9),(66,17),
+                     (63,27),(51,29),(34,29)],plate,1)
+        if rank >= 2:
+            diamond(c,76,34+10*attack,trim,light,3+rank*.35)
+        if rank >= 3:
+            lit(c,(28,52),(41,63),light)
+    elif hero == "5":
+        if rank == 1:
+            c.shape([(22,23),(27,18),(32,9),(51,10),(56,18),(67,22),(60,26),
+                     (44,23),(32,25)],trim,1)
+        elif rank >= 3:
+            c.shape([(30,24),(26,13),(35,15),(42,10),(48,16),(60,9),(59,21),
+                     (45,23),(39,20)],trim,1)
+            diamond(c,46,48,trim,light,5)
+    else:  # Engineer: lamp, rocket nozzles, plating and a reactor.
+        if rank == 1:
+            diamond(c,42,17,trim,light,4.5)
+        elif rank == 2:
+            lit(c,(19,48),(18,63),light,2)
+        else:
+            c.shape([(23,42),(34,38),(40,44),(35,55),(25,60),(19,53)],trim,1)
+            diamond(c,65,50-5*attack,trim,light,4 if rank == 3 else 6)
+
+
 def adventurer_frame(width, height, key, pose):
     cloth, plate, trim, light = OUTFITS[key]
+    hero = key[0]
+    rank = int(key[1]) if len(key) > 1 and key[1].isdigit() else 0
     walking = 4.5*cos(pose.phase) if pose.action == 1 else 0
     attack = (0,.35,.72,1,.63,.24)[pose.step] if pose.action == 2 else 0
     sway = pose.sway
     c = Figure(width,height,(pose.head-(36.5-pose.big*1.2))*.95)
-    if key[0] not in "56":
+    if rank:
+        evolution_back(c,hero,rank,cloth,plate,trim,light,pose)
+    if hero not in "56":
         c.shape([(31,37),(57,37),(56,58),(59,75),(42,85),(23-sway,91),
                  (15-sway,85),(23-sway,72),(22,55)],cloth)
     c.shape([(29,63),(43,64),(43+walking,77),(46+walking,84),(27+walking,86),
@@ -172,5 +300,7 @@ def adventurer_frame(width, height, key, pose):
     c.shape([(31,45),(49,43),(60,53),(56,61),(41,66),(31,60)],plate)
     c.seam("aa8a63",(30,65),(55,65),1.8)
     diamond(c,45,62,trim,light,3.2)
-    DRAW[key[0]](c,key.endswith("e"),attack,sway,cloth,plate,trim,light)
+    DRAW[hero](c,key.endswith("e") or rank >= 2,attack,sway,cloth,plate,trim,light)
+    if rank:
+        evolution_trim(c,hero,rank,plate,trim,light,attack)
     return c
