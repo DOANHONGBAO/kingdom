@@ -524,6 +524,7 @@ void Art::actors(const Run &r, float t) const {
     figure(r.hero, look(r), gilded, {p.x, p.y + sink}, zoom, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
     adorn(r.progress.style, {p.x, p.y + sink}, zoom, t, headroom(r.hero, look(r), gilded));
     if (p.dash > 0) DrawRing({p.x, p.y}, 26, 29, 0, 360, 40, SKYBLUE);
+    fx.blades(r);
     fx.beams(r);
     for (auto &s : r.shots) {
         if (shapeShot(r, s, t)) continue;

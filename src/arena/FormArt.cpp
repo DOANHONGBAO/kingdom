@@ -135,7 +135,9 @@ bool Art::runeShot(const Run &r, const Shot &s, float t) const {
     const Color glow = glowOf(r), pale = ColorBrightness(glow, .65f), deep = ColorBrightness(glow, -.5f);
     const float turn = std::atan2(s.vy, s.vx), d = turn * RAD2DEG, c = std::cos(turn), n = std::sin(turn);
     const Vector2 at{s.x, s.y};
-    if (s.rune == Rune::Wave) {
+    if (s.rune == Rune::Wave && fx.ready()) {
+        fx.wave(s, r, t);
+    } else if (s.rune == Rune::Wave) {
         for (int i = 3; i >= 0; --i) {
             const Vector2 back{at.x - c * (26 + 13 * float(i)), at.y - n * (26 + 13 * float(i))};
             DrawRing(back, 40, 48.f - 2 * float(i), d - 52, d + 52, 18, Fade(i ? glow : pale, i ? .5f - .13f * float(i) : 1));
@@ -177,6 +179,10 @@ void Art::formSky(const Run &r, float t) const {
     }
     for (const auto &b : r.bolts) {
         const float a = std::clamp(b.remaining / (b.kind ? .4f : .28f), 0.f, 1.f);
+        if (b.kind && r.hero == 1 && fx.ready()) {
+            fx.verdict(b.x, b.y, .4f - b.remaining, b.remaining);
+            continue;
+        }
         if (b.kind && r.hero != 4) { // A column of light.
             const float w = 4 + 16 * a;
             DrawRectangleGradientV(int(b.x - w), int(b.y) - 430, int(2 * w), 440, Fade(glow, 0), Fade(glow, .8f * a));

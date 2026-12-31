@@ -22,7 +22,7 @@ STEEL = "2f66b8 66c8ff dcfbff ffffff".split()
 GILT = "b9562a ffa030 ffe07a ffffff".split()
 SMOKE = "2b2733 413b48 5d5560 7d747c".split()
 
-atlas = Image.new("RGBA", (1024, 800))
+atlas = Image.new("RGBA", (1024, 1520))
 
 
 def rgba(text):
@@ -242,6 +242,161 @@ def spin(left, top, colors):
         paint(left + 128 * f, top, 128, 128, pixel)
 
 
+# The blades of the knight, one row per look: base, four forms, dragon.
+# Dark rim, deep, body, light, white-hot core. Echoes are the smaller blades that follow the first.
+BLADES = [
+    ("0e1626 2b4a74 6fa3cf cfe6f5 ffffff".split(), dict(thick=20, echoes=0)),
+    ("0b1633 1f4f9e 3f9bea b4e4ff ffffff".split(), dict(thick=21, echoes=1)),
+    ("2a1008 8f3d12 e58a1f ffd873 fffbe6".split(), dict(thick=22, echoes=1)),
+    ("33200a a8701a f2bf3e fff0a8 ffffff".split(), dict(thick=23, echoes=2)),
+    ("12060f 5c0c1c d42a30 ffb45a fff6dc".split(), dict(thick=25, echoes=2, void=True)),
+    ("220806 8a1a0c ee5a18 ffc046 fff8d0".split(), dict(thick=24, echoes=1, flames=True)),
+]
+HALF = math.pi / 8  # Half the angle of the blow. The tips thin out a little beyond it.
+TIP, TAIL = 0.16, 0.5
+
+
+def ink(left, top, width, height, dark, alpha=235):
+    """A dark rim around everything bright in a cell, so that it reads on every floor."""
+    box = atlas.crop((left, top, left + width, top + height))
+    solid = box.getchannel("A").point(lambda a: 255 if a > 200 else 0).load()
+    for y in range(height):
+        for x in range(width):
+            if solid[x, y]:
+                continue
+            around = ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
+            if any(0 <= i < width and 0 <= j < height and solid[i, j] for i, j in around):
+                box.putpixel((x, y), rgba(dark)[:3] + (alpha,))
+    atlas.paste(box, (left, top))
+
+
+def edge_tone(colors, depth, void=False):
+    """Across a blade: a colored edge, the white-hot core, then darker towards the back."""
+    if void:  # A black heart between burning edges.
+        steps = ((0.1, 2), (0.34, 4), (0.46, 3), (0.56, 2), (0.84, 0), (0.93, 1), (9, 2))
+    else:
+        steps = ((0.08, 3), (0.42, 4), (0.62, 3), (0.84, 2), (9, 1))
+    return rgba(colors[next(tone for limit, tone in steps if depth < limit)])
+
+
+def rim_gap(r, reach):
+    return (reach - r) / 20
+
+
+def cleave(left, top, colors, thick, echoes, void=False, flames=False):
+    """The blow itself. The hero stands at (8, 56) and strikes to the right, sweeping downwards."""
+    streaks, lick = Noise(91), Noise(92)
+    # How much of the sweep is done, how thick the blade is and how far it has fallen apart.
+    frames = ((0.62, 0.75, 0), (1, 1.1, 0), (1, 1, 0.1), (1, 0.9, 0.3), (1, 0.8, 0.43), (1, 0.7, 0.53), (1, 0.6, 0.64))
+    for f, (sweep, weight, decay) in enumerate(frames):
+        blades = [(62, thick, 0)] + [(62 - 21 * (i + 1), thick * (0.5 - 0.1 * i), i + 1) for i in range(echoes)]
+
+        def pixel(x, y):
+            x += 40  # paint() measures from the middle of the cell.
+            r, angle = math.hypot(x, y), math.atan2(y, x)
+            for reach, full, late in blades:
+                if f < late:
+                    continue
+                # 0 at the start of the sweep, 1 at the point. Strands trail back unevenly, like a brush.
+                s = (angle + HALF + TAIL) / (2 * HALF + TAIL + TIP) / sweep
+                s -= 0.3 * max(0, streaks(r / 1.5 + 300, late) - 0.35) * (rim_gap(r, reach) > 0.12)
+                if not 0 < s < 1:
+                    continue
+                body = full * weight * (((1 - s) / 0.28) ** 0.6 if s > 0.72 else (s / 0.72) ** 1.5)
+                rim = reach + (5 * (lick(angle * 9 + 40, f * 0.8) - 0.6) + 2 if flames else 0)
+                depth = (rim - r) / max(body, 0.6)
+                if not 0 <= depth <= 1:
+                    continue
+                # It breaks into strands along the sweep, first at the back.
+                strand = 0.75 * streaks(r / 2.1 + 60 * late, angle * 5 + 40) + 0.25 * streaks(r / 2 + 9, angle * 16 + 80)
+                if strand < decay * (0.75 + 0.5 * depth + 0.4 * (1 - s)):
+                    continue
+                return edge_tone(colors, min(1, depth + decay * 0.45), void and late == 0)
+            # Air torn along behind the blade.
+            if 1 <= f <= 3 and 24 < r < 58 and abs(angle) < HALF * 1.05:
+                if streaks(r / 1.6 + 200, angle * 2.5 + 40) > 0.7 + 0.05 * f:
+                    return rgba(colors[3])[:3] + (150 - 30 * f,)
+            return None
+
+        paint(left + 96 * f, top, 96, 112, pixel)
+        if f < 5:
+            ink(left + 96 * f, top, 96, 112, colors[0])
+
+
+def gash(left, top, colors):
+    """A foe is cut open. The blow comes from the left, and splinters fly to the right."""
+    rng = random.Random(17)
+    shards = [(-1.05 + 0.3 * i + rng.uniform(-0.1, 0.1), rng.uniform(17, 31), rng.uniform(1.3, 2.6)) for i in range(8)]
+    lean = 1.22  # The cut runs steeply across the body.
+    for f in range(5):
+        t = f / 4
+
+        def pixel(x, y):
+            along = x * math.cos(lean) + y * math.sin(lean)
+            side = abs(-x * math.sin(lean) + y * math.cos(lean))
+            length = (29, 31, 31, 29, 0)[f]
+            width = (7, 5.6, 3.6, 1.7, 0)[f]
+            if abs(along) < length:
+                w = width * (1 - abs(along) / length) ** 0.8
+                if side < w:
+                    return rgba(colors[4 if side < w * 0.55 or f == 0 else 3 if f < 3 else 2])
+            if f == 0 and math.hypot(x, y) < 6:
+                return rgba(colors[4])
+            for angle, far, w in shards:
+                a = x * math.cos(angle) + y * math.sin(angle)
+                b = abs(-x * math.sin(angle) + y * math.cos(angle))
+                start, end = 7 + far * t * 0.75, 7 + far * (0.3 + 0.5 * min(1, t * 1.6))
+                if f and start < a < end and b < w * (1 - 0.6 * t) * (1 - (a - start) / (end - start)) ** 0.7 + 0.3:
+                    return rgba(colors[4 if f == 1 else 3 if f == 2 else 2])
+            return None
+
+        paint(left + 64 * f, top, 64, 64, pixel)
+        if f < 4:
+            ink(left + 64 * f, top, 64, 64, colors[0])
+
+
+def wave(left, top, colors, void=False):
+    """The flying blade of the first form. It points right, with strands of light behind it."""
+    flick = Noise(95)
+    for f in range(3):
+
+        def pixel(x, y):
+            r, angle = math.hypot(x + 6, y), math.atan2(y, x + 6)
+            k = abs(angle) / 1.2
+            if k < 1:
+                depth = (24 - r) / (13 * (1 - k**1.6) + 0.4)
+                if 0 <= depth <= 1:
+                    return edge_tone(colors, depth, void)
+            if abs(y) < 17 and x < 6 - abs(y) * 0.4:
+                if flick(y / 1.7 + 50, x / 26 + 9 + f * 1.3) > 0.6 + 0.012 * (6 - x):
+                    return rgba(colors[3 if x > -8 else 2])[:3] + (170 if x > -14 else 110,)  # Too faint for a rim.
+            return None
+
+        paint(left + 48 * f, top, 48, 48, pixel)
+        ink(left + 48 * f, top, 48, 48, colors[0])
+
+
+def greatsword(left, top, colors):
+    """The sword of the last form. It points right and falls from the sky."""
+
+    def pixel(x, y):
+        y = abs(y)
+        if -26 <= x < 46:  # Blade with a groove and a tapering point.
+            w = 7 if x < 32 else 7 * (46 - x) / 14
+            if y < w:
+                return rgba(colors[1 if y < 1 and x < 24 else 4 if y < 3.5 else 3 if y < 5.2 else 2])
+        if -31 <= x < -26 and y < 16 - abs(x + 28.5):
+            return rgba(colors[3 if x > -29 else 2])
+        if -42 <= x < -31 and y < 2.5:
+            return rgba(colors[1 if int(x) % 3 else 2])
+        if math.hypot(x + 43, y) < 4:
+            return rgba(colors[3])
+        return None
+
+    paint(left, top, 96, 40, pixel)
+    ink(left, top, 96, 40, colors[0])
+
+
 for row, palette in enumerate(PALETTES):
     explosion(0, 64 * row, palette)
     comet(256 * row, 448, palette)
@@ -258,6 +413,11 @@ spark(256, 480, VOID)
 spark(576, 480, ABYSS)
 spin(0, 544, STEEL)
 spin(0, 672, GILT)
+for row, (palette, shape) in enumerate(BLADES):
+    cleave(0, 800 + 112 * row, palette, **shape)
+    gash(672, 800 + 112 * row, palette)
+    wave(144 * row, 1472, palette, shape.get("void", False))
+greatsword(672, 868, BLADES[4][0])
 OUT.parent.mkdir(parents=True, exist_ok=True)
 atlas.save(OUT, optimize=True)
 print(OUT, atlas.size, OUT.stat().st_size)

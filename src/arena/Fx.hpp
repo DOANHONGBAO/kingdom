@@ -9,7 +9,7 @@ class Fx {
   public:
     bool steady{}; // Tests keep every effect however slow the machine is.
     static constexpr int maxMotes = 600, maxBursts = 140, maxMarks = 36, maxArcs = 40, maxRings = 24, maxGhosts = 6,
-                         maxFallen = 40, maxNumbers = 26, maxCuts = 12;
+                         maxFallen = 40, maxNumbers = 26, maxCuts = 24;
     Fx();
     Fx(const Fx &) = delete;
     Fx &operator=(const Fx &) = delete;
@@ -19,6 +19,9 @@ class Fx {
     void update(Run &r); // Drains r.cues. Time follows r.elapsed, so a pause freezes effects.
     void ground(const Run &r) const; // Below the actors.
     void beams(const Run &r) const;  // Light trails behind the hero's shots, under the shots.
+    void blades(const Run &r) const; // The knight's blows, above the actors and under every shot.
+    void wave(const Shot &s, const Run &r, float t) const; // The blade that flies off his sword.
+    void verdict(float x, float y, float age, float left) const; // The sword from the sky of his last form.
     void air(const Run &r) const;    // Above the actors.
     void missile(const Shot &s, int stage, float t) const; // Hostile fireball.
     Vector2 shake() const;
@@ -47,6 +50,8 @@ class Fx {
         float x, y, turn, half, reach, life, span;
         bool follow;
         Color color;
+        int edge{-1}; // Row of the painted blades, or -1 for a crescent of blocks.
+        bool flip{};
     };
     struct Ring {
         float x, y, size, life, span;
@@ -83,6 +88,11 @@ class Fx {
     std::unordered_map<int, float> health; // Of every foe one frame ago.
     void count(const Run &r);
     void crescent(const Cut &c, const Run &r) const;
+    static int bladeOf(const Run &r, bool gold);
+    void blade(const Cue &c, float turn, float reach, int edge, float wait);
+    void cleave(const Cue &c, float turn, int edge);
+    void quake(const Cue &c, int edge);
+    bool backhand{};
     float stride{};
     float clock{}, trauma{}, detail{1};
     unsigned seed{7};

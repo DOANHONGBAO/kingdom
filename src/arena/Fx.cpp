@@ -8,7 +8,7 @@ namespace {
 constexpr float circle = 2 * std::numbers::pi_v<float>;
 enum Palette { fire, abyss, voidfire, holy };
 // Mirrors the layout in tools/draw_effects.py.
-enum Sheet { boom, smoke = 4, spark, muzzleFire = 9, muzzleHoly, pillar, spin = 14, spinGold };
+enum Sheet { boom, smoke = 4, spark, muzzleFire = 9, muzzleHoly, pillar, spin = 14, spinGold, gash };
 struct Strip {
     float x, y, w, h;
     int frames;
@@ -17,7 +17,15 @@ constexpr Strip strips[]{
     {0, 0, 64, 64, 9},     {0, 64, 64, 64, 9},    {0, 128, 64, 64, 9},   {0, 192, 64, 64, 9},
     {576, 0, 64, 64, 6},   {576, 64, 64, 64, 5},  {576, 480, 64, 64, 5}, {256, 480, 64, 64, 5},
     {576, 128, 64, 64, 5}, {576, 192, 64, 64, 5}, {512, 352, 64, 64, 5}, {0, 256, 64, 96, 8},
-    {512, 256, 64, 96, 8}, {0, 352, 64, 96, 8},   {0, 544, 128, 128, 8}, {0, 672, 128, 128, 8}};
+    {512, 256, 64, 96, 8}, {0, 352, 64, 96, 8},   {0, 544, 128, 128, 8}, {0, 672, 128, 128, 8},
+    {672, 800, 64, 64, 5}, {672, 912, 64, 64, 5}, {672, 1024, 64, 64, 5}, {672, 1136, 64, 64, 5},
+    {672, 1248, 64, 64, 5}, {672, 1360, 64, 64, 5}};
+// The knight's blades, one row per look: steel, azure, lion gold, holy gold, eclipse, dragon fire.
+constexpr unsigned edges[][3]{{0xffffff, 0xcfe6f5, 0x6fa3cf}, {0xffffff, 0xb4e4ff, 0x3f9bea}, {0xfffbe6, 0xffd873, 0xe58a1f},
+                              {0xffffff, 0xfff0a8, 0xf2bf3e}, {0xfff6dc, 0xffb45a, 0xd42a30}, {0xfff8d0, 0xffc046, 0xee5a18}};
+// When each frame of a blow ends, in seconds. The full blade stays a moment, then falls apart.
+constexpr float beats[]{.025f, .085f, .125f, .165f, .2f, .235f, .27f};
+constexpr float bladeReach = 62, bladeSpan = beats[6];
 constexpr unsigned hues[4][3]{{0xffd65a, 0xffa030, 0xf0681f},
                               {0xb8ffd8, 0x74e8bd, 0x35bfa4},
                               {0xf6c0ff, 0xdc86ff, 0xb254f0},
@@ -110,6 +118,7 @@ void Fx::react(const Cue &c, const Run &r) {
     const int tone = toneOf(c.card, c.burning);
     const Color tint = tintOf(c.card);
     const bool lead = leads(c.card) && !c.minor; // The hero hits harder than the soldiers.
+    const int edge = Run::ownerOf(c.card) == r.hero ? bladeOf(r, c.type == Cue::Slash && c.burning && !c.minor) : -1;
     switch (c.type) {
     case Cue::Shot: {
         const float reach = lead ? 132 : c.card == 4 ? 62 : 34;
@@ -123,6 +132,13 @@ void Fx::react(const Cue &c, const Run &r) {
         break;
     }
     case Cue::Hit: {
+        if (edge >= 0) { // Cut open across the blow, with splinters flying on.
+            burst(gash + edge, c.x, c.y, lead ? 80 : 44, lead ? .24f : .18f, turn * RAD2DEG + roll(-14, 14));
+            if (lead && !bursts.empty() && bursts.back().life == bursts.back().span) bursts.back().life += .075f; // First the blade, then the wound.
+            for (int i = 0, n = int((lead ? 9 : 3) * detail); i < n; ++i)
+                mote(c.x, c.y, turn + roll(-.6f, .6f), roll(160, lead ? 620 : 300), roll(.16f, .36f), lead ? 6 : 4, rgb(edges[edge][i % 3]), 160);
+            break;
+        }
         // A burst next to the hero would hide the spinning blade.
         if (lead && std::hypot(c.x - r.player.x, c.y - r.player.y) > 75)
             burst(boom + tone, c.x, c.y, 78, .3f, 0, false, tint);
@@ -155,7 +171,9 @@ void Fx::react(const Cue &c, const Run &r) {
         }
         break;
     case Cue::Blast:
-        if (c.hostile) {
+        if (edge >= 0 && !c.hostile) {
+            quake(c, edge);
+        } else if (c.hostile) {
             blast(c.x, c.y, c.size, theme, true);
             const float gap = std::hypot(c.x - r.player.x, c.y - r.player.y);
             trauma = std::max(trauma, gap < 260 ? .75f : .45f);
@@ -176,6 +194,10 @@ void Fx::react(const Cue &c, const Run &r) {
         break;
     case Cue::Slash:
         if (c.arc > 0) {
+            if (edge >= 0) {
+                cleave(c, turn, edge);
+                break;
+            }
             if (c.minor && c.burning) { // A cone of fire that rolls outwards.
                 for (int row = 1; row <= 3; ++row)
                     for (int i = -row; i <= row; ++i) {
@@ -220,6 +242,59 @@ void Fx::react(const Cue &c, const Run &r) {
         trauma = std::max(trauma, .4f);
         break;
     }
+}
+// The row of blades for this hero, or -1 for the plain effects. A hero gets one with a new row in draw_effects.py.
+int Fx::bladeOf(const Run &r, bool gold) {
+    if (r.hero != 1) return -1;
+    return r.shifted() ? 5 : std::max(r.form(), gold || r.evolved(Run::heroCard(r.hero)) ? 2 : 0);
+}
+void Fx::blade(const Cue &c, float turn, float reach, int edge, float wait) {
+    if (int(cuts.size()) < maxCuts)
+        cuts.push_back({c.x, c.y, turn, c.arc, reach, bladeSpan + wait, bladeSpan, true, WHITE, edge, backhand});
+}
+void Fx::cleave(const Cue &c, float turn, int edge) {
+    if (c.minor) { // The dragon's breath: burning blades roll outwards one after another.
+        for (int i = 0; i < 3; ++i)
+            blade(c, turn + (float(i) - 1) * c.arc * .55f, c.size * (.78f + .11f * float(i)), edge, .05f * float(i));
+        for (int i = 0; i < 5; ++i) {
+            const float a = turn + c.arc * .45f * float(i - 2), d = c.size * roll(.6f, .85f);
+            burst(int(boom) + int(fire), c.x + d * std::cos(a), c.y + d * std::sin(a), 58, .4f);
+        }
+    } else {
+        blade(c, turn, c.size, edge, 0);
+        backhand = !backhand; // The next blow comes back from the other side.
+        trauma = std::max(trauma, .5f + .03f * float(edge));
+    }
+    for (int i = 0, n = int(16 * detail); i < n; ++i) {
+        const float a = turn + roll(-c.arc, c.arc) * 1.2f, d = c.size * roll(.75f, 1);
+        mote(c.x + d * std::cos(a), c.y + d * std::sin(a), a + (backhand ? .9f : -.9f), roll(140, 420), roll(.16f, .38f), 6, rgb(edges[edge][i % 3]));
+    }
+}
+// Blows that go all around the knight or strike the ground.
+void Fx::quake(const Cue &c, int edge) {
+    if (c.card == 17) { // The whirl: blades chase each other through a full turn.
+        for (int i = 0; i < 9; ++i) {
+            backhand = false;
+            blade(c, circle * float(i) / 9, c.size, edge, .018f * float(i));
+        }
+    } else {
+        if (int(marks.size()) >= maxMarks) marks.erase(marks.begin());
+        marks.push_back({edge > 1 ? int(fire) : int(holy), c.x, c.y, c.size * 1.5f, 1.6f, 1.6f});
+        // The ground splits outwards. A gash leans 70 degrees in its cell, so it is turned back to point away.
+        const int splits = 7;
+        for (int i = 0; i < splits; ++i) {
+            const float a = circle * (float(i) + .5f) / splits + roll(-.15f, .15f), d = c.size * roll(.6f, .72f);
+            burst(gash + edge, c.x + d * std::cos(a), c.y + d * std::sin(a), c.size * roll(.65f, .95f), .42f, a * RAD2DEG - 70);
+            if (!bursts.empty() && bursts.back().sheet == gash + edge) bursts.back().life *= .62f; // Only the thin cracks, not the flash.
+            const float b = a + circle * .5f / splits;
+            if (i % 2) burst(smoke, c.x + d * std::cos(b), c.y + d * std::sin(b), c.size * .55f, .5f);
+        }
+    }
+    ring(c.x, c.y, c.size, .34f, rgb(edges[edge][2]));
+    ring(c.x, c.y, c.size * .8f, .28f, WHITE);
+    for (int i = 0, n = int(24 * detail); i < n; ++i)
+        mote(c.x, c.y, roll(0, circle), c.size * roll(2, 4), roll(.25f, .5f), 7, rgb(edges[edge][i % 3]), 90);
+    trauma = std::max(trauma, .6f);
 }
 void Fx::ambient(const Run &r, float dt) {
     const int theme = (r.progress.stage - 1) % 3;
@@ -423,6 +498,7 @@ void Fx::air(const Run &r) const {
         }
     EndBlendMode();
     for (auto &b : bursts) {
+        if (b.sheet >= gash) continue; // Drawn by blades().
         const Strip &s = strips[b.sheet];
         const int frame = std::clamp(int((1 - b.life / b.span) * s.frames), 0, s.frames - 1);
         const bool column = b.sheet >= pillar && b.sheet < spin;
@@ -435,7 +511,7 @@ void Fx::air(const Run &r) const {
               {.5f, column ? .9f : .5f});
     }
     for (auto &c : cuts)
-        crescent(c, r);
+        if (c.edge < 0) crescent(c, r);
     for (auto &a : arcs) {
         // A bolt in five straight pieces that jumps to a new shape halfway through.
         const float k = a.life / a.span, len = std::max(1.f, std::hypot(a.dx, a.dy));
@@ -457,6 +533,49 @@ void Fx::air(const Run &r) const {
         DrawRectangleRec({std::round(m.x - size / 2), std::round(m.y - size / 2), size, size},
                          Fade(m.color, std::min(1.f, k * 2.2f)));
     }
+}
+// The knight's blades and the wounds they leave. Shots are drawn later, so a blow never hides one.
+void Fx::blades(const Run &r) const {
+    if (!ready()) return;
+    auto swing = [&](const Cut &c, Color tint) {
+        const float age = c.span - c.life;
+        if (c.edge < 0 || age < 0) return;
+        const int frame = int(std::find_if(std::begin(beats), std::end(beats) - 1, [&](float end) { return age < end; }) - std::begin(beats));
+        const float scale = c.reach / bladeReach, w = 96 * scale, h = 112 * scale;
+        const Vector2 at = c.follow ? Vector2{r.player.x, r.player.y} : Vector2{c.x, c.y};
+        DrawTexturePro(sheet, {96.f * frame, 800.f + 112 * c.edge, 96, c.flip ? -112.f : 112.f}, {std::round(at.x), std::round(at.y), w, h},
+                       {8 * scale, h / 2}, c.turn * RAD2DEG, tint);
+    };
+    for (auto &c : cuts)
+        swing(c, WHITE);
+    for (auto &b : bursts)
+        if (b.sheet >= gash && b.life <= b.span) {
+            const Strip &s = strips[b.sheet];
+            const int frame = std::clamp(int((1 - b.life / b.span) * s.frames), 0, s.frames - 1);
+            stamp({s.x + s.w * frame, s.y, s.w, s.h}, {b.x, b.y}, {b.size, b.size}, b.turn, b.tint);
+        }
+    BeginBlendMode(BLEND_ADDITIVE); // The fresh blade glares.
+    for (auto &c : cuts)
+        if (c.span - c.life < beats[1]) swing(c, Fade(rgb(edges[std::max(0, c.edge)][2]), .55f));
+    EndBlendMode();
+}
+void Fx::wave(const Shot &s, const Run &r, float t) const {
+    if (std::hypot(s.x - r.player.x, s.y - r.player.y) < 48) return; // It leaves the sword, not the body.
+    const int edge = std::max(0, bladeOf(r, false));
+    stamp({144.f * edge + 48 * (int(t * 18) % 3), 1472, 48, 48}, {s.x, s.y}, {96, 96}, std::atan2(s.vy, s.vx) * RAD2DEG, WHITE);
+}
+// A sword of light drops on a foe, stands for a moment and fades. The age is in seconds.
+void Fx::verdict(float x, float y, float age, float left) const {
+    const float fall = std::min(1.f, age / .07f), fade = std::min(1.f, left / .14f);
+    if (fall < 1) {
+        const float w = 22;
+        DrawRectangleGradientV(int(x - w / 2), int(y) - 430, int(w), 430, Fade(rgb(edges[4][2]), 0), Fade(rgb(edges[4][1]), .8f));
+    } else {
+        const float k = std::min(1.f, (age - .07f) / .2f);
+        DrawEllipse(int(x), int(y + 12), 16 + 44 * k, 6 + 14 * k, Fade(rgb(edges[4][2]), .7f * (1 - k)));
+        DrawEllipse(int(x), int(y + 12), 10 + 26 * k, 4 + 8 * k, Fade(rgb(edges[4][0]), 1 - k));
+    }
+    stamp({672, 868, 96, 40}, {x, y + 14 - 300 * (1 - fall)}, {192, 80}, 90, Fade(WHITE, fade), {.96f, .5f});
 }
 // Built from blocks on the pixel grid: a white edge, the color of the blade and a fading tail.
 void Fx::crescent(const Cut &c, const Run &r) const {
