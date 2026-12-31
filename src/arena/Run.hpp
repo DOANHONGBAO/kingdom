@@ -476,6 +476,8 @@ class Run {
                : 1 + (card - (card < 21 ? 15 : 25)) % 2;
     }
     static constexpr bool melee(int hero) { return hero == 1 || (hero >= 3 && hero <= 5); }
+    // In the first stage a hero who shoots could keep every foe away, so there they attack in greater numbers and more often.
+    [[nodiscard]] bool hunted() const { return progress.stage == 1 && !trial() && !melee(hero); }
     static int skillOf(int card, int hero); // The same kind of hero card for another hero.
     [[nodiscard]] Stock stock(int card, Pick extra = {-1}) const; // Copies after merging.
     [[nodiscard]] int star(int card) const;   // Best star held, 0 without any.
@@ -538,6 +540,7 @@ class Run {
     std::array<float, heroCount> sweep_{};  // Half the angle of the cut, or 0 for a full turn.
     std::array<float, heroCount> blade_{};  // Multiplies the hero's own attack only, not soldiers or spells.
     std::array<float, heroCount> crowd_{};  // Multiplies the hero's own attack against everybody but bosses.
+    std::array<float, heroCount> firstCrowd_{}; // The same in the first stage of a campaign.
     struct Traits {
         float crit{}, stun{}, rest{}, bossStun{}, bossRest{}, drain{}, rage{}, steal{}, turret{},
             turretPeriod{}, turretLife{}, build{};
@@ -597,6 +600,8 @@ class Run {
     float warningTime_{}, spellPeriod_{}, dashBase_{};
     float recycleRange_{}, spawnMargin_{}, pursuitRange_{};
     float aftershock_{}, skillClock_{}, armor_{1}, stageHealth_{}, stageGrowth_{1};
+    float firstHaste_{1}; // Stage 1 against a hero who fights from afar, see hunted().
+    int firstAttackers_{};
     bool revived_{}, cleared_{}, fallen_{};
     Deck entryDeck_; // As it was at this room's entrance.
     [[nodiscard]] Deck deck() const { return {cards, banned, locked, lockedStar, kills}; }
@@ -677,7 +682,7 @@ class Run {
     // Foes.cpp.
     void driveFoe(Enemy &enemy, float gap, float power, float &forward, float &strafe, float &look);
     int busy_{}; // Foes attacking right now. The rest wait for their turn.
-    [[nodiscard]] int crowd() const { return 4 + progress.stage / 2; }
+    [[nodiscard]] int crowd() const { return 4 + progress.stage / 2 + (hunted() ? firstAttackers_ : 0); }
     float driveBoss(Enemy &enemy, Vec &toward, float &look); // Forward speed.
     bool driveCharge(Enemy &enemy, Vec &toward, float &forward, float &look);
     void readFoes(const std::filesystem::path &dataDir);
@@ -717,7 +722,6 @@ class Run {
         int gold{};
         float firstHp{}; // Guards of stage 1, met with a bare deck.
         int levels{};
-        float item{}; // Chance of the special item of the hero.
     } exploration_;
     std::mt19937 mapRng_;
     int supplyTick_{};

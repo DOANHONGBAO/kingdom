@@ -1061,8 +1061,7 @@ void exploration() {
     r.tick();
     rule(f.state == FortState::Cleared && r.journal.shards == 30 &&
              std::accumulate(r.journal.boons.begin(), r.journal.boons.end(), 0) == 1, "K2 reward paid once");
-    rule(r.journal.level == 4, "K2 three levels from the fort");
-    int items = 0;
+    rule(r.journal.level == 6, "K2 five levels from the fort");
     bool whole = true;
     std::array<int, 4> corner{};
     for (unsigned seed = 1; seed <= 200; ++seed) {
@@ -1076,11 +1075,36 @@ void exploration() {
         s.player.x = s.fort.x;
         s.player.y = s.fort.y;
         s.tick();
-        items += s.ownsShape(s.hero) && s.wears(s.hero);
-        whole &= s.journal.level == 10 && s.journal.xp == 11 && s.phase == Phase::Cards;
+        whole &= !s.ownsShape(s.hero) && s.journal.level == 12 && s.journal.xp == 11 && s.phase == Phase::Cards;
     }
-    rule(whole && items > 45 && items < 95, "K2 levels keep the experience and roll the dice, the item comes about a third of the time");
+    {
+        // The rooted lord reaches for whoever stays away, and leaves whoever stands close alone.
+        auto roots = [](float away) {
+            Run s(data, 5);
+            s.progress.bestRoom = 1;
+            rule(s.resume({}, 2) && s.boss(), "K6 the sub-boss waits");
+            int seen = 0;
+            for (int i = 0; i < 20 * 60 && s.boss(); ++i) {
+                s.player.hp = s.player.maxHp;
+                s.player.x = s.boss()->x;
+                s.player.y = s.boss()->y + away;
+                std::erase_if(s.warnings, [](const Warning &) { return true; });
+                s.tick();
+                for (const auto &w : s.warnings) seen += w.radius == 72;
+            }
+            return seen;
+        };
+        rule(roots(400) >= 15 && roots(120) == 0, "K6 roots chase only those who keep away");
+        Run s(data, 5);
+        s.setHero(0);
+        rule(s.resume({}, 1) && s.hunted(), "K5 the first stage presses a hero who shoots");
+        Run close(data, 5);
+        close.setHero(1);
+        rule(close.resume({}, 1) && !close.hunted(), "K5 but not one who fights up close");
+    }
+    rule(whole, "K2 levels keep the experience and roll the dice, and the fort never gives the item");
     rule(*std::min_element(corner.begin(), corner.end()) > 25, "K1 the fort stands anywhere");
+    while (r.phase == Phase::Cards) r.choose(0); // The five levels rolled the dice.
     r.player.hp = 0;
     r.tick();
     rule(r.start() && r.fort.state == FortState::Sealed && r.journal.shards == 0 &&

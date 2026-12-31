@@ -36,7 +36,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| B1 | Mỗi hero có một vật phẩm hóa hình riêng. Hạ boss bằng hero đó thì ô thứ ba của rương cổ vật là vật phẩm này, cho tới khi đã có. Rương pháo đài cũng có thể cho vật phẩm này (K2). | Trang, cách nhận là đề xuất |
+| B1 | Mỗi hero có một vật phẩm hóa hình riêng. Hạ boss bằng hero đó thì ô thứ ba của rương cổ vật là vật phẩm này, cho tới khi đã có. Chỉ boss chính cho vật phẩm này. Ai đã có thì vẫn giữ. | Trang, cách nhận là đề xuất |
 | B2 | Vật phẩm giữ mãi, kể cả khi thua hay bắt đầu chiến dịch mới. | Đề xuất |
 | B3 | Dùng hoặc cất vật phẩm ở màn chọn anh hùng, không đổi được giữa trận. | Đề xuất |
 | B4 | Đang hóa hình thì hero vẫn lên cấp và giữ mọi chiêu tiến hóa. | Đề xuất |
@@ -133,9 +133,11 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | Mã | Quy định | Nguồn |
 |---|---|---|
 | K1 | Phòng 1 của mọi ải có đúng một pháo đài tùy chọn ở vị trí ngẫu nhiên. Hộ vệ ở ải 1 ít máu hơn và mỗi đòn chỉ trừ 1 điểm. Ở vô tận và thử thách ngày, mọi đêm đều có. Tới gần đánh thức ba hộ vệ. Rời xa khi chưa thắng thì pháo đài đặt lại. | Trang, chỉ số là đề xuất |
-| K2 | Hạ hết hộ vệ rồi chạm rương giữa sân để nhận vàng, một phước lành và 3 cấp. Có 35% cơ hội nhận luôn vật phẩm hóa hình của hero đang chơi nếu chưa có. Vô tận và thử thách ngày chỉ cho vàng và phước lành. Hộ vệ không rơi đồ riêng. | Trang, tỉ lệ là đề xuất |
+| K2 | Hạ hết hộ vệ rồi chạm rương giữa sân để nhận vàng, một phước lành và 5 cấp. Pháo đài không cho vật phẩm hóa hình. Vô tận và thử thách ngày chỉ cho vàng và phước lành. Hộ vệ không rơi đồ riêng. | Trang |
 | K3 | Phòng 1 của mỗi ải có hai rương gỗ từ giây 60 đến 255: một rương hồi 25% máu tối đa, một rương hút ngọc và vàng rời, thứ tự ngẫu nhiên. Ở vô tận và thử thách ngày, mỗi đêm có 60% cơ hội sinh một rương. Rương khám phá chưa mở không được tự thu khi hết giờ. | Trang, chi tiết là đề xuất |
 | K4 | Phòng 1 của mỗi ải luôn mở đúng một cổng bí mật ở vị trí ngẫu nhiên, trong 55 giây. Ở vô tận và thử thách ngày, cổng có 75% cơ hội mở mỗi đêm. | Trang, thời gian là đề xuất |
+| K5 | Ở ải 1 của chiến dịch, khi chơi tướng bắn xa (Nữ xạ thủ, Pháp sư lửa, Thợ máy), nhiều quái tấn công cùng lúc hơn và ra đòn dày hơn. Sức đánh cộng thêm lên quái thường của ba tướng này cũng thấp hơn các ải sau. Tướng cận chiến không bị ảnh hưởng. | Trang muốn ải 1 khó hơn, cách làm và chỉ số là đề xuất |
+| K6 | Thụ vương mục rữa liên tục cho rễ trồi lên dưới chân người đứng xa, kể cả lúc nó đang mệt. Ở thanh máu thứ hai, rễ nhanh hơn và để lại vũng độc. Đứng gần thì không bị rễ đuổi. | Trang muốn boss phụ khó hơn, cách làm là đề xuất |
 
 ## 4c. Giao ước Nhật thực
 

@@ -103,6 +103,12 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         later(1.5f, [](Run &r, Enemy &self) { r.ring({self.x, self.y}, 22, r.roll(0, 1), 250, std::max(1.f, std::floor(r.bossOf(self).damage / 2))); });
         return 0;
     }
+    // A rooted lord cannot walk up to an archer, so its roots do. They never rest, and only spare those who come close.
+    if (b.rooted && ticks_ % (e.wrath ? 48 : 60) == 0 && std::hypot(player.x - e.x, player.y - e.y) > e.radius + 150) {
+        const Vec at = roll(0, 1) < .5f ? Vec{player.x, player.y} : ahead(warningTime_ * .8f);
+        mark(at.x, at.y, 72, warningTime_, b.damage);
+        if (b.pool && e.wrath) later(warningTime_, [at](Run &r, Enemy &self) { r.spill(r.bossOf(self).pool, at.x, at.y, 60, 1); });
+    }
     if (e.tired > 0) {
         e.tired -= dt;
         return 0;

@@ -67,7 +67,7 @@ Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 
 
 Nhấn **M** để ẩn hoặc hiện bản đồ nhỏ. Chấm xanh trắng là bạn, khung trắng là vùng nhìn thấy. Chấm đỏ là quái, vòng tím là cổng. Biểu tượng thành đỏ đánh dấu nơi có kho báu.
 
-- Phòng 1 của mọi ải có một pháo đài ở vị trí ngẫu nhiên. Hộ vệ ở ải 1 yếu hơn để người mới đánh được. Bước vào vòng đỏ để đánh thức ba hộ vệ. Rút khỏi vòng lớn khi chưa thắng sẽ đặt lại trận đánh. Hạ cả ba rồi chạm rương giữa sân để nhận 30 vàng, một phước lành và 3 cấp. Có 35% cơ hội nhận luôn vật phẩm hóa hình của anh hùng đang chơi nếu chưa có. Có thể bỏ qua pháo đài.
+- Phòng 1 của mọi ải có một pháo đài ở vị trí ngẫu nhiên. Hộ vệ ở ải 1 yếu hơn để người mới đánh được. Bước vào vòng đỏ để đánh thức ba hộ vệ. Rút khỏi vòng lớn khi chưa thắng sẽ đặt lại trận đánh. Hạ cả ba rồi chạm rương giữa sân để nhận 30 vàng, một phước lành và 5 cấp. Vật phẩm hóa hình chỉ có khi thắng boss chính. Có thể bỏ qua pháo đài.
 - Phòng 1 của mỗi ải có **hai** rương gỗ, một hình tim và một nam châm, xuất hiện vào thời điểm ngẫu nhiên từ giây 60 đến 255. Ở vô tận và thử thách ngày, mỗi đêm có 60% cơ hội sinh một rương. Chạm rương hình tim để hồi 25% máu tối đa. Nếu đầy máu, rương vẫn còn. Rương nam châm hút toàn bộ ngọc và vàng rời, để nguyên rương tinh anh.
 - Phần thưởng khám phá phải nhặt trước khi hết giờ. Phòng boss không có pháo đài hay rương gỗ.
 

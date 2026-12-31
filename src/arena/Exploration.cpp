@@ -111,12 +111,6 @@ void Run::tickExploration() {
                 gainXp(xpNeeded() - had);
                 if (journal.level < maxLevel) journal.xp = had;
             }
-            const int item = shapeCard(hero);
-            if (shapeOf(item) >= 0 && !ownsShape(hero) && std::bernoulli_distribution(exploration_.item)(mapRng_)) {
-                progress.shapes |= 1 << hero;
-                progress.worn |= 1 << hero;
-                loot += "   ·   " + catalog[item].name;
-            }
         }
         announce(loot);
     }

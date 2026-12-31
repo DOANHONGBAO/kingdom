@@ -37,14 +37,14 @@
     "surge_seconds": 55, "surge_count": 12,
     "period": 0.85, "min_period": 0.18, "max_alive": 110,
     "room_scaling": 0.4, "time_scaling": 1.85, "stage_health": 2.0, "stage_growth": 1.12,
+    "first_attackers": 3, "first_haste": 1.5,
     "hostile_shot_speed": 265, "warning_seconds": 1.05
   },
   "exploration": {
     "supply_chance": 0.60, "supply_min_seconds": 60, "supply_max_seconds": 255, "heal_fraction": 0.25,
     "guard_hp": 2.5,
     "first_guard_hp": 0.6, "guard_damage": 1.6, "fort_gold": 30,
-    "fort_levels": 3,
-    "fort_item_chance": 0.35
+    "fort_levels": 5
   },
   "modes": {
     "eclipse": { "enemy_hp": 0.1, "enemy_damage": 0.06 },
@@ -149,7 +149,7 @@
     { "name": "Song thiên cẩu", "sprite": "redtengu", "radius": 46, "zoom": 4, "twin": "bluetengu", "hp": 1200000, "speed": 100, "damage": 3, "period": 2.5, "phases": [[["twin", "volley"], ["rush"], ["blades"], ["meteors"]], [["twin", "spears"], ["rush"], ["dive"], ["blades", "volley"], ["lances"]]] }
   ],
   "heroes": [
-    { "hp": 5, "shield": 4, "speed": 1.06, "damage": 1.0, "period": 0.85, "crowd": 1.7, "element": "storm",
+    { "hp": 5, "shield": 4, "speed": 1.06, "damage": 1.0, "period": 0.85, "crowd": 1.7, "first_crowd": 1.15, "element": "storm",
       "forms": ["Thợ săn rừng sâu", "Phong tiễn sứ", "Nguyệt ảnh xạ thần", "Nữ thần Nguyệt Thực"],
       "powers": ["Tam tiễn: mỗi lần bắn thêm hai mũi tên hai bên.",
         "Nguyệt luân: hai vầng trăng bay quanh người, cắt quái lại gần.",
@@ -165,7 +165,7 @@
         "Phán quyết: định kỳ giáng kiếm ánh sáng lên mọi quái trên màn hình."],
       "shape": { "name": "Long kỵ sĩ", "item": "Ngọc Rồng Cổ", "element": "fire",
         "text": "Chém rộng 25%, thiêu cháy, cứ ba nhát phun lửa một lần." } },
-    { "hp": 4, "shield": 4, "speed": 1.0, "damage": 1.15, "period": 1.3, "blast": 62, "crowd": 1.7, "element": "fire",
+    { "hp": 4, "shield": 4, "speed": 1.0, "damage": 1.15, "period": 1.3, "blast": 62, "crowd": 1.7, "first_crowd": 1.5, "element": "fire",
       "forms": ["Hỏa thuật sư", "Phượng hoàng pháp sư", "Đại hiền giả", "Hỏa thần Nhật Thực"],
       "powers": ["Hỏa cầu đôi: mỗi lần bắn thêm hai cầu lửa vào quái khác.",
         "Tinh cầu: hai quả cầu lửa bay quanh người, đốt quái lại gần.",
@@ -197,7 +197,7 @@
         "Huyết nguyệt: định kỳ rút máu mọi quái trên màn hình."],
       "shape": { "name": "Chúa dơi huyết nguyệt", "item": "Huyết Nguyệt Thạch",
         "text": "Mỗi nhát chém nổ máu trước mặt." } },
-    { "cost": 4, "hp": 5, "shield": 5, "speed": 1.0, "damage": 1.3, "period": 1.2, "blade": 0.7, "crowd": 1.7, "element": "storm",
+    { "cost": 4, "hp": 5, "shield": 5, "speed": 1.0, "damage": 1.3, "period": 1.2, "blade": 0.7, "crowd": 1.7, "first_crowd": 1.0, "element": "storm",
       "forms": ["Kỹ sư thiết giáp", "Pháo thủ phản lực", "Chiến giáp hoàng kim", "Cơ thần Nhật Thực"],
       "powers": ["Tên lửa: mỗi lần bắn phóng thêm một tên lửa nổ.",
         "Máy bay hộ vệ: hai máy bay nhỏ bay quanh người.",

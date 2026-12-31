@@ -119,6 +119,8 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     threat_ = positive(s, "room_scaling");
     stageHealth_ = positive(s, "stage_health"); // The deck carries over, so later stages hit back.
     stageGrowth_ = positive(s, "stage_growth");
+    firstHaste_ = positive(s, "first_haste");
+    firstAttackers_ = integer(s, "first_attackers", 20);
     surgePeriod = integer(s, "surge_seconds", 3600);
     surgeSize = integer(s, "surge_count", 100);
     waveGrowth_ = positive(s, "time_scaling");
@@ -139,8 +141,8 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     exploration_ = {integer(ex, "supply_min_seconds", 600), integer(ex, "supply_max_seconds", 600),
                     positive(ex, "heal_fraction"), positive(ex, "guard_hp"), positive(ex, "guard_damage"), positive(ex, "supply_chance"),
                     integer(ex, "fort_gold", 1000), positive(ex, "first_guard_hp"),
-                    integer(ex, "fort_levels", 20), positive(ex, "fort_item_chance")};
-    if (exploration_.earliest > exploration_.latest || exploration_.heal > 1 || exploration_.chance > 1 || exploration_.item > 1)
+                    integer(ex, "fort_levels", 20)};
+    if (exploration_.earliest > exploration_.latest || exploration_.heal > 1 || exploration_.chance > 1)
         throw std::runtime_error("Invalid exploration settings");
     const auto &o = cfg.at("omens");
     omen_ = {{positive(o, "elite_first"), positive(o, "elite_second")},
@@ -187,6 +189,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
                       positive(row, "damage"), positive(row, "period")};
         blade_[i] = row.contains("blade") ? positive(row, "blade") : 1.f;
         crowd_[i] = row.contains("crowd") ? positive(row, "crowd") : 1.f;
+        firstCrowd_[i] = row.contains("first_crowd") ? positive(row, "first_crowd") : crowd_[i];
         // A hero with an arc cuts only to the front. The others turn all the way around.
         const float arc = row.value("arc", 0.f);
         if (!(arc >= 0 && arc <= 360)) throw std::runtime_error("Invalid blade arc");
@@ -1048,7 +1051,7 @@ void Run::stun(Enemy &e, float scale) {
 
 void Run::wound(Enemy &e, float power, int card) {
     // Heroes who fight from afar thin out a pack faster. Bosses take the plain blow.
-    if (e.kind != Kind::Boss && card >= 0 && card == heroCard(hero)) power *= crowd_[hero];
+    if (e.kind != Kind::Boss && card >= 0 && card == heroCard(hero)) power *= hunted() ? firstCrowd_[hero] : crowd_[hero];
     strike(e, power, card);
     const float lift = kindred(card) ? elements_.kindred : 1;
     switch (element(card)) {

@@ -169,7 +169,7 @@ bool Run::driveCharge(Enemy &e, Vec &toward, float &forward, float &look) {
 // Only a few attack at a time, so a crowd stays readable.
 void Run::driveFoe(Enemy &e, float gap, float power, float &forward, float &strafe, float &look) {
     const Trait trait = breeds[e.breed].trait;
-    const float period = stats_[int(e.kind)].period, dx = player.x - e.x;
+    const float period = stats_[int(e.kind)].period / (hunted() ? firstHaste_ : 1), dx = player.x - e.x;
     const bool ready = e.cooldown <= 0 && busy_ < crowd();
     if (gap > 420) forward = std::max(forward, player.speed * 1.12f); // Out of sight it hurries.
     if (e.kind != Kind::Shooter) {
@@ -193,7 +193,7 @@ void Run::driveFoe(Enemy &e, float gap, float power, float &forward, float &stra
             strafe = 93 * std::sin(e.age * 6 + float(e.id));
         } else if (ready && gap < 185 && !e.small) { // A short lunge.
             ++busy_;
-            e.cooldown = 3 + chance(0, 1);
+            e.cooldown = (3 + chance(0, 1)) / (hunted() ? firstHaste_ : 1);
             e.cast = chargeCast;
             const Vec to = ahead(e.id % 2 ? .4f : 0);
             const float x = to.x - e.x, y = to.y - e.y, len = std::max(1.f, std::hypot(x, y));

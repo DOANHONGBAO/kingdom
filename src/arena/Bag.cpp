@@ -256,7 +256,7 @@ void Views::bag() {
             line("Tiến hóa", form < last ? "Dạng tiếp theo ở cấp " + num(r.evolveAt[form]) : "Đã đạt dạng cuối", form < last ? paper : mint);
             line("Thức tỉnh", grown ? "Đã đạt" : "Cần một kỹ năng sao Vàng", grown ? mint : paper);
             if (r.shapeOf(r.shapeCard(r.hero)) >= 0)
-                line("Vật phẩm đặc biệt", !r.ownsShape(r.hero) ? "Chưa có, tìm ở pháo đài, rương boss" : r.catalog[r.shapeCard(r.hero)].name + (r.shifted() ? "" : " (đang cất)"),
+                line("Vật phẩm đặc biệt", !r.ownsShape(r.hero) ? "Chưa có, thắng boss chính để chọn" : r.catalog[r.shapeCard(r.hero)].name + (r.shifted() ? "" : " (đang cất)"),
                      r.shifted() ? mint : soft);
         }
         if (tag && !tag->effect.empty()) line("", tag->effect, tag->color); // The scene above names it.
