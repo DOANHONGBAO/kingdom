@@ -1,7 +1,7 @@
 #pragma once
 #include "Run.hpp"
 namespace arena {
-// Resume at a room boundary. The simulation inside a room never writes to disk.
+// Resume at a room boundary, or inside a room without a boss. The simulation itself never writes to disk.
 struct Save {
     int hero = 1, room = 1; // Kept beside picks because a chest and a room both use them.
     std::vector<Pick> picks;
@@ -11,11 +11,12 @@ struct Save {
     std::array<int, 3> offers{}, stars{1, 1, 1};
     std::array<int, 3> dice{};
     bool reroll = false, rolled = false;
+    std::string field; // The fight that was left in the middle, from Run::freeze(). Often empty.
     std::filesystem::path file;
     bool read(Run &run); // False for an unusable file, which is then copied to .bak.
     bool parse(Run &run);
     bool write(const Run &run);
-    void enter(Run &run) const;
+    void enter(Run &run);
     [[nodiscard]] bool untouched(const Progress &p) const; // No campaign under way yet.
     [[nodiscard]] bool finished(const Progress &p) const;  // The last boss fell and was rewarded.
     void restart(Run &run, int eclipse = 0); // In the lobby. Drops the deck and the position, keeps upgrades.

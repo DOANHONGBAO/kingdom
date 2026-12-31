@@ -168,6 +168,11 @@ void Views::saveNow() {
     if (r.trial()) return; // Only its result is kept.
     saveError = !save.write(r);
     saveError |= !records.write(r, save.picks.size(), save.waiting);
+    unsaved = 0;
+}
+void Views::leave() {
+    // From the hall there is nothing new, and another tab may have played on since.
+    if (r.phase != Phase::Menu && r.midRoom() && !r.trial()) saveNow();
 }
 void Views::menu() {
     const auto &p = r.progress;
@@ -195,9 +200,10 @@ void Views::menu() {
         text(current ? "ĐANG MỞ" : done ? "ĐÃ QUA" : "CHƯA MỞ", x + 235, y + 131, 16, accent);
     }
     std::string label = save.waiting != Phase::Menu ? "Nhận thưởng"
+                        : !save.field.empty()  ? "Đánh tiếp ải  " + num(p.stage)
                         : save.room == 1     ? "Vào ải  " + num(p.stage)
                                              : "Tiếp tục   /   Phòng " + num(save.room);
-    const bool fresh = save.waiting == Phase::Menu && save.picks.empty() && save.room == 1;
+    const bool fresh = save.waiting == Phase::Menu && save.picks.empty() && save.room == 1 && save.field.empty();
     const bool swap = button({211, 551, 252, 59}, "") || IsKeyPressed(KEY_H);
     art.figureIn(r.hero, art.look(r), false, {218, 556, 56, 48}, 1, int(time * 6) % 6);
     text(r.title(), 278, 571, 18, paper, 0);
@@ -700,8 +706,10 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             }
             if (r.phase != Phase::Playing) {
                 accumulator = 0;
-                if (r.phase == Phase::Cards) // A level-up. The room goes on afterwards.
+                if (r.phase == Phase::Cards) { // A level-up. The room goes on afterwards.
                     toss();
+                    saveNow(); // Closing the game must not throw the dice again.
+                }
                 else {
                     if (r.phase != Phase::Event) r.trial() ? endTrial() : records.submit(r);
                     recapped = false;
@@ -799,7 +807,9 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         text("TẠM DỪNG", 640, 196, 34, gold);
         text("WASD / mũi tên   ·   Space lướt   ·   F11 toàn màn hình", 640, 257, 20, paper);
         text("Chuột phải chọn chỗ đứng cho lính   ·   Tab đổi tốc độ x1, x2, x3", 640, 281, 18, paper);
-        text(r.trial() ? "Về sảnh sẽ kết thúc lượt thử thách này." : "Về sảnh sẽ lưu đội hình và bắt đầu lại phòng này.", 640, 304, 18, soft);
+        text(r.trial() ? "Về sảnh sẽ kết thúc lượt thử thách này."
+             : !r.bossRoom() ? "Về sảnh hoặc thoát game sẽ lưu trận này để đánh tiếp."
+                             : "Về sảnh sẽ lưu đội hình và bắt đầu lại phòng này.", 640, 304, 18, soft);
         lawBanner();
         if (button({466, 349, 348, 48}, "Tiếp tục   ·   P", true)) paused = false;
         bagButton({466, 408, 348, 48});

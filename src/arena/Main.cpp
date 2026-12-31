@@ -1095,14 +1095,19 @@ struct Page {
         music.update(run, view.onTitle(), view.loudness(), GetFrameTime());
     }
 };
+Page *page{};
 } // namespace
+extern "C" EMSCRIPTEN_KEEPALIVE void kingdomLeave() { // Called by the page as it is hidden or closed, see Web.cpp.
+    if (page) page->view.leave();
+}
 int main() try {
     SetTraceLogLevel(LOG_WARNING);
     const auto [w, h] = web::view();
     InitWindow(w, h, "Kingdom  |  Cổng Nhật Thực");
     if (!IsWindowReady()) return 1;
     SetExitKey(KEY_NULL);
-    emscripten_set_main_loop_arg([](void *page) { static_cast<Page *>(page)->frame(); }, new Page, 0, false);
+    page = new Page;
+    emscripten_set_main_loop([] { page->frame(); }, 0, false);
     return 0;
 } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';
@@ -1189,6 +1194,7 @@ int main(int argc, char **argv) try {
             draw(view, true);
             music.update(r, view.onTitle(), view.loudness(), GetFrameTime());
         }
+        view.leave();
     }
     return 0;
 } catch (const std::exception &e) {

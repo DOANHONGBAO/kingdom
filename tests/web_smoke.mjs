@@ -53,14 +53,22 @@ try {
   assert.equal((await runs())?.length, 1, "The run is not in the history");
   assert.equal(before.version, 4);
   assert(before.weapon > 0, "The fight did not start");
+  // Writing stops with the page, so what is there now is what the next visit finds.
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("kingdom/arena.json")).field?.ticks > 0, null, { timeout: 60000 });
   await page.reload();
   await open();
   await page.waitForTimeout(1000);
-  assert.deepEqual(await saved(), before);
+  const left = await saved();
+  assert(left.field.ticks > 0, "The fight was not kept");
+  assert.deepEqual({ ...left, field: 0 }, { ...before, field: 0 });
   assert.equal((await runs())[0].outcome, 0);
   await page.keyboard.press("Enter", { delay: 300 }); // "Tiếp tục" is the first choice after leaving room 1.
   await page.waitForTimeout(3000);
   assert.equal((await runs()).length, 1, "Continuing began a second run");
+  // Hiding the page writes the fight at once.
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  const back = await saved();
+  assert(back.field.ticks >= left.field.ticks, `The fight started over: ${left.field.ticks}, then ${back.field.ticks}`);
   assert.deepEqual(errors, []);
   assert(music.length && music.every(s => s === 200), "No music");
   console.log(`Passed: ${files.length} files, ${packed.length} packed, a fight and a reload.`);
