@@ -1,4 +1,5 @@
 #include "Fx.hpp"
+#include "Manner.hpp"
 #include "Art.hpp"
 #include <algorithm>
 #include <cmath>
@@ -66,6 +67,8 @@ Fx::Fx() {
 Fx::~Fx() {
     if (sheet.id) UnloadTexture(sheet);
     if (bossSheet.id) UnloadTexture(bossSheet);
+    for (const auto &own : atlases)
+        if (own.id) UnloadTexture(own);
 }
 void Fx::load(const std::filesystem::path &atlas) {
     if (!std::filesystem::is_regular_file(atlas)) return;
@@ -73,6 +76,11 @@ void Fx::load(const std::filesystem::path &atlas) {
     if (sheet.id) SetTextureFilter(sheet, TEXTURE_FILTER_POINT);
     if (const auto own = atlas.parent_path() / "bossfx.png"; std::filesystem::is_regular_file(own)) bossSheet = LoadTexture(own.string().c_str());
     if (bossSheet.id) SetTextureFilter(bossSheet, TEXTURE_FILTER_POINT);
+    for (int i = 1; i < int(atlases.size()); ++i)
+        if (const auto own = atlas.parent_path() / "boss" / (std::string(styleNames[i]) + ".png"); std::filesystem::is_regular_file(own)) {
+            atlases[i] = LoadTexture(own.string().c_str());
+            SetTextureFilter(atlases[i], TEXTURE_FILTER_POINT);
+        }
 }
 float Fx::roll(float min, float max) {
     seed = seed * 1664525u + 1013904223u;
@@ -155,6 +163,17 @@ void Fx::react(const Cue &c, const Run &r) {
     case Cue::Kill:
         if (c.card != -1 && int(corpses.size()) < maxFallen)
             corpses.push_back({c.card, c.x, c.y, c.x < r.player.x ? -1.f : 1.f, c.size, .55f, .55f, c.dx < 0});
+        if (c.size > 40 && styled(c.style)) {
+            for (int i = 0; i < 5; ++i) {
+                const float a = roll(0, circle), d = c.size * roll(.2f, 1.1f);
+                if (int(eruptions.size()) < maxEruptions)
+                    eruptions.push_back({c.style, c.x + d * std::cos(a), c.y + d * std::sin(a), c.size * roll(2, 3), .56f + .2f * i, .56f, i % 2 == 0});
+            }
+            if (int(eruptions.size()) < maxEruptions) eruptions.push_back({c.style, c.x, c.y, c.size * 6, .7f + dying, .7f, false});
+            ring(c.x, c.y, c.size * 5, .8f, styleTone(c.style, 0));
+            trauma = 1;
+            break;
+        }
         if (c.size > 40) // A boss goes down in a chain of explosions.
             for (int i = 0; i < 6; ++i) {
                 const float a = circle * i / 6 + roll(-.4f, .4f), d = c.size * roll(.6f, 1.7f);
@@ -252,6 +271,8 @@ void Fx::react(const Cue &c, const Run &r) {
                  rgb(gold[i % 2]));
         break;
     case Cue::Cast:
+    case Cue::Tell:
+    case Cue::Break:
         if (styled(c.style)) {
             ring(c.x, c.y, c.size * 3.2f, .5f, styleTone(c.style, 1));
             ring(c.x, c.y, c.size * 2.2f, .4f, styleTone(c.style, 0));
@@ -344,6 +365,7 @@ void Fx::ambient(const Run &r, float dt) {
             const bool rage = e.hp < e.maxHp * .45f;
             const Style style = r.bossOf(e).style;
             const bool own = styled(style);
+            if (own && mannerOf(style).live) mannerOf(style).live(*this, e, r, dt);
             for (int i = 0; i < (rage ? 3 : 1); ++i)
                 if (often(38))
                     mote(e.x + roll(-1.5f, 1.5f) * e.radius, e.y + roll(-.9f, 1.1f) * e.radius, -circle / 4,
@@ -411,10 +433,10 @@ void Fx::count(const Run &r) {
     }
     health = std::move(now);
 }
-void Fx::update(Run &r) {
-    float dt = r.elapsed - clock;
-    clock = r.elapsed;
-    if (dt < 0 || dt > 1 || r.phase != Phase::Playing) { // Another room began.
+void Fx::update(Run &r, float linger) {
+    float dt = linger > 0 ? linger : r.elapsed - clock;
+    clock = linger > 0 ? clock + linger : r.elapsed;
+    if (linger <= 0 && (dt < 0 || dt > 1 || r.phase != Phase::Playing)) { // Another room began.
         motes.clear();
         bursts.clear();
         marks.clear();
@@ -425,6 +447,7 @@ void Fx::update(Run &r) {
         digits.clear();
         cuts.clear();
         eruptions.clear();
+        scraps.clear();
         health.clear();
         trauma = 0;
         if (dt < 0 || r.phase != Phase::Playing) {
@@ -435,13 +458,25 @@ void Fx::update(Run &r) {
     }
     // Below about 50 FPS the effects thin out, and they recover slowly.
     if (!steady) detail = std::clamp(detail + (GetFrameTime() > .020f ? -.04f : .01f), .25f, 1.f);
-    for (auto &c : r.cues)
+    for (auto &c : r.cues) {
         react(c, r);
+        act(c, r);
+    }
     r.cues.clear();
     if (dt <= 0) return;
     count(r);
     ambient(r, dt);
     std::erase_if(eruptions, [&](Eruption &e) { return (e.life -= dt) <= 0; });
+    std::erase_if(scraps, [&](Scrap &p) {
+        if ((p.wait -= dt) > 0) return false;
+        const float drag = std::exp(-p.drag * dt);
+        p.vx *= drag;
+        p.vy = p.vy * drag + p.lift * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.turn += p.spin * dt;
+        return (p.age += dt) >= p.span;
+    });
     std::erase_if(cuts, [&](Cut &c) { return (c.life -= dt) <= 0; });
     std::erase_if(corpses, [&](Fallen &f) {
         f.x += f.push * 130 * dt * f.life / f.span;
@@ -479,6 +514,7 @@ void Fx::ground(const Run &r) const {
     for (auto &m : marks)
         stamp({64.f * m.palette, 480, 64, 64}, {m.x, m.y}, {m.size, m.size}, 0,
               Fade(WHITE, std::min(1.f, m.life / m.span * 1.6f)));
+    showScraps(true);
     eruption(true);
     for (auto &w : rings) {
         const float k = w.life / w.span, reach = w.size * (1 - k * k);
@@ -537,6 +573,7 @@ void Fx::air(const Run &r) const {
         }
     EndBlendMode();
     eruption(false);
+    showScraps(false);
     for (auto &b : bursts) {
         if (b.sheet >= gash) continue; // Drawn by blades().
         const Strip &s = strips[b.sheet];

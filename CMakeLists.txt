@@ -48,8 +48,9 @@ if(MSVC)
 else()
     target_compile_options(arena_sim PUBLIC -Wall -Wextra -Wpedantic)
 endif()
+file(GLOB manners CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/arena/manners/*.cpp")
 add_executable(Kingdom src/arena/GoalBoard.cpp src/arena/Pacts.cpp src/arena/WeaponArt.cpp src/arena/Armory.cpp src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp
-    src/arena/Fx.cpp src/arena/BossFx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
+    src/arena/Fx.cpp src/arena/BossFx.cpp ${manners} src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
     src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/BossArt.cpp src/arena/LordArt.cpp src/arena/EscortArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/Morph.cpp src/arena/OmenViews.cpp
     src/arena/ModeViews.cpp src/arena/HistoryViews.cpp src/arena/Jukebox.cpp src/arena/Sounds.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)
@@ -66,7 +67,7 @@ endif()
 # A local launch can use the sibling assets_local directory. Never bundle extracted images.
 if(EMSCRIPTEN)
     file(GLOB item_assets CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets_custom/items/*")
-    file(GLOB sound_assets CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets_custom/sfx/*")
+    file(GLOB sound_assets CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets_custom/sfx/*" "${CMAKE_SOURCE_DIR}/assets_custom/sfx/boss/*" "${CMAKE_SOURCE_DIR}/assets_custom/fx/*" "${CMAKE_SOURCE_DIR}/assets_custom/fx/boss/*")
     set_target_properties(Kingdom PROPERTIES OUTPUT_NAME index SUFFIX .html
         LINK_DEPENDS "${CMAKE_SOURCE_DIR}/web/shell.html;${CMAKE_SOURCE_DIR}/data/arena.json;${CMAKE_SOURCE_DIR}/data/music.json;${item_assets};${sound_assets}")
     target_link_options(Kingdom PRIVATE -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=64MB -sSTACK_SIZE=1MB

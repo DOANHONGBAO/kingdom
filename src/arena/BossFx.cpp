@@ -1,6 +1,7 @@
 // What the bosses throw and break, each in its own manner: shots, blasts, shock waves, rays and signs on the ground.
 // The atlas comes from tools/draw_boss_fx.py, one row for each Style.
 #include "Fx.hpp"
+#include "Manner.hpp"
 #include "Art.hpp"
 
 #include <algorithm>
@@ -174,5 +175,69 @@ void Fx::eruption(bool ground) const {
         const int frame = std::min(blastFrames - 1, int(k * blastFrames));
         piece({blasts + 64 * float(frame), top(e.style), e.flip ? -64.f : 64.f, 64}, {std::round(e.x), std::round(e.y)}, {e.size, e.size}, 0, WHITE);
     }
+}
+
+const Manner &mannerOf(Style s) {
+    static const Manner plain{};
+    switch (s) {
+    case Style::Ember: return emberManner;
+    case Style::Abyss: return abyssManner;
+    case Style::Scythe: return scytheManner;
+    case Style::Sand: return sandManner;
+    case Style::Frost: return frostManner;
+    case Style::Sun: return sunManner;
+    case Style::Rot: return rotManner;
+    case Style::Silk: return silkManner;
+    case Style::Blade: return bladeManner;
+    case Style::Rune: return runeManner;
+    case Style::Crystal: return crystalManner;
+    case Style::Feather: return featherManner;
+    case Style::Gale: return galeManner;
+    case Style::None: break;
+    }
+    return plain;
+}
+
+void Fx::act(const Cue &c, const Run &r) {
+    if (!styled(c.style) || !near(r, c.x, c.y, 180)) return;
+    const Manner &m = mannerOf(c.style);
+    auto show = [&](Manner::Act f) { if (f) f(*this, c, r); };
+    switch (c.type) {
+    case Cue::Tell: return show(m.tell);
+    case Cue::Slash: return show(m.blow);
+    case Cue::Wave: return show(m.wave);
+    case Cue::Volley: return show(m.volley);
+    case Cue::Ray: return show(m.ray);
+    case Cue::Blast: return show(m.blast);
+    case Cue::Break: return show(m.broken);
+    case Cue::Kill: return show(m.fall);
+    default: return;
+    }
+}
+
+void Fx::add(const Scrap &p) {
+    if (int(scraps.size()) < maxScraps) scraps.push_back(p);
+}
+
+void Fx::showScraps(bool ground) const {
+    auto draw = [&](bool glow) {
+        for (const auto &p : scraps) {
+            const Texture2D &atlas = atlases[std::size_t(p.style)];
+            if (p.wait > 0 || p.ground != ground || p.glow != glow || !atlas.id) continue;
+            const float k = p.age / p.span, size = p.size * (1 + (p.grow - 1) * k), left = 1 - k;
+            const int frame = p.fps > 0 ? int(p.age * p.fps) % p.frames : std::min(p.frames - 1, int(k * float(p.frames)));
+            Rectangle src = p.cell;
+            src.x += src.width * float(frame);
+            if (p.flip) src.width = -src.width;
+            const Vector2 box{size, size * p.cell.height / p.cell.width};
+            const float a = p.fade > 0 ? std::min(1.f, left / p.fade) : 1.f;
+            DrawTexturePro(atlas, src, {std::round(p.x), std::round(p.y), box.x, box.y}, {box.x / 2, box.y / 2}, p.turn, ColorAlpha(p.tint, a * float(p.tint.a) / 255));
+        }
+    };
+    draw(false);
+    if (std::none_of(scraps.begin(), scraps.end(), [&](auto &p) { return p.glow && p.ground == ground; })) return;
+    BeginBlendMode(BLEND_ADDITIVE);
+    draw(true);
+    EndBlendMode();
 }
 } // namespace arena

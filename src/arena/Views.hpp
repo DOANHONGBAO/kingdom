@@ -104,6 +104,8 @@ class Views {
     unsigned throws{};
     void hud();
     // Morph.cpp
+    float outro{};   // Seconds left of the last moments of a boss. The reward waits for it.
+    Enemy lord;      // That boss, as it was when it died.
     float morph{}; // Seconds left of the evolution scene. The fight and the dice wait for it.
     int morphForm{};
     void morphScene();
@@ -157,6 +159,7 @@ class Views {
     [[nodiscard]] bool onTitle() const { return front; }
     [[nodiscard]] float loudness() const; // Music volume 0..1, lower while the fight waits.
     void leave(); // The game may close right after: writes the fight under way.
+    void bidFarewell(const Enemy &boss); // Starts its last moments.
     void attachSounds(Sounds &audio) { sounds = &audio; }
     [[nodiscard]] bool closing() const { return leaving; }
     void applySettings(); // Window, frame limit, and the file.
