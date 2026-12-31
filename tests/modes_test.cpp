@@ -50,8 +50,8 @@ void pass(Run &run) {
     }
     settle(run);
 }
-Run level(int eclipse, int room = 1) {
-    Run run(data, 3);
+Run level(int eclipse, int room = 1, unsigned seed = 3) {
+    Run run(data, seed);
     run.progress.eclipse = run.progress.eclipseOpen = eclipse;
     run.progress.bestRoom = room - 1;
     if (!run.resume({}, room)) throw std::runtime_error("Could not start");
@@ -147,19 +147,22 @@ void lawEffects() {
     rule(elites(2) == 1 && elites(3) == 2, "E3 elites come in pairs");
 
     auto casts = [](int eclipse) {
-        Run run = level(eclipse, Run::lastRoom);
         int n = 0;
-        for (int i = 0; i < 1800; ++i) {
-            run.player.hp = run.player.maxHp;
-            run.cues.clear();
-            run.tick();
-            settle(run);
-            for (auto &c : run.cues)
-                n += (c.type == Cue::Cast || c.type == Cue::Tell);
+        for (unsigned seed = 1; seed <= 8; ++seed) { // The order of the attacks is random, so one fight says little.
+            Run run = level(eclipse, Run::lastRoom, seed);
+            for (int i = 0; i < 1800; ++i) {
+                run.player.hp = run.player.maxHp;
+                run.cues.clear();
+                run.tick();
+                settle(run);
+                for (auto &c : run.cues)
+                    n += (c.type == Cue::Cast || c.type == Cue::Tell);
+            }
         }
         return n;
     };
     const int calm = casts(3), mad = casts(4);
+    std::cout << "Attacks of a boss: " << calm << " calm, " << mad << " enraged\n";
     rule(mad > calm * 1.2f, "E3 an enraged boss casts more often");
 
     Run hurt = level(5), fine = level(4);

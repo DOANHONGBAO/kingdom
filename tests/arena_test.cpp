@@ -855,8 +855,8 @@ void campaign(const Path &data) {
                       resumed.allies.size() == run.allies.size() && resumed.bossRoom() && resumed.finalRoom() == (room == Run::lastRoom - 1),
                   "Could not resume saved deck and room");
         }
-        check(run.finalRoom() && run.boss() && run.bossOf(*run.boss()).phases.size() == 5 && run.phase == Phase::Playing,
-              "Missing main boss with five bars after the sub-boss");
+        check(run.finalRoom() && run.boss() && run.bossOf(*run.boss()).phases.size() == (run.progress.stage < 3 ? 3 : 5) && run.phase == Phase::Playing,
+              "Missing main boss with its three or five bars after the sub-boss");
         const auto deck = run.cards;
         const auto bossHealth = run.boss()->maxHp;
         // The stone heart may take a blow and an evolved spring may revive once.

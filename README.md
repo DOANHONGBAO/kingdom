@@ -42,9 +42,9 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 
 ### Luật chơi
 
-Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con tinh anh, phòng 2 đánh boss phụ có hai thanh máu, phòng 3 đánh boss chính có năm thanh máu. Đấu trường rộng 6.400 × 3.840. Đường, bãi cỏ và các cụm cây được tạo bằng mã theo từng phòng. Cây và đá là cảnh trang trí có thể đi xuyên qua. Anh hùng và đồng đội tự bắn. Ở phòng 1, sống sót đủ 300 giây để nhận rương. Ở phòng 2 và 3, hạ boss trước khi đồng hồ về 0.
+Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con tinh anh, phòng 2 đánh boss phụ có hai thanh máu, phòng 3 đánh boss chính có ba thanh máu ở ải 1 và 2, năm thanh ở các ải sau. Đấu trường rộng 6.400 × 3.840. Đường, bãi cỏ và các cụm cây được tạo bằng mã theo từng phòng. Cây và đá là cảnh trang trí có thể đi xuyên qua. Anh hùng và đồng đội tự bắn. Ở phòng 1, sống sót đủ 300 giây để nhận rương. Ở phòng 2 và 3, hạ boss trước khi đồng hồ về 0.
 
-| Ải | Boss phụ (2 thanh máu) | Boss chính (5 thanh máu) |
+| Ải | Boss phụ (2 thanh máu) | Boss chính (ải 1–2: 3 thanh máu, ải 3–6: 5 thanh) |
 |---|---|---|
 | 1. Đồng Cỏ Gió | Thụ vương mục rữa: đứng yên ở thanh đầu, thả độc | Lãnh chúa tro tàn: ô cờ nổ, dậm đất, thiên thạch |
 | 2. Nghĩa Địa Sương | Nữ hoàng nhện: giăng lồng, hút máu, gọi nhện con | Nữ vương vực sâu: vùng trong rồi vùng ngoài, bong bóng, tắt đèn |
@@ -130,7 +130,7 @@ Vùng có vân màu trên nền là vùng nguy hiểm. Dòng ở góc dưới hi
 
 ### Kinh nghiệm và cấp
 
-Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh dưới HUD cho biết còn bao xa tới cấp sau. Lính thường cho 2–4 điểm, quái tinh anh 45, boss 150. Hết phòng thì mọi ngọc còn trên sân được gom hộ. Mỗi cấp tăng 0,6% sát thương, cứ 15 cấp tăng 1 máu tối đa. Tốc chạy, hồi lướt và hồi phép không đổi theo cấp. Tối đa cấp 120.
+Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh dưới HUD cho biết còn bao xa tới cấp sau. Lính thường cho 2–4 điểm, quái tinh anh 45, boss 150. Hết phòng thì mọi ngọc còn trên sân được gom hộ. Mỗi cấp tăng 0,6% sát thương, cứ 15 cấp tăng 1 máu tối đa. Tốc chạy và hồi lướt không đổi theo cấp. Tối đa cấp 120.
 
 Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước lành. Thử lại phòng thì cấp và thẻ trở về lúc vào phòng. Điểm kỹ năng vẫn nhận riêng khi vượt phòng. Chỉ số nằm ở mục `levels` của [cấu hình](data/arena.json).
 

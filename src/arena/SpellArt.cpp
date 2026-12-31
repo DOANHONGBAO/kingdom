@@ -11,6 +11,9 @@ constexpr std::array<const char *, SpellArt::pieceCount> names{
     "quake_crack", "quake_rock", "icon_freeze", "icon_meteor", "icon_storm", "icon_quake", "pit_scene"};
 constexpr std::array<unsigned, spellCount> moods{0x2f8fe0, 0xff5a1e, 0x241a52, 0x7a4a24};
 constexpr std::array<float, spellCount> depths{.24f, .12f, .4f, .16f};
+
+// Where the feet of a body stand.
+float sole(float y, float radius) { return y + std::max(37.f, radius * 1.5f); }
 } // namespace
 SpellArt::~SpellArt() {
     for (auto &s : strips)

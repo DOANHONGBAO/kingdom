@@ -188,7 +188,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         waves.clear();
         fresh_ = true;
         healed_ = rite_ = 0;
-        if (e.wrath + 1 == phases && phases > 3) arena.radius -= 90; // The last bar is fought close.
+        if (e.wrath + 1 == phases && phases > 2) arena.radius -= 90; // The last bar is fought close.
         announce(b.name + (e.wrath + 1 < phases ? " nổi giận!" : " cuồng nộ tột cùng!"));
         cue({voice_ == Style::None ? Cue::Cast : Cue::Break, e.x, e.y, 1, 0, e.radius, -1, true});
         if (!chief(e)) cue({Cue::Roar, e.x, e.y});
