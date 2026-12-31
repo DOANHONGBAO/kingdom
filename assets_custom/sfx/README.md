@@ -13,3 +13,21 @@ Tiếng gầm phát khi boss vào sân, chuyển thanh hoặc sống lại. Sáu
 ## Tiếng riêng của boss
 
 Thư mục `boss` có 96 tệp OGG, mỗi boss 8 tiếng: tell (lấy đà), blow (đòn gần), wave (sóng xung kích), shot (bắn), ray (tia), blast (nổ), roar (gầm) và fall (gục ngã). Tất cả do [tools/draw_manners.py](../../tools/draw_manners.py) tổng hợp bằng NumPy, không dùng mẫu âm thanh nào, nên theo giấy phép của dự án. Song thiên cẩu xanh dùng tiếng của con đỏ với cao độ cao hơn.
+
+## Âm thanh riêng của nhân vật
+
+17 mẫu bổ sung được tổng hợp tại chỗ bằng Python và NumPy. Chạy `python tools/hero_sfx.py` để tạo lại các mẫu này. Các tệp WAV mono 24 kHz dùng cùng thanh âm lượng hiệu ứng của game.
+
+| Nhân vật | Đòn đánh | Lướt |
+|---|---|---|
+| Nữ xạ thủ | bow | forest-step |
+| Kỵ sĩ bình minh | dawn | charge |
+| Pháp sư lửa | inferno | flame-step |
+| Sát thủ bóng đêm | twin | vanish |
+| Chiến tướng búa sấm | thunder | storm-step |
+| Bá tước máu | siphon | swarm |
+| Thợ máy | cannon | jet |
+
+Ụ súng dùng tiếng pháo của Thợ máy ở mức nhỏ hơn. Xạ thủ, Lính pháo và Vệ binh lần lượt dùng scout, mortar và guard. Mỗi mẫu có thời gian chờ riêng để nhiều lính cùng loại không át tiếng cảnh báo.
+
+Bản Dev chạy `Kingdom.exe --signatures` trong thư mục trống để xuất 504 khung hình ở 30 FPS và tệp `events.txt`. Mỗi dòng ghi chỉ số tướng, nhịp mô phỏng trong cảnh (60 nhịp/giây) và loại âm thanh. Cảnh quay dùng đòn đánh trong mô phỏng với mục tiêu đứng yên và nền thử riêng.

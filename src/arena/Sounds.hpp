@@ -13,7 +13,10 @@ struct Cue;
 // Plays one-shots on the device owned by Jukebox. Construct after it and destroy before it.
 class Sounds {
     enum Clip { Slash, Impact, Arrow, Magic, Blast, Dash, Block, Hurt, Roar,
-                Windup, Gem, Chest, Level, Coin, Heal, Dice, Count };
+                Windup, Gem, Chest, Level, Coin, Heal, Dice,
+                Bow, Dawn, Inferno, Twin, Thunder, Siphon, Cannon,
+                ForestStep, Charge, FlameStep, Vanish, StormStep, Swarm, Jet,
+                Scout, Mortar, Guard, Count };
     struct Sample {
         Sound sound{}, alias{};
         float gain{}, delay{}, cooldown{};

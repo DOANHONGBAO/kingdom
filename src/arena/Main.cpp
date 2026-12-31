@@ -1,6 +1,7 @@
 #include "Dice.hpp"
 #include "Jukebox.hpp"
 #include "Sounds.hpp"
+#include "Signature.hpp"
 #include "Views.hpp"
 #include "Web.hpp"
 #include <algorithm>
@@ -821,7 +822,7 @@ void hear(Run &r, const fs::path &list, const fs::path &tracks, const fs::path &
     }
     SetMasterVolume(0);
     Sounds sounds(effects);
-    check(sounds.loaded() == 16);
+    check(sounds.loaded() == 33);
     const Score score(list);
     for (const auto &[key, track] : score.tracks())
         check(box.opens(key));
@@ -851,6 +852,60 @@ void hear(Run &r, const fs::path &list, const fs::path &tracks, const fs::path &
     r.menu();
 }
 #ifdef KINGDOM_DEV
+// A short 30 fps reel of real attacks. The cue log lets a silent render be
+// paired with the matching samples without needing an audio device.
+void signatures(Run &r, Art &art) {
+    std::ofstream log("events.txt");
+    art.fx.steady = true;
+    for (int h = 0; h < Run::heroCount; ++h) {
+        r.menu();
+        r.progress.heroes = {3,4,5,6};
+        r.setHero(h);
+        check(r.hero == h && r.resume({}, 1));
+        r.cues.clear();
+        art.fx.update(r);
+        bool attacked = false, dashed = false;
+        for (int tick = 0; tick < 144; ++tick) {
+            if (tick == 20) {
+                Enemy target{};
+                target.kind = Kind::Walker;
+                target.id = 9000;
+                target.x = r.player.x + (Run::melee(h) ? 70 : 175);
+                target.y = r.player.y;
+                target.hp = target.maxHp = 100000;
+                target.radius = 15;
+                r.enemies.push_back(target);
+            }
+            std::erase_if(r.enemies, [tick](auto &e) { return tick >= 94 || e.id != 9000; });
+            r.tick(tick >= 99 && tick < 120 ? 1 : 0, 0, tick == 102);
+            for (const auto &cue : r.cues) {
+                if (heroStrike(cue, h)) {
+                    attacked = true;
+                    log << h << ' ' << tick << (cue.minor ? " turret\n" : " attack\n");
+                }
+                if (cue.type == Cue::Dash) {
+                    dashed = true;
+                    log << h << ' ' << tick << " dash\n";
+                }
+            }
+            art.fx.update(r);
+            if (tick % 2) continue;
+            BeginDrawing();
+            ClearBackground(rgb(0x111729));
+            BeginMode2D({{530,381}, {r.player.x, r.player.y}, 0, 2});
+            for (int i = -4; i <= 4; ++i)
+                DrawLineV({r.player.x-320, r.player.y+24+40.f*i}, {r.player.x+420,r.player.y+24+40.f*i}, rgb(0x1c263b));
+            art.actors(r, r.elapsed);
+            EndMode2D();
+            EndDrawing();
+            Image img = LoadImageFromScreen();
+            check(ExportImage(img, TextFormat("take%03d.png",h*72+tick/2)));
+            UnloadImage(img);
+        }
+        check(attacked && dashed);
+    }
+}
+
 // Kingdom.exe --effects N plays one scene frame by frame. Scenes 0..2 are the first heroes with
 // a full squad, 3..5 are the bosses and 6..9 the later heroes with their own skills. Every fourth frame of the last three seconds is saved.
 void effects(Run &r, Views &view, Art &art, int scene) {
@@ -1323,7 +1378,7 @@ int main(int argc, char **argv) try {
     const bool escorted = mode == "--escorts" && argc > 2;
     const bool style = mode == "--style-sample";
     const bool bossVideo = (mode == "--boss-video" || mode == "--boss-phases") && argc > 3;
-    test |= showcase || strike || parade || dueling || escorted || style || bossVideo;
+    test |= mode == "--signatures" || showcase || strike || parade || dueling || escorted || style || bossVideo;
 #endif
     SetConfigFlags(test ? FLAG_WINDOW_HIDDEN : FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Kingdom  |  Eclipse");
@@ -1374,6 +1429,10 @@ int main(int argc, char **argv) try {
     }
     if (style) {
         styleSample(r, art, source / "assets_custom/style_sample");
+        return 0;
+    }
+    if (mode == "--signatures") {
+        signatures(r, art);
         return 0;
     }
     if (showcase) {

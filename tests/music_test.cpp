@@ -1,6 +1,7 @@
 // Which music plays when, and that every named file is there. Needs no sound device.
 #include "arena/Run.hpp"
 #include "arena/Score.hpp"
+#include "arena/Signature.hpp"
 #include "arena/Settings.hpp"
 #include <algorithm>
 #include <fstream>
@@ -32,6 +33,29 @@ bool rejects(const fs::path &file, const std::string &content) {
 } // namespace
 int main(int argc, char **argv) try {
     const fs::path root = argc > 1 ? argv[1] : ".";
+    for (int h = 0; h < Run::heroCount; ++h) {
+        Cue event{Run::melee(h) ? Cue::Slash : Cue::Shot};
+        event.card = Run::heroCard(h);
+        check(heroStrike(event,h) && soldierStrike(event) == -1, "Missing signature");
+        check(!heroStrike(event,(h+1)%Run::heroCount), "Wrong hero");
+        event.minor = true;
+        check(heroStrike(event,h) == (h==6), "Only turret fire gets a minor signature");
+        event.hostile = true;
+        check(!heroStrike(event,h), "Enemy signature");
+    }
+    for (int card : {3,4,5}) {
+        Cue ally{card == 5 ? Cue::Slash : Cue::Shot};
+        ally.card = card;
+        check(soldierStrike(ally)==card-3, "Wrong ally");
+        ally.type = Cue::Hit;
+        check(soldierStrike(ally)==-1, "Duplicate on impact");
+    }
+    for (const auto name : {"bow","dawn","inferno","twin","thunder","siphon","cannon",
+                            "forest-step","charge","flame-step","vanish","storm-step","swarm","jet",
+                            "scout","mortar","guard"}) {
+        const auto wav = slurp(root / "assets_custom/sfx" / (std::string(name)+".wav"));
+        check(wav.size()>1024 && wav.starts_with("RIFF") && wav.substr(8,4)=="WAVE", name);
+    }
     const Score score(root / "data/music.json");
     const auto credits = slurp(root / "assets_cc0/music/README.md");
     std::set<std::string> listed;
