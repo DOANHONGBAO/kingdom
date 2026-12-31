@@ -14,7 +14,6 @@ from PIL import Image
 from chibi import INK, TONES, Canvas, rgb, turn
 from redraw_adventurers import ADVENTURER_KEYS, adventurer_frame
 from redraw_heroes import KNIGHT_KEYS, knight_frame
-from redraw_shapeshifts import SHAPE_KEYS, shape_frame
 
 ROOT = Path(__file__).resolve().parents[1] / "assets_custom"
 W, H, CX, FOOT = 72, 60, 34, 52
@@ -576,8 +575,6 @@ def pack(c, p, level):
 def frame(form, action, step, key=None):
     if key in KNIGHT_KEYS:
         return knight_frame(W, H, key, Pose(form, action, step))
-    if key in SHAPE_KEYS:
-        return shape_frame(W, H, key, Pose(form, action, step))
     if key in ADVENTURER_KEYS:
         return adventurer_frame(W, H, key, Pose(form, action, step))
     c, p = Canvas(W, H), Pose(form, action, step)
