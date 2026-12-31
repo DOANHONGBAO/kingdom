@@ -49,10 +49,11 @@ def engine(c, s):
         c.put(c.box(x - 6.6 + st, -10.6 - up, x + 6.6 + st, -8.2 - up), "rust", 1.2, "metal")
 
     def arm(side):
-        lift = 21 if c.cast and side > 0 else 0
+        act = getattr(c, "act", None)
+        lift, reach = (act.fists[side > 0], act.reach[side > 0]) if act else (21 if c.cast and side > 0 else 0, 0)
         k = 1.4 * s.sin * side
-        sh, elbow = (side * 19, y - 3), (side * 27, y + 9 - lift * 0.7 + k)
-        fist = (side * (26 if not lift else 24), -8 - lift * 1.75 + k)
+        sh, elbow = (side * 19, y - 3), (side * 27 + reach * 0.45, y + 9 - lift * 0.7 + k)
+        fist = (side * (26 if not lift else 24) + reach, -8 - lift * 1.75 + k)
         c.put(c.limb([sh, elbow, fist], 5, 5.4), "black", 4, "stone", seed=5 * side)
         c.put(c.blob(sh[0], sh[1] - 1, 9, 8.4, 2.6), "stone", 5, "stone", bias=-0.2, seed=11 * side)
         for i in range(3):  # Spikes of iron over the shoulder.
@@ -120,14 +121,17 @@ def rotten(c, s):
         c.put(c.limb([(x, -3), (x + (2.6 if x > 0 else -2.6), 1)], 1.2, 0.4), "oldbone", 1, line=False)
 
     def arm(side):
-        up = 17 if c.cast else 0
+        act = getattr(c, "act", None)
+        up, reach = (act.fists[side > 0], act.reach[side > 0]) if act else (17 if c.cast else 0, 0)
         sh, el = (side * 14, -27), (side * 25, -35 - up * 0.3 + sway * side)
-        hand = (side * 30, -22 - up * 1.7 + 1.4 * s.sin)
+        hand = (side * 30 + reach, -22 - up * 1.7 + 1.4 * s.sin)
+        el = (el[0] + reach * 0.5, el[1])
+        high = up > 6
         c.put(c.limb([sh, el, hand], 4.2, 2.2), "deadwood", 3, "rough", bias=-0.2, seed=side + 20)
         for i in range(4):
-            a = side * ((2.9 - 0.42 * i) if not c.cast else (-0.5 + 0.45 * i))
+            a = side * ((2.9 - 0.42 * i) if not high else (-0.5 + 0.45 * i))
             mid = turn(hand, a, 6)
-            c.put(c.limb([hand, mid, turn(mid, a + side * (0.7 if not c.cast else -0.5), 6)], 1.7, 0.4), "deadwood", 1.4, bias=0.2)
+            c.put(c.limb([hand, mid, turn(mid, a + side * (0.7 if not high else -0.5), 6)], 1.7, 0.4), "deadwood", 1.4, bias=0.2)
 
     arm(-1)
     trunk = c.poly((-15, 0), (-13, -14), (-16, -27), (-12, -40), (-15, -49), (-7, -44), (-4, -52), (1, -45), (6, -53), (8, -44),
@@ -218,7 +222,7 @@ def king(c, s):
         for side in (-1, 1):
             c.put(c.limb([(0.4, v), (side * (8.6 - i), v - 1.4), (side * (7.4 - i), v + 3)], 0.95, 0.6), "bone", 1, bias=-0.3 - 0.2 * i, line=False)
     for side in (-1, 1):
-        lift = 13 if c.cast else 0
+        lift = c.act.fists[side > 0] if hasattr(c, "act") else 13 if c.cast else 0
         el, hand = (side * 15, y + 15 - lift), (side * 18, y + 7 - lift * 1.5 + s.cos)
         bones(c, (side * 6, y + 9), el, 1.1)
         bones(c, el, hand, 1)
@@ -250,6 +254,10 @@ def queen(c, s):
     """Half a dead queen, half a spider. Her legs stand higher than her head."""
     glow = "ff3c4c" if c.cast else "ff5a78"
     y = -20 - 0.8 * s.bob
+    act = getattr(c, "act", None)
+    if act:
+        y += act.sink
+    hands = act.spell if act else c.cast
 
     def legs(near):
         for i in range(4):
@@ -257,12 +265,17 @@ def queen(c, s):
                 if (side > 0) != near:
                     continue
                 k = sin(s.p + i * 1.7 + (side > 0) * 1.2)
-                raised = c.cast and i == 3
+                raised = c.cast and i == 3 and not act
+                if act:
+                    k *= act.scuttle
                 root = (side * 7 - 1 + 1.3 * i * side, y + 4)
                 knee = (side * (21 + 4 * i) - 2, y - (6 + 7.5 * i if i else 4) - (8 if raised else 0) + 0.6 * k)
                 foot = (side * (18 + 7.4 * i) + 2.4 * k - 2, -max(0, 2.6 * k) - (26 if raised else 0))
                 if raised:
                     foot = (side * 41, y - 8 + 2 * k)
+                if act and i >= 2 and side > 0 or act and i == 3:  # Forelegs that stab.
+                    knee = (knee[0] + act.stab[0] * 0.4, knee[1] + act.stab[1] * 0.6)
+                    foot = (foot[0] + act.stab[0], min(2, foot[1] + act.stab[1] + 9 * (i == 2) * (act.stab[1] < 0)))
                 c.put(c.limb([root, knee], 2.5, 1.7), "black", 1.8, "fur", bias=0.2 if near else -0.5, seed=i)
                 c.put(c.limb([knee, foot], 1.8, 0.4), "black", 1.4, bias=0.5 if near else -0.2)
                 c.put(c.blob(*knee, 1.9), "gore", 1.4)
@@ -293,13 +306,13 @@ def queen(c, s):
         c.tint(c.limb([(bx - 3 + 0.4 * i, by - 3 + 2 * i), (bx + 3 - 0.4 * i, by - 3 + 2 * i)], 0.4), "3c2440", 0.8)
     for side in (-1, 1):
         sh = (bx + side * 5, by - 6)
-        el, hand = ((bx + side * 11, by - 10), (bx + side * 13, by - 20 + s.sin)) if c.cast else ((bx + side * 10, by + 1), (bx + side * 12 + 2, by - 5 + s.sin))
+        el, hand = ((bx + side * 11, by - 10), (bx + side * 13, by - 20 + s.sin)) if hands else ((bx + side * 10, by + 1), (bx + side * 12 + 2, by - 5 + s.sin))
         c.put(c.limb([sh, el, hand], 1.6, 1), "pale", 1.4, bias=-0.1)
         for i in range(4):
-            a = side * (-0.5 + 0.5 * i) + (0 if c.cast else 0.5)
+            a = side * (-0.5 + 0.5 * i) + (0 if hands else 0.5)
             c.put(c.limb([hand, turn(hand, a, 5.4)], 0.8, 0.3), "black", 0.8, line=False)
         c.put(c.limb([(bx + side * 3, by - 7), (bx + side * 8, by - 8), (bx + side * 9, by - 13)], 1.8, 0.4), "black", 1.4)
-        if c.cast:
+        if hands:
             c.orb(hand[0], hand[1] - 5, 2.2, ("5a0c28", "ff3c5c", "ffe0e0"))
     hx, hy = bx + 1, by - 14 + 0.4 * s.sin
     c.put(c.ragged(c.poly((hx - 5, hy - 6), (hx + 4, hy - 6), (hx + 7, hy + 12), (hx - 1, hy + 9), (hx - 11, hy + 15)), 5, 11, 1.3), "fur", 2.6, "cloth", bias=0.2)

@@ -3,8 +3,10 @@
 #include "arena/Run.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
+#include <vector>
 
 namespace pilot {
 using namespace arena;
@@ -36,17 +38,54 @@ struct Move {
     bool dash{};
 };
 
+// Where a boss's shot will be, every tenth of a second. The pilot knows how each boss's shots fly.
+struct Track {
+    float radius{};
+    std::array<Vec, 9> at{};
+};
+inline std::vector<Track> tracks(const Run &r) {
+    std::vector<Track> all;
+    for (const auto &s : r.shots) {
+        if (!s.hostile || s.style == Style::None) continue;
+        Track &t = all.emplace_back();
+        t.radius = s.radius;
+        t.at[0] = {s.x, s.y};
+        const float len = std::max(.001f, std::hypot(s.vx, s.vy));
+        const bool hangs = s.wait > 0 || len < 30;
+        for (int i = 1; i < 9; ++i) {
+            Vec go{1, 0};
+            if (!hangs) {
+                const Vec a = Run::flight(s.style, s.age + .1f * float(i) - .075f), b = Run::flight(s.style, s.age + .1f * float(i) - .025f);
+                go = {(a.x + b.x) / 2, (a.y + b.y) / 2 * s.sway};
+            }
+            t.at[i] = {t.at[i - 1].x + (s.vx * go.x - s.vy / len * go.y) * .1f, t.at[i - 1].y + (s.vy * go.x + s.vx / len * go.y) * .1f};
+        }
+    }
+    return all;
+}
+
 // How bad it is to walk (vx, vy) for the next moments.
-inline float danger(const Run &r, float vx, float vy, float reach) {
+inline float danger(const Run &r, const std::vector<Track> &flying, float vx, float vy, float reach) {
     const auto &p = r.player;
     float cost = 0;
     const Enemy *lord = r.boss();
     for (const auto &s : r.shots) { // Nearest pass within the next moments.
-        if (!s.hostile) continue;
+        if (!s.hostile || s.style != Style::None) continue;
         const float x = s.x - p.x, y = s.y - p.y, u = s.vx - vx, v = s.vy - vy, uv = u * u + v * v;
         const float t = uv > 1 ? std::clamp(-(x * u + y * v) / uv, 0.f, .8f) : 0;
         const float room = std::hypot(x + u * t, y + v * t) - s.radius - p.radius;
         if (room < 9) cost += (room < 2 ? 190.f : 60.f) * (1.2f - t);
+    }
+    for (const auto &s : flying) {
+        float room = 1e9f, when = 0;
+        for (int i = 0; i < 8; ++i) {
+            const float from = .1f * float(i), x = s.at[i].x - p.x - vx * from, y = s.at[i].y - p.y - vy * from;
+            const float u = s.at[i + 1].x - s.at[i].x - vx * .1f, v = s.at[i + 1].y - s.at[i].y - vy * .1f, uv = u * u + v * v;
+            const float t = uv > .01f ? std::clamp(-(x * u + y * v) / uv, 0.f, 1.f) : 0;
+            const float gap = std::hypot(x + u * t, y + v * t) - s.radius - p.radius;
+            if (gap < room) room = gap, when = from + .1f * t;
+        }
+        if (room < 9) cost += (room < 2 ? 190.f : 60.f) * (1.2f - when);
     }
     for (int i = 1; i <= 9; ++i) {
         const float t = .1f * float(i), k = 1.2f - t * .8f;
@@ -56,6 +95,11 @@ inline float danger(const Run &r, float vx, float vy, float reach) {
             const float in = w.radius + p.radius + 8 - std::hypot(x - w.x, y - w.y);
             if (in > 0 && std::abs(w.remaining - t) < .06f) cost += 100 * k;
             else if (in > 0 && w.remaining > t) cost += (2 + in * .05f) / (1 + 2 * (w.remaining - t));
+        }
+        for (const auto &w : r.swings) {
+            if (!w.covers(x, y, p.radius * .6f + 8)) continue;
+            if (std::abs(w.remaining - t) < .06f) cost += 100 * k;
+            else if (w.remaining > t) cost += 8 / (1 + 2 * (w.remaining - t));
         }
         for (const auto &w : r.waves) {
             const float wx = x - w.x, wy = y - w.y;
@@ -126,10 +170,11 @@ inline float danger(const Run &r, float vx, float vy, float reach) {
 inline Move dodge(const Run &r) {
     const float reach = Run::melee(r.hero) ? 105.f : 230.f;
     Move best;
-    float least = danger(r, 0, 0, reach);
+    const auto flying = tracks(r);
+    float least = danger(r, flying, 0, 0, reach);
     for (int i = 0; i < 16; ++i) {
         const float a = circle * float(i) / 16, c = std::cos(a), s = std::sin(a);
-        const float cost = danger(r, c * r.player.speed, s * r.player.speed, reach);
+        const float cost = danger(r, flying, c * r.player.speed, s * r.player.speed, reach);
         if (cost < least) {
             least = cost;
             best = {c, s};

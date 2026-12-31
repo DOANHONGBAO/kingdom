@@ -45,6 +45,7 @@ void Art::loadSet(const fs::path &dir) {
 Art::Art(const fs::path &dir, const fs::path &maps) {
     // The first sprite of a name wins, so the game's own cast comes before a local set.
     loadSet(maps.parent_path() / "cast");
+    lordDir = maps.parent_path() / "bosses";
     for (const auto &[key, sprite] : images)
         cast.insert(key);
     loadSet(maps.parent_path() / "items");
@@ -89,6 +90,9 @@ Art::Art(const fs::path &dir, const fs::path &maps) {
 Art::~Art() {
     if (ground.id) UnloadTexture(ground);
     if (veil.id) UnloadTexture(veil);
+    for (auto &[key, sheets] : lords)
+        for (auto &tex : sheets)
+            UnloadTexture(tex);
     for (auto &[key, img] : images)
         UnloadTexture(img.tex);
     if (font.texture.id == pixel.texture.id) font = title = GetFontDefault();
@@ -139,6 +143,7 @@ void Art::prepare(const Run &r) {
 }
 void Art::field(const Run &r, float t) {
     prepare(r);
+    summon(r);
     auto c = r.cameraCenter();
     DrawTextureEx(ground, {r.left, r.top}, 0, 4, WHITE);
     const int stage = r.progress.stage - 1;
@@ -291,15 +296,15 @@ void Art::shot(const Shot &s, float t) const {
 }
 // Drawn by sprite pixel, because a common height shrinks the tall sprites to half the detail of the rest.
 // The six main bosses stand larger than the rest of the cast. Their hit circles stay the same.
-static float bossZoom(const std::string &key) {
-    return key.starts_with("boss") && key.size() > 4 && key[4] < '6' ? 2.5f : 2.f;
+static float bossZoom(const Art &art, const std::string &key) {
+    return !art.staged(key) && key.starts_with("boss") && key.size() > 4 && key[4] < '6' ? 2.5f : 2.f;
 }
 float Art::foeHeight(const Run &r, const Enemy &e) const {
     static constexpr float zoom[]{2.5f, 3, 3, 3, 3, 4, 2, 2, 3};
     const std::string key = foeKey(r, e);
     if (e.ward) return 1.5f * size(key).y;
     // The cast is drawn in whole pixels, like the heroes. Elites stand half again as tall.
-    if (drawn(key) && e.kind == Kind::Boss) return std::round(size(key).y * bossZoom(key));
+    if (drawn(key) && e.kind == Kind::Boss) return std::round(size(key).y * bossZoom(*this, key));
     if (drawn(key)) return size(key).y * (e.kind != Kind::Boss && e.affix != Affix::None && !key.ends_with('x') ? 3.f : e.small && !e.role ? 1.5f : 2.f);
     if (e.kind == Kind::Boss || e.role) {
         const float scale = e.role ? 3.f : r.bossOf(e).zoom;
@@ -363,6 +368,10 @@ void Art::actors(const Run &r, float t) const {
         DrawRing({w.x, w.y}, w.radius - 3, w.radius, 0, 360, 48, rgb(0xff6650));
         DrawRing({w.x, w.y}, w.radius * amount, w.radius * amount + 2, 0, 360, 48, rgb(0xffde7a));
     }
+    for (auto &w : r.warnings)
+        if (fx.styled(w.style)) fx.sign(w, t);
+    for (auto &w : r.swings)
+        fx.reach(w);
     if (!r.havens.empty()) {
         const float k = 1 - r.havens.front().remaining / r.havens.front().duration;
         const Vec c = r.cameraCenter();
@@ -404,6 +413,10 @@ void Art::actors(const Run &r, float t) const {
             continue;
         }
         ray(b.half * 3 * flick, Fade(rgb(0xff3b37), .35f));
+        if (fx.styled(b.style)) {
+            fx.burn(r, b, t);
+            continue;
+        }
         ray(b.half * 2 * flick, rgb(0xff6a3a));
         ray(b.half * .9f, rgb(0xfff3d8));
     }
@@ -414,6 +427,8 @@ void Art::actors(const Run &r, float t) const {
         float tall;
         int frame;
         bool flip;
+        const Enemy *lord; // Drawn from its own sheet.
+        float squash;
     };
     std::vector<Lit> struck, frenzied;
     for (auto &e : r.enemies) {
@@ -427,13 +442,15 @@ void Art::actors(const Run &r, float t) const {
         auto key = foeKey(r, e);
         float h = foeHeight(r, e);
         const bool cast = drawn(key); // Cut to the drawing, feet at the edge.
-        float y = std::round(e.y - (big ? h * .14f : 0)); // A boss towers over its unchanged hit circle.
+        const bool acts = staged(key); // Has a sheet of poses.
+        // A boss towers over its unchanged hit circle.
+        float y = std::round(acts ? e.y + std::min(84.f, h * .36f) - h / 2 : e.y - (big ? h * .14f : 0)), squash = 1;
         if (cast && r.escort(e) != Trait::None) y = std::round(e.y + 35 - h / 2); // Its poses differ in height, its feet do not.
         if (e.hop > 0) y -= std::round((big ? 120.f : 46.f) * std::sin(PI * (1 - e.hop / e.hopSpan)));
-        if (big && has(key + "c") && (e.tell > 0 || e.cast > 0 || e.guard > 0)) { // The pose while he calls an attack.
+        if (big && !acts && has(key + "c") && (e.tell > 0 || e.cast > 0 || e.guard > 0)) { // The pose while he calls an attack.
             const float feet = y + h / 2;
             key += "c";
-            h = std::round(bossZoom(key) * size(key).y);
+            h = std::round(bossZoom(*this, key) * size(key).y);
             y = std::round(feet - h / 2);
         }
         if (cast && e.age < .4f) { // It rises out of a glowing seal.
@@ -441,18 +458,20 @@ void Art::actors(const Run &r, float t) const {
             DrawEllipse(int(e.x), int(low), wide, wide * .36f, Fade(rgb(0xff4a62), .5f * (1 - k)));
             DrawEllipse(int(e.x), int(low), wide * .6f, wide * .22f, Fade(rgb(0xffd9a0), .8f * (1 - k)));
             DrawRectangleGradientV(int(e.x - wide * .5f), int(low - h * 1.1f), int(wide), int(h * 1.1f), Fade(rgb(0xff4a62), 0), Fade(rgb(0xff8a6a), .5f * (1 - k)));
-            h = std::round(h * (.35f + .65f * k));
+            squash = .35f + .65f * k;
+            h = std::round(h * squash);
             y = low + 3 - h / 2;
         }
         const float girth = cast ? std::min(big ? 88.f : 60.f, size(key).x / size(key).y * h * .36f)
                                  : std::min(h * .43f, e.radius * 1.25f);
         if (e.role != Enemy::Decoy && e.hop <= 0) // A copy has no shadow.
             DrawEllipse(int(e.x), int(y + (cast ? h * .5f - 3 : h * .39f)), girth, cast ? girth * .3f : h * .14f, Fade(BLACK, .35f));
-        draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft,
-             e.role ? Fade(rgb(0xc9a6ff), e.role == Enemy::Decoy ? .8f : 1.f) : e.flash > 0 && !cast ? rgb(0xff957c) : r.raging(e) ? rgb(0xff7468) : e.chill > 0 ? rgb(0x8ccfff) : WHITE);
-        if (big) mood(e, y, h, t);
-        if (e.flash > 0 && cast) struck.push_back({key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft});
-        if (r.raging(e) && cast) frenzied.push_back({key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft});
+        const Color tint = e.role ? Fade(rgb(0xc9a6ff), e.role == Enemy::Decoy ? .8f : 1.f) : e.flash > 0 && !cast ? rgb(0xff957c) : r.raging(e) ? rgb(0xff7468) : e.chill > 0 ? rgb(0x8ccfff) : WHITE;
+        if (acts) lord(key, r, e, {e.x, y + h / 2}, 2, squash, tint);
+        else draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft, tint);
+        if (big) mood(e, acts ? y + h * .1f : y, acts ? std::min(h * .8f, 280.f) : h, t);
+        if (e.flash > 0 && cast) struck.push_back({key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft, acts ? &e : nullptr, squash});
+        if (r.raging(e) && cast) frenzied.push_back({key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft, nullptr, squash});
         escortMarks(r, e, t);
         if (e.chill > 0) // Ice clings to the feet.
             for (int k = -1; k <= 1; ++k) {
@@ -489,7 +508,8 @@ void Art::actors(const Run &r, float t) const {
         for (auto &s : frenzied) // Blood-red all over, dark coats too.
             draw(s.key, s.at, s.tall, s.frame, s.flip, rgb(0xb01408));
         for (auto &s : struck)
-            draw(s.key, s.at, s.tall, s.frame, s.flip, rgb(0xffe0d0));
+            if (s.lord) lord(s.key, r, *s.lord, {s.at.x, s.at.y + s.tall / 2}, 2, s.squash, Fade(rgb(0xffe0d0), .55f));
+            else draw(s.key, s.at, s.tall, s.frame, s.flip, rgb(0xffe0d0));
         EndBlendMode();
     }
     // Soldiers lower on the screen stand in front.
@@ -542,6 +562,7 @@ void Art::actors(const Run &r, float t) const {
             shot(look, t);
             continue;
         }
+        if (s.hostile && fx.styled(s.style)) continue; // After the hero's own.
         if (s.hostile && r.bossRoom() && has("orb")) { // Red with a white rim, so that it stands out on every floor.
             const float wide = std::clamp(s.radius * 3.5f, 35.f, 64.f);
             DrawCircleGradient(int(s.x), int(s.y), wide * .82f, {225, 38, 59, 132}, BLANK);
@@ -558,11 +579,12 @@ void Art::actors(const Run &r, float t) const {
         if (s.hostile) draw("fireball", {s.x, s.y}, s.radius * 1.9f, int(t * 12), s.vx < 0);
         DrawCircleV({s.x, s.y}, s.radius * .65f, s.hostile ? YELLOW : WHITE);
     }
+    fx.thrown(r, t);
     for (auto &e : r.effects) {
         float a = std::clamp(e.remaining / e.duration, 0.f, 1.f);
         if (e.radius > 32)
             DrawRing({e.x, e.y}, e.radius * (1 - a), e.radius * (1 - a) + 4, 0, 360, 56,
-                     Fade(e.hostile ? ORANGE : SKYBLUE, a));
+                     Fade(fx.styled(e.style) ? Fx::styleTone(e.style, 1) : e.hostile ? ORANGE : SKYBLUE, a));
         else if (!fx.ready())
             draw("impact", {e.x, e.y}, e.radius * 2, int((1 - a) * 6), false, Fade(WHITE, a));
     }

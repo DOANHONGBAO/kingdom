@@ -19,6 +19,8 @@ class Art {
     std::unordered_map<std::string, Sprite> images;
     std::unordered_set<std::string> cast; // Keys of assets_custom/cast.
     std::unordered_map<std::string, int> crowns; // First row of the head in a hero sheet.
+    std::unordered_map<std::string, std::vector<Texture2D>> lords; // Sheets of the bosses on the field, one for each state of wounds.
+    std::filesystem::path lordDir;
     Texture2D ground{}, veil{};
     std::vector<bool> pools; // One flag per ground pixel.
     int terrainId = -1;
@@ -59,6 +61,11 @@ class Art {
     static constexpr float foeTall = 70, heroZoom = foeTall / 51, troopZoom = .8f * foeTall / 36;
     // Everything in assets_custom/cast shares one pixel size, with the feet on the lower edge.
     bool drawn(const std::string &key) const { return cast.contains(key); }
+    // LordArt.cpp. Sheets of tools/lordkit.py: 8 columns, 5 rows, the ground lordSole pixels above the lower edge of a cell.
+    static constexpr int lordCols = 8, lordRows = 5, lordSole = 14;
+    void summon(const Run &r); // Loads the sheets of the bosses on the field and drops the others.
+    bool staged(const std::string &key) const { return lords.contains(key); }
+    void lord(const std::string &key, const Run &r, const Enemy &e, Vector2 feet, float zoom, float squash, Color tint) const;
     void bossGround(const Run &run, float time) const; // BossArt.cpp, with the next three.
     void bossSky(const Run &run, float time) const;
     bool helper(const Run &run, const Enemy &enemy, float time) const;

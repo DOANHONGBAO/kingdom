@@ -49,8 +49,8 @@ else()
     target_compile_options(arena_sim PUBLIC -Wall -Wextra -Wpedantic)
 endif()
 add_executable(Kingdom src/arena/GoalBoard.cpp src/arena/Pacts.cpp src/arena/WeaponArt.cpp src/arena/Armory.cpp src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp
-    src/arena/Fx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
-    src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/BossArt.cpp src/arena/EscortArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/Morph.cpp src/arena/OmenViews.cpp
+    src/arena/Fx.cpp src/arena/BossFx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
+    src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/BossArt.cpp src/arena/LordArt.cpp src/arena/EscortArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/Morph.cpp src/arena/OmenViews.cpp
     src/arena/ModeViews.cpp src/arena/HistoryViews.cpp src/arena/Jukebox.cpp src/arena/Sounds.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)
 if(NOT MSVC) # A fix for raylib 5.5, explained in Batch.cpp.
@@ -72,7 +72,7 @@ if(EMSCRIPTEN)
     target_link_options(Kingdom PRIVATE -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=64MB -sSTACK_SIZE=1MB
         -sFORCE_FILESYSTEM -sEXPORTED_RUNTIME_METHODS=HEAPF32 -sENVIRONMENT=web --shell-file "${CMAKE_SOURCE_DIR}/web/shell.html")
     # Named one by one, so that nothing from assets_local can ever get in.
-    foreach(part data/arena.json data/music.json assets_custom/maps assets_custom/cast assets_custom/foes
+    foreach(part data/arena.json data/music.json assets_custom/maps assets_custom/cast assets_custom/bosses assets_custom/foes
                  assets_custom/fonts assets_custom/heroes assets_custom/fx assets_custom/items assets_custom/sfx)
         target_link_options(Kingdom PRIVATE "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/${part}@/${part}\"")
     endforeach()
@@ -91,7 +91,7 @@ install(FILES data/arena.json data/music.json DESTINATION data COMPONENT Game)
 # Drawn for this project by tools/draw_maps.py, so these may ship.
 install(DIRECTORY assets_custom/maps assets_custom/items DESTINATION assets_custom COMPONENT Game)
 # Drawn for this project by tools/draw_monsters.py, draw_warband.py and others, so these may ship.
-install(DIRECTORY assets_custom/cast DESTINATION assets_custom COMPONENT Game)
+install(DIRECTORY assets_custom/cast assets_custom/bosses DESTINATION assets_custom COMPONENT Game)
 # CC0 art and drawings of this project, see tools/import_foes.py. Fallback for keys missing in cast.
 install(DIRECTORY assets_custom/foes DESTINATION assets_custom COMPONENT Game)
 # VT323 is under the SIL Open Font License, which travels with it.
@@ -114,6 +114,8 @@ if(BUILD_TESTING)
     add_executable(balance_tests tests/balance_test.cpp)
     target_link_libraries(balance_tests PRIVATE arena_sim)
     add_test(NAME balance COMMAND balance_tests "${CMAKE_SOURCE_DIR}/data" 21 loot)
+    add_executable(duel tests/duel.cpp) # A gauge, not a test. See the head of the file.
+    target_link_libraries(duel PRIVATE arena_sim)
     add_executable(omens_tests tests/omens_test.cpp)
     target_link_libraries(omens_tests PRIVATE arena_sim)
     add_test(NAME omens COMMAND omens_tests "${CMAKE_SOURCE_DIR}/data")

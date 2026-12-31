@@ -61,14 +61,18 @@ Fx::Fx() {
     corpses.reserve(maxFallen);
     digits.reserve(maxNumbers);
     cuts.reserve(maxCuts);
+    eruptions.reserve(maxEruptions);
 }
 Fx::~Fx() {
     if (sheet.id) UnloadTexture(sheet);
+    if (bossSheet.id) UnloadTexture(bossSheet);
 }
 void Fx::load(const std::filesystem::path &atlas) {
     if (!std::filesystem::is_regular_file(atlas)) return;
     sheet = LoadTexture(atlas.string().c_str());
     if (sheet.id) SetTextureFilter(sheet, TEXTURE_FILTER_POINT);
+    if (const auto own = atlas.parent_path() / "bossfx.png"; std::filesystem::is_regular_file(own)) bossSheet = LoadTexture(own.string().c_str());
+    if (bossSheet.id) SetTextureFilter(bossSheet, TEXTURE_FILTER_POINT);
 }
 float Fx::roll(float min, float max) {
     seed = seed * 1664525u + 1013904223u;
@@ -174,7 +178,8 @@ void Fx::react(const Cue &c, const Run &r) {
         if (edge >= 0 && !c.hostile) {
             quake(c, edge);
         } else if (c.hostile) {
-            blast(c.x, c.y, c.size, theme, true);
+            if (styled(c.style)) erupt(c.style, c.x, c.y, c.size);
+            else blast(c.x, c.y, c.size, theme, true);
             const float gap = std::hypot(c.x - r.player.x, c.y - r.player.y);
             trauma = std::max(trauma, gap < 260 ? .75f : .45f);
         } else if (c.size > 150) {
@@ -193,6 +198,10 @@ void Fx::react(const Cue &c, const Run &r) {
         }
         break;
     case Cue::Slash:
+        if (c.hostile && c.arc > 0) {
+            strike(c, turn);
+            break;
+        }
         if (c.hostile) { // Of a foe that blinks. Its trail is drawn with the bodies.
             for (int i = 0, n = int(10 * detail); i < n; ++i) {
                 const float d = c.size * roll(.1f, 1);
@@ -243,6 +252,14 @@ void Fx::react(const Cue &c, const Run &r) {
                  rgb(gold[i % 2]));
         break;
     case Cue::Cast:
+        if (styled(c.style)) {
+            ring(c.x, c.y, c.size * 3.2f, .5f, styleTone(c.style, 1));
+            ring(c.x, c.y, c.size * 2.2f, .4f, styleTone(c.style, 0));
+            for (int i = 0, n = int(34 * detail); i < n; ++i)
+                mote(c.x, c.y, roll(0, circle), roll(100, 420), roll(.35f, .7f), roll(5, 9), styleTone(c.style, i));
+            trauma = std::max(trauma, .4f);
+            break;
+        }
         burst(spark + theme, c.x, c.y, c.size * 5, .3f);
         ring(c.x, c.y, c.size * 3.2f, .5f, rgb(hues[theme][1]));
         spray(c.x, c.y, 34, 420, .7f, 9, theme);
@@ -320,16 +337,18 @@ void Fx::ambient(const Run &r, float dt) {
         if (visible(r, w.x, w.y, 80) && often(6 + 14 * (1 - w.remaining / w.duration))) {
             const float a = roll(0, circle), d = w.radius * std::sqrt(roll(0, 1));
             mote(w.x + d * std::cos(a), w.y + d * std::sin(a), -circle / 4, roll(30, 110), .5f, 6,
-                 rgb(hues[theme][int(roll(0, 3))]));
+                 styled(w.style) ? styleTone(w.style, int(roll(0, 3))) : rgb(hues[theme][int(roll(0, 3))]));
         }
     for (auto &e : r.enemies)
         if (e.kind == Kind::Boss) {
             const bool rage = e.hp < e.maxHp * .45f;
+            const Style style = r.bossOf(e).style;
+            const bool own = styled(style);
             for (int i = 0; i < (rage ? 3 : 1); ++i)
                 if (often(38))
                     mote(e.x + roll(-1.5f, 1.5f) * e.radius, e.y + roll(-.9f, 1.1f) * e.radius, -circle / 4,
-                         roll(40, 130), roll(.5f, 1), 7, rgb(hues[theme][int(roll(0, 3))]));
-            if (rage && often(5))
+                         roll(40, 130), roll(.5f, 1), 7, own ? styleTone(style, int(roll(0, 3))) : rgb(hues[theme][int(roll(0, 3))]));
+            if (rage && !own && often(5))
                 burst(pillar + theme, e.x + roll(-1.4f, 1.4f) * e.radius, e.y + e.radius * roll(.9f, 1.3f),
                       roll(48, 74), .55f);
         }
@@ -368,7 +387,7 @@ void Fx::ambient(const Run &r, float dt) {
         const int tone = s.hostile ? theme : toneOf(s.card, s.burning);
         if (often(lead ? 60 : 16))
             mote(s.x + roll(-4, 4), s.y + roll(-4, 4), roll(0, circle), roll(5, 45), roll(.15f, .34f),
-                 lead ? 6 : 5, rgb(hues[tone][int(roll(0, 3))]));
+                 lead ? 6 : 5, styled(s.style) ? styleTone(s.style, int(roll(0, 3))) : rgb(hues[tone][int(roll(0, 3))]));
     }
     if (r.player.dash > 0 && often(90))
         mote(r.player.x + roll(-12, 12), r.player.y + roll(-16, 18), 0, 0, .32f, 8,
@@ -405,6 +424,7 @@ void Fx::update(Run &r) {
         corpses.clear();
         digits.clear();
         cuts.clear();
+        eruptions.clear();
         health.clear();
         trauma = 0;
         if (dt < 0 || r.phase != Phase::Playing) {
@@ -421,6 +441,7 @@ void Fx::update(Run &r) {
     if (dt <= 0) return;
     count(r);
     ambient(r, dt);
+    std::erase_if(eruptions, [&](Eruption &e) { return (e.life -= dt) <= 0; });
     std::erase_if(cuts, [&](Cut &c) { return (c.life -= dt) <= 0; });
     std::erase_if(corpses, [&](Fallen &f) {
         f.x += f.push * 130 * dt * f.life / f.span;
@@ -458,6 +479,7 @@ void Fx::ground(const Run &r) const {
     for (auto &m : marks)
         stamp({64.f * m.palette, 480, 64, 64}, {m.x, m.y}, {m.size, m.size}, 0,
               Fade(WHITE, std::min(1.f, m.life / m.span * 1.6f)));
+    eruption(true);
     for (auto &w : rings) {
         const float k = w.life / w.span, reach = w.size * (1 - k * k);
         DrawRing({w.x, w.y}, reach, reach + 2 + 7 * k, 0, 360, 40, Fade(w.color, .85f * k));
@@ -477,7 +499,7 @@ void Fx::ground(const Run &r) const {
     for (auto &e : r.enemies)
         if (e.kind == Kind::Boss) {
             const float pulse = 1 + .08f * std::sin(e.age * 5);
-            const Color c = rgb(hues[theme][1]);
+            const Color c = styled(r.bossOf(e).style) ? styleTone(r.bossOf(e).style, 1) : rgb(hues[theme][1]);
             DrawCircleGradient(int(e.x), int(e.y + e.radius), e.radius * 2.9f * pulse, Fade(c, .42f),
                                Fade(c, 0));
         }
@@ -514,6 +536,7 @@ void Fx::air(const Run &r) const {
             DrawCircleGradient(int(b.x), int(b.y), b.size * .95f, Fade(c, .55f * k), Fade(c, 0));
         }
     EndBlendMode();
+    eruption(false);
     for (auto &b : bursts) {
         if (b.sheet >= gash) continue; // Drawn by blades().
         const Strip &s = strips[b.sheet];
@@ -528,7 +551,8 @@ void Fx::air(const Run &r) const {
               {.5f, column ? .9f : .5f});
     }
     for (auto &c : cuts)
-        if (c.edge < 0) crescent(c, r);
+        if (c.edge == -2) sweep(c);
+        else if (c.edge < 0) crescent(c, r);
     for (auto &a : arcs) {
         // A bolt in five straight pieces that jumps to a new shape halfway through.
         const float k = a.life / a.span, len = std::max(1.f, std::hypot(a.dx, a.dy));

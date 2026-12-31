@@ -151,6 +151,8 @@ class Canvas:
             v += 1.5 * (noise(np.floor((x + y * 0.5) / 1.6), np.floor((y - x * 0.4) / 3), seed) - 0.5)
         elif tex == "cloth":
             v += 0.9 * np.sin((self.xx - cx) * 1.25 + (self.yy - cy) * 0.12 + seed)
+        elif tex == "fold":  # Wide folds of a heavy cloak.
+            v += 1.15 * np.sin((self.xx - cx) * 0.4 + (self.yy - cy) * 0.05 + 0.8 * np.sin(self.yy * 0.07 + seed) + seed) + 0.5 * (noise(np.floor(x / 2), np.floor(y / 5), seed) - 0.5)
         elif tex == "metal":
             v = (v - 2.7) * 1.45 + 2.6 - 0.5 * (noise(np.floor((x - y) / 2), np.floor((x + y) / 5), seed) > 0.8)
         elif tex == "scale":

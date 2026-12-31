@@ -9,7 +9,7 @@ class Fx {
   public:
     bool steady{}; // Tests keep every effect however slow the machine is.
     static constexpr int maxMotes = 600, maxBursts = 140, maxMarks = 36, maxArcs = 40, maxRings = 24, maxGhosts = 6,
-                         maxFallen = 40, maxNumbers = 26, maxCuts = 24;
+                         maxFallen = 40, maxNumbers = 26, maxCuts = 24, maxEruptions = 70;
     Fx();
     Fx(const Fx &) = delete;
     Fx &operator=(const Fx &) = delete;
@@ -24,8 +24,17 @@ class Fx {
     void verdict(float x, float y, float age, float left) const; // The sword from the sky of his last form.
     void air(const Run &r) const;    // Above the actors.
     void missile(const Shot &s, int stage, float t) const; // Hostile fireball.
+    // BossFx.cpp. Everything a boss does in its own manner.
+    bool styled(Style s) const { return bossSheet.id != 0 && s != Style::None; }
+    static Color styleTone(Style s, int i); // 0 light, 1 middle, 2 deep.
+    void thrown(const Run &r, float t) const; // All of its shots.
+    void crest(const Run &r, const Wave &w, float t) const;
+    void burn(const Run &r, const Beam &b, float t) const;
+    void sign(const Warning &w, float t) const;
+    void reach(const Swing &w) const;
+    void keg(const Enemy &e, float t) const;
     Vector2 shake() const;
-    int count() const { return int(motes.size() + bursts.size() + marks.size() + arcs.size() + rings.size() + ghosts.size() + corpses.size() + digits.size() + cuts.size()); }
+    int count() const { return int(motes.size() + bursts.size() + marks.size() + arcs.size() + rings.size() + ghosts.size() + corpses.size() + digits.size() + cuts.size() + eruptions.size()); }
 
     struct Ghost { // An afterimage of the dashing hero, drawn by Art.
         float x, y, life, span;
@@ -50,7 +59,7 @@ class Fx {
         float x, y, turn, half, reach, life, span;
         bool follow;
         Color color;
-        int edge{-1}; // Row of the painted blades, or -1 for a crescent of blocks.
+        int edge{-1}; // Row of the painted blades, -1 for a crescent of blocks, or -2 for a boss.
         bool flip{};
     };
     struct Ring {
@@ -75,7 +84,18 @@ class Fx {
         float x, y, dx, dy, life, span;
         unsigned seed;
     };
-    Texture2D sheet{};
+    struct Eruption { // Waits while its life is longer than its span.
+        Style style;
+        float x, y, size, life, span;
+        bool flip;
+    };
+    Texture2D sheet{}, bossSheet{};
+    std::vector<Eruption> eruptions;
+    void erupt(Style s, float x, float y, float radius);
+    void eruption(bool ground) const;
+    void strike(const Cue &c, float turn);
+    void sweep(const Cut &c) const;
+    void piece(Rectangle src, Vector2 at, Vector2 size, float turn, Color tint, Vector2 pivot = {.5f, .5f}) const;
     std::vector<Mote> motes;
     std::vector<Burst> bursts;
     std::vector<Mark> marks;

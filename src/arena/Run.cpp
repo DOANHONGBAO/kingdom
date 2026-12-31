@@ -347,6 +347,7 @@ void Run::menu() {
     shots.clear();
     warnings.clear();
     beams.clear();
+    swings.clear();
     havens.clear();
     pools.clear();
     waves.clear();
@@ -648,6 +649,7 @@ void Run::beginRoom() {
     shots.clear();
     warnings.clear();
     beams.clear();
+    swings.clear();
     havens.clear();
     effects.clear();
     cues.clear();
@@ -684,6 +686,8 @@ void Run::beginRoom() {
     beginOmens();
     beginExploration();
     beginArena();
+    hold_ = 0;
+    close_ = false;
     if (bossRoom()) spawn(Kind::Boss);
 }
 
@@ -1061,7 +1065,9 @@ bool Run::loseHealth(float points) {
 }
 
 void Run::cue(const Cue &c) {
-    if (cues.size() < maxCues) cues.push_back(c);
+    if (cues.size() >= maxCues) return;
+    cues.push_back(c);
+    cues.back().style = voice_;
 }
 
 void Run::ignite(Enemy &e, int card) {
@@ -1132,7 +1138,7 @@ float Run::share(Enemy &e, int card, int volley) {
 int Run::explode(float x, float y, float radius, float power, bool hostile, int card,
                  bool burning, int volley) {
     int hit = 0;
-    effects.push_back({x, y, radius, .32f, .32f, hostile});
+    effects.push_back({x, y, radius, .32f, .32f, hostile, voice_});
     cue({Cue::Blast, x, y, 1, 0, radius, card, hostile, burning});
     if (hostile) {
         if (touches(x - player.x, y - player.y, radius + player.radius)) hurt(power);
@@ -1156,7 +1162,9 @@ void Run::updateEnemies() {
         return e.kind != Kind::Boss && (e.cast > 0 || e.charge > 0 || e.hop > 0 || e.veil > 0 || e.slash > 0);
     }));
     for (Enemy &e : enemies) {
+        voice_ = Style::None;
         if (e.hp <= 0) continue;
+        voice_ = manner(e);
         const float power = menace(e);
         const Trait trait = e.breed < 0 || e.affix != Affix::None ? Trait::None : breeds[e.breed].trait;
         e.flash = std::max(0.f, e.flash - dt);
@@ -1264,6 +1272,7 @@ void Run::updateEnemies() {
         }
         if (e.tired <= 0 && e.age > .4f && touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
     }
+    voice_ = Style::None;
 }
 
 bool Run::fire(float x, float y, Shot shot, bool main) {
@@ -1715,8 +1724,15 @@ void Run::shoot() {
 void Run::updateShots() {
     std::vector<Shot> broken;
     std::erase_if(shots, [&](Shot &shot) {
-        shot.x += shot.vx * dt;
-        shot.y += shot.vy * dt;
+        if (shot.style == Style::None || shot.wait > 0 || shot.vx * shot.vx + shot.vy * shot.vy < 900) { // One that hangs has no flight yet.
+            shot.x += shot.vx * dt;
+            shot.y += shot.vy * dt;
+        } else {
+            const Vec go = flight(shot.style, shot.age += dt), d = unit(shot.vx, shot.vy);
+            const float side = go.y * shot.sway * dt;
+            shot.x += shot.vx * go.x * dt - d.y * side;
+            shot.y += shot.vy * go.x * dt + d.x * side;
+        }
         shot.life -= dt;
         if (shot.hostile) {
             if (shot.wait > 0) {
@@ -1800,8 +1816,11 @@ void Run::updateShots() {
         }
         return false;
     });
-    for (const Shot &shot : broken)
+    for (const Shot &shot : broken) {
+        voice_ = shot.style;
         ring(inside({shot.x, shot.y}, 12), shot.split, std::atan2(shot.vy, shot.vx), hostileSpeed_, shot.damage * .7f);
+    }
+    voice_ = Style::None;
 }
 
 bool Run::ended() {
@@ -1819,7 +1838,9 @@ void Run::tick(float dx, float dy, bool dash) {
     std::erase_if(effects, [](Effect &fx) { return (fx.remaining -= dt) <= 0; });
     std::erase_if(warnings, [this](Warning &w) {
         if ((w.remaining -= dt) > 0) return false;
+        voice_ = w.style;
         explode(w.x, w.y, w.radius, w.damage, true);
+        voice_ = Style::None;
         return true;
     });
     tickHazards();

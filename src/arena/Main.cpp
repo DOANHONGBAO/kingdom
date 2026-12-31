@@ -990,21 +990,9 @@ void captureBossVideo(const fs::path &data, const fs::path &sheet,
             constexpr Color glows[] = {{153, 56, 38, 58}, {54, 122, 109, 61}, {128, 68, 146, 65},
                                        {160, 104, 40, 54}, {50, 115, 165, 72}, {146, 77, 127, 62}};
             DrawCircleGradient(int(x + 55), int(y - 120), 260, glows[stage - 1], BLANK);
-            std::vector<Shot> shots;
-            shots.swap(run.shots);
-            for (const auto &shot : shots)
-                if (!shot.hostile) run.shots.push_back(shot);
             art.actors(run, time);
-            for (const auto &shot : shots) {
-                if (!shot.hostile) continue;
-                const float size = std::clamp(shot.radius * 3.5f, 35.f, 64.f);
-                DrawCircleGradient(int(shot.x), int(shot.y), size * .82f, {225, 38, 59, 132}, BLANK);
-                DrawTexturePro(orb, {0, 0, float(orb.width), float(orb.height)},
-                               {shot.x - size / 2, shot.y - size / 2, size, size}, {}, 0, WHITE);
-            }
-            peakShots = std::max(peakShots, shots.size() - run.shots.size());
+            peakShots = std::max(peakShots, std::size_t(std::count_if(run.shots.begin(), run.shots.end(), [](auto &shot) { return shot.hostile; })));
             peakMarks = std::max(peakMarks, run.warnings.size() + run.beams.size() + run.waves.size());
-            run.shots = std::move(shots);
             EndMode2D();
             EndTextureMode();
             Image image = LoadImageFromTexture(target.texture);
@@ -1162,6 +1150,34 @@ void escorts(Run &r, Views &view, int stage, int hero) {
 
 // Kingdom.exe --march N sends the foes of stage N, then its boss, at a standing player from both
 // sides and saves every fifth frame. It fails when a body that comes closer looks away.
+// A real fight with a boss at one of its health bars, as one picture every four ticks.
+// With ONLY the boss keeps to that cast of the bar, counted from 0. With -2 the hero stays near, to be struck at close range.
+void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only) {
+    r.progress.stage = stage;
+    r.progress.bestRoom = room - 1;
+    check(r.resume({}, room) && r.boss());
+    const int bars = int(r.bossOf(*r.boss()).phases.size());
+    for (auto &e : r.enemies)
+        if (e.kind == Kind::Boss) e.hp = e.maxHp * (1 - (float(bar) + .01f) / float(bars)), e.wrath = std::max(0, bar - 1);
+    if (only >= 0)
+        for (auto &b : r.bosses)
+            if (&b == &r.bossOf(*r.boss())) b.phases.at(bar) = {b.phases.at(bar).at(only)};
+    const float near = only == -2 ? 120.f : 250.f;
+    r.player.damage = 0;
+    for (int i = 0; i < shots * 4; ++i) {
+        r.player.hp = r.player.maxHp = 1000;
+        const Enemy *lord = r.boss();
+        const float x = lord ? lord->x - r.player.x : 0, y = lord ? lord->y - r.player.y : 0, far = std::max(1.f, std::hypot(x, y));
+        const float in = far > near + 40 ? .8f : far < near - 40 ? -.8f : 0; // Circles at a distance that keeps both in sight.
+        r.tick(-y / far * .7f + x / far * in, x / far * .7f + y / far * in);
+        if (r.phase != Phase::Playing) break;
+        draw(view, false);
+        if (i % 4) continue;
+        Image img = LoadImageFromScreen();
+        check(ExportImage(img, TextFormat("duel%03d.png", i / 4)));
+        UnloadImage(img);
+    }
+}
 void march(Run &r, Views &view, int stage) {
     r.progress.stage = stage;
     check(r.start());
@@ -1264,10 +1280,11 @@ int main(int argc, char **argv) try {
     const bool showcase = mode == "--effects" && argc > 2;
     const bool strike = mode == "--blows" && argc > 2;
     const bool parade = mode == "--march" && argc > 2;
+    const bool dueling = mode == "--duel" && argc > 4;
     const bool escorted = mode == "--escorts" && argc > 2;
     const bool style = mode == "--style-sample";
     const bool bossVideo = (mode == "--boss-video" || mode == "--boss-phases") && argc > 3;
-    test |= showcase || strike || parade || escorted || style || bossVideo;
+    test |= showcase || strike || parade || dueling || escorted || style || bossVideo;
 #endif
     SetConfigFlags(test ? FLAG_WINDOW_HIDDEN : FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Kingdom  |  Eclipse");
@@ -1326,6 +1343,11 @@ int main(int argc, char **argv) try {
     }
     if (strike) {
         blows(r, view, std::clamp(std::atoi(argv[2]), 0, 6), argc > 3 ? std::clamp(std::atoi(argv[3]), 0, Run::heroCount - 1) : 1);
+        return 0;
+    }
+    if (dueling) {
+        duel(r, view, std::clamp(std::atoi(argv[2]), 1, stageCount), std::clamp(std::atoi(argv[3]), 2, int(Run::lastRoom)), std::max(0, std::atoi(argv[4])),
+             argc > 5 ? std::atoi(argv[5]) : 90, argc > 6 ? std::atoi(argv[6]) : -1);
         return 0;
     }
     if (escorted) {
