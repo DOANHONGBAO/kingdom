@@ -990,21 +990,9 @@ void captureBossVideo(const fs::path &data, const fs::path &sheet,
             constexpr Color glows[] = {{153, 56, 38, 58}, {54, 122, 109, 61}, {128, 68, 146, 65},
                                        {160, 104, 40, 54}, {50, 115, 165, 72}, {146, 77, 127, 62}};
             DrawCircleGradient(int(x + 55), int(y - 120), 260, glows[stage - 1], BLANK);
-            std::vector<Shot> shots;
-            shots.swap(run.shots);
-            for (const auto &shot : shots)
-                if (!shot.hostile) run.shots.push_back(shot);
             art.actors(run, time);
-            for (const auto &shot : shots) {
-                if (!shot.hostile) continue;
-                const float size = std::clamp(shot.radius * 3.5f, 35.f, 64.f);
-                DrawCircleGradient(int(shot.x), int(shot.y), size * .82f, {225, 38, 59, 132}, BLANK);
-                DrawTexturePro(orb, {0, 0, float(orb.width), float(orb.height)},
-                               {shot.x - size / 2, shot.y - size / 2, size, size}, {}, 0, WHITE);
-            }
-            peakShots = std::max(peakShots, shots.size() - run.shots.size());
+            peakShots = std::max(peakShots, std::size_t(std::count_if(run.shots.begin(), run.shots.end(), [](auto &shot) { return shot.hostile; })));
             peakMarks = std::max(peakMarks, run.warnings.size() + run.beams.size() + run.waves.size());
-            run.shots = std::move(shots);
             EndMode2D();
             EndTextureMode();
             Image image = LoadImageFromTexture(target.texture);

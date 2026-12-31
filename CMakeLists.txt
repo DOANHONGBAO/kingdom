@@ -49,7 +49,7 @@ else()
     target_compile_options(arena_sim PUBLIC -Wall -Wextra -Wpedantic)
 endif()
 add_executable(Kingdom src/arena/GoalBoard.cpp src/arena/Pacts.cpp src/arena/WeaponArt.cpp src/arena/Armory.cpp src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp
-    src/arena/Fx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
+    src/arena/Fx.cpp src/arena/BossFx.cpp src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
     src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/BossArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/Morph.cpp src/arena/OmenViews.cpp
     src/arena/ModeViews.cpp src/arena/HistoryViews.cpp src/arena/Jukebox.cpp src/arena/Sounds.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)
@@ -114,6 +114,8 @@ if(BUILD_TESTING)
     add_executable(balance_tests tests/balance_test.cpp)
     target_link_libraries(balance_tests PRIVATE arena_sim)
     add_test(NAME balance COMMAND balance_tests "${CMAKE_SOURCE_DIR}/data" 21 loot)
+    add_executable(duel tests/duel.cpp) # A gauge, not a test. See the head of the file.
+    target_link_libraries(duel PRIVATE arena_sim)
     add_executable(omens_tests tests/omens_test.cpp)
     target_link_libraries(omens_tests PRIVATE arena_sim)
     add_test(NAME omens COMMAND omens_tests "${CMAKE_SOURCE_DIR}/data")

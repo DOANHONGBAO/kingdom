@@ -70,6 +70,8 @@ enum class Skill {
     Dark     // The light goes out for a while.
 };
 using Cast = std::vector<Skill>; // Skills used together.
+// The manner of a boss: how its shots fly, and what all its blows are made of. Rows of assets_custom/fx/bossfx.png.
+enum class Style { None, Ember, Abyss, Scythe, Sand, Frost, Sun, Rot, Silk, Blade, Rune, Crystal, Feather, Gale };
 struct Boss {
     std::string name, sprite;
     float hp{}, speed{}, radius{}, damage{}, period{}, zoom{}; // Zoom 0 scales with the radius.
@@ -78,6 +80,7 @@ struct Boss {
     std::string twin;   // Sprite of its second body. Its own if empty.
     int pool{};         // Pool::Kind its blows leave behind, or 0.
     bool rooted{};      // Does not walk until its first bar is empty.
+    Style style{};
 };
 // Heroes, their skills and soldiers each belong to one element. Spells and artifacts have none.
 enum class Element { None, Fire, Ice, Storm };
@@ -149,6 +152,7 @@ struct Pool {
 // A growing circle over the ground. It hurts where it passes, except through its door.
 struct Wave {
     float x{}, y{}, radius{}, speed{}, damage{}, door{}, half{}; // Angle of the door and half its width.
+    Style style{};
     static constexpr float edge = 13, reach = 760;
 };
 enum class FortState { Absent, Sealed, Fighting, Unlocked, Cleared };
@@ -179,15 +183,19 @@ struct Shot {
     int split{};          // Breaks into a ring of so many at its end.
     int bounce{};         // Times it still comes back from the wall of the arena.
     float turn{};         // Curve of its path, in radians per second.
+    Style style{};        // Of the boss who cast it. The speed above is only the mean, see Run::flight.
+    float sway{1}, age{}; // Side to which it swings first, and seconds in the air.
 };
 struct Warning {
     float x{}, y{}, radius{}, remaining{}, duration{}, damage{};
+    Style style{};
 };
 // A ray from the boss that turns around it. It only marks its line until warn runs out.
 struct Beam {
     float x{}, y{}, angle{}, spin{}, warn{}, life{}, damage{};
     float half{15};   // Half its width.
     bool pinned{};    // Stays where it was cast.
+    Style style{};
     static constexpr float length = 1300;
 };
 // When it closes, everybody outside all of them is struck.
@@ -216,6 +224,7 @@ struct Mine {
 struct Effect {
     float x{}, y{}, radius{}, remaining{}, duration{};
     bool hostile{};
+    Style style{};
 };
 // Something worth showing. The view drains these each frame and they never affect play.
 struct Cue {
@@ -226,6 +235,7 @@ struct Cue {
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
     bool minor{};
     float arc{}; // Of a Slash: half the angle it covers, or 0 for a full turn.
+    Style style{}; // Of the boss behind it.
 };
 struct Card {
     Category category{};
@@ -440,6 +450,7 @@ class Run {
     [[nodiscard]] bool finalRoom() const { return room == lastRoom; }
     [[nodiscard]] int depth() const { return (progress.stage - 1) * 3 + (bossRoom() ? 2 : 1); } // How far into the campaign, for growth.
     [[nodiscard]] bool warded() const;
+    [[nodiscard]] static Vec flight(Style style, float age);
     [[nodiscard]] const Enemy *boss() const; // Also a chief on the field.
     [[nodiscard]] bool shielded(const Enemy &enemy) const { return enemy.shift > 0 || enemy.guard > 0 || (enemy.kind == Kind::Boss && warded()); }
     [[nodiscard]] static bool chief(const Enemy &enemy) { return enemy.chief >= stageCount && enemy.chief < 3 * stageCount; } // Of the first room.
@@ -669,6 +680,13 @@ class Run {
     void tickWeapon(bool dashed);
     void updateShots();
     // Bosses.cpp.
+    Style voice_{};  // Whose manner a new shot, mark, ray or wave takes.
+    float sway_{1};  // Changes sides with every cast, so that all shots of one cast keep their gaps.
+    [[nodiscard]] Style manner(const Enemy &enemy) const;
+    void ray(Beam b) {
+        b.style = voice_;
+        beams.push_back(b);
+    }
     struct Step {
         float time{};
         std::function<void(Run &, Enemy &)> act; // Must not add enemies. The caller iterates them.

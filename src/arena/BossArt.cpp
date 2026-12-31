@@ -42,6 +42,10 @@ void Art::bossGround(const Run &r, float t) const {
         }
     }
     for (const auto &w : r.waves) { // Open where the door is.
+        if (fx.styled(w.style)) {
+            fx.crest(r, w, t);
+            continue;
+        }
         const float from = (w.door + w.half) * RAD2DEG, to = (w.door - w.half) * RAD2DEG + 360, fade = std::clamp((Wave::reach - w.radius) / 160, .2f, 1.f);
         DrawRing({w.x, w.y}, std::max(0.f, w.radius - Wave::edge * 2.2f), w.radius, from, to, 72, Fade(hex(0xff6a3a), .3f * fade));
         DrawRing({w.x, w.y}, w.radius - Wave::edge, w.radius + Wave::edge, from, to, 72, Fade(hex(0xff9a4a), .8f * fade));

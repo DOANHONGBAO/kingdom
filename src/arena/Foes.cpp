@@ -37,6 +37,8 @@ void Run::readFoes(const std::filesystem::path &dataDir) {
                                        "slam", "blink", "volley", "blades", "lances", "swirl", "bubbles", "hover", "shatter", "bounce",
                                        "cage", "curtain", "meteors", "quake", "pull", "sweep", "guard", "moons", "storm",
                                        "checker", "inout", "leech", "ritual", "twin", "armor", "frost", "gale", "dive", "lattice", "spears", "eclipse", "dark"};
+    static constexpr std::array styles{"none", "ember", "abyss", "scythe", "sand", "frost", "sun", "rot",
+                                       "silk", "blade", "rune", "crystal", "feather", "gale"};
     static constexpr std::array pools{"none", "fire", "poison", "ice"};
     std::ifstream file(dataDir / "arena.json");
     const auto cfg = Json::parse(file);
@@ -60,7 +62,8 @@ void Run::readFoes(const std::filesystem::path &dataDir) {
             Boss b{row.at("name"), row.at("sprite"), amount(row, "hp", 1e7f), amount(row, "speed", 300),
                    amount(row, "radius", 60), amount(row, "damage", 1000), amount(row, "period", 20),
                    row.value("zoom", 0.f), {}, row.value("spare", ""), row.value("twin", ""),
-                   int(named<Pool::Kind>(row.value("pool", "none"), pools)), row.value("rooted", false)};
+                   int(named<Pool::Kind>(row.value("pool", "none"), pools)), row.value("rooted", false),
+                   named<Style>(row.value("style", "none"), styles)};
             bool idle = row.at("phases").empty();
             for (const auto &phase : row.at("phases")) {
                 auto &casts = b.phases.emplace_back();

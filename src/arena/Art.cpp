@@ -360,6 +360,8 @@ void Art::actors(const Run &r, float t) const {
         DrawRing({w.x, w.y}, w.radius - 3, w.radius, 0, 360, 48, rgb(0xff6650));
         DrawRing({w.x, w.y}, w.radius * amount, w.radius * amount + 2, 0, 360, 48, rgb(0xffde7a));
     }
+    for (auto &w : r.warnings)
+        if (fx.styled(w.style)) fx.sign(w, t);
     if (!r.havens.empty()) {
         const float k = 1 - r.havens.front().remaining / r.havens.front().duration;
         const Vec c = r.cameraCenter();
@@ -401,6 +403,10 @@ void Art::actors(const Run &r, float t) const {
             continue;
         }
         ray(b.half * 3 * flick, Fade(rgb(0xff3b37), .35f));
+        if (fx.styled(b.style)) {
+            fx.burn(r, b, t);
+            continue;
+        }
         ray(b.half * 2 * flick, rgb(0xff6a3a));
         ray(b.half * .9f, rgb(0xfff3d8));
     }
@@ -534,6 +540,7 @@ void Art::actors(const Run &r, float t) const {
             shot(look, t);
             continue;
         }
+        if (s.hostile && fx.styled(s.style)) continue; // After the hero's own.
         if (s.hostile && r.bossRoom() && has("orb")) { // Red with a white rim, so that it stands out on every floor.
             const float wide = std::clamp(s.radius * 3.5f, 35.f, 64.f);
             DrawCircleGradient(int(s.x), int(s.y), wide * .82f, {225, 38, 59, 132}, BLANK);
@@ -550,11 +557,12 @@ void Art::actors(const Run &r, float t) const {
         if (s.hostile) draw("fireball", {s.x, s.y}, s.radius * 1.9f, int(t * 12), s.vx < 0);
         DrawCircleV({s.x, s.y}, s.radius * .65f, s.hostile ? YELLOW : WHITE);
     }
+    fx.thrown(r, t);
     for (auto &e : r.effects) {
         float a = std::clamp(e.remaining / e.duration, 0.f, 1.f);
         if (e.radius > 32)
             DrawRing({e.x, e.y}, e.radius * (1 - a), e.radius * (1 - a) + 4, 0, 360, 56,
-                     Fade(e.hostile ? ORANGE : SKYBLUE, a));
+                     Fade(fx.styled(e.style) ? Fx::styleTone(e.style, 1) : e.hostile ? ORANGE : SKYBLUE, a));
         else if (!fx.ready())
             draw("impact", {e.x, e.y}, e.radius * 2, int((1 - a) * 6), false, Fade(WHITE, a));
     }

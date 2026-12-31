@@ -28,13 +28,44 @@ Vec Run::inside(Vec p, float margin) const {
 }
 
 void Run::mark(float x, float y, float radius, float time, float damage) {
-    if (warnings.size() < maxWarnings) warnings.push_back({x, y, radius, time, time, damage});
+    if (warnings.size() < maxWarnings) warnings.push_back({x, y, radius, time, time, damage, voice_});
 }
 
 Shot *Run::cast(Vec from, float angle, float speed, float damage, float radius) {
     if (std::size_t(std::count_if(shots.begin(), shots.end(), [](auto &s) { return s.hostile; })) >= maxHostile) return nullptr;
     shots.push_back({from.x, from.y, std::cos(angle) * speed, std::sin(angle) * speed, radius, damage, 6, true});
+    shots.back().style = voice_;
+    shots.back().sway = sway_;
     return &shots.back();
+}
+
+// Share of its speed that a shot has at this age, and its speed to the side. Nobody's shots stray from their mean
+// path for long, and shots of one cast move alike, so every gap stays as wide as it was cast.
+Vec Run::flight(Style style, float age) {
+    auto swing = [&](float wide, float rate) { return wide * rate * std::cos(rate * age); };
+    switch (style) {
+    case Style::Ember: return {.6f + .65f * std::min(1.f, age / .8f), 0}; // Catches fire and speeds up.
+    case Style::Abyss: return {1, swing(20, 5.2f)};                        // Swims like an eel.
+    case Style::Scythe: return {1, swing(44, 2.6f)};                      // Swings out wide and comes back.
+    case Style::Sand: return {1 - .4f * std::sin(9 * age), swing(13, 9)};  // Drills through the air.
+    case Style::Frost: return {age < .4f ? 1.7f - 2.75f * age : age < .6f ? .15f : 1.15f, 0}; // Freezes in the air, then goes on.
+    case Style::Sun: return {1 + .6f * std::sin(3.4f * age), 0};          // Swells and holds its breath.
+    case Style::Rot: return {.75f + .85f * std::exp(-2.2f * age), swing(10, 3)}; // Puffed out, then drifts.
+    case Style::Silk: return {1, std::fmod(age + .16f, .64f) < .32f ? 112.f : -112.f}; // Scurries left and right.
+    case Style::Blade: return {age > .35f && age < .47f ? .5f : 1.03f, age > .35f && age < .47f ? 280.f : 0}; // One quick step aside.
+    case Style::Rune: return {std::fmod(age, .4f) < .24f ? 1.6f : .1f, 0}; // Marches.
+    case Style::Crystal: return {1 - std::cos(circle * age / .55f), 0};    // Hops.
+    case Style::Feather:
+    case Style::Gale: return {1 - .3f * std::cos(6.8f * age), swing(28, 3.4f)}; // Sinks from side to side.
+    default: return {1, 0};
+    }
+}
+
+Style Run::manner(const Enemy &e) const {
+    if (e.kind != Kind::Boss && !e.role && e.orbit < 0) return Style::None;
+    const Enemy *lord = e.kind == Kind::Boss ? &e : boss();
+    const Style style = lord ? bossOf(*lord).style : Style::None;
+    return style == Style::Feather && e.role == Enemy::Second ? Style::Gale : style;
 }
 
 void Run::ring(Vec from, int count, float turn, float speed, float damage) {
@@ -118,6 +149,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         if ((e.tell -= dt) <= 0) {
             const auto &casts = b.phases.at(e.wrath);
             float time = 0;
+            sway_ = -sway_;
             for (const Skill skill : casts.at(cast_))
                 time = std::max(time, perform(skill, e));
             // At the end of its strength a blow comes back once more.
@@ -283,7 +315,7 @@ float Run::perform(Skill skill, Enemy &e) {
         const int n = 2 + wrath;
         const float spin = roll(0, 1) < .5f ? .5f : -.5f;
         for (int i = 0; i < n; ++i) // Starts with the player in the middle of a gap.
-            beams.push_back({e.x, e.y, std::atan2(player.y - e.y, player.x - e.x) + circle * (float(i) + .5f) / float(n), spin, 1.f, 3.f, hit});
+            ray({e.x, e.y, std::atan2(player.y - e.y, player.x - e.x) + circle * (float(i) + .5f) / float(n), spin, 1.f, 3.f, hit});
         return .3f;
     }
     case Skill::Ward:
@@ -371,7 +403,7 @@ float Run::perform(Skill skill, Enemy &e) {
         for (int k = 0; k < n; ++k)
             later(.3f * float(k), [k, hit](Run &r, Enemy &self) {
                 const Vec to = k % 2 ? r.ahead(.55f) : Vec{r.player.x, r.player.y};
-                r.beams.push_back({self.x, self.y, std::atan2(to.y - self.y, to.x - self.x), 0, .6f, .16f, hit, 13, true});
+                r.ray({self.x, self.y, std::atan2(to.y - self.y, to.x - self.x), 0, .6f, .16f, hit, 13, true});
             });
         return .3f * float(n) + .5f;
     }
@@ -459,7 +491,7 @@ float Run::perform(Skill skill, Enemy &e) {
         for (int k = 0; k < 2 + wrath; ++k)
             later(.55f * float(k), [hit](Run &r, Enemy &self) {
                 r.waves.push_back({self.x, self.y, self.radius, 300, hit,
-                                   std::atan2(r.player.y - self.y, r.player.x - self.x) + r.roll(-1.1f, 1.1f), .42f});
+                                   std::atan2(r.player.y - self.y, r.player.x - self.x) + r.roll(-1.1f, 1.1f), .42f, r.voice_});
             });
         return .55f * float(2 + wrath) + .4f;
     case Skill::Pull:
@@ -472,7 +504,7 @@ float Run::perform(Skill skill, Enemy &e) {
     case Skill::Sweep: {
         const float to = std::atan2(player.y - e.y, player.x - e.x);
         for (int side : {-1, 1})
-            beams.push_back({e.x, e.y, to + float(side) * 1.15f, -float(side) * (.55f + .06f * float(wrath)), .8f, 1.7f, hit});
+            ray({e.x, e.y, to + float(side) * 1.15f, -float(side) * (.55f + .06f * float(wrath)), .8f, 1.7f, hit});
         return .4f;
     }
     case Skill::Guard:
@@ -583,7 +615,7 @@ float Run::perform(Skill skill, Enemy &e) {
             later(1.55f * float(k), [hit](Run &r, Enemy &self) {
                 const Vec to = r.roll(0, 1) < .5f ? r.ahead(.8f) : Vec{r.player.x, r.player.y};
                 const float a = std::atan2(to.y - self.y, to.x - self.x);
-                r.beams.push_back({self.x, self.y, a, 0, 1.1f, .3f, hit, 62, true});
+                r.ray({self.x, self.y, a, 0, 1.1f, .3f, hit, 62, true});
                 r.later(1.1f, [a](Run &w, Enemy &me2) {
                     const Vec from{me2.x, me2.y};
                     w.leap(me2, {from.x + 1200 * std::cos(a), from.y + 1200 * std::sin(a)}, .3f);
@@ -601,7 +633,7 @@ float Run::perform(Skill skill, Enemy &e) {
                 const float a = turn + circle * .25f * float(k), c = std::cos(a), s = std::sin(a), shift = r.roll(-90, 90);
                 for (int i = -3; i <= 3; ++i) {
                     const float off = 185 * float(i) + shift;
-                    r.beams.push_back({at.x - 650 * c - off * s, at.y - 650 * s + off * c, a, 0, .85f, .2f, hit, 14, true});
+                    r.ray({at.x - 650 * c - off * s, at.y - 650 * s + off * c, a, 0, .85f, .2f, hit, 14, true});
                 }
             });
         return .95f * float(2 + wrath) + .3f;
@@ -610,7 +642,7 @@ float Run::perform(Skill skill, Enemy &e) {
             later(.11f * float(k), [hit](Run &r, Enemy &) {
                 const Vec to = r.ahead(r.roll(.1f, .9f));
                 const float a = r.roll(0, circle);
-                r.beams.push_back({to.x - 480 * std::cos(a), to.y - 480 * std::sin(a), a, 0, .7f, .12f, hit, 9, true});
+                r.ray({to.x - 480 * std::cos(a), to.y - 480 * std::sin(a), a, 0, .7f, .12f, hit, 9, true});
             });
         return .11f * float(10 + 2 * wrath) + .5f;
     case Skill::Eclipse: {
@@ -819,7 +851,9 @@ void Run::tickHazards() {
     if (havens.front().remaining > 0) return;
     if (std::none_of(havens.begin(), havens.end(), [&](auto &h) { return std::hypot(p.x - h.x, p.y - h.y) < h.radius; }))
         hurt(havens.front().damage);
+    voice_ = source ? manner(*source) : Style::None;
     cue({Cue::Blast, p.x, p.y, 1, 0, 200, -1, true});
+    voice_ = Style::None;
     havens.clear();
 }
 } // namespace arena
