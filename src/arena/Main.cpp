@@ -819,7 +819,11 @@ void hear(Run &r, const fs::path &list, const fs::path &tracks, const fs::path &
     check(r.resume({}, 3));
     check(std::any_of(r.cues.begin(), r.cues.end(), [](const Cue &c) { return c.type == Cue::Roar; }));
     sounds.update(r, .6f, 1.f / 60);
+    check(sounds.voiced() == 8);
     sounds.update(r, 0, 1.f / 60);
+    for (int style = 1; style < int(Style::Gale); ++style) // The blue twin borrows the voices of the red one.
+        for (auto voice : {"tell", "blow", "wave", "shot", "ray", "blast", "roar", "fall"})
+            check(fs::is_regular_file(effects / "boss" / (std::string(styleNames[style]) + "_" + voice + ".ogg")));
     play(false, 15);
     check(box.count() == 2); // Fading.
     play(false, 75);
