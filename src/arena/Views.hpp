@@ -85,6 +85,25 @@ class Views {
     int historyPage{};
     void follow(double played); // Real seconds of fighting since the last frame.
     void historyScreen();
+    // RankViews.cpp
+    struct Rank {
+        std::string name;
+        int place{}, cleared{}, hero{}, level{1}, eclipse{};
+        double time{};
+        bool mine{};
+    };
+    struct {
+        std::string name, state{"idle"};
+        std::vector<Rank> rows;
+        Rank mine; // place 0 without a place.
+        int total{}, version{};
+        bool waiting{}, asking{}; // A score that is not sent yet, and the name field of the page is open.
+    } ranks;
+    bool ranksOpen{};
+    int ranksPage{};
+    void readRanks(const std::string &state);
+    void rankButtons(); // Name and leaderboard, on the title.
+    void rankScreen();
     // Bag.cpp
     bool bagOpen{}, bagBoon{};
     int bagCard{}; // The entry in view, a blessing when bagBoon is set.
@@ -145,6 +164,8 @@ class Views {
         history.file = s.file;
         history.file.replace_filename(s.file.stem().string() + "-history.json");
         saveError |= !history.read();
+        for (Session &s : history.runs) // From before the clock. The usual speed is the best guess.
+            if (s.clock < 0) s.clock = s.time * settings.speed;
     }
     [[nodiscard]] const std::filesystem::path &recordsFile() const { return records.file; }
     void showPact(bool on) { pactOpen = on; }
@@ -152,6 +173,7 @@ class Views {
     void submitTrial() { endTrial(); } // For the capture test.
     [[nodiscard]] const std::filesystem::path &boardFile() const { return board.file; }
     void showHistory(bool on);
+    void showRanks(bool on, const std::string &state = "{}"); // state is for the capture test.
     void fillHistory(std::vector<Session> runs) { history.runs = std::move(runs); } // For the capture test.
     void showGiveUp(bool on) { quitting = on; } // For the capture test, as is the next one.
     void quitRun() { giveUp(); }

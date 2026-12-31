@@ -82,6 +82,28 @@ int main(int, char **argv) {
     rule(!again.going() && again.runs[2].outcome == Outcome::Left, "A new campaign closes the old one");
     run.start();
     again.follow(run, 1, 4000);
+    // The leaderboard: time by the clock of the simulation, taken when a room is cleared for the first time.
+    again.follow(run, 100, 4100, 3);
+    rule(again.runs[0].time == 101 && again.runs[0].clock == 301 && !again.advanced && again.runs[0].cleared == 0, "The clock runs as fast as the fight");
+    run.phase = Phase::Chest;
+    rule(again.follow(run, 0, 4101) && again.advanced && again.campaign()->cleared == 1 && again.campaign()->mark == 301, "A cleared room is a place on the leaderboard");
+    rule(!again.follow(run, 0, 4102) && !again.advanced, "It is reported once");
+    again.write();
+    {
+        const History kept = load();
+        rule(kept.runs[0].cleared == 1 && kept.runs[0].mark == 301 && kept.runs[0].clock == 301, "The place survives a closed game");
+    }
+    run.phase = Phase::Playing;
+    again.follow(run, 50, 4150);
+    run.phase = Phase::Chest;
+    again.follow(run, 0, 4151);
+    rule(!again.advanced && again.runs[0].mark == 301 && again.runs[0].clock == 351, "The same room again changes nothing");
+    run.progress.stage = stageCount;
+    run.room = Run::lastRoom;
+    run.phase = Phase::Artifacts;
+    again.follow(run, 0, 4152);
+    rule(again.advanced && again.runs[0].cleared == stageCount * Run::lastRoom, "The last boss is the last place");
+    run.progress.stage = run.room = 1;
     run.phase = Phase::Victory;
     rule(again.follow(run, 0, 4001) && again.runs[0].outcome == Outcome::Won && !again.going(), "Victory closes the campaign");
     rule(!again.follow(run, 0, 4002) && again.runs.size() == 4, "The victory screen adds nothing");
@@ -111,6 +133,8 @@ int main(int, char **argv) {
     full.follow(run, 1, 5000);
     rule(full.runs.size() == History::kept && full.going() && full.runs[0].mode == Mode::Endless, "The list stays short and keeps the open campaign");
 
+    std::ofstream(file) << R"({"runs":[{"begun":1,"mode":0,"outcome":0,"hero":1,"eclipse":0,"stage":1,"room":1,"boss":false,"level":3,"kills":1,"elites":0,"falls":0,"score":0,"time":90,"damage":5}]})";
+    rule(load().runs.at(0).clock == -1, "A file from before the leaderboard still reads");
     std::ofstream(file) << "{\"runs\": [{\"hero\": 99}]}";
     History broken;
     broken.file = file;

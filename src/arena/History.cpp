@@ -24,6 +24,9 @@ bool History::parse() try {
     for (const auto &row : j.at("runs")) {
         Session s;
         row.at("begun").get_to(s.begun);
+        s.clock = row.value("clock", -1.);
+        s.mark = row.value("mark", 0.);
+        s.cleared = row.value("cleared", 0);
         const int mode = row.at("mode"), outcome = row.at("outcome");
         for (auto [key, value] : {std::pair{"hero", &s.hero}, {"eclipse", &s.eclipse}, {"stage", &s.stage}, {"room", &s.room},
                                   {"level", &s.level}, {"kills", &s.kills}, {"elites", &s.elites}, {"falls", &s.falls}, {"score", &s.score}}) {
@@ -34,7 +37,8 @@ bool History::parse() try {
         row.at("time").get_to(s.time);
         row.at("damage").get_to(s.damage);
         if (mode < 0 || mode > int(Mode::Daily) || outcome < 0 || outcome > int(Outcome::Left) || s.begun < 0 ||
-            s.hero >= Run::heroCount || !(s.time >= 0 && s.time < 1e9) || !(s.damage >= 0))
+            s.hero >= Run::heroCount || !(s.time >= 0 && s.time < 1e9) || !(s.damage >= 0) || !(s.clock >= -1 && s.clock < 1e9) ||
+            !(s.mark >= 0 && s.mark < 1e9) || s.cleared < 0 || s.cleared > stageCount * Run::lastRoom)
             return false;
         s.mode = Mode(mode);
         s.outcome = Outcome(outcome);
@@ -57,7 +61,8 @@ bool History::write() const try {
         list.push_back({{"begun", s.begun}, {"mode", int(s.mode)}, {"outcome", int(s.outcome)}, {"hero", s.hero},
                         {"eclipse", s.eclipse}, {"stage", s.stage}, {"room", s.room}, {"boss", s.boss}, {"level", s.level},
                         {"kills", s.kills}, {"elites", s.elites}, {"falls", s.falls}, {"score", s.score},
-                        {"time", std::round(s.time)}, {"damage", std::round(s.damage)}});
+                        {"time", std::round(s.time)}, {"damage", std::round(s.damage)},
+                        {"clock", std::round(s.clock * 10) / 10}, {"mark", std::round(s.mark * 10) / 10}, {"cleared", s.cleared}});
     auto temp = file;
     temp += ".tmp";
     std::ofstream out(temp);
@@ -76,17 +81,15 @@ Session *History::open(bool trial) {
     return at == runs.end() ? nullptr : &*at;
 }
 
-bool History::going() const {
-    return std::any_of(runs.begin(), runs.end(), [](const Session &s) {
-        return s.outcome == Outcome::Open && s.mode == Mode::Campaign;
-    });
-}
+const Session *History::campaign() const { return const_cast<History *>(this)->open(false); }
+bool History::going() const { return campaign(); }
 
 void History::abandon(Outcome how) {
     if (Session *s = open(false)) s->outcome = how;
 }
 
-bool History::follow(const Run &run, double played, std::int64_t now) {
+bool History::follow(const Run &run, double played, std::int64_t now, double pace) {
+    advanced = false;
     const Phase before = Phase(last_);
     const bool turned = run.phase != before;
     last_ = int(run.phase);
@@ -127,13 +130,20 @@ bool History::follow(const Run &run, double played, std::int64_t now) {
     s->damage = std::max(s->damage, std::accumulate(log.damage.begin(), log.damage.end(), 0.));
     if (run.mode == Mode::Daily) s->score = std::max(s->score, run.score());
     s->time += played;
+    s->clock = std::max(0., s->clock) + played * pace;
     unsaved_ += played;
+    if (!run.trial() && (run.phase == Phase::Chest || run.phase == Phase::Artifacts || run.phase == Phase::Victory))
+        if (const int n = (run.progress.stage - 1) * Run::lastRoom + run.room; n > s->cleared && n <= stageCount * Run::lastRoom) {
+            s->cleared = n;
+            s->mark = s->clock;
+            advanced = true;
+        }
     if (turned && run.phase == Phase::Lost) {
         ++s->falls;
         if (run.trial()) s->outcome = Outcome::Lost;
     }
     if (run.phase == Phase::Victory) s->outcome = Outcome::Won;
-    if (!turned && unsaved_ < pause) return false;
+    if (!turned && !advanced && unsaved_ < pause) return false;
     unsaved_ = 0;
     return true;
 }

@@ -152,6 +152,7 @@ void Views::title() {
     text("↑ ↓ chọn    ·    Enter xác nhận    ·    F11 toàn màn hình", 330, 676, 16, soft);
 
     if (!confirming && pressed < 0) {
+        if (web::on) rankButtons();
         goalButton({800, 640, 312, 50});
         if (button({560, 640, 228, 50}, "Lịch sử   ·   L") || IsKeyPressed(KEY_L)) showHistory(true);
     }

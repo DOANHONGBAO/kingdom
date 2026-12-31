@@ -86,6 +86,20 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         view.fillHistory({});
         screenshot("history-empty.png");
         view.showHistory(false);
+        std::string rows;
+        for (int i = 0; i < 24; ++i)
+            rows += (i ? "," : "") + std::string(TextFormat(R"({"name":"%s","cleared":%d,"time":%d,"hero":%d,"level":%d,"eclipse":%d,"mine":%s})",
+                                                            i % 3 ? "Nguyễn Hương 27" : "WWWWWWWWWWWWWWWW", 18 - i * 17 / 23, 2400 + 397 * i, i % Run::heroCount, 120 - 4 * i, i % 4 ? 0 : i % 9, i == 3 ? "true" : "false"));
+        const std::string mine = R"({"name":"Trăng","rank":3108,"cleared":1,"time":412.5,"hero":2,"level":9,"eclipse":0})";
+        view.showRanks(true, R"({"name":"Trăng","state":"ready","total":3254,"rows":[)" + rows + R"(],"mine":)" + mine + "}");
+        screenshot("ranks.png");
+        for (const char *state : {"loading", "ready", "off", "error"}) {
+            view.showRanks(true, std::string(R"({"name":"","state":")") + state + R"(","waiting":true,"total":0,"rows":[],"mine":null})");
+            screenshot(TextFormat("ranks-%s.png", state));
+        }
+        view.showRanks(true, "[broken");
+        screenshot("ranks-broken.png");
+        view.showRanks(false);
     }
     view.showSettings(true);
     screenshot("settings.png");
@@ -1334,6 +1348,7 @@ struct Page {
     Page() : save(at("/saves/arena.json")), view(run, art, save, !save.read(run)) {
         art.fx.load("/assets_custom/fx/fx.png");
         view.attachSounds(sounds);
+        web::askName(true);
     }
     static Save at(const fs::path &file) {
         web::restore(file.parent_path());
