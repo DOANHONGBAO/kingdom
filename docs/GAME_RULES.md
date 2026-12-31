@@ -121,6 +121,10 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | B5 | Lượt chơi đã thắng từ thời game có ba ải vẫn tính là đã thắng. Lượt đang chơi dở đi tiếp sang ải 4 sau boss thứ ba. | Đề xuất |
 | B6 | Qua mỗi ải, quái có thêm máu, tốc độ, số lượng và nhịp bắn. Sát thương tính theo thang máu nhỏ: quái thường 1, tinh anh 2, boss phụ 2–3, boss chính 2–7. | Trang, con số là đề xuất |
 | B7 | Từ ải 2, chiến dịch khó hơn hẳn: boss phụ nhiều máu gấp 1,35 đến 4 lần, boss chính gấp 1,1 đến 2 lần, cả hai nghỉ giữa các chuỗi chiêu ngắn hơn. Quái thường và tinh anh dai hơn, ra đòn dày hơn. Tướng cận chiến bị nhiều quái đánh cùng lúc hơn, mỗi đòn ở phòng 1 đau hơn và sức đánh lên quái thường thấp hơn. Chỉ số ở `spawn.stages` và `pressure`, `pressers`, `crowd` của từng tướng trong `data/arena.json`. Không áp dụng cho thử thách. Mục tiêu cho ải 2 đến 6: máy né đòn tức thì, thẻ 3 sao, không dùng đá, thắng ngay lần đầu khoảng 60% với boss phụ và 30% với boss chính. | Trang đặt mục tiêu, các chỉ số là đề xuất |
+| B8 | Boss có đòn tay tầm gần, mỗi boss một bộ đòn. Hero đứng gần thì khoảng một nửa số lần ra chiêu là đòn tay. Vùng trúng được tô đỏ trước khi chém. | Trang, tỉ lệ là đề xuất |
+| B9 | Boss dịch chuyển hiện ra cạnh hero rồi chém ngay một nhát có báo trước 0,42 giây. | Trang, thời gian là đề xuất |
+| B10 | Hai tia kẹp khép lại nhanh, hai lượt liền nhau, luôn chừa một khe để đứng. | Trang, tốc độ là đề xuất |
+| B11 | Đại tướng hồng giáp, golem, bọ cạp và mặt trời đen có lúc mặc giáp và thả bốn thùng thuốc súng. Đánh vỡ thùng thì nó cháy 0,6 giây rồi nổ, kéo theo thùng gần đó. Nổ cạnh boss thì vỡ giáp, mất 1,2% máu và boss choáng 2,2 giây. Nổ cạnh hero thì hero mất máu. Thùng để quá 12 giây tự cháy. | Trang, boss và con số là đề xuất |
 
 ## 4. Phần thưởng
 
