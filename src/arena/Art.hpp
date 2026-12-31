@@ -55,8 +55,9 @@ class Art {
     static constexpr float cellW = 72, cellH = 60, midX = 34.5f, foot = 53;
     // Heights in a fight, measured on the visible body. The margins of the sheets differ, so cells say nothing.
     // Ordinary monsters are 24 to 46 sprite pixels tall, 35 on average, and drawn twice as large.
-    // A hero, about 51 pixels from crown to sole, matches the average. A soldier, about 36, has 80% of that.
-    static constexpr float foeTall = 70, heroZoom = foeTall / 51, troopZoom = .8f * foeTall / 36;
+    // A hero, about 47 pixels from crown to sole, matches the average. The sheets of the soldiers have no
+    // margin above or below, so all of them are drawn at 80% of a hero.
+    static constexpr float foeTall = 70, heroZoom = foeTall / 47, troopTall = .8f * foeTall;
     // Everything in assets_custom/cast shares one pixel size, with the feet on the lower edge.
     bool drawn(const std::string &key) const { return cast.contains(key); }
     void bossGround(const Run &run, float time) const; // BossArt.cpp, with the next three.

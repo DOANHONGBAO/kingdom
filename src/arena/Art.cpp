@@ -509,7 +509,7 @@ void Art::actors(const Run &r, float t) const {
             DrawRectangle(px, py, 5, 5, rank);
         }
         const std::string key = (evo ? "evo" : "ally") + std::to_string(a.card);
-        const float tall = sheeted(0) ? std::round(size(key).y * troopZoom) : evo ? 34.f : 30.f; // Feet stay on the ring.
+        const float tall = sheeted(0) ? troopTall : evo ? 34.f : 30.f; // Feet stay on the ring.
         draw(key, {a.x, a.y + 17 - tall / 2 + (a.moving ? 0.f : float(int(t * 2.5f + a.x) % 2))}, tall, a.moving ? int(t * 11) + a.card : 0, a.faceLeft);
         if (a.card == 5 && evo && a.guard > .75f)
             DrawRing({a.x, a.y}, 18, 21, 0, 360, 24, Fade(SKYBLUE, (a.guard - .75f) * 4));
