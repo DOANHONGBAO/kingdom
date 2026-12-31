@@ -1,56 +1,96 @@
 #include "Run.hpp"
+#include <algorithm>
+#include <nlohmann/json.hpp>
+#include <stdexcept>
 
 namespace arena {
 namespace {
-enum class EffectKind { Damage, Grit, Speed, FireRate, DashRate, Armor, Regen };
-struct ArtNode {
-    Node node;
-    EffectKind effect;
+// The six skills of a hero, for the nodes -1..-6 of the layout.
+struct Art {
+    const char *name;
+    Upgrade stat;
 };
-ArtNode art(const char *name, const char *text, EffectKind effect, float value, int slot) {
-    constexpr std::array parents{-1, 12, 12, 13, 14, 12};
-    return {{name, text, value, slot == 5 ? 1 : 2, slot == 5 ? 5 : slot == 0 ? 1 : 2, parents.at(slot)}, effect};
-}
-
-using enum EffectKind;
-const std::array<std::array<ArtNode, 6>, arenaHeroCount> arts{{
-    {art("Dây cung", "+{}% tốc đánh", FireRate, .025f, 0), art("Mũi thép", "+{}% sát thương", Damage, .04f, 1),
-     art("Bước nhẹ", "+{}% tốc chạy", Speed, .025f, 2), art("Mưa tên", "+{}% tốc đánh", FireRate, .04f, 3),
-     art("Thoát hiểm", "+{}% tốc hồi lướt", DashRate, .045f, 4), art("Mắt chim ưng", "+{}% tốc đánh", FireRate, .12f, 5)},
-    {art("Giáp thép", "+{}% bất tử sau khi trúng đòn", Grit, .06f, 0), art("Thế thủ", "-{}% sát thương nhận", Armor, .025f, 1),
-     art("Kiếm bén", "+{}% sát thương", Damage, .035f, 2), art("Bền sức", "+{} máu mỗi phút", Regen, 0, 3),
-     art("Nhịp kiếm", "+{}% tốc đánh", FireRate, .035f, 4), art("Giáp bình minh", "+{}% bất tử sau khi trúng đòn", Grit, .2f, 5)},
-    {art("Tàn lửa", "+{}% sát thương", Damage, .03f, 0), art("Hỏa cầu", "+{}% sát thương", Damage, .04f, 1),
-     art("Bước tro", "+{}% tốc hồi lướt", DashRate, .035f, 2), art("Thiêu đốt", "+{}% tốc đánh", FireRate, .04f, 3),
-     art("Hơi ấm", "+{} máu mỗi phút", Regen, 0, 4), art("Lò luyện", "+{}% sát thương", Damage, .12f, 5)},
-    {art("Chân mèo", "+{}% tốc chạy", Speed, .02f, 0), art("Phi thân", "+{}% tốc hồi lướt", DashRate, .04f, 1),
-     art("Dao đôi", "+{}% sát thương", Damage, .04f, 2), art("Ẩn thân", "-{}% sát thương nhận", Armor, .02f, 3),
-     art("Đoạt mệnh", "+{}% tốc đánh", FireRate, .03f, 4), art("Lướt bóng", "+{}% tốc hồi lướt", DashRate, .16f, 5)},
-    {art("Cán búa", "+{}% sát thương", Damage, .025f, 0), art("Búa nặng", "+{}% sát thương", Damage, .05f, 1),
-     art("Trụ vững", "+{}% bất tử sau khi trúng đòn", Grit, .06f, 2), art("Dồn nhịp", "+{}% tốc đánh", FireRate, .05f, 3),
-     art("Chống chấn", "-{}% sát thương nhận", Armor, .025f, 4), art("Uy sấm", "+{}% sát thương", Damage, .14f, 5)},
-    {art("Huyết mạch", "+{} máu mỗi phút", Regen, 0, 0), art("Huyết giáp", "-{}% sát thương nhận", Armor, .02f, 1),
-     art("Lưỡi hái", "+{}% sát thương", Damage, .035f, 2), art("Huyết trì", "+{}% bất tử sau khi trúng đòn", Grit, .06f, 3),
-     art("Vũ khúc", "+{}% tốc đánh", FireRate, .045f, 4), art("Huyết ấn cổ", "+{} máu mỗi phút", Regen, 0, 5)},
-    {art("Bánh răng", "+{}% tốc đánh", FireRate, .03f, 0), art("Nòng súng", "+{}% sát thương", Damage, .035f, 1),
-     art("Lò xo", "+{}% tốc hồi lướt", DashRate, .04f, 2), art("Áo thợ", "+{}% bất tử sau khi trúng đòn", Grit, .06f, 3),
-     art("Chuyển số", "+{}% tốc chạy", Speed, .03f, 4), art("Động cơ kép", "+{}% tốc đánh", FireRate, .15f, 5)}
+const std::array<std::array<Art, 6>, arenaHeroCount> arts{{
+    {{{"Dây cung", Tempo}, {"Mũi thép", Power},
+     {"Bước nhẹ", Agility}, {"Mưa tên", Tempo},
+     {"Thoát hiểm", Gale}, {"Mắt chim ưng", Tempo}}},
+    {{{"Giáp thép", Vitality}, {"Thế thủ", Plating},
+     {"Kiếm bén", Power}, {"Bền sức", Mending},
+     {"Nhịp kiếm", Tempo}, {"Giáp bình minh", Vitality}}},
+    {{{"Tàn lửa", Power}, {"Hỏa cầu", Power},
+     {"Bước tro", Gale}, {"Thiêu đốt", Tempo},
+     {"Hơi ấm", Mending}, {"Lò luyện", Power}}},
+    {{{"Chân mèo", Agility}, {"Phi thân", Gale},
+     {"Dao đôi", Power}, {"Ẩn thân", Plating},
+     {"Đoạt mệnh", Tempo}, {"Lướt bóng", Gale}}},
+    {{{"Cán búa", Power}, {"Búa nặng", Power},
+     {"Trụ vững", Vitality}, {"Dồn nhịp", Tempo},
+     {"Chống chấn", Plating}, {"Uy sấm", Power}}},
+    {{{"Huyết mạch", Mending}, {"Huyết giáp", Plating},
+     {"Lưỡi hái", Power}, {"Huyết trì", Vitality},
+     {"Vũ khúc", Tempo}, {"Huyết ấn cổ", Mending}}},
+    {{{"Bánh răng", Tempo}, {"Nòng súng", Power},
+     {"Lò xo", Gale}, {"Áo thợ", Vitality},
+     {"Chuyển số", Agility}, {"Động cơ kép", Tempo}}}
 }};
 
-int legacyRank(const Progress &p, int node) {
-    if (node >= upgradeCount) return 0;
-    return node < 3 ? p.skills.at(node) : p.perks.at(node - 3);
-}
 } // namespace
 
-void Run::initHeroTrees() {
-    for (int h = 0; h < heroCount; ++h)
-        for (std::size_t i = 0; i < arts[h].size(); ++i) {
-            const auto &art = arts[h][i];
-            auto &node = heroNodes_[h][i];
-            node = art.node;
-            if (art.effect == Regen) node.value = float(healthTuning_.healPerRank);
+void Run::readTree(const nlohmann::json &cfg) {
+    const std::string pay = cfg.at("pay_with");
+    if (pay != "boss" && pay != "coins") throw std::runtime_error("The tree is paid with boss or coins");
+    bossTree = pay == "boss";
+    auto count = [&](const char *key, int low, int high) {
+        const int n = cfg.at(key);
+        if (n < low || n > high) throw std::runtime_error(std::string("Invalid tree: ") + key);
+        return n;
+    };
+    bossSteps = count("boss_steps", 0, 20);
+    subSteps = count("sub_boss_steps", 0, 20);
+    roomCoins = count("room_coins", 1, 20);
+    layout = count("layout", 1, 1000);
+    for (int i = 0; i < stageCount; ++i) {
+        bossCoins[i] = cfg.at("boss_coins").at(i);
+        if (bossCoins[i] < 1 || bossCoins[i] > 20) throw std::runtime_error("Invalid boss coins");
+    }
+    for (const auto &row : cfg.at("stats")) {
+        TreeStat stat{row.at("name"), row.at("text"), row.at("gain"), row.at("worth")};
+        if (stat.name.empty() || stat.text.find("{}") == std::string::npos || stat.worth <= 0 ||
+            *std::min_element(stat.gain.begin(), stat.gain.end()) <= 0)
+            throw std::runtime_error("Invalid stat of the tree");
+        stats.push_back(std::move(stat));
+    }
+    if (stats.size() != upgradeCount) throw std::runtime_error("The tree requires 12 stats");
+    for (const auto &row : cfg.at("nodes")) {
+        const Node node{row.at(0), row.at(1), row.at(2), row.at(3)};
+        if (node.what < -6 || node.what >= upgradeCount || node.size < 0 || node.size > 2)
+            throw std::runtime_error("Invalid node of the tree");
+        tree.push_back(node);
+    }
+    beside_.resize(tree.size());
+    for (const auto &row : cfg.at("links")) {
+        const TreeLink link{row.at(0), row.at(1), row.at(2)};
+        if (link.a < -1 || link.a >= int(tree.size()) || link.b < 0 || link.b >= int(tree.size()) || link.a == link.b)
+            throw std::runtime_error("Invalid link of the tree");
+        links.push_back(link);
+        if (link.a < 0) {
+            roots_.push_back(link.b);
+        } else {
+            beside_[link.a].push_back(link.b);
+            beside_[link.b].push_back(link.a);
         }
+    }
+    // Even a hero who owns everything must stay mortal and must not dash without a pause.
+    const int chosen = hero;
+    for (hero = 0; hero < heroCount; ++hero) {
+        std::array<float, upgradeCount> all{};
+        for (int i = 0; i < int(tree.size()); ++i) {
+            if (wayTo(i).empty()) throw std::runtime_error("A node of the tree is out of reach");
+            all[statOf(i)] += gain(i) * stats[statOf(i)].worth;
+        }
+        if (all[Plating] >= .9f || all[Gale] >= .9f || all[Refining] >= .8f) throw std::runtime_error("The tree is too strong");
+    }
+    hero = chosen;
 }
 
 void Run::tickTreeRecovery(float pace) {
@@ -65,59 +105,73 @@ void Run::tickTreeRecovery(float pace) {
     }
 }
 
-const Node &Run::upgradeNode(int node) const {
-    return node < upgradeCount ? tree.at(node) : heroNodes_.at(hero).at(node - upgradeCount);
+int Run::statOf(int node) const {
+    const int what = tree.at(node).what;
+    return what >= 0 ? what : arts.at(hero).at(-1 - what).stat;
 }
 
-int Run::level(int node) const {
-    return progress.trees ? progress.trees->at(hero).at(node) : legacyRank(progress, node);
+std::string Run::nodeName(int node) const {
+    const int what = tree.at(node).what;
+    return what >= 0 ? stats[what].name : arts.at(hero).at(-1 - what).name;
+}
+
+bool Run::owned(int node) const {
+    const auto &mine = progress.trees[hero];
+    return std::find(mine.begin(), mine.end(), node) != mine.end();
 }
 
 bool Run::unlocked(int node) const {
-    const int parent = upgradeNode(node).parent;
-    return parent < 0 || level(parent) >= (node < upgradeCount ? unlockLevel : 2);
+    auto open = [&](int n) { return owned(n); };
+    return owned(node) || std::find(roots_.begin(), roots_.end(), node) != roots_.end() ||
+           std::any_of(beside_.at(node).begin(), beside_.at(node).end(), open);
+}
+
+float Run::points(int stat) const {
+    float total = 0;
+    for (int node : progress.trees[hero])
+        if (statOf(node) == stat) total += gain(node);
+    return total;
+}
+
+std::vector<int> Run::wayTo(int node) const {
+    if (owned(node)) return {};
+    std::vector<int> from(tree.size(), -2), queue;
+    for (int i = 0; i < int(tree.size()); ++i)
+        if (!owned(i) && unlocked(i)) {
+            from[i] = -1;
+            queue.push_back(i);
+        }
+    for (std::size_t at = 0; at < queue.size() && from[node] == -2; ++at)
+        for (int next : beside_[queue[at]])
+            if (from[next] == -2 && !owned(next)) {
+                from[next] = queue[at];
+                queue.push_back(next);
+            }
+    std::vector<int> way;
+    for (int n = node; n >= 0 && from[n] != -2; n = from[n]) way.insert(way.begin(), n);
+    return way;
 }
 
 bool Run::upgrade(int node) {
-    if (trial() || node < 0 || node >= heroUpgradeCount || phase == Phase::Playing || phase == Phase::Victory ||
-        !unlocked(node)) return false;
-    const Node &up = upgradeNode(node);
-    if (level(node) >= up.levels || budget() < stepCost(node)) return false;
-    if (!progress.trees) {
-        HeroTrees seeded{};
-        for (auto &ranks : seeded)
-            for (int i = 0; i < upgradeCount; ++i) ranks[i] = legacyRank(progress, i);
-        progress.trees = seeded;
-    }
-    ++progress.trees->at(hero).at(node);
+    if (trial() || node < 0 || node >= int(tree.size()) || phase == Phase::Playing || phase == Phase::Victory ||
+        owned(node) || !unlocked(node) || budget() < stepCost(node))
+        return false;
+    progress.trees[hero].push_back(node);
     (bossTree ? progress.merits : progress.points) -= stepCost(node);
     return true;
 }
 
+// Every node must have been open when it was taken.
 bool Run::validHeroTrees(const Progress &saved) const {
-    if (!saved.trees) return true;
-    for (int h = 0; h < heroCount; ++h)
-        for (int i = 0; i < heroUpgradeCount; ++i) {
-            const Node &up = i < upgradeCount ? tree[i] : heroNodes_[h][i - upgradeCount];
-            const int rank = (*saved.trees)[h][i];
-            if (rank < 0 || rank > up.levels) return false;
+    for (const auto &mine : saved.trees)
+        for (std::size_t i = 0; i < mine.size(); ++i) {
+            const int node = mine[i];
+            const auto begin = mine.begin(), here = begin + std::ptrdiff_t(i);
+            if (node < 0 || node >= int(tree.size()) || std::find(begin, here, node) != here) return false;
+            if (std::find(roots_.begin(), roots_.end(), node) == roots_.end() &&
+                std::none_of(begin, here, [&](int n) { return std::count(beside_[node].begin(), beside_[node].end(), n) > 0; }))
+                return false;
         }
     return true;
-}
-
-void Run::applyHeroTree() {
-    for (int i = upgradeCount; i < heroUpgradeCount; ++i) {
-        const auto &art = arts[hero][i - upgradeCount];
-        const float value = upgradeNode(i).value * level(i);
-        switch (art.effect) {
-        case Damage: player.damage *= 1 + value; break;
-        case Grit: immune_ *= 1 + value; break;
-        case Speed: player.speed *= 1 + value; break;
-        case FireRate: player.firePeriod /= 1 + value; break;
-        case DashRate: dashPeriod /= 1 + value; break;
-        case Armor: armor_ *= 1 - value; break;
-        case Regen: treeRecovery_ += value; break;
-        }
-    }
 }
 } // namespace arena

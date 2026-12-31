@@ -243,12 +243,14 @@ void Views::recap() {
     }
     if (r.pending() && (chest || boss || r.phase == Phase::Victory))
         text("Có quà nhiệm vụ   ·   Nhấn Q tại đại sảnh", 860, 563, 16, gold);
+    if (chest && r.bossRoom() && !r.trial() && r.bossTree && r.subSteps)
+        text("Hạ boss phụ: +" + num(r.subSteps) + " lượt nâng cây kỹ năng", 346, 546, 18, mint);
     if (boss) {
         const bool stone = r.progress.stage == r.stages() && r.shapeOf(r.shapeCard(r.hero)) >= 0;
         panel({146, 556, 416, 48}, gold, rgb(0x2c2440));
         art.coin({168, 580}, 3);
         text("+" + num(r.bossPay()) + " xu", 184, 580, 18, gold, 0);
-        text(r.bossTree ? "+1 lượt nâng" : "", 254, 580, 18, mint, 0);
+        text(r.bossTree && r.bossSteps ? "+" + num(r.bossSteps) + " lượt nâng" : "", 254, 580, 18, mint, 0);
         if (stone) {
             portrait(r.shapeCard(r.hero), {396, 580}, 32, false);
             text("+1 đá tiến hóa", 418, 580, 18, gold, 0);

@@ -74,48 +74,18 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     top = player.y - height * .5f;
     right = player.x + width * .5f;
     bottom = player.y + height * .5f;
-    const auto &p = cfg.at("player"), &s = cfg.at("spawn"), &k = cfg.at("skills");
+    const auto &p = cfg.at("player"), &s = cfg.at("spawn");
     limit_ = integer(cfg, "room_seconds", 3600) * 60;
     duration = limit_ / 60.f;
-    maxSkill = integer(k, "max_level", 100);
     const auto &health = cfg.at("health_tuning");
-    healthTuning_ = {integer(health, "tree_heal_per_rank", 10),
-                     integer(health, "terrain_damage_per_tick", 10), positive(health, "tree_heal_interval_seconds"),
+    healthTuning_ = {integer(health, "terrain_damage_per_tick", 10), positive(health, "tree_heal_interval_seconds"),
                      positive(health, "terrain_tick_interval_seconds"), positive(health, "lava_burn_seconds"),
                      positive(health, "bramble_walk_multiplier")};
     if (healthTuning_.brambleWalk > 1.f)
         throw std::runtime_error("Bramble walking speed cannot exceed normal walking speed");
     if (healthTuning_.healInterval < dt || healthTuning_.terrainInterval < dt || healthTuning_.burnSeconds < dt)
         throw std::runtime_error("Health intervals must span at least one simulation tick");
-    skills_ = {positive(k, "damage_bonus"), positive(k, "hp_bonus"), positive(k, "speed_bonus")};
-    tree = {{"Sức mạnh", "+{}% sát thương", skills_[0], maxSkill, 1, -1},
-            {"Sinh lực", "+{}% bất tử sau khi trúng đòn", skills_[1], maxSkill, 1, -1},
-            {"Nhanh nhẹn", "+{}% tốc chạy", skills_[2], maxSkill, 1, -1}};
-    unlockLevel = integer(cfg.at("tree"), "unlock_level", maxSkill);
-    for (const auto &row : cfg.at("tree").at("nodes")) {
-        const bool recovery = tree.size() == Mending;
-        Node node{row.at("name"), recovery ? "+{} máu mỗi phút" : row.at("text").get<std::string>(),
-                  recovery ? float(healthTuning_.healPerRank) : positive(row, "value"), integer(row, "levels", 10),
-                  integer(row, "cost", 10), row.at("parent")};
-        // A parent always comes first, so the tree cannot contain a loop.
-        if (node.name.empty() || node.text.find("{}") == std::string::npos || node.parent < -1 ||
-            node.parent >= int(tree.size()) || (node.parent >= 0 && tree[node.parent].levels < unlockLevel))
-            throw std::runtime_error("Invalid upgrade");
-        tree.push_back(std::move(node));
-    }
-    const std::string pay = cfg.at("tree").at("pay_with");
-    if (pay != "boss" && pay != "coins") throw std::runtime_error("The tree is paid with boss or coins");
-    bossTree = pay == "boss";
-    roomCoins = integer(cfg.at("tree"), "room_coins", 20);
-    for (int i = 0; i < stageCount; ++i) {
-        bossCoins[i] = cfg.at("tree").at("boss_coins").at(i);
-        if (bossCoins[i] < 1 || bossCoins[i] > 20) throw std::runtime_error("Invalid boss coins");
-    }
-    initHeroTrees();
-    if (tree.size() != upgradeCount) throw std::runtime_error("Arena requires 12 upgrades");
-    if (tree[Plating].value * tree[Plating].levels >= .9f || tree[Gale].value * tree[Gale].levels >= .5f ||
-        tree[Refining].value * tree[Refining].levels >= .8f)
-        throw std::runtime_error("Upgrade too strong");
+    readTree(cfg.at("tree"));
     spawnPeriod_ = positive(s, "period");
     minSpawnPeriod_ = positive(s, "min_period");
     maxEnemies_ = integer(s, "max_alive", 1000);
@@ -297,10 +267,6 @@ bool Run::restore(const Progress &saved) {
     for (int n : saved.stones)
         if (n < 0 || n > maxStones) return false;
     if (saved.curses < 0 || saved.curses >= (1 << std::min(saved.stage, int(curseInfo.size())))) return false;
-    for (int n : saved.skills)
-        if (n < 0 || n > maxSkill) return false;
-    for (int i = 3; i < upgradeCount; ++i)
-        if (saved.perks[i - 3] < 0 || saved.perks[i - 3] > tree[i].levels) return false;
     for (int id : saved.artifacts)
         if (id < 9 || id > 14 || std::count(saved.artifacts.begin(), saved.artifacts.end(), id) != 1)
             return false;
@@ -371,9 +337,7 @@ bool Run::newCampaign(int eclipse, bool forfeit) {
     progress.curses = 0;
     progress.bestRoom = 0;
     if (forfeit) { // Coins, heroes, missions and records stay.
-        progress.skills.fill(0);
-        progress.perks.fill(0);
-        progress.trees.reset();
+        progress.trees = {};
         progress.merits = 0;
         progress.stones.fill(0);
         progress.artifacts.clear();
@@ -698,22 +662,21 @@ void Run::refresh() {
     // Only the level of the hero raises his health, and nothing raises the shield. The rest softens blows.
     player.maxHp = base_.hp * h.hp + levelBonus(0);
     player.maxShield = shields_[hero];
-    immune_ = immunity_ * (1 + bonus(Vitality));
+    immune_ = immunity_ + bonus(Vitality);
     player.shield += std::max(0.f, player.maxShield - guarded);
     player.speed = base_.speed * h.speed *
-                   (1 + bonus(Agility) + (count(5) ? .1f : 0) + .2f * relic * count(12));
+                   (1 + bonus(Agility) / base_.speed + (count(5) ? .1f : 0) + .2f * relic * count(12));
     player.damage =
-        base_.damage * h.damage * (1 + bonus(Power) + own(2) + .55f * relic * count(9)) *
+        base_.damage * h.damage * (1 + bonus(Power) / base_.damage + own(2) + .55f * relic * count(9)) *
         (1 + levelBonus(1)) * (hunted() ? firstDamage_[hero] : 1);
     player.firePeriod = base_.period * h.period / (1 + own(0) + .55f * relic * count(11)) / (1 + bonus(Tempo));
-    dashPeriod = dashBase_ * (1 - .45f * relic * count(12)) * (1 - bonus(Gale));
+    dashPeriod = (dashBase_ - bonus(Gale)) * (1 - .45f * relic * count(12));
     dashPeriod = std::max(dashPeriod, shortestDash());
     knack_ = hero < 3 ? 0 : own(heroCard(hero));
     regen_ = (might(8) + 3 * relic * count(13)) / 60; // The cards count per minute.
     treeRecovery_ = bonus(Mending);
     armor_ = (1 - std::min(.5f, own(1))) * (evolved(1) ? .8f : 1.f) * (active(3) ? .75f : 1.f) * (1 - bonus(Plating));
 
-    applyHeroTree();
     player.hp += std::max(0.f, player.maxHp - before);
     if (progress.curses & 1) armor_ *= 1.20f;
     if (progress.curses & 2) player.speed *= .88f;
@@ -1900,7 +1863,7 @@ void Run::tick(float dx, float dy, bool dash) {
         recordGoals();
         phase = Phase::Artifacts;
         earn(bossPay());
-        progress.merits = std::min(maxPoints, progress.merits + 1);
+        progress.merits = std::min(maxPoints, progress.merits + bossSteps);
         if (progress.stage == stageCount && shapeOf(shapeCard(hero)) >= 0) // The way here led past every other main boss.
             progress.stones[hero] = std::min(maxStones, progress.stones[hero] + 1);
         deal(true);
@@ -1919,6 +1882,7 @@ void Run::bank() {
     if (room > progress.bestRoom) {
         recordGoals();
         earn(roomCoins);
+        if (bossRoom()) progress.merits = std::min(maxPoints, progress.merits + subSteps);
         progress.bestRoom = room;
     }
     phase = Phase::Chest;

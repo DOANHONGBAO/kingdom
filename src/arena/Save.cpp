@@ -9,8 +9,53 @@ bool real(int card, int star = 1) {
     return card >= 0 && card < 33 && (card < 9 || card > 14) && star >= 1 && star <= 4;
 }
 constexpr int shapeCode = 1000;
-} // namespace
 using Json = nlohmann::json;
+int handBack(int steps, int more) { return std::min(Run::maxPoints, steps + more); }
+
+// A tree with other nodes than today's is not carried over: every step taken in it can be taken again.
+bool readTree(const Json &j, int layout, Progress &p) {
+    if (j.contains("tree")) {
+        const auto &saved = j.at("tree");
+        const auto &rows = saved.at("nodes");
+        if (!rows.is_array() || rows.size() != arenaHeroCount) return false;
+        for (const auto &row : rows) {
+            if (!row.is_array() || row.size() > 1000) return false;
+            for (const auto &node : row)
+                if (!node.is_number_integer()) return false;
+        }
+        p.trees = rows.get<HeroTrees>(); // Run::restore checks the nodes.
+        if (saved.at("layout") == layout) return true;
+        for (auto &mine : p.trees) {
+            p.merits = handBack(p.merits, int(mine.size()));
+            mine.clear();
+        }
+        return true;
+    }
+    // Before that came ranks: three skills and nine perks for every hero, then one list of ranks per hero that
+    // began as a copy of those. The copies were never paid for.
+    auto sum = [](const Json &ranks, std::size_t size, int &total) {
+        if (!ranks.is_array() || ranks.size() > size) return false;
+        for (const auto &rank : ranks) {
+            if (!rank.is_number_integer() || rank < 0 || rank > 10) return false;
+            total += rank.get<int>();
+        }
+        return true;
+    };
+    int shared = 0;
+    if (!sum(j.at("skills"), 3, shared) || (j.contains("perks") && !sum(j.at("perks"), 9, shared))) return false;
+    int paid = shared;
+    if (j.contains("trees")) {
+        if (!j.at("trees").is_array() || j.at("trees").size() != arenaHeroCount) return false;
+        for (const auto &row : j.at("trees")) {
+            int own = 0;
+            if (row.size() != 18 || !sum(row, 18, own)) return false;
+            paid += std::max(0, own - shared);
+        }
+    }
+    p.merits = handBack(p.merits, paid);
+    return true;
+}
+} // namespace
 bool Save::read(Run &r) {
     if (parse(r)) return true;
     keepCopy(file);
@@ -26,18 +71,13 @@ bool Save::parse(Run &r) try {
     j.at("stage").get_to(p.stage);
     j.at("bestRoom").get_to(p.bestRoom);
     j.at("points").get_to(p.points);
-    j.at("skills").get_to(p.skills);
     j.at("artifacts").get_to(p.artifacts);
     p.merits = j.value("merits", 0);
     if (j.contains("stones"))
         j.at("stones").get_to(p.stones);
     else // An item from before stones were spent becomes one stone.
         for (int i = 0, owned = j.value("shapes", 0); i < arenaHeroCount; ++i) p.stones[i] = owned >> i & 1;
-    if (j.contains("perks")) { // Added later. A shorter list leaves new upgrades at zero.
-        const auto perks = j.at("perks").get<std::vector<int>>();
-        if (perks.size() > p.perks.size()) return false;
-        std::copy(perks.begin(), perks.end(), p.perks.begin());
-    }
+    if (!readTree(j, r.layout, p)) return false;
     if (j.contains("curses")) {
         const auto &mask = j.at("curses");
         if (!mask.is_number_integer() || mask < 0 || mask > 7) return false;
@@ -58,16 +98,6 @@ bool Save::parse(Run &r) try {
     p.style = j.value("style", 0);
     p.eclipse = j.value("eclipse", 0); // Added later, as is the next one.
     p.eclipseOpen = j.value("eclipseOpen", 0);
-    if (j.contains("trees")) {
-        const auto &saved = j.at("trees");
-        if (!saved.is_array() || saved.size() != arenaHeroCount) return false;
-        for (const auto &row : saved) {
-            if (!row.is_array() || row.size() != heroUpgradeCount) return false;
-            for (const auto &rank : row)
-                if (!rank.is_number_integer() || rank < 0 || rank > 255) return false;
-        }
-        p.trees = saved.get<HeroTrees>();
-    }
     const bool priced = j.contains("heroes"); // Added with the locked heroes.
     if (priced) j.at("heroes").get_to(p.heroes);
     Save tmp;
@@ -258,12 +288,11 @@ bool Save::write(const Run &r) try {
         {"locked", locked},   {"picks", ids},     {"phase", int(waiting)},   {"offers", shown},
         {"dice", dice}, {"rolled", rolled}, {"stars", levels}, {"offerStars", stars}, {"lockedStar", lockedStar},
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},
-        {"points", p.points}, {"skills", p.skills}, {"artifacts", p.artifacts},
+        {"points", p.points}, {"tree", {{"layout", r.layout}, {"nodes", p.trees}}}, {"artifacts", p.artifacts},
         {"goals", p.milestones}, {"claimed", p.claimed}, {"style", p.style}, {"curses", p.curses},
-        {"perks", p.perks},   {"heroes", p.heroes},      {"stones", p.stones},   {"merits", p.merits},
+        {"heroes", p.heroes},      {"stones", p.stones},   {"merits", p.merits},
         {"eclipse", p.eclipse}, {"eclipseOpen", p.eclipseOpen}};
     if (!field.empty()) state["field"] = Json::parse(field);
-    if (p.trees) state["trees"] = *p.trees;
     auto temp = file;
     temp += ".tmp";
     std::ofstream out(temp);

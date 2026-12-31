@@ -176,7 +176,10 @@ class Views {
         fromHeroes = heroStep;
         weaponChoice = r.weapon == Weapon::None ? 1 : int(r.weapon);
     }
-    void showTree(bool on) { skills = on; }
+    void showTree(bool on, int look = 0) {
+        skills = on;
+        node = look;
+    }
     void showSettings(bool on) { options = on; }
     void showConfirm(bool on) { confirming = on; }
     void showHeroes(bool on, int look = -1) { // For the capture test, as is showPause.

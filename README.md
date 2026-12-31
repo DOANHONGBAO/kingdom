@@ -208,16 +208,11 @@ Vượt một phòng thì chọn thêm một kỹ năng hoặc phép sao Bạc, 
 
 Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật, giữ được đến khi bỏ cuộc. Chọn cổ vật đã có sẽ đổi thành 2 xu.
 
-**Cây kỹ năng từng tướng** mở bằng K. Chân dung nối bốn nhánh chung và một nhánh riêng theo lối chơi của tướng. Mỗi tướng giữ bậc riêng và dùng chung số lượt nâng. Bản lưu cũ giữ toàn bộ bậc đã mua trên cả bảy tướng.
+**Cây kỹ năng** mở bằng K, là một chòm sao 166 nút quanh chân dung tướng. Hạ một boss phụ hoặc boss chính được một lượt nâng, mỗi nút tốn một lượt. Nút mở khi nó nối với chân dung hoặc với một nút đã nâng. Chọn một nút ở xa thì đường ngắn nhất tới đó sáng lên. Mỗi tướng có cây riêng nhưng dùng chung số lượt nâng. Bỏ cuộc thì mất cả cây.
 
-**Cây nâng cấp:** mỗi lần thắng một boss chính được nâng một ô. Bỏ cuộc thì mất cả cây. Xu dùng để mở khóa anh hùng. Boss ải 1, 2, 3 trả 3, 4, 5 xu, mỗi phòng vượt lần đầu trong chiến dịch trả 1 xu. Vàng thì khác: chỉ tiêu trong chiến dịch, ở phòng bí mật và lúc đổi phước lành. Ô bên dưới mở khi ô bên trên đạt bậc 2.
+Mỗi nút cộng một ít điểm, nút lớn cộng nhiều hơn: sức mạnh +3, +4, +6 trên nền 35. Sáu nhánh lớn là tốc đánh, phép, giáp, lính, sức mạnh và một nhánh riêng theo lối chơi của tướng. Giữa các nhánh có hồi lướt, hồi máu, vàng, cổ vật và tốc chạy.
 
-| Nhánh | Ô 1 | Ô 2 | Ô 3 |
-|---|---|---|---|
-| Chiến đấu | Sức mạnh: sát thương | Luyện binh: sát thương của lính | Bí pháp: sát thương phép |
-| Sinh tồn | Sinh lực: máu tối đa | Hồi sức: hồi máu | Da đồng: giảm sát thương nhận vào |
-| Tốc độ | Nhanh nhẹn: tốc chạy | Nhịp chiến: tốc đánh | Gió lốc: giảm hồi lướt |
-| Kho báu | Vàng khởi đầu | Thợ săn vàng: thêm vàng | Tinh luyện cổ vật: cổ vật mạnh hơn |
+Xu dùng để mở khóa anh hùng. Boss ải 1, 2, 3 trả 3, 4, 5 xu, mỗi phòng vượt lần đầu trong chiến dịch trả 1 xu. Vàng thì khác: chỉ tiêu trong chiến dịch, ở phòng bí mật và lúc đổi phước lành.
 
 Xem chi tiết trong [cấu hình chiến dịch](data/arena.json).
 

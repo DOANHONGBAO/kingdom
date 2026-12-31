@@ -197,8 +197,8 @@ void rewards() {
          "S10 a new campaign in place of an unfinished one keeps only the coins");
 
     next.progress.points = 0;
-    const auto skills = next.progress.skills;
-    rule(!next.upgrade(0) && next.progress.points == 0 && next.progress.skills == skills, "P6 nothing is sold on credit");
+    const auto trees = next.progress.trees;
+    rule(!next.upgrade(0) && next.progress.points == 0 && next.progress.trees == trees, "P6 nothing is sold on credit");
 
     Run held = playing(3);
     held.phase = Phase::Chest;
@@ -211,6 +211,11 @@ void rewards() {
          "L8 the card replacing a banished one has the star of the roll");
 }
 
+// Every node of the tree for the hero of this run.
+void wholeTree(Run &run) {
+    for (int id = 0; id < int(run.tree.size()); ++id)
+        for (int step : run.wayTo(id)) run.progress.trees[run.hero].push_back(step);
+}
 bool loads(const std::string &text) {
     Run run(data, 1);
     Save save;
@@ -393,8 +398,7 @@ void immunity() {
         Run run(data, 3);
         take(run, hero);
         run.progress.artifacts = {12};
-        for (int i = 3; i < upgradeCount; ++i)
-            run.progress.perks[i - 3] = run.tree[i].levels;
+        wholeTree(run);
         run.journal.level = level;
         run.start();
         run.addCard({Run::heroCard(hero, 1), 4});
@@ -448,8 +452,7 @@ void meetings() {
     fast.progress.bestRoom = 1;
     fast.progress.curses = 4;
     fast.progress.artifacts = {12};
-    for (int i = 3; i < upgradeCount; ++i)
-        fast.progress.perks[i - 3] = fast.tree[i].levels;
+    wholeTree(fast);
     fast.journal.level = 100;
     fast.resume({}, 2);
     fast.gems = {{fast.player.x, fast.player.y, 5000}};
@@ -474,15 +477,13 @@ void randomPlay() {
     int loads = 0, wins = 0, losses = 0, broken = 0, trials = 0, repeats = 0, top = 0;
     struct Entrance { // What the hero brings into a room, and the upgrades and gear behind it.
         std::array<float, 5> stats{};
-        std::array<int, 3> skills{};
-        std::array<int, upgradeCount - 3> perks{};
-        std::optional<HeroTrees> trees;
+        HeroTrees trees;
         int stage{}, room{};
         std::size_t soldiers{};
     };
     auto entrance = [](const Run &r) {
         return Entrance{{r.player.maxHp, r.player.damage, r.player.speed, r.player.firePeriod, r.dashPeriod},
-                        r.progress.skills, r.progress.perks, r.progress.trees, r.progress.stage, r.room, r.allies.size()};
+                        r.progress.trees, r.progress.stage, r.room, r.allies.size()};
     };
     auto expect = [&](bool ok, const char *what) {
         if (!ok && ++broken < 6) std::cout << "      random play: " << what << '\n';
@@ -507,7 +508,7 @@ void randomPlay() {
         Entrance door = entrance(run);
         auto same = [&](const Run &r) {
             const Entrance now = entrance(r);
-            if (now.stage != door.stage || now.room != door.room || now.skills != door.skills || now.perks != door.perks || now.trees != door.trees) return;
+            if (now.stage != door.stage || now.room != door.room || now.trees != door.trees) return;
             ++repeats;
             bool equal = now.soldiers == door.soldiers;
             for (int i = 0; i < 5; ++i) equal &= std::abs(now.stats[i] - door.stats[i]) <= .001f * door.stats[i];
@@ -531,7 +532,7 @@ void randomPlay() {
                 if (pick(4) == 0) run.lock(pick(3));
                 if (pick(6) == 0) run.banish(pick(3));
                 if (pick(3) == 0) run.reroll();
-                if (pick(3) == 0) run.upgrade(pick(upgradeCount));
+                if (pick(3) == 0) run.upgrade(pick(int(run.tree.size())));
                 for (int i = 0; i < 3; ++i) {
                     expect(run.canTake(run.choices[i]), "offered a card that cannot be taken");
                     expect(run.stars[i] >= 1 && run.stars[i] <= 4, "offered an impossible star");
@@ -609,8 +610,8 @@ void randomPlay() {
                 expect(x.shards == y.shards && x.level == y.level && x.xp == y.xp && x.rolls == y.rolls && x.boons == y.boons,
                        "totals changed by a reload");
                 expect(run.room == copy.room && run.hero == copy.hero && run.progress.stage == copy.progress.stage &&
-                           run.progress.points == copy.progress.points && run.progress.skills == copy.progress.skills &&
-                           run.progress.perks == copy.progress.perks && run.progress.trees == copy.progress.trees && run.progress.curses == copy.progress.curses &&
+                           run.progress.points == copy.progress.points &&
+                           run.progress.trees == copy.progress.trees && run.progress.curses == copy.progress.curses &&
                            run.progress.milestones == copy.progress.milestones && run.progress.claimed == copy.progress.claimed && run.progress.heroes == copy.progress.heroes && run.progress.artifacts == copy.progress.artifacts,
                        "progress changed by a reload");
                 expect(run.progress.stones == copy.progress.stones && run.progress.merits == copy.progress.merits && run.weapon == copy.weapon &&
@@ -856,28 +857,49 @@ void terrainHazards() {
 }
 
 void heroTrees() {
-    auto raw = reward("1");
-    raw.replace(raw.find("[0,0,0]"), 7, "[2,1,0]");
     const auto file = folder / "save.json";
-    std::ofstream(file) << raw;
+    // Ranks from before the constellation: three skills, nine perks, and per hero a copy of them that grew on.
+    auto handed = [&](const std::string &extra) {
+        auto raw = reward("1");
+        raw.replace(raw.find("[0,0,0]"), 7, "[2,1,0]");
+        raw.insert(1, extra);
+        std::ofstream(file) << raw;
+        Run r(data, 75);
+        Save old;
+        old.file = file;
+        return old.read(r) && r.progress.trees == HeroTrees{} ? r.progress.merits : -1;
+    };
+    const std::string same = "[2,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0]", more = "[4,1,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0]";
+    const std::string copies = R"("perks":[1,0,0,0,0,0,0,0,0],"trees":[)" + same + "," + more + "," + same + "," + same + "," + same + "," + same + "," + same + "],";
+    rule(handed("") == 3 && handed(R"("merits":4,"perks":[1,0,0,0,0,0,0,0,0],)") == 8 && handed(copies) == 7,
+         "U5 every step of an older tree is handed back once, without its copies on the other heroes");
+
+    Save save, next;
+    save.file = next.file = file;
     Run r(data, 75);
-    Save save;
-    save.file = file;
-    const bool legacy = save.read(r);
     r.progress.merits = 25;
-    const bool seeded = r.level(Power) == 2 && r.setHero(0) && r.level(Power) == 2 &&
-                        r.upgrade(Power) && r.level(Power) == 3 && r.setHero(1) && r.level(Power) == 2;
-    rule(legacy && seeded, "U1 legacy ranks seed every hero, then purchases stay independent");
-    const bool branches = !r.upgrade(13) && r.upgrade(12) && r.upgrade(12) && r.unlocked(13) &&
-                          !r.unlocked(15) && r.upgrade(17);
-    Save next;
-    next.file = file;
+    const auto way = r.wayTo(8); // The large node of the first arm.
+    bool branches = way.size() > 2 && !r.upgrade(8);
+    for (int node : way) branches = branches && r.upgrade(node);
+    const int left = r.progress.merits;
+    const bool apart = left == 25 - int(way.size()) && r.setHero(0) && !r.owned(8) && !r.upgrade(8) && r.upgrade(way[0]) && r.setHero(1) && r.owned(8);
     Run loaded(data, 75);
-    const bool roundTrip = save.write(r) && next.read(loaded) && loaded.level(17) == 1 && loaded.setHero(0) &&
-                           loaded.level(Power) == 3 && loaded.level(17) == 0;
-    rule(branches && roundTrip, "U2 branches follow prerequisites and round trip in v4");
-    Run knight(data, 75);
+    const bool roundTrip = save.write(r) && next.read(loaded) && loaded.progress.trees == r.progress.trees && loaded.progress.merits == left - 1;
+    rule(branches && apart && roundTrip, "U1 U2 a node opens beside an owned one, heroes grow apart, and the save keeps it");
+    // A tree with other nodes gives its steps back.
+    std::ifstream in(file);
+    auto old = nlohmann::json::parse(in);
+    in.close();
+    old["tree"]["layout"] = 99;
+    std::ofstream(file) << old.dump();
+    Run changed(data, 75);
+    rule(next.read(changed) && changed.progress.trees == HeroTrees{} && changed.progress.merits == 25, "U5 a new layout hands back every step");
     r.setHero(1);
+    r.progress.trees[1].clear();
+    for (int i = 0; i < int(r.tree.size()); ++i)
+        if (r.statOf(i) == Vitality)
+            for (int node : r.wayTo(i)) r.progress.trees[1].push_back(node);
+    Run knight(data, 75);
     auto immunity = [](Run &run) {
         run.enemies.clear();
         run.shots = {{run.player.x, run.player.y, 0, 0, 5, 1, 1, true}};
@@ -886,9 +908,10 @@ void heroTrees() {
     };
     const bool begun = r.start() && knight.start();
     rule(begun && r.player.maxHp == 6 && r.player.maxShield == 5 && immunity(r) > 1.1f * immunity(knight),
-         "U3 a health rank lengthens the pause after a blow and leaves health and shield alone");
+         "U3 health nodes lengthen the pause after a blow and leaves health and shield alone");
     Run recovery(data, 77);
-    recovery.progress.perks[Mending - 3] = 1;
+    for (int i = 0; i < int(recovery.tree.size()) && recovery.points(Mending) < 1; ++i)
+        if (recovery.statOf(i) == Mending) recovery.progress.trees[1] = recovery.wayTo(i);
     recovery.start();
     recovery.player.hp -= 3;
     const float wounded = recovery.player.hp;
@@ -904,7 +927,7 @@ void heroTrees() {
     }
     rule(noDrip && recovery.player.hp == wounded + 1.f, "U4 recovery heals one whole point on its configured cadence");
     auto malformed = reward("1");
-    malformed.insert(1, R"("trees":[[]],)");
+    malformed.insert(1, R"("tree":{"layout":1,"nodes":[[]]},)");
     rule(!loads(malformed), "U1 corrupt tree dimensions are refused");
 }
 
@@ -1258,22 +1281,21 @@ void evolution() {
     const bool step = owner.upgrade(0) && !owner.upgrade(0) && owner.progress.points == 9;
     later.write(owner);
     later.restart(owner, 1);
-    rule(step && owner.progress.stage == 1 && owner.progress.stones[1] == 1 && owner.level(Power) == 1 && owner.progress.artifacts.size() == 1,
+    rule(step && owner.progress.stage == 1 && owner.progress.stones[1] == 1 && owner.owned(0) && owner.progress.artifacts.size() == 1,
          "S10 a finished campaign hands the tree, the stone and the artifact to the next one");
     later.enter(owner);
     owner.player.hp = 0;
     owner.tick();
-    const bool again = owner.phase == Phase::Lost && owner.start() && owner.progress.stones[1] == 1 && owner.level(Power) == 1;
+    const bool again = owner.phase == Phase::Lost && owner.start() && owner.progress.stones[1] == 1 && owner.owned(0);
     lose(owner);
     owner.menu();
     later.restart(owner, 0, true);
     bool bare = owner.progress.stones == Progress{}.stones && owner.progress.artifacts.empty() && !owner.progress.merits;
-    for (int hero = 0; hero < Run::heroCount; ++hero)
-        for (int i = 0; i < heroUpgradeCount; ++i) bare = bare && (!owner.progress.trees || !(*owner.progress.trees)[hero][i]);
-    bare = bare && owner.level(Power) == 0;
+    for (const auto &mine : owner.progress.trees) bare = bare && mine.empty();
+    bare = bare && !owner.owned(0);
     later.write(owner);
     Run reread(data, 7);
-    rule(again && bare && owner.progress.points == 9 && owner.heroOpen(6) && owner.progress.eclipseOpen == 1 && save.read(reread) && !reread.level(Power),
+    rule(again && bare && owner.progress.points == 9 && owner.heroOpen(6) && owner.progress.eclipseOpen == 1 && save.read(reread) && !reread.owned(0),
          "S10 a retry costs nothing, giving up costs tree, stones and artifacts but no coins and heroes");
     // An artifact won from a mission can be lost, and the save still opens.
     reread.progress.milestones[3] = goals[3].target;

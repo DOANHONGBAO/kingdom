@@ -27,11 +27,10 @@ float fight(const std::filesystem::path &data, int stage, int room, int hero, un
     r.progress.stage = stage;
     r.progress.bestRoom = room - 1;
     for (int i = 1; i < stage; ++i) r.progress.artifacts.push_back(8 + i);
-    r.progress.merits = stage - 1; // One step of the tree for every main boss before.
+    r.progress.merits = (stage - 1) * (r.subSteps + r.bossSteps) + (room == Run::lastRoom ? r.subSteps : 0); // From every boss before.
     r.setHero(hero);
     r.weapon = Weapon(seed % 5);
-    for (int i : {0, 1, 3, 4, 2, 7, 5, 6})
-        while (r.upgrade(i)) {}
+    pilot::grow(r);
     std::mt19937 deal(seed * 977 + 13);
     std::vector<Pick> cards;
     const int count = std::max(0, decks[2 * stage + room - 4] + picks);

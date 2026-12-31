@@ -215,7 +215,7 @@ void lawEffects() {
 bool same(const Run &a, const Run &b) {
     return a.progress.curses == b.progress.curses && a.progress.milestones == b.progress.milestones && a.progress.style == b.progress.style &&
            a.progress.stage == b.progress.stage && a.progress.points == b.progress.points && a.progress.artifacts == b.progress.artifacts &&
-           a.progress.bestRoom == b.progress.bestRoom && a.progress.skills == b.progress.skills && a.progress.eclipse == b.progress.eclipse &&
+           a.progress.bestRoom == b.progress.bestRoom && a.progress.trees == b.progress.trees && a.progress.eclipse == b.progress.eclipse &&
            a.journal.level == b.journal.level && a.journal.shards == b.journal.shards && a.journal.kills == b.journal.kills &&
            a.hero == b.hero && a.weapon == b.weapon && a.cards == b.cards && a.banned == b.banned && a.locked == b.locked;
 }
@@ -224,7 +224,7 @@ void trials() {
     Run home(data, 4);
     home.progress.stage = 2;
     home.progress.points = 7;
-    home.progress.skills = {4, 2, 0};
+    home.progress.trees[2] = {0, 1};
     home.progress.eclipse = home.progress.eclipseOpen = 2;
     home.progress.artifacts = {9, 12};
     home.progress.heroes = {5};
@@ -379,8 +379,7 @@ std::string bot(Mode mode, int hero, int rounds, int lag, int coins) {
         Run run(data, unsigned(100 + seed));
         run.progress.heroes = {3, 4, 5, 6};
         run.progress.merits = coins;
-        for (int i : {0, 1, 3, 4, 2, 7, 5, 6})
-            while (run.upgrade(i)) {}
+        pilot::grow(run);
         run.weapon = Weapon(1 + (hero + seed) % 4);
         run.enter(mode, hero, 20270101 + seed * 7 + hero);
         pilot::Move now, seen;

@@ -303,15 +303,23 @@ struct Deck {
     std::vector<int> banned;
     int locked{-1}, lockedStar{1}, kills{};
 };
-// Lasting upgrades. The first three are the original skills, the rest come from data/arena.json.
+// What the nodes of the skill tree raise, in the order of tree.stats in data/arena.json.
 enum Upgrade { Power, Vitality, Agility, Drill, Sorcery, Mending, Plating, Tempo, Gale, Purse, Greed, Refining };
 constexpr int upgradeCount = 12;
-constexpr int heroUpgradeCount = 18, arenaHeroCount = 7;
-using HeroTrees = std::array<std::array<int, heroUpgradeCount>, arenaHeroCount>;
-struct Node {
-    std::string name, text; // "{}" in the text stands for the total at a level.
-    float value{};          // Per level. Shares are fractions, shown as percentages.
-    int levels{}, cost{}, parent{-1};
+constexpr int arenaHeroCount = 7;
+using HeroTrees = std::array<std::vector<int>, arenaHeroCount>; // Nodes of each hero, in the order they were taken.
+struct TreeStat {
+    std::string name, text;      // "{}" in the text stands for the points.
+    std::array<float, 3> gain{}; // Points of a small, a medium and a large node.
+    float worth{};               // Of one point, in the unit the simulation counts with.
+};
+struct Node { // One step each. Laid out by tools/draw_tree.py.
+    float x{}, y{};
+    int what{}, size{}; // An Upgrade, or -1..-6 for a skill of the hero. 0 small, 1 medium, 2 large.
+};
+struct TreeLink { // Between two nodes, or from the portrait at -1. Bend: how far the arc leaves the straight line.
+    int a{}, b{};
+    float bend{};
 };
 // One bit per accepted pact in stage order. Kept only for this campaign.
 struct CurseInfo {
@@ -342,13 +350,11 @@ inline constexpr std::array<Goal, 8> goals{{
 }};
 struct Progress {
     int stage{1}, points{};      // Stage 1..stageCount. Points are the coins (xu) that open heroes.
-    int merits{};                // Steps of the tree still to take, one for every main boss beaten.
-    std::array<int, 3> skills{}; // Power, Vitality, Agility. Each level costs one point.
+    int merits{};                // Steps of the tree still to take. Every boss and sub-boss beaten gives some.
     std::vector<int> artifacts;  // Persistent indices into catalog.
     int curses{};
     int bestRoom{};              // Normal rooms credited for skill points in this stage.
-    std::optional<HeroTrees> trees; // Legacy ranks below seed all heroes when the first purchase is made.
-    std::array<int, upgradeCount - 3> perks{}; // Levels of the upgrades after the three skills.
+    HeroTrees trees;
     std::array<int, arenaHeroCount> stones{}; // Evolution stones of each hero. Won from the last boss, spent on use.
     std::vector<int> heroes;     // Unlocked by coins or missions. Those without a price are always open.
     std::array<int, goals.size()> milestones{};
@@ -361,7 +367,7 @@ class Run {
     explicit Run(const std::filesystem::path &dataDir, std::uint32_t seed = std::random_device{}());
     Phase phase{Phase::Menu};
     Progress progress;
-    int room{1}, kills{}, maxSkill{};
+    int room{1}, kills{};
     std::array<int, 3> dice{}; // Zero outside a draft. Offers from older saves have no third die.
     float elapsed{}, duration{}, dashPeriod{};
     int surgePeriod{}, surgeSize{};
@@ -405,12 +411,15 @@ class Run {
     Vec post{}; // Where the soldiers stand, from the hero. {} is all around him.
     std::array<int, heroCount> heroCost{}; // Coins to unlock a hero, 0 for the open ones.
     std::vector<Synergy> pairs;
-    std::vector<Node> tree;       // Indexed by Upgrade.
-    int unlockLevel{};            // Levels a parent needs before its child opens.
+    std::vector<TreeStat> stats;  // Indexed by Upgrade.
+    std::vector<Node> tree;
+    std::vector<TreeLink> links;
+    int layout{};                 // Rises when the numbers of the nodes change. Old saves then get their steps back.
+    int bossSteps{}, subSteps{};  // Steps of the tree for a main boss and for a sub-boss.
     int roomCoins{};
     bool bossTree{}; // Main bosses open the steps of the tree. Otherwise coins buy them.
     [[nodiscard]] int budget() const { return bossTree ? progress.merits : progress.points; }
-    [[nodiscard]] int stepCost(int node) const { return bossTree ? 1 : upgradeNode(node).cost; }
+    [[nodiscard]] int stepCost(int node) const { return bossTree ? 1 : 1 + tree.at(node).size; }
     std::array<int, stageCount> bossCoins{}; // Paid when the boss falls, beside the artifact chest.
     static constexpr int maxPoints = 99, spareCoins = 2; // Spare: for an artifact already owned.
     std::array<int, 3> choices{}; // A troop, a spell and a hero skill. Or artifacts, at 9..14.
@@ -542,11 +551,15 @@ class Run {
     bool openChest(bool acceptPact = false);                                         // Chest -> Cards.
     bool reroll();                                            // Once in Cards.
     bool choose(int slot);    // 0..2. Cards -> next room, or back to the fight. Artifacts -> Menu/Victory.
-    bool upgrade(int node);   // An Upgrade. Not during a fight or after the victory.
-    [[nodiscard]] int level(int node) const;
-    [[nodiscard]] bool unlocked(int node) const;
-    [[nodiscard]] const Node &upgradeNode(int node) const;
-    [[nodiscard]] float bonus(int node) const { return tree.at(node).value * float(level(node)); }
+    bool upgrade(int node);   // Not during a fight or after the victory.
+    [[nodiscard]] bool owned(int node) const;
+    [[nodiscard]] bool unlocked(int node) const; // Owned, or beside the portrait or an owned node.
+    [[nodiscard]] std::vector<int> wayTo(int node) const; // The fewest nodes still to take, ending with this one.
+    [[nodiscard]] int statOf(int node) const;    // The Upgrade it raises for this hero.
+    [[nodiscard]] std::string nodeName(int node) const;
+    [[nodiscard]] float gain(int node) const { return stats[statOf(node)].gain[tree[node].size]; }
+    [[nodiscard]] float points(int stat) const;  // From every node this hero owns.
+    [[nodiscard]] float bonus(int stat) const { return stats.at(stat).worth * points(stat); }
     // Menu only. Back to stage 1. A forfeited campaign also costs the trees, the stones and the artifacts.
     bool newCampaign(int eclipse = 0, bool forfeit = false);
     [[nodiscard]] float darkness() const;     // 0 in daylight, 1 at full eclipse.
@@ -640,7 +653,6 @@ class Run {
     std::vector<Enemy> stones_; // Wards wait for the next tick, because the caller iterates enemies.
     int rushes_{}; // Rushes that still follow this one.
     int portalTick_{-1};
-    std::array<float, 3> skills_{};
     std::mt19937 rng_;
     int ticks_{}, limit_{}, nextId_{}, maxEnemies_{};
     float shotClock_{}, spawnClock_{}, spellClock_{}, bossClock_{}, regen_{};
@@ -669,12 +681,11 @@ class Run {
     [[nodiscard]] int rollStar() const;
     Vec direction_{1, 0};
     void recordGoals();
-    void applyHeroTree();
-    void initHeroTrees();
     void tickTreeRecovery(float pace);
-    std::array<std::array<Node, heroUpgradeCount - upgradeCount>, heroCount> heroNodes_;
+    std::vector<std::vector<int>> beside_; // The neighbours of each node.
+    std::vector<int> roots_;               // The nodes beside the portrait.
     struct HealthTuning {
-        int healPerRank{}, terrainDamage{};
+        int terrainDamage{};
         float healInterval{}, terrainInterval{}, burnSeconds{}, brambleWalk{};
     } healthTuning_;
     float treeRecovery_{}, treeRecoveryClock_{}, terrainDamageClock_{};
@@ -801,6 +812,7 @@ class Run {
                 bool burning = false, int volley = 0); // Returns how many enemies it hit.
     bool fire(float x, float y, Shot shot, bool main);
     void readModes(const nlohmann::json &cfg);
+    void readTree(const nlohmann::json &cfg);
     void beginTrial();
     void unpark();
     void nextWave();
