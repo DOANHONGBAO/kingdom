@@ -3,5 +3,7 @@
   Referrer-Policy: no-referrer
 /index.*
   Cache-Control: no-cache
+/board.js
+  Cache-Control: no-cache
 /assets_cc0/*
   Cache-Control: public, max-age=604800

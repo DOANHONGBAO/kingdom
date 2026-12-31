@@ -1,6 +1,7 @@
 #include "Web.hpp"
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
+#include <cstdlib>
 #include <string>
 // localStorage keeps a save the moment it is written, also when the tab closes right after.
 // Progress of every player was reset on 2026-12-31 by moving it from "kingdom/" to "kingdom2/". What was there is
@@ -76,6 +77,15 @@ EM_JS(void, kingdomToggleFull, (), {
     const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
     change?.catch(() => {});
 });
+// The name and the leaderboard live in web/board.js. The page works without that file.
+EM_JS_DEPS(kingdomBoard, "$stringToNewUTF8");
+EM_JS(int, kingdomRanksVersion, (), { return window.kingdomBoard?.version() ?? 0; });
+EM_JS(char *, kingdomRanks, (), { return stringToNewUTF8(window.kingdomBoard?.state() ?? "{}"); });
+EM_JS(void, kingdomRanksLoad, (), { window.kingdomBoard?.load(); });
+EM_JS(void, kingdomAskName, (int first), { window.kingdomBoard?.ask(Boolean(first)); });
+EM_JS(void, kingdomReport, (int cleared, double time, int hero, int level, int eclipse), {
+    window.kingdomBoard?.report({ cleared, time, hero, level, eclipse });
+});
 // clang-format on
 namespace arena::web {
 void restore(const std::filesystem::path &folder) { kingdomRestore(folder.string().c_str()); }
@@ -87,5 +97,15 @@ void busy(bool fighting, bool loses) { kingdomBusy(fighting, loses); }
 bool tapped() { return kingdomTapped(); }
 bool fullscreen() { return kingdomFull(); }
 void toggleFullscreen() { kingdomToggleFull(); }
+int ranksVersion() { return kingdomRanksVersion(); }
+std::string ranks() {
+    char *text = kingdomRanks();
+    std::string state = text;
+    std::free(text);
+    return state;
+}
+void loadRanks() { kingdomRanksLoad(); }
+void askName(bool first) { kingdomAskName(first); }
+void report(int cleared, double time, int hero, int level, int eclipse) { kingdomReport(cleared, time, hero, level, eclipse); }
 } // namespace arena::web
 #endif

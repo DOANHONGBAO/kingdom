@@ -48,7 +48,11 @@ void Views::follow(double played) {
     // The page asks before it closes on a boss or a trial. Any other fight is kept.
     web::busy(r.phase == Phase::Playing, r.trial() || r.bossRoom());
     if (played > 0 && (unsaved += float(played)) >= 5 && !r.trial() && !r.bossRoom()) saveNow();
-    if (history.follow(r, played, std::int64_t(std::time(nullptr))) && !history.write()) saveError = true;
+    // As the simulation counts, which skips what a sleeping tab missed.
+    const double pace = played > 0 ? std::min(played, .2) / played * settings.speed : 0;
+    if (history.follow(r, played, std::int64_t(std::time(nullptr)), pace) && !history.write()) saveError = true;
+    if (const Session *s = history.advanced ? history.campaign() : nullptr)
+        web::report(s->cleared, s->mark, s->hero, s->level, s->eclipse);
 }
 
 void Views::showHistory(bool on) {

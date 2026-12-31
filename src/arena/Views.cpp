@@ -690,6 +690,10 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         if (outro <= 0 && r.phase == Phase::Cards) toss();
         interactive = false;
     }
+    if (web::on && ranks.version != web::ranksVersion()) {
+        ranks.version = web::ranksVersion();
+        readRanks(web::ranks());
+    }
     mouse = interactive ? Vector2{(GetMouseX() - offset.x) / scale, (GetMouseY() - offset.y) / scale}
                         : Vector2{-1, -1};
     click = interactive && (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) | web::tapped());
@@ -822,6 +826,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         goalBoard();
     else if (historyOpen && r.phase == Phase::Menu)
         historyScreen();
+    else if (ranksOpen && r.phase == Phase::Menu)
+        rankScreen();
     else if (trialsOpen && r.phase == Phase::Menu)
         trials();
     else if (armoryOpen && r.phase == Phase::Menu)

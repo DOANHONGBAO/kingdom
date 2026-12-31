@@ -17,7 +17,16 @@ for (const name of packed)
   assert.match(name, /^\/(data\/(arena|music)\.json$|assets_custom\/(maps|bosses|cast|foes|fonts|heroes|fx|items|sfx)\/)/);
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm" };
-const server = http.createServer((request, response) => {
+const posted = []; // What the page tells the leaderboard. The real one is tried by scores_test.mjs.
+const server = http.createServer(async (request, response) => {
+  if (request.url === "/api/scores") {
+    let body = "";
+    for await (const part of request) body += part;
+    if (request.method === "POST") posted.push(JSON.parse(body));
+    const rude = request.method === "POST" && posted.at(-1).name === "Tên Xấu";
+    response.writeHead(rude ? 422 : 200, { "content-type": "application/json" });
+    return response.end(JSON.stringify({ rows: [{ name: "Trăng", cleared: 4, time: 1234.5, hero: 2, level: 31, eclipse: 0, mine: false }], total: 1, mine: null }));
+  }
   const name = path.join(site, new URL(request.url, "http://x").pathname.replace(/\/$/, "/index.html"));
   if (!name.startsWith(site) || !fs.existsSync(name)) return response.writeHead(404).end();
   response.writeHead(200, { "content-type": types[path.extname(name)] ?? "application/octet-stream" });
@@ -39,6 +48,45 @@ try {
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("kingdom2/arena.json")));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await open();
+  // A new visitor is asked for a name. The letters N, R and K also open screens of the game, and must not from here.
+  const naming = page.locator("#naming");
+  await naming.waitFor({ state: "visible" });
+  await page.keyboard.type("Tên Xấuk", { delay: 40 });
+  await page.keyboard.press("Backspace");
+  assert.equal(await page.inputValue("#naming-name"), "Tên Xấu", "The game took keys from the name field");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelector("#naming p").className === "bad");
+  await page.fill("#naming-name", "Kn Rồng");
+  await page.keyboard.press("Enter");
+  await naming.waitFor({ state: "hidden" });
+  assert.equal(posted.at(-1).name, "Kn Rồng");
+  assert.match(posted.at(-1).id, /^[0-9a-f]{32}$/);
+  await page.waitForTimeout(500);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "-title.png" });
+  await page.keyboard.press("r", { delay: 300 });
+  await page.waitForTimeout(700);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "-ranks.png" });
+  // Renaming from the board: N must work a second time, after the field has swallowed keys.
+  await page.keyboard.press("n", { delay: 300 });
+  await naming.waitFor({ state: "visible" });
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "-name.png" });
+  await page.keyboard.press("Escape");
+  await naming.waitFor({ state: "hidden" });
+  await page.keyboard.press("n", { delay: 300 });
+  await naming.waitFor({ state: "visible" });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Escape", { delay: 300 });
+  // A score waits in the browser while the server is away, and only the best one is kept.
+  const scores = () => posted.filter(p => p.score).map(p => p.score.cleared);
+  await page.route("**/api/scores", r => r.abort());
+  await page.evaluate(() => [[2, 900], [3, 1500], [1, 400]].forEach(([cleared, time]) => kingdomBoard.report({ cleared, time, hero: 1, level: 5, eclipse: 0 })));
+  await page.waitForTimeout(500);
+  assert.deepEqual(scores(), []);
+  await page.unroute("**/api/scores");
+  await page.evaluate(() => kingdomBoard.load());
+  await page.waitForFunction(() => !JSON.parse(kingdomBoard.state()).waiting);
+  assert.deepEqual(scores(), [3]);
   await page.waitForTimeout(1000);
   await page.mouse.click(330, 333); // New campaign, then hero, weapon and fight.
   for (let i = 0; i < 2; ++i) {
@@ -88,8 +136,8 @@ try {
   const read = key => veteran.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
   await veteran.goto(`http://127.0.0.1:${server.address().port}/`);
   await veteran.waitForFunction(() => document.getElementById("cover").hidden, null, { timeout: 60000 });
+  await veteran.click("#naming button[type=button]"); // "Để sau". The later visit must not ask again.
   await veteran.waitForTimeout(1000);
-  if (process.env.SHOT) await veteran.screenshot({ path: process.env.SHOT });
   await veteran.mouse.click(330, 333); // The same place as for a new player, because nothing is there to continue.
   for (let i = 0; i < 2; ++i) {
     await veteran.waitForTimeout(1500);
@@ -104,11 +152,32 @@ try {
   await veteran.reload();
   await veteran.waitForFunction(() => document.getElementById("cover").hidden, null, { timeout: 60000 });
   await veteran.waitForTimeout(1000);
+  assert(await veteran.isHidden("#naming"), "The name was asked for twice");
   await veteran.keyboard.press("Enter", { delay: 300 });
   await veteran.waitForTimeout(3000);
   const again = (await read("kingdom2/arena-history.json")).runs;
   assert.equal(again.length, 1, "The reset ran twice");
   assert.equal(again[0].begun, mark);
+
+  // A player whose first room was just cleared: the game itself tells the leaderboard.
+  const winner = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  winner.on("pageerror", e => errors.push(e.message));
+  await winner.route("**/seed", r => r.fulfill({ contentType: "text/html", body: "" }));
+  await winner.goto(`http://127.0.0.1:${server.address().port}/seed`);
+  const run = JSON.parse(old["kingdom/arena-history.json"]).runs[0];
+  const cleared = { ...back, phase: 2, bestRoom: 1 }; // Phase::Chest
+  delete cleared.field;
+  await winner.evaluate(o => Object.entries(o).forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v))), {
+    "kingdom2/arena.json": cleared, "kingdom2/arena-history.json": { runs: [{ ...run, clock: 345.5 }] },
+    "kingdom-player": { id: "ab".repeat(16), name: "Người Thắng", asked: true } });
+  await winner.goto(`http://127.0.0.1:${server.address().port}/`);
+  await winner.waitForFunction(() => document.getElementById("cover").hidden, null, { timeout: 60000 });
+  await winner.waitForTimeout(1000);
+  const told = winner.waitForResponse(r => r.url().endsWith("/api/scores") && r.request().method() === "POST");
+  await winner.keyboard.press("Enter", { delay: 300 });
+  await told;
+  const { score, name } = posted.at(-1);
+  assert.deepEqual([name, score.cleared, score.time, score.hero], ["Người Thắng", 1, 345.5, run.hero]);
   assert.deepEqual(errors, []);
   assert(music.length && music.every(s => s === 200), "No music");
   console.log(`Passed: ${files.length} files, ${packed.length} packed, a fight, a reload and the reset.`);

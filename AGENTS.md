@@ -63,6 +63,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Tốc độ x1, x2, x3 | `Views::setSpeed`, lưu trong `Settings`. Chỉ đổi số bước mô phỏng mỗi khung hình. |
 | Túi đồ | [Bag.cpp](src/arena/Bag.cpp). Hệ của tướng và lính nối vào qua `elementOf` trong [Bag.hpp](src/arena/Bag.hpp). |
 | Lịch sử các lượt chơi | [History.cpp](src/arena/History.cpp) tự theo dõi `Run` qua `follow`, màn hình ở [HistoryViews.cpp](src/arena/HistoryViews.cpp), lưu ở `saves/arena-history.json`. Chỉ đọc mô phỏng, không đổi luật. |
+| Tên người chơi và bảng xếp hạng (chỉ bản web) | [RankViews.cpp](src/arena/RankViews.cpp) vẽ, [board.js](web/board.js) giữ tên và gửi điểm, [scores.js](functions/api/scores.js) chạy trên Cloudflare. `History::follow` đếm `clock` và báo `advanced` khi vượt một phòng mới. Xem [docs/WEB.md](docs/WEB.md#bảng-xếp-hạng). |
 | Lưu và khôi phục | [Save.cpp](src/arena/Save.cpp) và các hàm `Run::restore`, `Run::resume` |
 | Bản trình duyệt, CI/CD | [docs/WEB.md](docs/WEB.md), [Web.cpp](src/arena/Web.cpp), [web.yml](.github/workflows/web.yml). Tệp hình mới phải nằm trong thư mục được kê ở phần `EMSCRIPTEN` của CMakeLists.txt. |
 | Cấp độ Nhật thực, đấu boss, vô tận, thử thách ngày | [Modes.hpp](src/arena/Modes.hpp), [Modes.cpp](src/arena/Modes.cpp), màn hình ở [ModeViews.cpp](src/arena/ModeViews.cpp), chỉ số ở mục `modes` của `data/arena.json`. `Run::enter` cất chiến dịch, `Run::menu` trả lại. Luật mới thêm vào cuối `enum Law`. Kỷ lục ở `saves/arena-trials.json`. Đo độ khó bằng bot: `modes_tests data --bots 2 1` (chế độ 1–3). |
