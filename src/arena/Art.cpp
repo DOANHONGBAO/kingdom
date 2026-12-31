@@ -501,7 +501,7 @@ void Art::actors(const Run &r, float t) const {
             DrawRectangle(px, py, 5, 5, rank);
         }
         const std::string key = (evo ? "evo" : "ally") + std::to_string(a.card);
-        const float tall = sheeted(0) ? size(key).y * 2 : evo ? 34.f : 30.f; // Feet stay on the ring.
+        const float tall = sheeted(0) ? std::round(troopTall) : evo ? 34.f : 30.f; // Feet stay on the ring.
         draw(key, {a.x, a.y + 17 - tall / 2 + (a.moving ? 0.f : float(int(t * 2.5f + a.x) % 2))}, tall, a.moving ? int(t * 11) + a.card : 0, a.faceLeft);
         if (a.card == 5 && evo && a.guard > .75f)
             DrawRing({a.x, a.y}, 18, 21, 0, 360, 24, Fade(SKYBLUE, (a.guard - .75f) * 4));
@@ -516,12 +516,13 @@ void Art::actors(const Run &r, float t) const {
     const int frame = row == 2   ? std::clamp(int((.24f - p.swing) * 25), 0, 5)
                       : row == 1 ? int(t * 12) % 8
                                  : int(t * 6) % 6;
+    const float zoom = sheeted(r.hero) ? heroZoom : 2, sink = 10 * (2 - zoom); // The feet keep their place on the ring.
     for (auto &g : fx.trail())
-        figure(r.hero, look(r), r.evolved(Run::heroCard(r.hero)), {g.x, g.y}, 2, 1, 2, g.flip, Fade(Fx::glowOf(r.hero), .55f * g.life / g.span));
+        figure(r.hero, look(r), r.evolved(Run::heroCard(r.hero)), {g.x, g.y + sink}, zoom, 1, 2, g.flip, Fade(Fx::glowOf(r.hero), .55f * g.life / g.span));
     aura(r, t);
     const bool gilded = r.evolved(Run::heroCard(r.hero));
-    figure(r.hero, look(r), gilded, {p.x, p.y}, 2, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
-    adorn(r.progress.style, {p.x, p.y}, 2, t, headroom(r.hero, look(r), gilded));
+    figure(r.hero, look(r), gilded, {p.x, p.y + sink}, zoom, row, frame, p.aimX < 0, Fade(WHITE, blink ? .62f : 1.f));
+    adorn(r.progress.style, {p.x, p.y + sink}, zoom, t, headroom(r.hero, look(r), gilded));
     if (p.dash > 0) DrawRing({p.x, p.y}, 26, 29, 0, 360, 40, SKYBLUE);
     fx.beams(r);
     for (auto &s : r.shots) {

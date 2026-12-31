@@ -53,6 +53,10 @@ add_executable(Kingdom src/arena/GoalBoard.cpp src/arena/Pacts.cpp src/arena/Wea
     src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/BossArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/Morph.cpp src/arena/OmenViews.cpp
     src/arena/ModeViews.cpp src/arena/HistoryViews.cpp src/arena/Jukebox.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)
+if(NOT MSVC) # A fix for raylib 5.5, explained in Batch.cpp.
+    target_sources(Kingdom PRIVATE src/arena/Batch.cpp)
+    target_link_options(Kingdom PRIVATE -Wl,--wrap=rlSetTexture)
+endif()
 target_compile_definitions(Kingdom PRIVATE KINGDOM_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 option(KINGDOM_DEV "Show diagnostics with F1" OFF)
 if(KINGDOM_DEV)
