@@ -540,9 +540,12 @@ float Run::perform(Skill skill, Enemy &e) {
                 s->life = 6;
             }
         return .6f;
-    case Skill::Cage:
+    case Skill::Cage: {
+        // The way out must not lead into the wall of the arena.
+        const float cx = arena.x - player.x, cy = arena.y - player.y;
+        const float open = arena.radius > 0 && std::hypot(cx, cy) > 200 ? std::atan2(cy, cx) - circle * 1.5f / 30 : turn;
         for (int i = 4; i < 30; ++i) {
-            const float a = turn + circle * float(i) / 30;
+            const float a = open + circle * float(i) / 30;
             const Vec from{player.x + 330 * std::cos(a), player.y + 330 * std::sin(a)};
             if (Shot *s = cast(from, a + circle / 2, 6, half, 9)) { // Hangs for a moment before it closes.
                 s->life = 3.1f;
@@ -557,6 +560,7 @@ float Run::perform(Skill skill, Enemy &e) {
             }
         }
         return 1.1f;
+    }
     case Skill::Curtain: {
         const int walls = 1 + wrath / 2, door = std::uniform_int_distribution<int>(-5, 5)(brawl_);
         for (int k = 0; k < walls; ++k)
@@ -581,9 +585,11 @@ float Run::perform(Skill skill, Enemy &e) {
         return 1.1f + .55f * float(wrath / 2);
     case Skill::Quake:
         for (int k = 0; k < 2 + wrath; ++k)
-            later(.55f * float(k), [hit](Run &r, Enemy &self) {
-                r.waves.push_back({self.x, self.y, self.radius, 300, hit,
-                                   std::atan2(r.player.y - self.y, r.player.x - self.x) + r.roll(-1.1f, 1.1f), .42f, r.voice_});
+            later(.55f * float(k), [k, hit](Run &r, Enemy &self) {
+                // The next door is never far from the last one, so whoever reads the first can walk through them all.
+                const float door = k && !r.waves.empty() ? r.waves.back().door + r.roll(-.7f, .7f)
+                                                         : std::atan2(r.player.y - self.y, r.player.x - self.x) + r.roll(-1.1f, 1.1f);
+                r.waves.push_back({self.x, self.y, self.radius, 300, hit, door, .42f, r.voice_});
                 if (r.voice_ != Style::None) r.cue({Cue::Wave, self.x, self.y, 1, 0, self.radius, -1, true});
             });
         return .55f * float(2 + wrath) + .4f;
@@ -847,6 +853,7 @@ void Run::driveHelper(Enemy &e) {
                 const float len = length(to.x - e.x, to.y - e.y);
                 e.heading = {(to.x - e.x) / len, (to.y - e.y) / len};
                 e.cast = chargeCast;
+                cue({Cue::Tell, e.x, e.y, e.heading.x, e.heading.y, e.radius, -1, true, false, true});
             } else
                 for (int i = -3; i <= 3; ++i) cast({e.x, e.y}, aim + .19f * float(i), hostileSpeed_ * 1.15f, 1, 8);
             break;

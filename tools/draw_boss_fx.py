@@ -492,7 +492,7 @@ def crest(c, f, t, style):
         c.shade(body, value, t[1:6])
         if style == "sand":  # Grains fly ahead and a dark furrow stays.
             c.put((depth < 0) & (depth > -5) & (noise(x * 1.1 + f * 5, y * 1.1, 123) > .78), t[4])
-            c.put(body & (depth > 5) & (np.sin(y * .8 + depth * .6 + f) > .86), t[1])
+            c.put(body & (depth > 5) & (noise(x * .45 - f, y * .3, 124) > .72), t[1])
         elif style == "abyss":
             c.put((np.abs(depth - 2) < 1.2), t[5])
             c.put(body & (np.abs(depth - 8 - 2 * np.sin(y0 * tau * 2)) < 1), t[4])

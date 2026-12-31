@@ -1359,6 +1359,7 @@ int main(int argc, char **argv) try {
         return 0;
     }
     if (dueling) {
+        art.fx.steady = true;
         duel(r, view, std::clamp(std::atoi(argv[2]), 1, stageCount), std::clamp(std::atoi(argv[3]), 2, int(Run::lastRoom)), std::max(0, std::atoi(argv[4])),
              argc > 5 ? std::atoi(argv[5]) : 90, argc > 6 ? std::atoi(argv[6]) : -1);
         return 0;
