@@ -418,7 +418,11 @@ class Run {
     bool rolled{}; // Cards: dice of a level-up, or the silver reward of a cleared room.
     static constexpr std::size_t maxPicks = 200;
 
-    // Unfinished rooms restart from their entrance, and lose what was won inside.
+    // Room.cpp. The fight in a room without a boss as text, or nothing where a room starts over.
+    [[nodiscard]] std::string freeze() const;
+    bool thaw(const std::string &kept); // After resume(). False leaves the room at its entrance.
+
+    // A lost room restarts from its entrance, and loses what was won inside. So does a boss room that is left.
     [[nodiscard]] bool midRoom() const {
         return phase == Phase::Playing || phase == Phase::Event || phase == Phase::Lost ||
                (phase == Phase::Cards && !cleared_);

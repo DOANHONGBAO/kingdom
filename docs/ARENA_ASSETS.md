@@ -10,6 +10,8 @@ Hai thư mục tham khảo do người dùng cung cấp được mở chỉ đ�
 - **Tướng, lính, quái, trùm phụ và mười boss** nằm trong `assets_custom/cast`, tự vẽ từ đầu bằng `tools/draw_heroes.py`, `tools/draw_foes.py` và `tools/draw_bosses.py`, dùng chung bộ cọ `tools/chibi.py`. Riêng quái thường, quái tinh anh (`tools/draw_monsters.py`), lính và trùm phụ (`tools/draw_warband.py`) vẽ bằng bộ cọ `tools/grim.py` (có khối, ánh sáng, chất liệu) theo phong cách dark fantasy. Bản tinh anh là tệp cùng tên thêm chữ `x`, game vẽ ở cùng cỡ điểm ảnh. Phong cách đầu to, thân ngắn, mảng màu phẳng, viền đậm lấy cảm hứng từ Soul Knight theo ý chủ dự án. Không chép, dò nét hay dùng tệp hình của game đó. Các hình này được đưa lên Git, đóng gói cùng game và được ưu tiên hơn hình cùng tên ở nơi khác. Hình chữ trong `Sprites.cpp` và `HeroSprites.hpp` chỉ còn là hình dự phòng.
 - **Dạng tiến hóa của anh hùng** (`hero<số>1` đến `4`), dạng biến thân (`hero<số>x`) và bảy vật phẩm (`item0` đến `item6`) nằm trong `assets_custom/heroes`, do `tools/draw_heroes.py` tự vẽ. Mỗi dạng là một dòng trong `FORMS`. Mỗi tấm có 8 cột, 3 hàng: đứng, đi, đánh. Ô 72×60, chân ở điểm (34, 52), mặt sang phải.
 - **Vật phẩm và biểu tượng** trong `assets_custom/items` do [tools/draw_items.py](../tools/draw_items.py) vẽ mới bằng các khối điểm ảnh, dùng cọ và bảng màu của [tools/chibi.py](../tools/chibi.py). Dùng Pillow và NumPy rồi chạy `python tools/draw_items.py` để xuất PNG cùng `frames.json`. Bộ hình gồm sáu cổ vật, bốn vũ khí phụ, ba thẻ phép, 14 thẻ kỹ năng, phước lành, ba rương, tim, nam châm, ba loại ngọc, xu, vàng và biểu tượng cây kỹ năng. Các nét viền đậm và mảng màu phẳng cùng phong cách với dàn tướng. Không sử dụng ảnh Soul Knight hay thư mục `assets_local/arena/ui`. CMake đóng gói bộ hình cho cả Windows và web.
+- **Sáu boss chính và kỵ sĩ kiểu dark fantasy** (`boss0` đến `boss5`, `boss0c` đến `boss5c`, `hero1`, `hero1e` trong `assets_custom/cast`) do [tools/draw_style_sample.py](../tools/draw_style_sample.py) và [tools/draw_boss_video.py](../tools/draw_boss_video.py) vẽ. Muốn vẽ lại, chạy `python tools/draw_boss_video.py out/boss-video/art` rồi chép các tệp này vào `assets_custom/cast`. `Art.cpp` phóng sáu boss lớn hơn 25%, vùng va chạm giữ nguyên. Đạn của địch trong phòng boss dùng `assets_custom/fx/orb.png`. Kỵ sĩ tiến hóa, sáu tướng khác, lính và boss phụ vẫn dùng hình cũ.
+- **Mẫu dark fantasy ban đầu** nằm trong `assets_custom/style_sample`. [tools/draw_style_sample.py](../tools/draw_style_sample.py) vẽ mới Kỵ sĩ bình minh, Vệ binh, goblin, Lãnh chúa tro tàn ở hai trạng thái máu, đạn đỏ và sàn đá. Kỵ sĩ dùng giáp sáng với vải xanh. Boss trong mẫu được phóng lớn 27% khi vẽ, neo ở chân và giữ nguyên vùng va chạm. Đạn mẫu to hơn 75% so với mẫu đầu, vẫn có viền trắng. Hai loạt đạn chụp ở 100% và 25% máu là bố trí riêng của Kingdom, có hai hàng so le chừa lối giữa và thêm đạn ở hai mép khi boss yếu máu. Đây là bố trí xem thử hình, chưa gắn vào hành vi trong trận. Các PNG nhân vật giữ tên, kích thước, số khung và cùng bản khai `frames.json` của bộ hiện tại. Chạy bản Dev với `--style-sample` từ `out/style-sample` để xuất bốn ảnh. Sau đó chạy `python tools/draw_style_sample.py --compare out/style-sample` từ gốc repo. Mẫu chạy riêng trong chế độ xem thử và không được đóng gói cùng game.
 - **Hiệu ứng chiến đấu** nằm trong `assets_custom/fx/fx.png`, do `tools/draw_effects.py` tự vẽ từ nhiễu và hình cơ bản nên phân phối được cùng game. Vị trí khung khai báo lại ở `src/arena/Fx.cpp`.
 - **Đấu trường** dùng lưới nhiễu và đường mòn thay đổi theo ải và phòng trong `src/arena/Art.cpp`. Kích thước vùng đi lại và giới hạn camera đọc từ `data/arena.json`.
 - **Đồng cỏ, nghĩa địa, đất tro** (phòng 1 của ải 1, 2, 3) dùng 20 hình do `tools/draw_opening.py` tự vẽ. Chạy `tools/draw_maps.py` để tạo lại.
@@ -41,7 +43,7 @@ Cần Python có Pillow và NumPy. Ba lệnh đầu lưu bảng xem trước. C�
 ```powershell
 python tools/draw_heroes.py --preview out/heroes.png 1 14 1x
 python tools/draw_monsters.py --preview out/foes.png slime bear bearx
-python tools/draw_bosses.py --preview out/bosses.png boss3 boss3c
+python tools/draw_bosses.py --preview out/bosses.png boss6 boss6c
 python tools/draw_heroes.py
 python tools/draw_foes.py
 python tools/draw_monsters.py
@@ -55,3 +57,25 @@ Tờ `hero0` đến `hero6` và bản đuôi `e` có ô 72 × 60, 8 cột, 3 hà
 Số khung trong `frames.json` không cho biết các khung có phải một chuyển động hay không. `propFrame` trong `src/arena/Terrain.cpp` chỉ phát khung cho `meadowmill`, `gravelamp`, `hellbrazier`. Vật khác giữ một khung cố định theo vị trí. Khi thêm vật có chuyển động thật, thêm khóa vào hàm đó.
 
 Sprite quái, boss và lính đều vẽ mặt sang phải. `Enemy::faceLeft` quyết định khi nào lật hình. Cỡ quái đặt theo số điểm màn hình trên mỗi điểm ảnh trong `Art::foeHeight`.
+
+## Video xem mẫu sáu boss
+
+[draw_boss_video.py](../tools/draw_boss_video.py) dùng chung bộ cọ của mẫu dark fantasy để vẽ năm boss mới. Lãnh chúa tro tàn dùng hình đã duyệt. Các khung đứng và niệm chiêu giữ kích thước, tên tệp và số khung của bộ đang dùng trong game.
+
+Chế độ Dev `--boss-video` chọn một chiêu có sẵn cho từng boss rồi quay trực tiếp mô phỏng ở 24 FPS. Cảnh quay dùng sàn tối. Boss và đạn có cùng cỡ như trong game. Mỗi cảnh dài tám giây. Mẫu và video nằm trong `out/`.
+
+Chạy từ thư mục gốc với Python có Pillow, NumPy và imageio-ffmpeg, sau khi build cấu hình `KINGDOM_DEV=ON`. Chỉnh đường dẫn tệp thực thi cho khớp với thư mục build.
+
+```powershell
+python tools/draw_boss_video.py out/boss-video/art
+.\build\dev\Kingdom.exe --boss-video out/boss-video/art out/boss-video/frames
+python tools/encode_boss_video.py out/boss-video/frames out/boss-video
+```
+
+Bản kiểm tra đầy đủ dùng `--boss-phases`. Video lấy một chiêu hoặc tổ hợp có sẵn mỗi phase, gồm 30 phase boss cuối ải và 12 phase boss phụ. Từ phase 2, cảnh bắt đầu ở ngưỡng máu kích hoạt chuyển phase của game. Boss phụ trong video dùng hình hiện tại. Bảng ngoại hình cho sáu boss cuối ải là mẫu duyệt độc lập.
+
+```powershell
+.\build\dev\Kingdom.exe --boss-phases out/boss-video/art out/boss-video/phase-frames
+python tools/encode_boss_phases.py out/boss-video/phase-frames out/boss-video/Kingdom-All-Boss-Phases.mp4
+python tools/draw_boss_phase_board.py out/boss-video/art/cast out/boss-video/boss-phase-art.png
+```

@@ -45,7 +45,9 @@ std::string modeName(const Session &s) {
 } // namespace
 
 void Views::follow(double played) {
-    web::busy(r.phase == Phase::Playing); // The page asks before it closes on a fight.
+    // The page asks before it closes on a boss or a trial. Any other fight is kept.
+    web::busy(r.phase == Phase::Playing, r.trial() || r.bossRoom());
+    if (played > 0 && (unsaved += float(played)) >= 5 && !r.trial() && !r.bossRoom()) saveNow();
     if (history.follow(r, played, std::int64_t(std::time(nullptr))) && !history.write()) saveError = true;
 }
 
