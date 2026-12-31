@@ -3,21 +3,24 @@
 #include <emscripten.h>
 #include <string>
 // localStorage keeps a save the moment it is written, also when the tab closes right after.
+// Progress of every player was reset on 2026-12-31 by moving it from "kingdom/" to "kingdom2/". What was there is
+// neither read nor deleted, and a tab that still runs the older game cannot write into the new progress.
+// Only the settings stayed in "kingdom/". The next reset takes a new number in both functions.
 // clang-format off
 EM_JS(void, kingdomRestore, (const char *path), {
     const folder = UTF8ToString(path);
     FS.mkdirTree(folder);
     try {
         for (let i = 0; i < localStorage.length; ++i) {
-            const key = localStorage.key(i);
-            if (key.startsWith("kingdom/")) FS.writeFile(folder + "/" + key.slice(8), localStorage.getItem(key));
+            const key = localStorage.key(i), name = key.slice(key.indexOf("/") + 1);
+            if (key === "kingdom/arena-settings.json" || key.startsWith("kingdom2/")) FS.writeFile(folder + "/" + name, localStorage.getItem(key));
         }
     } catch (e) { console.warn("Saves cannot be read", e); }
 });
 EM_JS(int, kingdomKeep, (const char *path), {
     try {
-        const file = UTF8ToString(path);
-        localStorage.setItem("kingdom/" + file.split("/").pop(), FS.readFile(file, { encoding: "utf8" }));
+        const file = UTF8ToString(path), name = file.split("/").pop();
+        localStorage.setItem((name === "arena-settings.json" ? "kingdom/" : "kingdom2/") + name, FS.readFile(file, { encoding: "utf8" }));
         return 1;
     } catch (e) { console.warn("Save cannot be kept", e); return 0; }
 });
