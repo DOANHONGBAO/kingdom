@@ -1,6 +1,6 @@
 # Bàn giao Kingdom · Cổng Nhật Thực
 
-Đọc [README](README.md) để xem luật chơi và phím điều khiển. Nhánh chính là `main`. Phiên bản hiện tại là game sinh tồn qua nhiều phòng, đánh boss cuối ải. Giao diện và tài liệu dùng tiếng Việt UTF-8.
+Đọc [cẩm nang](docs/GUIDE.md) để xem luật chơi và phím điều khiển. Nhánh chính là `main`. Phiên bản hiện tại là game sinh tồn qua nhiều phòng, đánh boss cuối ải. Giao diện và tài liệu dùng tiếng Việt UTF-8.
 
 ## Bắt đầu từ bản clone mới
 
@@ -14,7 +14,7 @@ ctest --test-dir build/dev --output-on-failure
 .\build\dev\Kingdom.exe
 ```
 
-Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/tools/Scripts`, chạy `$env:PATH = "$PWD\build\tools\Scripts;$env:PATH"` trước khi cấu hình. Bật F1 trong bản Dev để xem thông số. Xem [hướng dẫn đóng gói](README.md#build-và-kiểm-tra) cho bản Release.
+Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/tools/Scripts`, chạy `$env:PATH = "$PWD\build\tools\Scripts;$env:PATH"` trước khi cấu hình. Bật F1 trong bản Dev để xem thông số. Xem [hướng dẫn đóng gói](docs/BUILD.md#build-và-kiểm-tra) cho bản Release.
 
 ## Sửa ở đâu
 
