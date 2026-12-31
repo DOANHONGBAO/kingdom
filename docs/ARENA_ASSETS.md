@@ -68,3 +68,11 @@ python tools/draw_boss_video.py out/boss-video/art
 .\build\dev\Kingdom.exe --boss-video out/boss-video/art out/boss-video/frames
 python tools/encode_boss_video.py out/boss-video/frames out/boss-video
 ```
+
+Bản kiểm tra đầy đủ dùng `--boss-phases`. Video lấy một chiêu hoặc tổ hợp có sẵn mỗi phase, gồm 30 phase boss cuối ải và 12 phase boss phụ. Từ phase 2, cảnh bắt đầu ở ngưỡng máu kích hoạt chuyển phase của game. Boss phụ trong video dùng hình hiện tại. Bảng ngoại hình cho sáu boss cuối ải là mẫu duyệt độc lập.
+
+```powershell
+.\build\dev\Kingdom.exe --boss-phases out/boss-video/art out/boss-video/phase-frames
+python tools/encode_boss_phases.py out/boss-video/phase-frames out/boss-video/Kingdom-All-Boss-Phases.mp4
+python tools/draw_boss_phase_board.py out/boss-video/art/cast out/boss-video/boss-phase-art.png
+```

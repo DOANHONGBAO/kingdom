@@ -114,6 +114,7 @@ def black_sun(c, f, casting):
 
 
 def build(out):
+    shutil.copytree(ROOT / "cast", out / "cast", dirs_exist_ok=True)
     shutil.copytree(ROOT / "style_sample", out, dirs_exist_ok=True)
     shutil.copytree(ROOT / "items", out / "items", dirs_exist_ok=True)
     for i, design in enumerate((abyss, reaper, scorpion, dragon, black_sun), 1):

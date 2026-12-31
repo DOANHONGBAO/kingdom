@@ -822,11 +822,12 @@ void effects(Run &r, Views &view, Art &art, int scene) {
 }
 // Records the normal simulation with one existing cast selected per boss for the reel.
 void captureBossVideo(const fs::path &data, const fs::path &sheet,
-                      const fs::path &pack, const fs::path &output) {
+                      const fs::path &pack, const fs::path &output, bool allPhases) {
     struct Clip { int phase; Skill skill; };
     constexpr Clip clips[] = {{0, Skill::Slam}, {3, Skill::Cage}, {0, Skill::Blink},
                               {0, Skill::Pincer}, {0, Skill::Spiral}, {1, Skill::Lattice}};
-    constexpr int fps = 24, frames = fps * 8;
+    const int fps = allPhases ? 12 : 24;
+    const int frames = allPhases ? 54 : fps * 8;
     const auto target = LoadRenderTexture(960, 540);
     const auto tile = LoadTexture((pack / "floor.png").string().c_str());
     const auto orb = LoadTexture((pack / "bullet.png").string().c_str());
@@ -834,29 +835,45 @@ void captureBossVideo(const fs::path &data, const fs::path &sheet,
     SetTextureFilter(tile, TEXTURE_FILTER_POINT);
     SetTextureFilter(orb, TEXTURE_FILTER_POINT);
     fs::create_directories(output);
+    struct Scene { int stage, room, phase; };
+    std::vector<Scene> scenes;
     for (int stage = 1; stage <= int(std::size(clips)); ++stage) {
+        if (allPhases) {
+            for (int phase = 0; phase < 2; ++phase) scenes.push_back({stage, Run::lastRoom - 1, phase});
+            for (int phase = 0; phase < 5; ++phase) scenes.push_back({stage, Run::lastRoom, phase});
+        } else scenes.push_back({stage, Run::lastRoom, clips[stage - 1].phase});
+    }
+    for (const auto [stage, room, phase] : scenes) {
         Art art(fs::path{}, pack / "maps");
         art.fx.load(sheet);
         art.fx.steady = true;
         Run run(data, 42 + stage);
         run.setHero(1);
         run.progress.stage = stage;
-        run.progress.bestRoom = Run::lastRoom - 1;
-        check(run.resume({}, Run::lastRoom) && run.enemies.size() == 1);
+        run.progress.bestRoom = room - 1;
+        check(run.resume({}, room) && run.enemies.size() == 1);
         auto &boss = run.enemies.front();
-        auto &info = run.bosses.at(stage - 1);
-        check(art.drawn(info.sprite) && art.drawn(info.sprite + "c"));
-        const auto [phase, skill] = clips[stage - 1];
+        auto &info = run.bosses.at(std::size_t(boss.chief < 0 ? stage - 1 : boss.chief));
+        check(art.drawn(info.sprite));
         auto &casts = info.phases.at(phase);
-        check(std::find(casts.begin(), casts.end(), Cast{skill}) != casts.end());
-        casts = {Cast{skill}};
-        boss.wrath = phase;
+        if (allPhases) {
+            const Cast featured = casts.front();
+            casts = {featured};
+            run.player.damage = 1;
+        } else {
+            const Cast featured{clips[stage - 1].skill};
+            check(std::find(casts.begin(), casts.end(), featured) != casts.end());
+            casts = {featured};
+        }
+        boss.wrath = allPhases ? std::max(0, phase - 1) : phase;
         boss.hp = boss.maxHp * (1 - (phase + .12f) / float(info.phases.size()));
         const float x = run.arena.x, y = run.arena.y;
         boss.x = x + 65; boss.y = y - 145;
         run.player.x = x - 155; run.player.y = y + 95;
         const Camera2D camera{{480, 278}, {x, y - 50}, 0, .91f};
-        const auto folder = output / std::to_string(stage);
+        const auto chapter = allPhases ? std::to_string(stage) + "-" + std::to_string(room) +
+                                         "-" + std::to_string(phase + 1) : std::to_string(stage);
+        const auto folder = output / chapter;
         fs::create_directories(folder);
         std::size_t peakShots = 0, peakMarks = 0;
         int tick = 0;
@@ -906,7 +923,8 @@ void captureBossVideo(const fs::path &data, const fs::path &sheet,
             check(saved);
         }
         check(peakShots || peakMarks);
-        std::cout << "Boss " << stage << ": " << peakShots << " shots, "
+        check(!allPhases || (run.boss() && run.boss()->wrath == phase));
+        std::cout << "Boss " << chapter << ": " << peakShots << " shots, "
                   << peakMarks << " warning zones\n" << std::flush;
     }
     UnloadTexture(orb);
@@ -1099,7 +1117,7 @@ int main(int argc, char **argv) try {
     const bool showcase = mode == "--effects" && argc > 2;
     const bool parade = mode == "--march" && argc > 2;
     const bool style = mode == "--style-sample";
-    const bool bossVideo = mode == "--boss-video" && argc > 3;
+    const bool bossVideo = (mode == "--boss-video" || mode == "--boss-phases") && argc > 3;
     test |= showcase || parade || style || bossVideo;
 #endif
     SetConfigFlags(test ? FLAG_WINDOW_HIDDEN : FLAG_WINDOW_RESIZABLE);
@@ -1144,7 +1162,7 @@ int main(int argc, char **argv) try {
     if (!fs::is_directory(tracks)) tracks = source / "assets_cc0/music";
 #ifdef KINGDOM_DEV
     if (bossVideo) {
-        captureBossVideo(data, sheet, argv[2], argv[3]);
+        captureBossVideo(data, sheet, argv[2], argv[3], mode == "--boss-phases");
         return 0;
     }
     if (style) {
