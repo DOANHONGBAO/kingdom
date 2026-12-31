@@ -63,6 +63,8 @@ class Art {
     void bossSky(const Run &run, float time) const;
     bool helper(const Run &run, const Enemy &enemy, float time) const;
     void mood(const Enemy &enemy, float y, float height, float time) const;
+    void escortGround(const Run &run, float time) const; // EscortArt.cpp, with the next one.
+    void escortMarks(const Run &run, const Enemy &enemy, float time) const;
     void fallen(const Run &r) const;  // Beaten foes on the ground.
     void numbers() const;             // Damage over their heads.
     bool sheeted(int id) const { return size("hero" + std::to_string(id)).x == cellW; }

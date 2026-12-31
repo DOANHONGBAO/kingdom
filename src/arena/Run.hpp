@@ -25,8 +25,9 @@ enum class Category { Hero, Troop, Spell, Artifact };
 // What sets a breed of foes apart. Split: two small ones on death. Burst: a delayed blast on death.
 // Charge: stops, then rushes along a marked lane. Fan: three shots at once. Ring: eight around it.
 // Sniper: a line, then a ray along it. Bomb: lobs a blast ahead of the hero. Leap: jumps onto a marked spot.
-// Blink: vanishes and comes back in front of him. Foes up close without a trait of their own lunge or leap too.
-enum class Trait { None, Split, Burst, Charge, Fan, Ring, Sniper, Bomb, Leap, Blink };
+// Blink: vanishes, comes back right beside him and cuts along a marked line. Foes up close without a trait of their own lunge or leap too.
+// Herald: rouses the others. Guard: carries a great shield. Both only come through nextEscort().
+enum class Trait { None, Split, Burst, Charge, Fan, Ring, Sniper, Bomb, Leap, Blink, Herald, Guard };
 struct Breed {
     std::string sprite;
     int stage{}, room{}; // Joins the packs of this stage from this room on.
@@ -134,10 +135,21 @@ struct Enemy {
     float hop{}, hopSpan{}; // Jump time left and in all. In the air nothing touches it.
     float veil{};           // Seconds until it comes back at goal. Unseen and unhurt.
     Vec from{}, goal{};
+    // The blow of a foe that blinks: time until the blade falls along heading, and until its trail is gone.
+    float slash{}, trail{};
+    static constexpr float slashTime = .45f, trailTime = .28f, blinkTime = .5f;
+    [[nodiscard]] float slashReach() const { return affix == Affix::None ? 165.f : 215.f; }
+    [[nodiscard]] float slashHalf() const { return affix == Affix::None ? 21.f : 30.f; }
     float tell{}, tellSpan{}; // Gathers for the next attack. The last quarter second glows.
     float tired{};            // Worn out: stands still and takes half more damage.
     float guard{};            // Shrugs off nine tenths of all damage.
     float orbit{-1};          // Angle of a companion around its boss, or -1.
+    // Escorts.cpp.
+    float fervor{};    // Seconds of frenzy left: faster, stronger, tougher and red.
+    int patron{-1};    // Id of the herald who called it.
+    float shout{};     // Of a herald: seconds the wave of its call is still seen.
+    float bulwark{}, maxBulwark{}, facing{}, clang{}; // Strength of a great shield, where it looks, and a fresh hit on it.
+    static constexpr float shieldArc = 1.15f, shieldReach = 25, shoutTime = .5f; // Half its angle, and its distance from the body.
     // Last volley of the stars, the timed skill and the dash skill that struck it, and how often.
     std::array<int, 3> volley{}, struck{};
 };
@@ -446,6 +458,9 @@ class Run {
     [[nodiscard]] const Boss &bossOf(const Enemy &enemy) const {
         return bosses.at(std::size_t(enemy.chief < 0 ? progress.stage - 1 : enemy.chief)); // The rivals too.
     }
+    [[nodiscard]] Trait escort(const Enemy &enemy) const; // Herald, Guard or None.
+    [[nodiscard]] bool raging(const Enemy &enemy) const;
+    [[nodiscard]] float fervorRange() const { return escorts_.range; }
     [[nodiscard]] Vec cameraCenter() const;
     bool restore(const Progress &saved);        // Menu only.
     bool resume(const std::vector<Pick> &picks, int atRoom); // Start a room with the saved deck.
@@ -705,7 +720,28 @@ class Run {
     float driveBoss(Enemy &enemy, Vec &toward, float &look); // Forward speed.
     bool driveCharge(Enemy &enemy, Vec &toward, float &forward, float &look);
     void readFoes(const std::filesystem::path &dataDir);
+    // Escorts.cpp.
+    struct Escorts {
+        struct Plan {
+            int first{}, every{}, heralds{}, guards{}; // Seconds until the first, between two, and how many at once.
+        };
+        std::array<Plan, stageCount> stages{};
+        float time{}, rest{}, range{}, speed{1}, damage{1}, taken{1}; // Of a frenzy.
+        float shield{}, blade{1}; // Strength of a shield per health of its bearer, and factor of a blade against it.
+    } escorts_;
+    int escortTick_{};
+    bool paired_{}; // A herald has come and waits for its shield bearer.
+    void readEscorts(const nlohmann::json &cfg);
+    [[nodiscard]] int nextEscort();
+    void rally(const Enemy &herald);
+    void calm();
+    bool parry(Enemy &enemy, Vec from, float power, int card, bool blade = false);
+    void driveEscort(Enemy &enemy, float power, Vec &toward, float &forward, float &strafe, float &look);
+    // Of the hero's own weapon against everybody but bosses.
+    [[nodiscard]] float foeFactor() const { return pressed() || (trial() && !melee(hero)) ? crowd_[hero] : firstCrowd_[hero]; }
     [[nodiscard]] int pickBreed(Kind kind);
+    void blink(Enemy &enemy);
+    void lash(Enemy &enemy, float power);
     void spawnChief();
     void tickHazards(); // Beams and havens.
 

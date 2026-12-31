@@ -881,6 +881,7 @@ void facing(const Path &data) {
             if (old == before.end() || e.affix != Affix::None || std::abs(dx) < 20) continue;
             const float step = e.x - old->x;
             if (e.cast > 0 || e.charge > 0 || e.hop > 0 || old->charge > 0 || old->hop > 0) continue; // Looks where it leaps or lunges.
+            if (run.escort(e) == Trait::Herald || e.tired > 0) continue; // Runs back and forth and looks ahead, or reels.
             if (std::abs(step) > 40) continue; // Moved back to the edge of the view.
             const bool away = step * (p.x - old->x) < 0;
             if (e.kind != Kind::Shooter || !away) {

@@ -1112,6 +1112,54 @@ void styleSample(Run &r, Art &current, const fs::path &sample) {
     UnloadTexture(tile);
 }
 
+// Kingdom.exe --escorts N [hero] plays ten seconds against a herald, a shield bearer and their pack in stage N,
+// and saves every third frame.
+void escorts(Run &r, Views &view, int stage, int hero) {
+    r.progress.heroes = {3, 4, 5, 6};
+    r.progress.stage = stage;
+    check(r.setHero(hero) && r.start());
+    auto breed = [&](Trait trait, Kind kind) {
+        for (int i = 0; i < int(r.breeds.size()); ++i)
+            if (r.breeds[i].stage == stage && r.breeds[i].kind == kind && (trait == Trait::None ? r.breeds[i].trait < Trait::Herald : r.breeds[i].trait == trait)) return i;
+        return -1;
+    };
+    auto add = [&](int which, float x, float y, float hp) {
+        Enemy e;
+        e.kind = r.breeds[which].kind;
+        e.breed = which;
+        e.id = 1000 + int(r.enemies.size());
+        e.radius = 17 * r.breeds[which].radius;
+        e.hp = e.maxHp = hp;
+        e.speed = e.kind == Kind::Shooter ? 64 * r.breeds[which].speed : 70.f;
+        e.cooldown = 1;
+        e.x = r.player.x + x;
+        e.y = r.player.y + y;
+        if (r.breeds[which].trait == Trait::Guard) e.bulwark = e.maxBulwark = 420, e.facing = PI;
+        r.enemies.push_back(e);
+    };
+    r.fort = {};
+    r.enemies.clear();
+    add(breed(Trait::Guard, Kind::Walker), 250, 0, 150);
+    add(breed(Trait::Herald, Kind::Shooter), 400, -20, 200);
+    add(breed(Trait::None, Kind::Shooter), 440, 130, 160);
+    for (int i = 0; i < 6; ++i)
+        add(breed(Trait::None, i % 3 ? Kind::Walker : Kind::Runner), 330 + 40 * float(i % 3), -190 + 75 * float(i), 160);
+    for (int n = 0; n < 600; ++n) {
+        r.player.hp = r.player.maxHp;
+        if (n == 360) // Then those that blink, where the stage has them.
+            for (Kind kind : {Kind::Runner, Kind::Walker})
+                if (const int which = breed(Trait::Blink, kind); which >= 0) add(which, kind == Kind::Runner ? -260.f : 260.f, 60, 900);
+        r.tick();
+        std::erase_if(r.enemies, [](const Enemy &e) { return e.id < 1000; });
+        r.newsTime = 0;
+        draw(view, false);
+        if (n % 3) continue;
+        Image img = LoadImageFromScreen();
+        check(ExportImage(img, TextFormat("escorts%d-%03d.png", stage, n / 3)));
+        UnloadImage(img);
+    }
+}
+
 // Kingdom.exe --march N sends the foes of stage N, then its boss, at a standing player from both
 // sides and saves every fifth frame. It fails when a body that comes closer looks away.
 void march(Run &r, Views &view, int stage) {
@@ -1216,9 +1264,10 @@ int main(int argc, char **argv) try {
     const bool showcase = mode == "--effects" && argc > 2;
     const bool strike = mode == "--blows" && argc > 2;
     const bool parade = mode == "--march" && argc > 2;
+    const bool escorted = mode == "--escorts" && argc > 2;
     const bool style = mode == "--style-sample";
     const bool bossVideo = (mode == "--boss-video" || mode == "--boss-phases") && argc > 3;
-    test |= showcase || strike || parade || style || bossVideo;
+    test |= showcase || strike || parade || escorted || style || bossVideo;
 #endif
     SetConfigFlags(test ? FLAG_WINDOW_HIDDEN : FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Kingdom  |  Eclipse");
@@ -1277,6 +1326,10 @@ int main(int argc, char **argv) try {
     }
     if (strike) {
         blows(r, view, std::clamp(std::atoi(argv[2]), 0, 6), argc > 3 ? std::clamp(std::atoi(argv[3]), 0, Run::heroCount - 1) : 1);
+        return 0;
+    }
+    if (escorted) {
+        escorts(r, view, std::clamp(std::atoi(argv[2]), 1, stageCount), argc > 3 ? std::clamp(std::atoi(argv[3]), 0, Run::heroCount - 1) : 0);
         return 0;
     }
     if (parade) {

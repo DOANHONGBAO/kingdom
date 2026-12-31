@@ -115,12 +115,9 @@ float Run::driveElite(Enemy &e, Vec toward) {
     } else if (casting && e.cast == 0) {
         const float aim = std::atan2(toward.y, toward.x);
         ++e.wrath;
-        if (e.affix == Affix::Ember && e.wrath % 2 == 0) { // Steps through the fire, to where the hero is going.
+        if (e.affix == Affix::Ember && e.wrath % 2 == 0) { // Steps through the fire, to the side of the hero.
             e.cooldown = 1.6f;
-            const Vec to = ahead(1.1f);
-            e.goal = inside({to.x + 40 * toward.y, to.y - 40 * toward.x}, e.radius);
-            e.veil = .7f;
-            mark(e.goal.x, e.goal.y, 70, .7f, menace(e));
+            blink(e);
         } else if (e.affix == Affix::Ember) {
             e.cooldown = 2.4f;
             const float turn = chance(0, circle);
@@ -170,6 +167,7 @@ float Run::strike(Enemy &e, float power, int card) {
         const int phases = int(bossOf(e).phases.size());
         if (e.wrath + 1 < phases) power = std::min(power, std::max(0.f, e.hp - e.maxHp * (1 - float(e.wrath + 1) / float(phases))));
     }
+    if (raging(e)) power *= escorts_.taken;
     const float dealt = std::clamp(power, 0.f, std::max(0.f, e.hp));
     const auto slot = std::size_t(card + 1);
     if (slot < journal.damage.size()) journal.damage[slot] += dealt;

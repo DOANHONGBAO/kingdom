@@ -31,7 +31,7 @@ float amount(const Json &row, const char *field, float most) {
 
 void Run::readFoes(const std::filesystem::path &dataDir) {
     static constexpr std::array kinds{"walker", "runner", "shooter"};
-    static constexpr std::array traits{"none", "split", "burst", "charge", "fan", "ring", "sniper", "bomb", "leap", "blink"};
+    static constexpr std::array traits{"none", "split", "burst", "charge", "fan", "ring", "sniper", "bomb", "leap", "blink", "herald", "guard"};
     static constexpr std::array skills{"fissure", "ring", "cross",  "nova",   "fan",   "spiral",
                                        "rain",    "rush", "pincer", "summon", "vortex", "homing", "beam",   "ward",   "doom",
                                        "slam", "blink", "volley", "blades", "lances", "swirl", "bubbles", "hover", "shatter", "bounce",
@@ -52,7 +52,7 @@ void Run::readFoes(const std::filesystem::path &dataDir) {
     for (int stage = 1; stage <= stageCount; ++stage)
         for (int kind = 0; kind < 3; ++kind)
             if (std::none_of(breeds.begin(), breeds.end(), [&](auto &b) {
-                    return b.stage == stage && b.room == 1 && int(b.kind) == kind;
+                    return b.stage == stage && b.room == 1 && int(b.kind) == kind && b.trait < Trait::Herald;
                 }))
                 throw std::runtime_error("Every stage needs each kind of foe from its first room");
     for (const char *group : {"bosses", "chiefs", "subs"})
@@ -74,6 +74,7 @@ void Run::readFoes(const std::filesystem::path &dataDir) {
             if (b.name.empty() || b.sprite.empty() || idle) throw std::runtime_error("Invalid boss");
             bosses.push_back(std::move(b));
         }
+    readEscorts(cfg.at("escorts"));
     if (cfg.at("bosses").size() != stageCount || cfg.at("chiefs").size() != 2 * stageCount || cfg.at("subs").size() != stageCount)
         throw std::runtime_error("Arena requires one boss, one sub-boss and two chiefs per stage");
 }
@@ -81,14 +82,14 @@ void Run::readFoes(const std::filesystem::path &dataDir) {
 int Run::pickBreed(Kind kind) {
     std::vector<int> pool;
     for (int i = 0; i < int(breeds.size()); ++i)
-        if (breeds[i].stage == progress.stage && breeds[i].room <= (elapsed > duration * .3f ? lastRoom : 1) && breeds[i].kind == kind) pool.push_back(i);
+        if (breeds[i].stage == progress.stage && breeds[i].trait < Trait::Herald && breeds[i].room <= (elapsed > duration * .3f ? lastRoom : 1) && breeds[i].kind == kind) pool.push_back(i);
     return pool[std::uniform_int_distribution<std::size_t>(0, pool.size() - 1)(herd_)];
 }
 
 float Run::menace(const Enemy &e) const {
     if (e.kind == Kind::Boss) return bossOf(e).damage;
     if (e.sentinel && progress.stage == 1 && !trial()) return 1; // A first fort is met with a bare deck.
-    return e.affix == Affix::None ? 1.f : 2.f; // Ordinary foes cost one point, elites two.
+    return e.affix == Affix::None ? raging(e) ? escorts_.damage : 1.f : 2.f; // Ordinary foes cost one point, elites two.
 }
 
 void Run::spawnChief() {
@@ -165,6 +166,24 @@ bool Run::driveCharge(Enemy &e, Vec &toward, float &forward, float &look) {
     return true;
 }
 
+// It comes back at the side of the hero. Where it will stand is marked, but it harms nobody yet.
+void Run::blink(Enemy &e) {
+    const Vec to = ahead(player.moving ? .4f : 0);
+    const float t = std::atan2(direction_.y, direction_.x) + (e.id % 2 ? 1.2f : -1.2f), far = player.radius + e.radius + 45;
+    e.goal = inside({to.x + far * std::cos(t), to.y + far * std::sin(t)}, e.radius);
+    e.veil = Enemy::blinkTime;
+}
+
+// The blade falls along the line that was marked when it came back.
+void Run::lash(Enemy &e, float power) {
+    e.trail = Enemy::trailTime;
+    e.tired = .5f; // Off balance for a moment, whether it struck or not.
+    cue({Cue::Slash, e.x, e.y, e.heading.x, e.heading.y, e.slashReach(), -1, true});
+    const float x = player.x - e.x, y = player.y - e.y;
+    const float along = x * e.heading.x + y * e.heading.y, off = std::abs(y * e.heading.x - x * e.heading.y);
+    if (along > -e.radius && along < e.slashReach() + player.radius * .5f && off < e.slashHalf() + player.radius * .5f) hurt(power, e.heading);
+}
+
 // Ordinary foes keep their distance or close it in one marked move that is faster than the hero.
 // Only a few attack at a time, so a crowd stays readable.
 void Run::driveFoe(Enemy &e, float gap, float power, float &forward, float &strafe, float &look) {
@@ -176,11 +195,8 @@ void Run::driveFoe(Enemy &e, float gap, float power, float &forward, float &stra
         if (trait == Trait::Blink) {
             if (ready && gap < 430) {
                 ++busy_;
-                e.cooldown = 5;
-                const float t = std::atan2(direction_.y, direction_.x) + (e.id % 2 ? .5f : -.5f);
-                e.goal = inside({player.x + 135 * std::cos(t), player.y + 135 * std::sin(t)}, e.radius);
-                e.veil = .65f;
-                mark(e.goal.x, e.goal.y, 34, .65f, power);
+                e.cooldown = 4.5f;
+                blink(e);
             }
         } else if (e.kind == Kind::Runner || trait == Trait::Leap) {
             if (ready && gap < 300 && gap > 60) { // Jumps to where the hero will be.

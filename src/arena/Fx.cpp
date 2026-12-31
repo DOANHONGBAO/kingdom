@@ -193,6 +193,13 @@ void Fx::react(const Cue &c, const Run &r) {
         }
         break;
     case Cue::Slash:
+        if (c.hostile) { // Of a foe that blinks. Its trail is drawn with the bodies.
+            for (int i = 0, n = int(10 * detail); i < n; ++i) {
+                const float d = c.size * roll(.1f, 1);
+                mote(c.x + c.dx * d, c.y + c.dy * d, turn + roll(-.5f, .5f), roll(120, 420), roll(.14f, .3f), 5, i % 2 ? rgb(0xffd0e8) : rgb(0xff4a78));
+            }
+            break;
+        }
         if (c.arc > 0) {
             if (edge >= 0) {
                 cleave(c, turn, edge);
@@ -240,6 +247,14 @@ void Fx::react(const Cue &c, const Run &r) {
         ring(c.x, c.y, c.size * 3.2f, .5f, rgb(hues[theme][1]));
         spray(c.x, c.y, 34, 420, .7f, 9, theme);
         trauma = std::max(trauma, .4f);
+        break;
+    case Cue::Block:
+        if (!c.hostile) break;
+        // Splinters fly off the great shield of a foe. It bursts with the last blow.
+        for (int i = 0, n = int((c.size > 30 ? 26 : 5) * detail); i < n; ++i)
+            mote(c.x, c.y, turn + roll(-1.1f, 1.1f), roll(120, c.size > 30 ? 520 : 300), roll(.16f, c.size > 30 ? .6f : .3f), c.size > 30 ? 8 : 5,
+                 i % 3 ? rgb(0xa8d4ff) : WHITE, 160);
+        if (c.size > 30) ring(c.x, c.y, 120, .3f, rgb(0xbfe2ff));
         break;
     default: // Audio-only events.
         break;
