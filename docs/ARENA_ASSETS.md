@@ -54,3 +54,17 @@ Tờ `hero0` đến `hero6` và bản đuôi `e` có ô 72 × 60, 8 cột, 3 hà
 Số khung trong `frames.json` không cho biết các khung có phải một chuyển động hay không. `propFrame` trong `src/arena/Terrain.cpp` chỉ phát khung cho `meadowmill`, `gravelamp`, `hellbrazier`. Vật khác giữ một khung cố định theo vị trí. Khi thêm vật có chuyển động thật, thêm khóa vào hàm đó.
 
 Sprite quái, boss và lính đều vẽ mặt sang phải. `Enemy::faceLeft` quyết định khi nào lật hình. Cỡ quái đặt theo số điểm màn hình trên mỗi điểm ảnh trong `Art::foeHeight`.
+
+## Video xem mẫu sáu boss
+
+[draw_boss_video.py](../tools/draw_boss_video.py) dùng chung bộ cọ của mẫu dark fantasy để vẽ năm boss mới. Lãnh chúa tro tàn dùng hình đã duyệt. Các khung đứng và niệm chiêu giữ kích thước, tên tệp và số khung của bộ đang dùng trong game.
+
+Chế độ Dev `--boss-video` chọn một chiêu có sẵn cho từng boss rồi quay trực tiếp mô phỏng ở 24 FPS. Cảnh quay dùng sàn tối, tăng kích thước hiển thị của boss và đạn, giữ vùng va chạm hiện hành. Mỗi cảnh dài tám giây. Mẫu và video nằm trong `out/`.
+
+Chạy từ thư mục gốc với Python có Pillow, NumPy và imageio-ffmpeg, sau khi build cấu hình `KINGDOM_DEV=ON`. Chỉnh đường dẫn tệp thực thi cho khớp với thư mục build.
+
+```powershell
+python tools/draw_boss_video.py out/boss-video/art
+.\build\dev\Kingdom.exe --boss-video out/boss-video/art out/boss-video/frames
+python tools/encode_boss_video.py out/boss-video/frames out/boss-video
+```
