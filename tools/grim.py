@@ -27,6 +27,7 @@ RAMPS = {
     "redscale": "340e28 a03030 f08c50", "bluescale": "16204e 3a66b0 94d8f0", "demon": "2e0e26 8c2a30 e07848",
     "chitin": "241230 6a2c3c cc6c54", "amber": "3c1c22 a0602a eebc5c", "gore": "300a20 94203a f06a5c",
     "night": "141430 38386e 8480c0", "sinew": "40162e a84450 f0a08c", "rust": "2e1a24 8a4a34 d08a5a",
+    "deadwood": "1c1622 57463f a8906e", "crystal": "2a1458 7a48c0 e0b8ff",
 }
 
 

@@ -85,7 +85,7 @@ install(TARGETS Kingdom RUNTIME DESTINATION . COMPONENT Game)
 install(FILES data/arena.json data/music.json DESTINATION data COMPONENT Game)
 # Drawn for this project by tools/draw_maps.py, so these may ship.
 install(DIRECTORY assets_custom/maps assets_custom/items DESTINATION assets_custom COMPONENT Game)
-# Drawn for this project by tools/draw_foes.py, so these may ship.
+# Drawn for this project by tools/draw_monsters.py, draw_warband.py and others, so these may ship.
 install(DIRECTORY assets_custom/cast DESTINATION assets_custom COMPONENT Game)
 # CC0 art and drawings of this project, see tools/import_foes.py. Fallback for keys missing in cast.
 install(DIRECTORY assets_custom/foes DESTINATION assets_custom COMPONENT Game)

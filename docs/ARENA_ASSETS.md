@@ -7,7 +7,7 @@ Hai thư mục tham khảo do người dùng cung cấp được mở chỉ đ�
 - **[Tiny RPG Character Asset Pack 01 của Zerie](https://zerie.itch.io/tiny-rpg-character-asset-pack)** cung cấp chuyển động Soldier từ gói miễn phí trong `asset/`. Mã `Art::champion` thêm chùm lông mũ và áo choàng đỏ hoặc xanh theo khung chuyển động. Bản thử sử dụng khung 100×100.
 - **Hình tự vẽ** trong `src/arena/Sprites.cpp` gồm Nữ xạ thủ, Pháp sư lửa, dạng tiến hóa của cả ba loại lính, sáu biểu tượng kỹ năng anh hùng, cánh vàng và ngọn lửa. Chúng được viết bằng mã nên có mặt cả khi thiếu bộ hình cục bộ, và phân phối được cùng game.
 - **Sát thủ bóng đêm, Chiến tướng búa sấm, Bá tước máu, Thợ máy** được tự vẽ từ đầu trong `src/arena/HeroSprites.hpp`, gồm thân, chân, vũ khí, dạng tiến hóa, ụ súng, mìn, tên lửa và tám biểu tượng kỹ năng. Khóa sprite là `hero3` đến `hero6`, thêm đuôi `e` cho dạng tiến hóa. Vài cơ chế tham khảo ý tưởng nhân vật của Brotato, không dùng hình của game đó.
-- **Tướng, lính, quái, trùm phụ và mười boss** nằm trong `assets_custom/cast`, tự vẽ từ đầu bằng `tools/draw_heroes.py`, `tools/draw_foes.py` và `tools/draw_bosses.py`, dùng chung bộ cọ `tools/chibi.py`. Riêng quái thường, quái tinh anh (`tools/draw_monsters.py`), lính và trùm phụ (`tools/draw_warband.py`) vẽ bằng bộ cọ `tools/grim.py` (có khối, ánh sáng, chất liệu) theo phong cách dark fantasy. Bản tinh anh là tệp cùng tên thêm chữ `x`, game vẽ ở cùng cỡ điểm ảnh. Phong cách đầu to, thân ngắn, mảng màu phẳng, viền đậm lấy cảm hứng từ Soul Knight theo ý chủ dự án. Không chép, dò nét hay dùng tệp hình của game đó. Các hình này được đưa lên Git, đóng gói cùng game và được ưu tiên hơn hình cùng tên ở nơi khác. Hình chữ trong `Sprites.cpp` và `HeroSprites.hpp` chỉ còn là hình dự phòng.
+- **Tướng, lính, quái, trùm phụ và mười boss** nằm trong `assets_custom/cast`, tự vẽ từ đầu bằng `tools/draw_heroes.py` với bộ cọ `tools/chibi.py`. Riêng quái thường, quái tinh anh (`tools/draw_monsters.py`), lính và trùm phụ (`tools/draw_warband.py`), bốn boss phụ `boss6`–`boss9` (`tools/draw_subbosses.py`) vẽ bằng bộ cọ `tools/grim.py` (có khối, ánh sáng, chất liệu) theo phong cách dark fantasy. Bản tinh anh là tệp cùng tên thêm chữ `x`, game vẽ ở cùng cỡ điểm ảnh. Phong cách đầu to, thân ngắn, mảng màu phẳng, viền đậm lấy cảm hứng từ Soul Knight theo ý chủ dự án. Không chép, dò nét hay dùng tệp hình của game đó. Các hình này được đưa lên Git, đóng gói cùng game và được ưu tiên hơn hình cùng tên ở nơi khác. Hình chữ trong `Sprites.cpp` và `HeroSprites.hpp` chỉ còn là hình dự phòng.
 - **Dạng tiến hóa của anh hùng** (`hero<số>1` đến `4`), dạng biến thân (`hero<số>x`) và bảy vật phẩm (`item0` đến `item6`) nằm trong `assets_custom/heroes`, do `tools/draw_heroes.py` tự vẽ. Mỗi dạng là một dòng trong `FORMS`. Mỗi tấm có 8 cột, 3 hàng: đứng, đi, đánh. Ô 72×60, chân ở điểm (34, 52), mặt sang phải.
 - **Vật phẩm và biểu tượng** trong `assets_custom/items` do [tools/draw_items.py](../tools/draw_items.py) vẽ mới bằng các khối điểm ảnh, dùng cọ và bảng màu của [tools/chibi.py](../tools/chibi.py). Dùng Pillow và NumPy rồi chạy `python tools/draw_items.py` để xuất PNG cùng `frames.json`. Bộ hình gồm sáu cổ vật, bốn vũ khí phụ, ba thẻ phép, 14 thẻ kỹ năng, phước lành, ba rương, tim, nam châm, ba loại ngọc, xu, vàng và biểu tượng cây kỹ năng. Các nét viền đậm và mảng màu phẳng cùng phong cách với dàn tướng. Không sử dụng ảnh Soul Knight hay thư mục `assets_local/arena/ui`. CMake đóng gói bộ hình cho cả Windows và web.
 - **Sáu boss chính và kỵ sĩ kiểu dark fantasy** (`boss0` đến `boss5`, `boss0c` đến `boss5c`, `hero1`, `hero1e` trong `assets_custom/cast`) do [tools/draw_style_sample.py](../tools/draw_style_sample.py) và [tools/draw_boss_video.py](../tools/draw_boss_video.py) vẽ. Muốn vẽ lại, chạy `python tools/draw_boss_video.py out/boss-video/art` rồi chép các tệp này vào `assets_custom/cast`. `Art.cpp` phóng sáu boss lớn hơn 25%, vùng va chạm giữ nguyên. Đạn của địch trong phòng boss dùng `assets_custom/fx/orb.png`. Kỵ sĩ tiến hóa, sáu tướng khác, lính và boss phụ vẫn dùng hình cũ.
@@ -38,14 +38,14 @@ Các lệnh tạo ảnh cục bộ dưới `assets_local/arena` và `assets_loca
 
 ## Vẽ lại tướng, lính, quái, boss
 
-Cần Python có Pillow và NumPy. Ba lệnh đầu lưu bảng xem trước. Các lệnh sau ghi lại toàn bộ hình: `draw_foes.py` ghi boss chính, `draw_monsters.py` ghi quái thường và tinh anh, `draw_warband.py` ghi lính và trùm phụ (thêm chữ `c` là dáng ra chiêu).
+Cần Python có Pillow và NumPy. Ba lệnh đầu lưu bảng xem trước. Các lệnh sau ghi lại toàn bộ hình: `draw_subbosses.py` ghi bốn boss phụ, `draw_monsters.py` ghi quái thường và tinh anh, `draw_warband.py` ghi lính và trùm phụ (thêm chữ `c` là dáng ra chiêu).
 
 ```powershell
 python tools/draw_heroes.py --preview out/heroes.png 1 14 1x
 python tools/draw_monsters.py --preview out/foes.png slime bear bearx
-python tools/draw_bosses.py --preview out/bosses.png boss6 boss6c
+python tools/draw_subbosses.py --preview out/bosses.png boss6 boss6c
 python tools/draw_heroes.py
-python tools/draw_foes.py
+python tools/draw_subbosses.py
 python tools/draw_monsters.py
 python tools/draw_warband.py
 ```
