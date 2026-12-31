@@ -127,7 +127,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
                 later(.6f, [first](Run &r, Enemy &self) { r.perform(first, self); });
                 time += .6f;
             }
-            const float haste = b.period / 2.7f * (1 - .12f * float(rage(e)));
+            const float haste = b.period / 2.7f * (1 - .12f * float(rage(e))) / climb().tempo;
             bossClock_ = time + roll(.25f, .75f) * haste;
         }
         return e.speed * .35f;

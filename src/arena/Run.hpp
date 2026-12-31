@@ -611,12 +611,16 @@ class Run {
     int firstAttackers_{};
     // How much harder each stage of a campaign is made. Trials have their own scales.
     struct Climb {
-        float foe{1}, elite{1}, sub{1}, main{1}, haste{1};
+        float foe{1}, elite{1}, sub{1}, main{1}, haste{1}, tempo{1}; // Tempo shortens the pauses of bosses.
         int attackers{};
     };
     std::array<Climb, stageCount> climb_{};
     [[nodiscard]] Climb climb() const { return trial() ? Climb{} : climb_.at(progress.stage - 1); }
-    [[nodiscard]] float haste() const { return climb().haste * (hunted() ? firstHaste_ : 1); }
+    [[nodiscard]] float haste() const { return climb().haste * (hunted() ? firstHaste_ : pressed() ? pressure_[hero] : 1); }
+    // After the first stage a hero who can stand in a crowd draws a larger, quicker and heavier one.
+    [[nodiscard]] bool pressed() const { return progress.stage > 1 && !trial(); }
+    std::array<float, heroCount> pressure_{};
+    std::array<int, heroCount> pressers_{};
     bool revived_{}, cleared_{}, fallen_{};
     Deck entryDeck_; // As it was at this room's entrance.
     [[nodiscard]] Deck deck() const { return {cards, banned, locked, lockedStar, kills}; }
@@ -697,7 +701,7 @@ class Run {
     // Foes.cpp.
     void driveFoe(Enemy &enemy, float gap, float power, float &forward, float &strafe, float &look);
     int busy_{}; // Foes attacking right now. The rest wait for their turn.
-    [[nodiscard]] int crowd() const { return 4 + progress.stage / 2 + climb().attackers + (hunted() ? firstAttackers_ : 0); }
+    [[nodiscard]] int crowd() const { return 4 + progress.stage / 2 + climb().attackers + (hunted() ? firstAttackers_ : pressed() ? pressers_[hero] : 0); }
     float driveBoss(Enemy &enemy, Vec &toward, float &look); // Forward speed.
     bool driveCharge(Enemy &enemy, Vec &toward, float &forward, float &look);
     void readFoes(const std::filesystem::path &dataDir);

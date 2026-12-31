@@ -156,7 +156,7 @@ int main(int argc, char **argv) try {
     bool easy = false, hopeless = false, harsh = false;
     for (const int lag : {0, 15}) {
         // Three campaigns for each hero, or luck decides whether anybody beats a boss.
-        const int games = argc > 2 ? std::stoi(argv[2]) : lag ? Run::heroCount : 3 * Run::heroCount;
+        const int games = lag ? Run::heroCount : argc > 2 ? std::stoi(argv[2]) : 3 * Run::heroCount;
         std::array<int, 2 * stageCount> wins{}, first{};
         std::array<int, stageCount> cleared{};
         for (int done = 0; done < games; done += 4) { // Four at a time leave the computer usable.
@@ -175,7 +175,8 @@ int main(int argc, char **argv) try {
         }
         for (int s = 0; s < stageCount; ++s) {
             std::cout << (lag ? "Slow" : "Sharp") << ", stage " << s + 1 << " survival room: cleared within two tries by " << cleared[s] << "/" << games << '\n';
-            if (!lag) harsh |= 2 * cleared[s] < games;
+            // Later rooms are meant to take many tries, but nobody may meet a wall. The first one stays fair.
+            if (!lag) harsh |= s ? !cleared[s] : 2 * cleared[s] < games;
         }
         for (int s = 0; s < 2 * stageCount; ++s) {
             std::cout << (lag ? "Slow" : "Sharp") << ", stage " << s / 2 + 1 << (s % 2 ? " main boss" : " sub-boss") << ": beaten by " << wins[s] << "/" << games
@@ -185,7 +186,7 @@ int main(int argc, char **argv) try {
         }
     }
     check(!hopeless, "Nobody can dodge this boss with ordinary health");
-    check(!harsh, "Most heroes cannot survive a room even by dodging");
+    check(!harsh, "A survival room is out of reach even by dodging");
     check(!easy, "A boss falls too easily");
     return 0;
 } catch (const std::exception &error) {

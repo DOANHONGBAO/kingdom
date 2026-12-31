@@ -131,7 +131,7 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
             if (!(x >= .1f && x <= 10)) throw std::runtime_error("Invalid stage strength");
             return x;
         };
-        climb_[i] = {at("foe_health"), at("elite_health"), at("sub_health"), at("main_health"), at("haste"), stages.at("attackers").at(i)};
+        climb_[i] = {at("foe_health"), at("elite_health"), at("sub_health"), at("main_health"), at("haste"), at("boss_tempo"), stages.at("attackers").at(i)};
         if (climb_[i].attackers < 0 || climb_[i].attackers > 20) throw std::runtime_error("Invalid stage strength");
     }
     surgePeriod = integer(s, "surge_seconds", 3600);
@@ -204,6 +204,8 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         crowd_[i] = row.contains("crowd") ? positive(row, "crowd") : 1.f;
         firstCrowd_[i] = row.contains("first_crowd") ? positive(row, "first_crowd") : crowd_[i];
         firstDamage_[i] = row.contains("first_damage") ? positive(row, "first_damage") : 1.f;
+        pressure_[i] = row.contains("pressure") ? positive(row, "pressure") : 1.f;
+        pressers_[i] = row.contains("pressers") ? integer(row, "pressers", 20) : 0;
         // A hero with an arc cuts only to the front. The others turn all the way around.
         const float arc = row.value("arc", 0.f);
         if (!(arc >= 0 && arc <= 360)) throw std::runtime_error("Invalid blade arc");
@@ -1011,7 +1013,7 @@ void Run::hurt(float points, Vec push) {
     }
     // Percentages act over several blows: with 20% armor every fifth point is stopped.
     const float exposure = hazardAt(player.x, player.y) == Hazard::Rift ? 1.15f : 1.f;
-    chip_ += points * menace_ * armor_ * exposure;
+    chip_ += points * menace_ * armor_ * exposure * (pressed() && !bossRoom() ? pressure_[hero] : 1);
     const float loss = std::floor(chip_ + 1e-4f);
     chip_ -= loss;
     player.pushX = push.x * push_;
@@ -1075,7 +1077,7 @@ void Run::stun(Enemy &e, float scale) {
 
 void Run::wound(Enemy &e, float power, int card) {
     // Heroes who fight from afar thin out a pack faster. Bosses take the plain blow.
-    if (e.kind != Kind::Boss && card >= 0 && card == heroCard(hero)) power *= hunted() ? firstCrowd_[hero] : crowd_[hero];
+    if (e.kind != Kind::Boss && card >= 0 && card == heroCard(hero)) power *= pressed() || (trial() && !melee(hero)) ? crowd_[hero] : firstCrowd_[hero];
     strike(e, power, card);
     const float lift = kindred(card) ? elements_.kindred : 1;
     switch (element(card)) {

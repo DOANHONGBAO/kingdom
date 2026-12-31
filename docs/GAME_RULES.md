@@ -116,7 +116,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | B4 | Trùm phụ chỉ xuất hiện ở giữa đêm của vô tận và thử thách ngày. Hạ được thì rơi rương. Hết giờ mà chưa hạ thì vẫn qua đêm. | Đề xuất |
 | B5 | Lượt chơi đã thắng từ thời game có ba ải vẫn tính là đã thắng. Lượt đang chơi dở đi tiếp sang ải 4 sau boss thứ ba. | Đề xuất |
 | B6 | Qua mỗi ải, quái có thêm máu, tốc độ, số lượng và nhịp bắn. Sát thương tính theo thang máu nhỏ: quái thường 1, tinh anh 2, boss phụ 2–3, boss chính 2–7. | Trang, con số là đề xuất |
-| B7 | Từ ải 2, chiến dịch khó thêm theo từng ải: boss phụ nhiều máu hơn 15% đến 110%, boss chính tới 40%, quái thường và tinh anh dai hơn, ra đòn dày hơn. Chỉ số ở mục `spawn.stages` của `data/arena.json`. Không áp dụng cho thử thách. | Trang, con số là đề xuất |
+| B7 | Từ ải 2, chiến dịch khó hơn hẳn: boss phụ nhiều máu gấp 1,4 đến 3,6 lần, boss chính gấp 1,1 đến 2 lần, cả hai nghỉ giữa các chuỗi chiêu ngắn hơn. Quái thường và tinh anh dai hơn, ra đòn dày hơn. Tướng cận chiến bị nhiều quái đánh cùng lúc hơn, mỗi đòn ở phòng 1 đau hơn và sức đánh lên quái thường thấp hơn. Chỉ số ở `spawn.stages` và `pressure`, `pressers`, `crowd` của từng tướng trong `data/arena.json`. Không áp dụng cho thử thách. | Trang muốn game khó, con số là đề xuất |
 
 ## 4. Phần thưởng
 
@@ -137,7 +137,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | K2 | Hạ hết hộ vệ rồi chạm rương giữa sân để nhận vàng, một phước lành và 5 cấp. Pháo đài không cho đá tiến hóa. Vô tận và thử thách ngày chỉ cho vàng và phước lành. Hộ vệ không rơi đồ riêng. | Trang |
 | K3 | Phòng 1 của mỗi ải có hai rương gỗ từ giây 60 đến 255: một rương hồi 25% máu tối đa, một rương hút ngọc và vàng rời, thứ tự ngẫu nhiên. Ở vô tận và thử thách ngày, mỗi đêm có 60% cơ hội sinh một rương. Rương khám phá chưa mở không được tự thu khi hết giờ. | Trang, chi tiết là đề xuất |
 | K4 | Phòng 1 của mỗi ải luôn mở đúng một cổng bí mật ở vị trí ngẫu nhiên, trong 55 giây. Ở vô tận và thử thách ngày, cổng có 75% cơ hội mở mỗi đêm. | Trang, thời gian là đề xuất |
-| K5 | Ở ải 1 của chiến dịch, khi chơi tướng bắn xa (Nữ xạ thủ, Pháp sư lửa, Thợ máy), nhiều quái tấn công cùng lúc hơn và ra đòn dày hơn. Sức đánh cộng thêm lên quái thường của ba tướng này cũng thấp hơn các ải sau. Từ ải 2, Nữ xạ thủ và Pháp sư lửa đánh yếu hơn khoảng 12%, ở ải 1 giữ sức đánh cũ. Tướng cận chiến không bị ảnh hưởng. | Trang muốn ải 1 khó hơn, cách làm và chỉ số là đề xuất |
+| K5 | Ở ải 1 của chiến dịch, khi chơi tướng bắn xa (Nữ xạ thủ, Pháp sư lửa, Thợ máy), nhiều quái tấn công cùng lúc hơn và ra đòn dày hơn. Sức đánh cộng thêm lên quái thường của ba tướng này cũng thấp hơn các ải sau. Từ ải 2, Nữ xạ thủ và Pháp sư lửa đánh yếu hơn khoảng 12%, ở ải 1 giữ sức đánh cũ. Tướng cận chiến ở ải 1 không bị ảnh hưởng. | Trang muốn ải 1 khó hơn, cách làm và chỉ số là đề xuất |
 | K6 | Thụ vương mục rữa liên tục cho rễ trồi lên dưới chân người đứng xa, kể cả lúc nó đang mệt. Ở thanh máu thứ hai, rễ nhanh hơn và để lại vũng độc. Đứng gần thì không bị rễ đuổi. | Trang muốn boss phụ khó hơn, cách làm là đề xuất |
 
 ## 4c. Giao ước Nhật thực
