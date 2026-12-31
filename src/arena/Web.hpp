@@ -3,12 +3,12 @@
 #include <utility>
 namespace arena::web {
 // What the browser build does differently. On a desktop these do nothing.
-enum class Fetch { Loading, Ready, Failed };
+enum class Fetch { Loading, Ready };
 #ifdef __EMSCRIPTEN__
 constexpr bool on = true;
 void restore(const std::filesystem::path &folder); // Puts the saves of this browser into the folder.
 bool keep(const std::filesystem::path &file);      // Copies a written save to the browser at once.
-Fetch fetch(const std::filesystem::path &file);    // Downloads a file of the site on first use.
+Fetch fetch(const std::filesystem::path &file);    // Downloads a file of the site on first use, until it is there.
 std::pair<int, int> view();                        // Pixels of the page, at most 2560 by 1440.
 bool focused();
 // Asks the browser to keep the saves, and asks the player before the page closes on something that is lost with it.

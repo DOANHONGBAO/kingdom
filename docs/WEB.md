@@ -29,7 +29,7 @@ Mở `http://localhost:8000`. Mở thẳng tệp `index.html` thì trình duyệ
 
 - **Hình:** chỉ gồm tệp có trong repo. `CMakeLists.txt` kê từng thư mục được đóng gói và [web_smoke.mjs](../tests/web_smoke.mjs) báo lỗi nếu có tệp lạ. Phông VT323 thay cho phông của Windows.
 - **Tiến trình:** lưu trong `localStorage` của trình duyệt ngay khi game ghi tệp. Xóa dữ liệu trang hoặc đổi máy, đổi trình duyệt, đổi tên miền thì không còn tiến trình cũ. Trận trong phòng thường ghi 5 giây một lần và lúc trang bị ẩn hoặc đóng, mở lại thì đánh tiếp. Phòng boss và thử thách không giữ trận, nên trình duyệt hỏi lại trước khi đóng. Không lưu địa chỉ IP của người chơi. Tiến trình nằm ở các khóa `kingdom2/…`, riêng cài đặt ở `kingdom/arena-settings.json`. Ngày 31/12/2026 toàn bộ người chơi được đưa về từ đầu bằng cách đổi từ `kingdom/` sang `kingdom2/`; dữ liệu cũ còn trong trình duyệt nhưng game không đọc. Muốn reset lần nữa thì tăng số này trong `Web.cpp` và `web_smoke.mjs`. Lịch sử chơi ghi 10 giây một lần.
-- **Nhạc:** trình duyệt chỉ cho phát sau lần nhấp hoặc nhấn phím đầu tiên. Mỗi bản nhạc được tải khi cần, không nằm trong lần tải đầu.
+- **Nhạc:** trình duyệt chỉ cho phát sau lần nhấp hoặc nhấn phím đầu tiên. Mỗi bản nhạc được tải khi cần, không nằm trong lần tải đầu. Trong lúc bản mới chưa tải xong thì bản cũ phát tiếp, tải lỗi thì tự thử lại.
 - **Hiệu ứng âm thanh** nằm trong `index.data` để phát ngay khi có sự kiện trong trận. Trình duyệt cho phát âm thanh sau lần tương tác đầu tiên.
 - **Màn hình:** tốc độ khung hình theo màn hình, kích thước theo cửa sổ, tối đa 2560 × 1440.
 - **Phím:** cần bàn phím, chưa có điều khiển cảm ứng. Ctrl + 1 / 2 / 3 bị trình duyệt giữ để đổi tab, nên loại thẻ bằng dấu X trên thẻ.
