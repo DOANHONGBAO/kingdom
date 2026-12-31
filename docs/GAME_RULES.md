@@ -116,7 +116,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | B4 | Trùm phụ chỉ xuất hiện ở giữa đêm của vô tận và thử thách ngày. Hạ được thì rơi rương. Hết giờ mà chưa hạ thì vẫn qua đêm. | Đề xuất |
 | B5 | Lượt chơi đã thắng từ thời game có ba ải vẫn tính là đã thắng. Lượt đang chơi dở đi tiếp sang ải 4 sau boss thứ ba. | Đề xuất |
 | B6 | Qua mỗi ải, quái có thêm máu, tốc độ, số lượng và nhịp bắn. Sát thương tính theo thang máu nhỏ: quái thường 1, tinh anh 2, boss phụ 2–3, boss chính 2–7. | Trang, con số là đề xuất |
-| B7 | Từ ải 2, chiến dịch khó hơn hẳn: boss phụ nhiều máu gấp 1,4 đến 3,6 lần, boss chính gấp 1,1 đến 2 lần, cả hai nghỉ giữa các chuỗi chiêu ngắn hơn. Quái thường và tinh anh dai hơn, ra đòn dày hơn. Tướng cận chiến bị nhiều quái đánh cùng lúc hơn, mỗi đòn ở phòng 1 đau hơn và sức đánh lên quái thường thấp hơn. Chỉ số ở `spawn.stages` và `pressure`, `pressers`, `crowd` của từng tướng trong `data/arena.json`. Không áp dụng cho thử thách. | Trang muốn game khó, con số là đề xuất |
+| B7 | Từ ải 2, chiến dịch khó hơn hẳn: boss phụ nhiều máu gấp 1,35 đến 4 lần, boss chính gấp 1,1 đến 2 lần, cả hai nghỉ giữa các chuỗi chiêu ngắn hơn. Quái thường và tinh anh dai hơn, ra đòn dày hơn. Tướng cận chiến bị nhiều quái đánh cùng lúc hơn, mỗi đòn ở phòng 1 đau hơn và sức đánh lên quái thường thấp hơn. Chỉ số ở `spawn.stages` và `pressure`, `pressers`, `crowd` của từng tướng trong `data/arena.json`. Không áp dụng cho thử thách. Mục tiêu cho ải 2 đến 6: máy né đòn tức thì, thẻ 3 sao, không dùng đá, thắng ngay lần đầu khoảng 60% với boss phụ và 30% với boss chính. | Trang đặt mục tiêu, các chỉ số là đề xuất |
 
 ## 4. Phần thưởng
 
