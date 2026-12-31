@@ -46,7 +46,9 @@ void Art::figureIn(int id, int look, bool evolved, Rectangle box, float size, in
         return;
     }
     const float w = std::min(cellW, std::floor(box.width / size)), h = std::min(cellH, std::floor(box.height / size));
-    const float x = std::clamp(midX + 1 - w / 2, 0.f, cellW - w), y = std::clamp(31 - h / 2, 0.f, cellH - h);
+    const float x = std::clamp(midX + 1 - w / 2, 0.f, cellW - w);
+    float y = std::clamp(31 - h / 2, 0.f, cellH - h);
+    if (const auto it = crowns.find(key); it != crowns.end()) y = std::clamp(float(it->second) - 2, 0.f, y);
     DrawTexturePro(images.at(key).tex, {cellW * float(frame) + std::floor(x), std::floor(y), w, h},
                    {std::round(mid.x - w * size / 2), std::round(mid.y - h * size / 2), w * size, h * size}, {}, 0, WHITE);
 }

@@ -55,7 +55,7 @@ class Figure(Canvas):
         self.flat(self.line(self.point(*start), self.point(*end), width), color)
 
 
-def knight(c, walk=0, attack=False):
+def knight(c, walk=0, attack=False, weapon=True):
     # The blue cape flares behind the bright steel silhouette.
     sway = walk * .6
     c.shape([(32, 39), (53, 42), (47, 66), (34+sway, 80), (25+sway, 90),
@@ -82,6 +82,8 @@ def knight(c, walk=0, attack=False):
     c.mark("2e4680", (20, 57), (26, 54), (32, 59), (28, 69), (25, 73), (18, 66))
     c.mark("f2d797", (25, 57), (29, 62), (25, 68), (22, 63))
     c.shape([(56, 54), (64, 55), (72, 57), (69, 65), (61, 65), (55, 61)], "heroSteel")
+    if not weapon:
+        return
     hand = c.point(69, 61)
     end = c.point(91 if attack else 87, 47 if attack else 29)
     c.flat(c.line(hand, end, 2), INK)
