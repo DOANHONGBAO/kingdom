@@ -67,29 +67,7 @@ enum class Skill {
     Lattice, // Parallel rays, then rays across them.
     Spears,  // Rays from all around, ahead of the hero.
     Eclipse, // One safe circle, and it walks.
-    Dark,    // The light goes out for a while.
-    Embers,    // Ash soldiers that run at the hero and burst. Close to the boss the burst stuns it.
-    Echo,      // A shadow elsewhere repeats every blow a moment later.
-    Tentacles, // Stand in a circle and shoot rings. Each leaves a pool.
-    Ray,       // One great ray sweeps a third of the field, and leaves the boss without its pools.
-    Sink,      // Goes under and comes up in one of three pools.
-    Toll,      // Three rings of large shots, each through the gaps of the last.
-    Scythe,    // The blade flies on its own.
-    Hunt,      // Unseen, it rushes once, twice and three times.
-    Burrow,    // A trail runs at the hero, then the boss breaks out. A miss leaves it stuck.
-    Pillars,   // Rings of 6, 10 and 14 blasts with one way out of each.
-    Pit,       // Sand drags the hero in while two trails run at him. One is empty.
-    Flyby,     // Leaves, then crosses the arena along one of two marked lanes.
-    Breath,    // A ray that ice stops, and breaks.
-    Loom,      // A net of rays stands still, then turns around the middle.
-    Pursuit,   // Darts from behind the hero.
-    Roots,     // Blasts that follow his steps.
-    Eggs,      // Hatch, unless smashed in time.
-    Web,       // Three threads close around the hero.
-    Cuts,      // Lanes drawn one by one that burst together.
-    Rows,      // Rocks fall in rows, with one row free.
-    Blobs,     // Chase the hero, then go home and heal the boss.
-    Clash      // Both bodies rush at the hero. If they meet, both reel.
+    Dark     // The light goes out for a while.
 };
 using Cast = std::vector<Skill>; // Skills used together.
 struct Boss {
@@ -100,7 +78,6 @@ struct Boss {
     std::string twin;   // Sprite of its second body. Its own if empty.
     int pool{};         // Pool::Kind its blows leave behind, or 0.
     bool rooted{};      // Does not walk until its first bar is empty.
-    bool drinks{};      // Blows of the hero heal it while it guards.
 };
 // Heroes, their skills and soldiers each belong to one element. Spells and artifacts have none.
 enum class Element { None, Fire, Ice, Storm };
@@ -148,9 +125,7 @@ struct Enemy {
     int chief{-1}; // Index into Run::bosses, or -1 for the boss of the stage.
     bool small{};  // Half of a split foe or a ward. Leaves nothing behind.
     // A helper of the boss: crawls to it, waits to burst, only looks like it, or fights beside it.
-    // Or runs at him and bursts, shoots from the ground, flies as a blade, hatches, or chases and goes home to heal.
-    enum Role { Plain, Leech, Block, Decoy, Second, Ashling, Tendril, Scythe, Egg, Blob } role{};
-    [[nodiscard]] bool shares() const { return role == Second || role == Scythe; } // One life with the boss.
+    enum Role { Plain, Leech, Block, Decoy, Second } role{};
     float armor{}, maxArmor{}; // Takes the blows first.
     bool ward{};   // A standing stone. Its boss takes a tenth of all damage while one stands.
     int wrath{};   // Phase of a boss.
@@ -162,7 +137,6 @@ struct Enemy {
     float tell{}, tellSpan{}; // Gathers for the next attack. The last quarter second glows.
     float tired{};            // Worn out: stands still and takes half more damage.
     float guard{};            // Shrugs off nine tenths of all damage.
-    float hidden{};           // Seconds in which only its eyes show.
     float orbit{-1};          // Angle of a companion around its boss, or -1.
     // Last volley of the stars, the timed skill and the dash skill that struck it, and how often.
     std::array<int, 3> volley{}, struck{};
@@ -214,12 +188,6 @@ struct Beam {
     float x{}, y{}, angle{}, spin{}, warn{}, life{}, damage{};
     float half{15};   // Half its width.
     bool pinned{};    // Stays where it was cast.
-    enum Look { Ray, Lane, Rocks, Cut, Silk, Ice } look{};
-    bool fake{};      // Fades half a second before it would strike.
-    float hold{};     // A net stands so long before it turns around its pivot.
-    bool net{};
-    Vec pivot{};
-    float reach{length}; // Ice in its way ends it early.
     static constexpr float length = 1300;
 };
 // When it closes, everybody outside all of them is struck.
@@ -375,13 +343,6 @@ class Run {
     std::vector<Pool> pools;
     std::vector<Wave> waves;
     float dark{}; // Seconds without light.
-    float shadeTime{}; // While the echo of the boss stands at shade.
-    Vec shade{};
-    float trailTime{}; // While something digs. The second trail is empty.
-    bool twoTrails{};
-    Vec falseTrail{};
-    float pitTime{};
-    Vec pit{};
     struct Arena { // Closed around the hero and the boss. No radius, no wall.
         float x{}, y{}, radius{};
     } arena;
@@ -683,25 +644,19 @@ class Run {
     struct Step {
         float time{};
         std::function<void(Run &, Enemy &)> act; // Must not add enemies. The caller iterates them.
-        bool echo{};
     };
     std::vector<Step> script_; // What the boss still does.
     std::mt19937 brawl_;       // Its choices, apart from every other stream.
     int combo_{}, cast_{-1}; // Skills left in the chain, and the last cast.
     bool fresh_{}, frosted_{}; // A new bar opens with its new skill. Blocks of ice stand.
-    float healed_{}, rite_{}, riteHp_{}, reeled_{};
-    bool echoing_{}, mooned_{}, shrunk_{};
-    void mend(float share);                                   // Heals the boss, within its bar and little in all.
-    void reel(Enemy &lord, float seconds, const char *text); // The hero earned an opening. Not twice in a row.
-    void dig(Enemy &enemy, float seconds, bool two);
-    void lastWish(const Enemy &helper);
+    float healed_{}, rite_{}, riteHp_{};
     [[nodiscard]] int rage(const Enemy &enemy) const { return enemy.wrath * 3 / int(bossOf(enemy).phases.size()); } // 0 to 2.
     void helper(Enemy::Role role, Vec at, float hp, float radius);
     void driveHelper(Enemy &enemy);
 
     float strafeClock_{}, pull_{}, gale_{};
     Vec wind_{};
-    void later(float time, std::function<void(Run &, Enemy &)> act) { script_.push_back({time, std::move(act), echoing_}); }
+    void later(float time, std::function<void(Run &, Enemy &)> act) { script_.push_back({time, std::move(act)}); }
     void runScript(Enemy &enemy);
     void pickCast(Enemy &enemy);
     float perform(Skill skill, Enemy &enemy); // Returns how long it lasts.
