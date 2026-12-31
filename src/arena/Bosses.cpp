@@ -12,6 +12,14 @@ constexpr float dt = 1.f / 60.f;
 constexpr float circle = 2 * std::numbers::pi_v<float>;
 constexpr std::size_t maxWarnings = 70, maxPools = 26;
 float length(float x, float y) { return std::max(.001f, std::hypot(x, y)); }
+// Struck with the body or a weapon. The rest is called or shot.
+bool bodily(Skill s) {
+    switch (s) {
+    case Skill::Fissure: case Skill::Cross: case Skill::Rush: case Skill::Pincer: case Skill::Slam: case Skill::Blink: case Skill::Blades:
+    case Skill::Shatter: case Skill::Quake: case Skill::Sweep: case Skill::Checker: case Skill::InOut: case Skill::Dive: case Skill::Lances: return true;
+    default: return false;
+    }
+}
 } // namespace
 
 Vec Run::ahead(float seconds) const {
@@ -77,6 +85,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
     const Boss &b = bossOf(e);
     const int phases = int(b.phases.size());
     e.guard = std::max(0.f, e.guard - dt);
+    e.strike = std::max(0.f, e.strike - dt);
     if (e.shift > 0) { // Gathers itself, untouchable, then goes on harder.
         e.shift -= dt;
         return 0;
@@ -84,7 +93,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
     if (e.wrath + 1 < phases && e.hp <= e.maxHp * (1 - float(e.wrath + 1) / float(phases)) + 1) {
         ++e.wrath;
         e.shift = 1.5f;
-        e.cast = e.charge = e.tell = e.tired = e.guard = 0;
+        e.cast = e.charge = e.tell = e.tired = e.guard = e.strike = 0;
         rushes_ = combo_ = 0;
         cast_ = -1;
         bossClock_ = .4f;
@@ -127,6 +136,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
                 later(.6f, [first](Run &r, Enemy &self) { r.perform(first, self); });
                 time += .6f;
             }
+            e.strike = e.strikeSpan = std::max(.45f, time);
             const float haste = b.period / 2.7f * (1 - .12f * float(rage(e))) / climb().tempo;
             bossClock_ = time + roll(.25f, .75f) * haste;
         }
@@ -193,6 +203,7 @@ void Run::pickCast(Enemy &e) {
     }
     cast_ = fresh_ ? 0 : std::discrete_distribution<int>(odds.begin(), odds.end())(brawl_);
     fresh_ = false;
+    e.bodily = bodily(casts[cast_].front());
     // Mostly a short breath. Now and then it holds the pose, and whoever dashes early is caught.
     e.tell = e.tellSpan = roll(0, 1) < .25f ? roll(.85f, 1.3f) : roll(.45f, .6f);
     cue({Cue::Cast, e.x, e.y, 1, 0, e.radius, -1, true});

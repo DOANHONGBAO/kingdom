@@ -137,6 +137,8 @@ struct Enemy {
     float tell{}, tellSpan{}; // Gathers for the next attack. The last quarter second glows.
     float tired{};            // Worn out: stands still and takes half more damage.
     float guard{};            // Shrugs off nine tenths of all damage.
+    bool bodily{};            // Its attack is a blow of the body, not a spell. Only the drawing asks.
+    float strike{}, strikeSpan{}; // The attack is under way. Only the drawing asks.
     float orbit{-1};          // Angle of a companion around its boss, or -1.
     // Last volley of the stars, the timed skill and the dash skill that struck it, and how often.
     std::array<int, 3> volley{}, struck{};

@@ -45,6 +45,7 @@ void Art::loadSet(const fs::path &dir) {
 Art::Art(const fs::path &dir, const fs::path &maps) {
     // The first sprite of a name wins, so the game's own cast comes before a local set.
     loadSet(maps.parent_path() / "cast");
+    lordDir = maps.parent_path() / "bosses";
     for (const auto &[key, sprite] : images)
         cast.insert(key);
     loadSet(maps.parent_path() / "items");
@@ -89,6 +90,9 @@ Art::Art(const fs::path &dir, const fs::path &maps) {
 Art::~Art() {
     if (ground.id) UnloadTexture(ground);
     if (veil.id) UnloadTexture(veil);
+    for (auto &[key, sheets] : lords)
+        for (auto &tex : sheets)
+            UnloadTexture(tex);
     for (auto &[key, img] : images)
         UnloadTexture(img.tex);
     if (font.texture.id == pixel.texture.id) font = title = GetFontDefault();
@@ -139,6 +143,7 @@ void Art::prepare(const Run &r) {
 }
 void Art::field(const Run &r, float t) {
     prepare(r);
+    summon(r);
     auto c = r.cameraCenter();
     DrawTextureEx(ground, {r.left, r.top}, 0, 4, WHITE);
     const int stage = r.progress.stage - 1;
@@ -291,15 +296,15 @@ void Art::shot(const Shot &s, float t) const {
 }
 // Drawn by sprite pixel, because a common height shrinks the tall sprites to half the detail of the rest.
 // The six main bosses stand larger than the rest of the cast. Their hit circles stay the same.
-static float bossZoom(const std::string &key) {
-    return key.starts_with("boss") && key.size() > 4 && key[4] < '6' ? 2.5f : 2.f;
+static float bossZoom(const Art &art, const std::string &key) {
+    return !art.staged(key) && key.starts_with("boss") && key.size() > 4 && key[4] < '6' ? 2.5f : 2.f;
 }
 float Art::foeHeight(const Run &r, const Enemy &e) const {
     static constexpr float zoom[]{2.5f, 3, 3, 3, 3, 4, 2, 2, 3};
     const std::string key = foeKey(r, e);
     if (e.ward) return 1.5f * size(key).y;
     // The cast is drawn in whole pixels, like the heroes. Elites stand half again as tall.
-    if (drawn(key) && e.kind == Kind::Boss) return std::round(size(key).y * bossZoom(key));
+    if (drawn(key) && e.kind == Kind::Boss) return std::round(size(key).y * bossZoom(*this, key));
     if (drawn(key)) return size(key).y * (e.kind != Kind::Boss && e.affix != Affix::None && !key.ends_with('x') ? 3.f : e.small && !e.role ? 1.5f : 2.f);
     if (e.kind == Kind::Boss || e.role) {
         const float scale = e.role ? 3.f : r.bossOf(e).zoom;
@@ -411,6 +416,8 @@ void Art::actors(const Run &r, float t) const {
         float tall;
         int frame;
         bool flip;
+        const Enemy *lord; // Drawn from its own sheet.
+        float squash;
     };
     std::vector<Lit> struck;
     for (auto &e : r.enemies) {
@@ -424,12 +431,14 @@ void Art::actors(const Run &r, float t) const {
         auto key = foeKey(r, e);
         float h = foeHeight(r, e);
         const bool cast = drawn(key); // Cut to the drawing, feet at the edge.
-        float y = std::round(e.y - (big ? h * .14f : 0)); // A boss towers over its unchanged hit circle.
+        const bool acts = staged(key); // Has a sheet of poses.
+        // A boss towers over its unchanged hit circle.
+        float y = std::round(acts ? e.y + std::min(84.f, h * .36f) - h / 2 : e.y - (big ? h * .14f : 0)), squash = 1;
         if (e.hop > 0) y -= std::round((big ? 120.f : 46.f) * std::sin(PI * (1 - e.hop / e.hopSpan)));
-        if (big && has(key + "c") && (e.tell > 0 || e.cast > 0 || e.guard > 0)) { // The pose while he calls an attack.
+        if (big && !acts && has(key + "c") && (e.tell > 0 || e.cast > 0 || e.guard > 0)) { // The pose while he calls an attack.
             const float feet = y + h / 2;
             key += "c";
-            h = std::round(bossZoom(key) * size(key).y);
+            h = std::round(bossZoom(*this, key) * size(key).y);
             y = std::round(feet - h / 2);
         }
         if (cast && e.age < .4f) { // It rises out of a glowing seal.
@@ -437,17 +446,19 @@ void Art::actors(const Run &r, float t) const {
             DrawEllipse(int(e.x), int(low), wide, wide * .36f, Fade(rgb(0xff4a62), .5f * (1 - k)));
             DrawEllipse(int(e.x), int(low), wide * .6f, wide * .22f, Fade(rgb(0xffd9a0), .8f * (1 - k)));
             DrawRectangleGradientV(int(e.x - wide * .5f), int(low - h * 1.1f), int(wide), int(h * 1.1f), Fade(rgb(0xff4a62), 0), Fade(rgb(0xff8a6a), .5f * (1 - k)));
-            h = std::round(h * (.35f + .65f * k));
+            squash = .35f + .65f * k;
+            h = std::round(h * squash);
             y = low + 3 - h / 2;
         }
         const float girth = cast ? std::min(big ? 88.f : 60.f, size(key).x / size(key).y * h * .36f)
                                  : std::min(h * .43f, e.radius * 1.25f);
         if (e.role != Enemy::Decoy && e.hop <= 0) // A copy has no shadow.
             DrawEllipse(int(e.x), int(y + (cast ? h * .5f - 3 : h * .39f)), girth, cast ? girth * .3f : h * .14f, Fade(BLACK, .35f));
-        draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft,
-             e.role ? Fade(rgb(0xc9a6ff), e.role == Enemy::Decoy ? .8f : 1.f) : e.flash > 0 && !cast ? rgb(0xff957c) : e.chill > 0 ? rgb(0x8ccfff) : WHITE);
-        if (big) mood(e, y, h, t);
-        if (e.flash > 0 && cast) struck.push_back({key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft});
+        const Color tint = e.role ? Fade(rgb(0xc9a6ff), e.role == Enemy::Decoy ? .8f : 1.f) : e.flash > 0 && !cast ? rgb(0xff957c) : e.chill > 0 ? rgb(0x8ccfff) : WHITE;
+        if (acts) lord(key, r, e, {e.x, y + h / 2}, 2, squash, tint);
+        else draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft, tint);
+        if (big) mood(e, acts ? y + h * .1f : y, acts ? h * .8f : h, t);
+        if (e.flash > 0 && cast) struck.push_back({key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft, acts ? &e : nullptr, squash});
         if (e.chill > 0) // Ice clings to the feet.
             for (int k = -1; k <= 1; ++k) {
                 const float x = std::round(e.x + k * h * .2f), foot = std::round(y + h * .42f);
@@ -481,7 +492,8 @@ void Art::actors(const Run &r, float t) const {
     if (!struck.empty()) {
         BeginBlendMode(BLEND_ADDITIVE);
         for (auto &s : struck)
-            draw(s.key, s.at, s.tall, s.frame, s.flip, rgb(0xffe0d0));
+            if (s.lord) lord(s.key, r, *s.lord, {s.at.x, s.at.y + s.tall / 2}, 2, s.squash, Fade(rgb(0xffe0d0), .55f));
+            else draw(s.key, s.at, s.tall, s.frame, s.flip, rgb(0xffe0d0));
         EndBlendMode();
     }
     // Soldiers lower on the screen stand in front.
