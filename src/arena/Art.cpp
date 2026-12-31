@@ -54,6 +54,7 @@ Art::Art(const fs::path &dir, const fs::path &maps) {
     if (const auto forms = maps.parent_path() / "heroes"; fs::is_directory(forms)) // Drawn by tools/draw_heroes.py.
         for (auto &file : fs::directory_iterator(forms))
             if (file.path().extension() == ".png") load(file.path(), 1);
+    load(maps.parent_path() / "fx/orb.png", 1);
     load(dir.parent_path() / "tiny/soldier.png", 1);
     paintOriginals();
     auto fonts = fs::path(std::getenv("WINDIR") ? std::getenv("WINDIR") : "C:/Windows") / "Fonts";
@@ -289,11 +290,16 @@ void Art::shot(const Shot &s, float t) const {
     }
 }
 // Drawn by sprite pixel, because a common height shrinks the tall sprites to half the detail of the rest.
+// The six main bosses stand larger than the rest of the cast. Their hit circles stay the same.
+static float bossZoom(const std::string &key) {
+    return key.starts_with("boss") && key.size() > 4 && key[4] < '6' ? 2.5f : 2.f;
+}
 float Art::foeHeight(const Run &r, const Enemy &e) const {
     static constexpr float zoom[]{2.5f, 3, 3, 3, 3, 4, 2, 2, 3};
     const std::string key = foeKey(r, e);
     if (e.ward) return 1.5f * size(key).y;
     // The cast is drawn in whole pixels, like the heroes. Elites stand half again as tall.
+    if (drawn(key) && e.kind == Kind::Boss) return std::round(size(key).y * bossZoom(key));
     if (drawn(key)) return size(key).y * (e.kind != Kind::Boss && e.affix != Affix::None && !key.ends_with('x') ? 3.f : e.small && !e.role ? 1.5f : 2.f);
     if (e.kind == Kind::Boss || e.role) {
         const float scale = e.role ? 3.f : r.bossOf(e).zoom;
@@ -423,7 +429,7 @@ void Art::actors(const Run &r, float t) const {
         if (big && has(key + "c") && (e.tell > 0 || e.cast > 0 || e.guard > 0)) { // The pose while he calls an attack.
             const float feet = y + h / 2;
             key += "c";
-            h = 2 * size(key).y;
+            h = std::round(bossZoom(key) * size(key).y);
             y = std::round(feet - h / 2);
         }
         if (cast && e.age < .4f) { // It rises out of a glowing seal.
@@ -524,6 +530,12 @@ void Art::actors(const Run &r, float t) const {
             Shot look = s;
             if (look.card >= 14) look.card = Run::ownerOf(s.card) == 6 ? s.card : Run::heroCard(r.hero); // The mirror and hero skills copy the hero's weapon.
             shot(look, t);
+            continue;
+        }
+        if (s.hostile && r.bossRoom() && has("orb")) { // Red with a white rim, so that it stands out on every floor.
+            const float wide = std::clamp(s.radius * 3.5f, 35.f, 64.f);
+            DrawCircleGradient(int(s.x), int(s.y), wide * .82f, {225, 38, 59, 132}, BLANK);
+            draw("orb", {s.x, s.y}, wide, 0, false);
             continue;
         }
         if (s.hostile && fx.ready()) {
