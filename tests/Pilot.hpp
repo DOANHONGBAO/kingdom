@@ -10,6 +10,27 @@ namespace pilot {
 using namespace arena;
 constexpr float circle = 2 * std::numbers::pi_v<float>;
 
+// Set for a pilot that also walks to forts, gates and chests, as a player after every reward would.
+inline bool looting = false;
+
+// The nearest reward on the field, or nothing.
+inline bool prize(const Run &r, Vec &at) {
+    float best = 1e9f;
+    auto offer = [&](float x, float y, float bias) {
+        const float gap = std::hypot(x - r.player.x, y - r.player.y) + bias;
+        if (gap < best) best = gap, at = {x, y};
+    };
+    if (r.fort.state == FortState::Unlocked) offer(r.fort.x, r.fort.y, -2000);
+    if (r.portal.open) offer(r.portal.x, r.portal.y, -1000);
+    for (const auto &d : r.drops)
+        if (d.chest) offer(d.x, d.y, -1000);
+    for (const auto &s : r.supplies)
+        if (s.magnet || r.player.hp < r.player.maxHp) offer(s.x, s.y, 0);
+    // Wait for a few levels before the guards.
+    if (r.fort.state == FortState::Fighting || (r.fort.state == FortState::Sealed && r.journal.level >= 6)) offer(r.fort.x, r.fort.y, 1000);
+    return best < 1e8f;
+}
+
 struct Move {
     float dx{}, dy{};
     bool dash{};
@@ -79,7 +100,12 @@ inline float danger(const Run &r, float vx, float vy, float reach) {
             tx = lord->x;
             ty = lord->y;
         }
-        if (near < 1e8f || lord) cost += .06f * std::abs(std::hypot(tx - x, ty - y) - reach);
+        Vec goal;
+        if (looting && !lord && !r.bossRoom() && prize(r, goal)) {
+            const float gap = std::hypot(goal.x - x, goal.y - y);
+            // Circle the guards instead of standing between them.
+            cost += .05f * (r.fort.state == FortState::Fighting && goal.x == r.fort.x && goal.y == r.fort.y ? std::abs(gap - 260) : gap);
+        } else if (near < 1e8f || lord) cost += .06f * std::abs(std::hypot(tx - x, ty - y) - reach);
         else if (!r.gems.empty()) { // Nobody to fight up close, so gather experience.
             float best = 1e9f;
             for (const auto &g : r.gems)

@@ -41,7 +41,10 @@
   },
   "exploration": {
     "supply_chance": 0.60, "supply_min_seconds": 60, "supply_max_seconds": 255, "heal_fraction": 0.25,
-    "guard_hp": 2.5, "guard_damage": 1.6, "fort_gold": 30
+    "guard_hp": 2.5,
+    "first_guard_hp": 0.6, "guard_damage": 1.6, "fort_gold": 30,
+    "fort_levels": 3,
+    "fort_item_chance": 0.35
   },
   "modes": {
     "eclipse": { "enemy_hp": 0.1, "enemy_damage": 0.06 },

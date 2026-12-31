@@ -981,28 +981,30 @@ void exploration() {
         r.addCard(id);
         rule(r.allies.size() == 1 && r.allies[0].star == 2, "L1 three recruits make one silver soldier");
     }
-    int seen = 0, earliest = 300, latest = 0;
+    int earliest = 300, latest = 0;
     bool valid = true;
     for (unsigned seed = 1; seed <= 12; ++seed) {
         Run run = playing(seed);
-        int count = 0;
+        int count = 0, kinds = 0, gates = 0;
         for (int i = 0; i < 18000; ++i) {
             run.enemies.clear();
+            gates += run.portal.open;
+            run.portal = {};
             run.tick();
             if (run.supplies.empty()) continue;
             const auto &s = run.supplies.front();
-            valid &= run.fort.state == FortState::Absent && s.x >= run.left && s.x <= run.right &&
+            valid &= run.fort.state == FortState::Sealed && s.x >= run.left && s.x <= run.right &&
                      s.y >= run.top && s.y <= run.bottom && run.supplies.size() == 1;
             earliest = std::min(earliest, int(run.elapsed));
             latest = std::max(latest, int(run.elapsed));
             ++count;
+            kinds |= 1 << s.magnet;
             run.supplies.clear(); // Even an immediately opened chest must never respawn.
         }
-        valid &= count <= 1;
-        seen += count;
+        valid &= count == 2 && kinds == 3 && gates == 1;
     }
-    rule(valid && seen > 1 && seen < 12 && earliest >= 60 && latest <= 255 && earliest != latest,
-         "K3 zero or one supply at a random time, inside the arena");
+    rule(valid && earliest >= 60 && latest <= 255 && latest - earliest > 60,
+         "K3 one supply of each kind at random times inside the arena, K4 one secret gate");
     Run r = playing();
     r.supplies = {{r.player.x, r.player.y, false}};
     r.tick();
@@ -1020,9 +1022,20 @@ void exploration() {
     rule(r.supplies.empty() && r.gems.empty() && r.journal.level == 5 && r.journal.xp == 4 &&
              r.phase == Phase::Cards && r.drops.size() == 1 && r.drops[0].chest && r.journal.shards == 1,
          "K3 magnet grants XP and loose gold, leaves elite chests alone");
+    std::array<float, 2> guard{};
+    for (int stage : {1, 2}) {
+        r = Run(data, 2026);
+        r.progress.stage = stage;
+        rule(r.resume({}, 1) && r.fort.state == FortState::Sealed, "K1 guarded fort in every stage");
+        r.player.x = r.fort.x;
+        r.player.y = r.fort.y + 250;
+        r.tick();
+        guard[stage - 1] = r.enemies.empty() ? 0 : r.enemies.back().maxHp;
+    }
+    rule(guard[0] > 0 && guard[1] > 2 * guard[0], "K1 lighter guards in the first stage");
     r = Run(data, 2026);
     r.progress.stage = 2;
-    rule(r.resume({}, 1) && r.fort.state == FortState::Sealed, "K1 guarded fort from the second stage on");
+    rule(r.resume({}, 1), "K1 second stage opens");
     auto &f = r.fort;
     r.player.x = f.x;
     r.player.y = f.y + 250;
@@ -1048,6 +1061,26 @@ void exploration() {
     r.tick();
     rule(f.state == FortState::Cleared && r.journal.shards == 30 &&
              std::accumulate(r.journal.boons.begin(), r.journal.boons.end(), 0) == 1, "K2 reward paid once");
+    rule(r.journal.level == 4, "K2 three levels from the fort");
+    int items = 0;
+    bool whole = true;
+    std::array<int, 4> corner{};
+    for (unsigned seed = 1; seed <= 200; ++seed) {
+        Run s(data, seed);
+        rule(s.resume({}, 1), "K2 room opens");
+        ++corner[(s.fort.x > (s.left + s.right) / 2) + 2 * (s.fort.y > (s.top + s.bottom) / 2)];
+        whole &= std::hypot(s.fort.x - s.player.x, s.fort.y - s.player.y) >= 1000;
+        s.journal.level = 7;
+        s.journal.xp = 11;
+        s.fort.state = FortState::Unlocked;
+        s.player.x = s.fort.x;
+        s.player.y = s.fort.y;
+        s.tick();
+        items += s.ownsShape(s.hero) && s.wears(s.hero);
+        whole &= s.journal.level == 10 && s.journal.xp == 11 && s.phase == Phase::Cards;
+    }
+    rule(whole && items > 45 && items < 95, "K2 levels keep the experience and roll the dice, the item comes about a third of the time");
+    rule(*std::min_element(corner.begin(), corner.end()) > 25, "K1 the fort stands anywhere");
     r.player.hp = 0;
     r.tick();
     rule(r.start() && r.fort.state == FortState::Sealed && r.journal.shards == 0 &&
