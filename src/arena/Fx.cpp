@@ -198,6 +198,10 @@ void Fx::react(const Cue &c, const Run &r) {
         }
         break;
     case Cue::Slash:
+        if (c.hostile) {
+            strike(c, turn);
+            break;
+        }
         if (c.arc > 0) {
             if (edge >= 0) {
                 cleave(c, turn, edge);
@@ -532,7 +536,8 @@ void Fx::air(const Run &r) const {
               {.5f, column ? .9f : .5f});
     }
     for (auto &c : cuts)
-        if (c.edge < 0) crescent(c, r);
+        if (c.edge == -2) sweep(c);
+        else if (c.edge < 0) crescent(c, r);
     for (auto &a : arcs) {
         // A bolt in five straight pieces that jumps to a new shape halfway through.
         const float k = a.life / a.span, len = std::max(1.f, std::hypot(a.dx, a.dy));

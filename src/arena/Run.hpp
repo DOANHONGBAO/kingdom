@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -67,7 +68,8 @@ enum class Skill {
     Lattice, // Parallel rays, then rays across them.
     Spears,  // Rays from all around, ahead of the hero.
     Eclipse, // One safe circle, and it walks.
-    Dark     // The light goes out for a while.
+    Dark,    // The light goes out for a while.
+    Barrels  // Armor, and powder kegs around it. One that goes off beside the boss breaks the armor.
 };
 using Cast = std::vector<Skill>; // Skills used together.
 // The manner of a boss: how its shots fly, and what all its blows are made of. Rows of assets_custom/fx/bossfx.png.
@@ -128,7 +130,7 @@ struct Enemy {
     int chief{-1}; // Index into Run::bosses, or -1 for the boss of the stage.
     bool small{};  // Half of a split foe or a ward. Leaves nothing behind.
     // A helper of the boss: crawls to it, waits to burst, only looks like it, or fights beside it.
-    enum Role { Plain, Leech, Block, Decoy, Second } role{};
+    enum Role { Plain, Leech, Block, Decoy, Second, Barrel } role{};
     float armor{}, maxArmor{}; // Takes the blows first.
     bool ward{};   // A standing stone. Its boss takes a tenth of all damage while one stands.
     int wrath{};   // Phase of a boss.
@@ -140,6 +142,9 @@ struct Enemy {
     float tell{}, tellSpan{}; // Gathers for the next attack. The last quarter second glows.
     float tired{};            // Worn out: stands still and takes half more damage.
     float guard{};            // Shrugs off nine tenths of all damage.
+    bool bodily{};            // Its attack is a blow of the body, not a spell. Only the drawing asks.
+    float strike{}, strikeSpan{}; // The attack is under way. Only the drawing asks.
+    float swing{}, swingSpan{};   // Winds up for a blow at close range.
     float orbit{-1};          // Angle of a companion around its boss, or -1.
     // Last volley of the stars, the timed skill and the dash skill that struck it, and how often.
     std::array<int, 3> volley{}, struck{};
@@ -197,6 +202,15 @@ struct Beam {
     bool pinned{};    // Stays where it was cast.
     Style style{};
     static constexpr float length = 1300;
+};
+// A blow at close range: a sector around the boss, marked while it winds up.
+struct Swing {
+    float x{}, y{}, angle{}, half{}, reach{}, remaining{}, duration{}, damage{};
+    Style style{};
+    [[nodiscard]] bool covers(float px, float py, float margin) const {
+        const float dx = px - x, dy = py - y, far = std::hypot(dx, dy);
+        return far < reach + margin && std::abs(std::remainder(std::atan2(dy, dx) - angle, 6.2831853f)) < half + margin / std::max(40.f, far);
+    }
 };
 // When it closes, everybody outside all of them is struck.
 struct Haven {
@@ -351,6 +365,7 @@ class Run {
     std::vector<Shot> shots;
     std::vector<Warning> warnings;
     std::vector<Beam> beams;
+    std::vector<Swing> swings;
     std::vector<Haven> havens;
     std::vector<Pool> pools;
     std::vector<Wave> waves;
@@ -703,6 +718,11 @@ class Run {
     float strafeClock_{}, pull_{}, gale_{};
     Vec wind_{};
     void later(float time, std::function<void(Run &, Enemy &)> act) { script_.push_back({time, std::move(act)}); }
+    bool close_{};    // The next attack is a blow at close range.
+    float hold_{};    // Stands still while it strikes.
+    float reachOf(const Enemy &enemy) const;
+    float strikeClose(Enemy &enemy); // Returns how long it lasts.
+    void swing(Enemy &enemy, float turn, float half, float reach, float wind, float lead = 0);
     void runScript(Enemy &enemy);
     void pickCast(Enemy &enemy);
     float perform(Skill skill, Enemy &enemy); // Returns how long it lasts.

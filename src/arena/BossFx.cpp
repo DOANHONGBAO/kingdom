@@ -58,7 +58,7 @@ void Fx::thrown(const Run &r, float t) const {
     if (!bossSheet.id) return;
     for (const auto &s : r.shots)
         if (s.style != Style::None && near(r, s.x, s.y, 60)) // Whoever sees red knows that it hurts.
-            DrawCircleGradient(int(s.x), int(s.y), s.radius > 10 ? 42.f : 31.f, {235, 30, 52, 150}, BLANK);
+            DrawCircleGradient(int(s.x), int(s.y), s.radius > 10 ? 48.f : 36.f, {240, 24, 50, 205}, BLANK);
     for (const auto &s : r.shots) {
         if (s.style == Style::None || !near(r, s.x, s.y, 60)) continue;
         const float speed = std::max(1.f, std::hypot(s.vx, s.vy));
@@ -94,6 +94,61 @@ void Fx::burn(const Run &r, const Beam &b, float t) const {
         if (near(r, x, y, len + 20)) // A hair longer than its step, or seams show.
             piece({rays + 32 * float(int(t * 20) % 3) + .02f, top(b.style), 31.96f, 32}, {x, y}, {len + .6f, tall}, b.angle * RAD2DEG, WHITE, {0, .5f});
     }
+}
+
+// The sector that a blow will cover. It fills from the boss outwards until it lands.
+void Fx::reach(const Swing &w) const {
+    const float k = 1 - w.remaining / w.duration, from = (w.angle - w.half) * RAD2DEG, to = (w.angle + w.half) * RAD2DEG;
+    const bool whole = w.half > 3;
+    const float a = whole ? 0 : from, b = whole ? 360 : to;
+    const int steps = std::max(8, int((b - a) / 6));
+    DrawCircleSector({w.x, w.y}, w.reach, a, b, steps, Fade(rgb(0xff3b37), .16f + .12f * k));
+    DrawCircleSector({w.x, w.y}, w.reach * k, a, b, steps, Fade(styled(w.style) ? styleTone(w.style, 1) : rgb(0xff6650), .26f));
+    DrawRing({w.x, w.y}, w.reach - 4, w.reach, a, b, steps, rgb(0xff6650));
+    if (!whole)
+        for (float turn : {w.angle - w.half, w.angle + w.half})
+            DrawLineEx({w.x, w.y}, {w.x + w.reach * std::cos(turn), w.y + w.reach * std::sin(turn)}, 3, rgb(0xff6650));
+}
+
+// The blow itself: a blade of the boss's own matter over the whole sector.
+void Fx::strike(const Cue &c, float turn) {
+    const Color hue = styled(c.style) ? styleTone(c.style, 1) : rgb(0xff5a48);
+    for (float share : {1.f, .72f})
+        if (int(cuts.size()) < maxCuts) cuts.push_back({c.x, c.y, turn, c.arc, c.size * share, .26f, .26f, false, share < 1 ? ColorBrightness(hue, -.2f) : hue, -2});
+    if (styled(c.style)) {
+        const int n = std::clamp(int(c.arc * c.size / 95), 1, 6);
+        for (int i = 0; i < n; ++i) {
+            const float a = turn + c.arc * (n > 1 ? 2 * (float(i) + .5f) / float(n) - 1 : 0), d = c.size * .74f;
+            if (int(eruptions.size()) < maxEruptions)
+                eruptions.push_back({c.style, c.x + d * std::cos(a), c.y + d * std::sin(a), c.arc < .4f ? 150.f : 120.f, .46f + .02f * float(i), .46f, i % 2 == 0});
+        }
+    }
+    for (int i = 0, n = int(26 * detail); i < n; ++i) {
+        const float a = turn + roll(-c.arc, c.arc), d = c.size * roll(.4f, 1);
+        mote(c.x + d * std::cos(a), c.y + d * std::sin(a), a + .5f, roll(120, 380), roll(.2f, .45f), roll(5, 9), styled(c.style) ? styleTone(c.style, i) : hue);
+    }
+    trauma = std::max(trauma, .55f);
+}
+
+void Fx::sweep(const Cut &c) const {
+    const float age = 1 - c.life / c.span, gone = std::min(1.f, age * 2.6f), fade = std::min(1.f, 2.4f * (1 - age));
+    const int n = std::max(6, int(c.half * 12));
+    for (int i = 0; i < n; ++i) {
+        const float k = float(i) / float(n), from = (c.turn - c.half + 2 * c.half * gone * k) * RAD2DEG, to = from + 2 * c.half * gone / float(n) * RAD2DEG;
+        const float thick = c.reach * .3f * std::sin(3.1416f * std::min(1.f, .1f + .82f * k)) * (1 - .5f * age);
+        const Vector2 at{c.x, c.y};
+        DrawRing(at, c.reach - thick, c.reach, from, to, 3, Fade(ColorBrightness(c.color, -.35f), fade * (.3f + .5f * k)));
+        DrawRing(at, c.reach - thick * .66f, c.reach, from, to, 3, Fade(c.color, fade));
+        DrawRing(at, c.reach - thick * .28f, c.reach, from, to, 3, Fade(WHITE, fade));
+    }
+}
+
+void Fx::keg(const Enemy &e, float t) const {
+    const float left = e.cooldown;
+    const bool hot = left < 2.5f && int(t * 9) % 2;
+    DrawCircleGradient(int(e.x), int(e.y), 46, Fade(rgb(0xff7a2a), hot ? .7f : .34f + .1f * std::sin(t * 6)), BLANK);
+    DrawEllipse(int(e.x), int(e.y + 24), 24, 8, Fade(BLACK, .4f));
+    piece({32 * float(int(t * 8) & 3), 32, 32, 32}, {std::round(e.x), std::round(e.y - 4)}, {64, 64}, 0, e.flash > 0 || hot ? rgb(0xffd0b0) : WHITE);
 }
 
 void Fx::sign(const Warning &w, float t) const {

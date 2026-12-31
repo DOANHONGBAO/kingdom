@@ -144,7 +144,7 @@ def shot_scythe(c, f, t):
     x, y = c.x * cos(turn) + c.y * sin(turn), -c.x * sin(turn) + c.y * cos(turn)
     for flip in (1, -1):
         u, v = x * flip, y * flip
-        moon = (np.hypot(u, v) < .92) & (np.hypot(u + .42, v - .26) > .9)
+        moon = (np.hypot(u, v) < .92) & (np.hypot(u + .46, v - .22) > .86) & (np.abs(np.remainder(np.arctan2(v, u) + .35 + pi, tau) - pi) < 1.02)
         c.shade(moon, 1.6 - np.hypot(u + .42, v - .26) * .95, t[2:6][::-1])
     c.shade(c.r < .2, 1 - c.r * 3, t[2:5])
     c.put(c.r < .09, t[5])
@@ -152,6 +152,8 @@ def shot_scythe(c, f, t):
 
 
 def shot_sand(c, f, t):
+    # Blood red and black, for gold would drown in the desert.
+    t = [tuple(int(h[i : i + 2], 16) for i in (0, 2, 4)) for h in "1c0610 5c0c24 a81c34 f04838 ffd460 fffbe0".split()]
     for k in range(7):
         a = k * 1.9 + f * 1.6
         x, y = -.28 - .1 * k, (.08 + .06 * k) * sin(a) * 1.6
@@ -251,6 +253,27 @@ def shot_feather(c, f, t):
     c.shade(body, .85 - 1.3 * v + .28 * (c.x > .35) - .25 * (c.y > mid), t[1:6])
     c.put((v < .055) & (np.abs(c.x) < .95), t[5])
     c.outline(t[5] if c.w > 40 else t[4]).outline(t[0])
+
+
+def keg(c, f):
+    """A powder barrel with a burning fuse and a skull."""
+    wood, iron = [(52, 26, 20), (92, 44, 28), (140, 70, 38), (188, 104, 54)], [(34, 34, 48), (84, 86, 104), (150, 154, 170)]
+    y = c.y - .14
+    half = .56 + .1 * np.sqrt(np.clip(1 - (y / .75) ** 2, 0, 1))
+    body = (np.abs(c.x) < half) & (np.abs(y) < .7)
+    c.shade(body, .72 - np.abs(c.x + .2) * .75 - .2 * (np.abs(np.sin(c.x * 11)) < .2), wood)
+    for q in (-.5, .5):
+        c.shade(body & (np.abs(y - q) < .1), .85 - np.abs(c.x + .2), iron)
+    lid = np.hypot(c.x / .56, (y + .68) / .2) < 1
+    c.shade(lid, .65 - (y + .68) * 2, wood[1:])
+    skull = (np.hypot(c.x, y + .06) < .25) | ((np.abs(c.x) < .14) & (y > 0) & (y < .3))
+    c.put(skull, (255, 236, 200))
+    c.put((np.hypot(np.abs(c.x) - .11, y + .04) < .075) | ((np.abs(c.x) < .03) & (y > .1) & (y < .3)), (60, 14, 16))
+    c.put(c.line([(0, -.6), (.1, -.78), (.02, -.88)], .05), (216, 190, 140))
+    c.outline((20, 10, 16))
+    spark = np.abs(c.x - .02) + np.abs(c.y + .88) + .05 * f % .1
+    c.put(spark < .2, (255, 122, 42))
+    c.put(spark < .1, (255, 250, 200))
 
 
 # --- Blasts. Seven frames, seen from above and in front. The ground lies a little below the middle. ---
@@ -679,6 +702,10 @@ def main():
         c = Cell(64)
         sign(c, t, style)
         paste(c, SIGN, top)
+    for f in range(4):  # In the free corner under the first shots.
+        c = Cell(32)
+        keg(c, f)
+        paste(c, 32 * f, 32)
     if len(sys.argv) > 2 and sys.argv[1] == "--preview":
         big = Image.new("RGBA", atlas.size, "#4a5040")
         big.alpha_composite(atlas)

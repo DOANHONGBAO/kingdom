@@ -36,7 +36,7 @@ void Run::readFoes(const std::filesystem::path &dataDir) {
                                        "rain",    "rush", "pincer", "summon", "vortex", "homing", "beam",   "ward",   "doom",
                                        "slam", "blink", "volley", "blades", "lances", "swirl", "bubbles", "hover", "shatter", "bounce",
                                        "cage", "curtain", "meteors", "quake", "pull", "sweep", "guard", "moons", "storm",
-                                       "checker", "inout", "leech", "ritual", "twin", "armor", "frost", "gale", "dive", "lattice", "spears", "eclipse", "dark"};
+                                       "checker", "inout", "leech", "ritual", "twin", "armor", "frost", "gale", "dive", "lattice", "spears", "eclipse", "dark", "barrels"};
     static constexpr std::array styles{"none", "ember", "abyss", "scythe", "sand", "frost", "sun", "rot",
                                        "silk", "blade", "rune", "crystal", "feather", "gale"};
     static constexpr std::array pools{"none", "fire", "poison", "ice"};

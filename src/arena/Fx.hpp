@@ -31,6 +31,8 @@ class Fx {
     void crest(const Run &r, const Wave &w, float t) const;
     void burn(const Run &r, const Beam &b, float t) const;
     void sign(const Warning &w, float t) const;
+    void reach(const Swing &w) const;
+    void keg(const Enemy &e, float t) const;
     Vector2 shake() const;
     int count() const { return int(motes.size() + bursts.size() + marks.size() + arcs.size() + rings.size() + ghosts.size() + corpses.size() + digits.size() + cuts.size() + eruptions.size()); }
 
@@ -57,7 +59,7 @@ class Fx {
         float x, y, turn, half, reach, life, span;
         bool follow;
         Color color;
-        int edge{-1}; // Row of the painted blades, or -1 for a crescent of blocks.
+        int edge{-1}; // Row of the painted blades, -1 for a crescent of blocks, or -2 for a boss.
         bool flip{};
     };
     struct Ring {
@@ -91,6 +93,8 @@ class Fx {
     std::vector<Eruption> eruptions;
     void erupt(Style s, float x, float y, float radius);
     void eruption(bool ground) const;
+    void strike(const Cue &c, float turn);
+    void sweep(const Cut &c) const;
     void piece(Rectangle src, Vector2 at, Vector2 size, float turn, Color tint, Vector2 pivot = {.5f, .5f}) const;
     std::vector<Mote> motes;
     std::vector<Burst> bursts;

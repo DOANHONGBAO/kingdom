@@ -1102,6 +1102,34 @@ void styleSample(Run &r, Art &current, const fs::path &sample) {
 
 // Kingdom.exe --march N sends the foes of stage N, then its boss, at a standing player from both
 // sides and saves every fifth frame. It fails when a body that comes closer looks away.
+// A real fight with a boss at one of its health bars, as one picture every four ticks.
+// With ONLY the boss keeps to that cast of the bar, counted from 0. With -2 the hero stays near, to be struck at close range.
+void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only) {
+    r.progress.stage = stage;
+    r.progress.bestRoom = room - 1;
+    check(r.resume({}, room) && r.boss());
+    const int bars = int(r.bossOf(*r.boss()).phases.size());
+    for (auto &e : r.enemies)
+        if (e.kind == Kind::Boss) e.hp = e.maxHp * (1 - (float(bar) + .01f) / float(bars)), e.wrath = std::max(0, bar - 1);
+    if (only >= 0)
+        for (auto &b : r.bosses)
+            if (&b == &r.bossOf(*r.boss())) b.phases.at(bar) = {b.phases.at(bar).at(only)};
+    const float near = only == -2 ? 120.f : 250.f;
+    r.player.damage = 0;
+    for (int i = 0; i < shots * 4; ++i) {
+        r.player.hp = r.player.maxHp = 1000;
+        const Enemy *lord = r.boss();
+        const float x = lord ? lord->x - r.player.x : 0, y = lord ? lord->y - r.player.y : 0, far = std::max(1.f, std::hypot(x, y));
+        const float in = far > near + 40 ? .8f : far < near - 40 ? -.8f : 0; // Circles at a distance that keeps both in sight.
+        r.tick(-y / far * .7f + x / far * in, x / far * .7f + y / far * in);
+        if (r.phase != Phase::Playing) break;
+        draw(view, false);
+        if (i % 4) continue;
+        Image img = LoadImageFromScreen();
+        check(ExportImage(img, TextFormat("duel%03d.png", i / 4)));
+        UnloadImage(img);
+    }
+}
 void march(Run &r, Views &view, int stage) {
     r.progress.stage = stage;
     check(r.start());
@@ -1204,9 +1232,10 @@ int main(int argc, char **argv) try {
     const bool showcase = mode == "--effects" && argc > 2;
     const bool strike = mode == "--blows" && argc > 2;
     const bool parade = mode == "--march" && argc > 2;
+    const bool dueling = mode == "--duel" && argc > 4;
     const bool style = mode == "--style-sample";
     const bool bossVideo = (mode == "--boss-video" || mode == "--boss-phases") && argc > 3;
-    test |= showcase || strike || parade || style || bossVideo;
+    test |= showcase || strike || parade || dueling || style || bossVideo;
 #endif
     SetConfigFlags(test ? FLAG_WINDOW_HIDDEN : FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Kingdom  |  Eclipse");
@@ -1265,6 +1294,11 @@ int main(int argc, char **argv) try {
     }
     if (strike) {
         blows(r, view, std::clamp(std::atoi(argv[2]), 0, 6), argc > 3 ? std::clamp(std::atoi(argv[3]), 0, Run::heroCount - 1) : 1);
+        return 0;
+    }
+    if (dueling) {
+        duel(r, view, std::clamp(std::atoi(argv[2]), 1, stageCount), std::clamp(std::atoi(argv[3]), 2, int(Run::lastRoom)), std::max(0, std::atoi(argv[4])),
+             argc > 5 ? std::atoi(argv[5]) : 90, argc > 6 ? std::atoi(argv[6]) : -1);
         return 0;
     }
     if (parade) {

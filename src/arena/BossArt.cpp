@@ -74,6 +74,8 @@ bool Art::helper(const Run &r, const Enemy &e, float t) const {
             DrawCircleV({x, y}, 10 - float(i), hex(0x1d0b1e));
             DrawCircleV({x, y}, 8 - float(i), e.flash > 0 ? WHITE : hex(i ? 0xb8264e : 0xff5a78));
         }
+    } else if (e.role == Enemy::Barrel) {
+        fx.keg(e, t);
     } else if (e.role == Enemy::Block) {
         const float k = std::clamp(1 - e.cooldown / 5, 0.f, 1.f), s = e.radius * 1.2f, shake = k > .7f ? 2 * std::sin(t * 60) : 0;
         DrawCircleGradient(int(e.x), int(e.y), s * 2, Fade(hex(k > .7f ? 0xff5a4a : 0x7fd8ff), .5f), BLANK);

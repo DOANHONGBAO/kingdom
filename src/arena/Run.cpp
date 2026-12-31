@@ -347,6 +347,7 @@ void Run::menu() {
     shots.clear();
     warnings.clear();
     beams.clear();
+    swings.clear();
     havens.clear();
     pools.clear();
     waves.clear();
@@ -648,6 +649,7 @@ void Run::beginRoom() {
     shots.clear();
     warnings.clear();
     beams.clear();
+    swings.clear();
     havens.clear();
     effects.clear();
     cues.clear();
@@ -682,6 +684,8 @@ void Run::beginRoom() {
     beginOmens();
     beginExploration();
     beginArena();
+    hold_ = 0;
+    close_ = false;
     if (bossRoom()) spawn(Kind::Boss);
 }
 

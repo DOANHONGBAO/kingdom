@@ -1,0 +1,88 @@
+// The bosses act out what they do: a stride, two kinds of attack, a rush, exhaustion and a roar.
+// Their sheets are large, so only those of the bosses on the field are kept in memory.
+#include "arena/Art.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <iterator>
+#include <set>
+
+namespace arena {
+namespace {
+enum Row { Move, Blow, Call, Rushing, Rest };
+struct Cell {
+    int row, frame;
+};
+// What the boss is doing, as one cell of its sheet.
+Cell act(const Run &r, const Enemy &e) {
+    const int row = e.bodily ? Blow : Call;
+    if (e.role) // Decoys and the second body only walk and charge.
+        return e.cast > 0 ? Cell{Rushing, std::clamp(int(3 * (1 - e.cast / Run::chargeCast)), 0, 2)}
+               : e.charge > 0 ? Cell{Rushing, 3 + int(e.age * 14) % 5} : Cell{Move, int(e.age * 8) % 8};
+    if (e.shift > 0) return {Rest, 4 + int(e.age * 12) % 4};
+    if (e.tired > 0 || e.daze > 0) return {Rest, int(e.age * 5) % 4};
+    if (e.cast > 0) return {Rushing, std::clamp(int(3 * (1 - e.cast / Run::rushCast)), 0, 2)};
+    if (e.charge > 0) return {Rushing, 3 + int(e.age * 14) % 5};
+    if (e.hop > 0) return {Blow, e.hop < .14f ? 5 : 4}; // Falls with the blow ready.
+    if (e.guard > 0) return {Call, 3 + int(e.age * 6) % 2};
+    if (e.tell > 0) { // The wind-up ends when the last sign shows, however long it holds the pose.
+        const float k = (e.tellSpan - e.tell) / std::max(.1f, e.tellSpan - .25f);
+        return {row, k < 1 ? int(3 * k) : 3 + int(e.age * 16) % 2};
+    }
+    if (e.swing > 0) return {Blow, std::min(4, int(5 * (1 - e.swing / e.swingSpan)))};
+    if (e.strike > 0) {
+        const float gone = e.strikeSpan - e.strike;
+        const bool again = gone > .3f && std::fmod(gone, .6f) < .15f; // A long attack keeps striking.
+        return {row, gone < .12f || again ? 5 : e.strike < .15f ? 7 : 6};
+    }
+    const float pace = r.bossOf(e).speed / 11;
+    return {Move, int(e.age * pace) % 8};
+}
+} // namespace
+
+void Art::summon(const Run &r) {
+    std::set<std::string> here;
+    for (const auto &e : r.enemies)
+        if (e.kind == Kind::Boss || e.role == Enemy::Second) {
+            here.insert(foeKey(r, e));
+            if (e.kind == Kind::Boss && !r.bossOf(e).twin.empty()) here.insert(r.bossOf(e).twin);
+        }
+    if (here.empty()) return; // They stay until another boss comes, for a second try.
+    std::erase_if(lords, [&](auto &entry) {
+        if (here.contains(entry.first)) return false;
+        for (auto &tex : entry.second)
+            UnloadTexture(tex);
+        return true;
+    });
+    for (const auto &key : here) {
+        if (lords.contains(key) || !drawn(key)) continue;
+        std::vector<Texture2D> sheets;
+        for (int wounds = 0;; ++wounds) {
+            std::ifstream f(lordDir / (key + "w" + std::to_string(wounds) + ".png"), std::ios::binary);
+            if (!f) break;
+            const std::vector<unsigned char> data{std::istreambuf_iterator<char>(f), {}};
+            Image image = LoadImageFromMemory(".png", data.data(), int(data.size()));
+            if (!image.data) break;
+            Texture2D tex = LoadTextureFromImage(image);
+            UnloadImage(image);
+            if (!tex.id) break;
+            SetTextureFilter(tex, TEXTURE_FILTER_POINT);
+            sheets.push_back(tex);
+        }
+        if (!sheets.empty()) lords.emplace(key, std::move(sheets));
+    }
+}
+
+void Art::lord(const std::string &key, const Run &r, const Enemy &e, Vector2 feet, float zoom, float squash, Color tint) const {
+    const auto &sheets = lords.at(key);
+    // Each health bar lost shows. Copies and the second body look like their lord.
+    const Enemy *self = e.role ? r.boss() : &e;
+    const int bars = self ? int(r.bossOf(*self).phases.size()) : 1, worn = self ? self->wrath * int(sheets.size()) / std::max(1, bars) : 0;
+    const Texture2D &tex = sheets[std::size_t(std::clamp(worn, 0, int(sheets.size()) - 1))];
+    const Cell cell = act(r, e);
+    const float w = float(tex.width) / lordCols, h = float(tex.height) / lordRows;
+    DrawTexturePro(tex, {w * float(cell.frame), h * float(cell.row), e.faceLeft ? -w : w, h},
+                   {std::round(feet.x - w * zoom / 2), std::round(feet.y - (h - lordSole) * zoom * squash), w * zoom, h * zoom * squash}, {}, 0, tint);
+}
+} // namespace arena

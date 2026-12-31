@@ -188,6 +188,22 @@ void Run::defeated(const Enemy &e) {
         }
         return;
     }
+    if (e.role == Enemy::Barrel) { // The fuse burns for a moment. Everybody near it had better run, the boss too.
+        const Style was = voice_;
+        voice_ = Style::Ember;
+        mark(e.x, e.y, 130, .6f, 2);
+        voice_ = was;
+        later(.6f, [x = e.x, y = e.y](Run &r, Enemy &self) {
+            for (auto &other : r.enemies)
+                if (other.role == Enemy::Barrel && within(other.x - x, other.y - y, 190)) other.hp = 0;
+            if (self.hp <= 0 || self.hop > 0 || self.veil > 0 || !within(self.x - x, self.y - y, 150 + self.radius)) return;
+            r.strike(self, self.maxHp * .012f, -1);
+            if (self.armor <= 0) return;
+            self.armor = 0;
+            self.tired = 2.2f;
+            r.announce("Thùng nổ phá tung giáp! Boss choáng váng!");
+        });
+    }
     if (e.small) return;
     dropGem(e);
     if (e.kind == Kind::Boss && !bossRoom()) {

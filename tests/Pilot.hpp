@@ -96,6 +96,11 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
             if (in > 0 && std::abs(w.remaining - t) < .06f) cost += 100 * k;
             else if (in > 0 && w.remaining > t) cost += (2 + in * .05f) / (1 + 2 * (w.remaining - t));
         }
+        for (const auto &w : r.swings) {
+            if (!w.covers(x, y, p.radius * .6f + 8)) continue;
+            if (std::abs(w.remaining - t) < .06f) cost += 100 * k;
+            else if (w.remaining > t) cost += 8 / (1 + 2 * (w.remaining - t));
+        }
         for (const auto &w : r.waves) {
             const float wx = x - w.x, wy = y - w.y;
             if (std::abs(std::hypot(wx, wy) - w.radius - w.speed * t) < Wave::edge + 16 &&
