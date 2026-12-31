@@ -33,7 +33,7 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 
 ### Màn hình khởi đầu
 
-- **Tiếp tục** trở về trận đang đánh dở, phòng hoặc rương đang chờ. Với bản lưu cũ chưa trang bị vũ khí, game cho chọn trước khi vào phòng. **Bắt đầu mới** chọn anh hùng và vũ khí rồi chơi lại từ ải 1. Bộ thẻ cũ mất khi trận mới bắt đầu, còn xu, cây nâng cấp và cổ vật được giữ.
+- **Tiếp tục** trở về trận đang đánh dở, phòng hoặc rương đang chờ. Với bản lưu cũ chưa trang bị vũ khí, game cho chọn trước khi vào phòng. **Bắt đầu mới** chọn anh hùng và vũ khí rồi chơi lại từ ải 1. Bộ thẻ cũ và vật phẩm hóa hình mất khi trận mới bắt đầu, còn xu, cây nâng cấp và cổ vật được giữ.
 - **Lịch sử** (phím **L**) liệt kê 60 lượt chơi gần nhất với anh hùng, chỗ đi xa nhất, kết quả và thời gian. Lưu ở `saves/arena-history.json`, trên web thì trong trình duyệt.
 - **Cài đặt** gồm toàn màn hình, kích thước cửa sổ, giới hạn khung hình, rung màn hình, tự dừng khi rời cửa sổ, hiện FPS và âm lượng nhạc. Có thể mở lúc tạm dừng. Lựa chọn lưu ở `saves/arena-settings.json`.
 - **Nhạc nền** đổi theo màn hình đầu, đại sảnh, từng phòng và từng boss, giữ nhịp bình thường ở tốc độ x2, x3. Nhạc nhỏ lại khi tạm dừng hoặc chọn thẻ, tắt dần khi rời cửa sổ nếu bật tự dừng. Danh sách và tác giả ở [assets_cc0/music](assets_cc0/music/README.md).
@@ -123,7 +123,7 @@ Vùng có vân màu trên nền là vùng nguy hiểm. Dòng ở góc dưới hi
 - **Quái tinh anh** xuất hiện ba lần trong phòng 1. Cuồng Nộ lao thẳng, Hỏa Ấn đánh dấu vùng nổ quanh bạn, Chiêu Hồn gọi thêm lính. Mỗi con rơi một rương hồi 20% máu, cho vàng và một phước lành ngẫu nhiên.
 - **Phước lành** cộng dồn đến hết lượt chơi. Ở màn tổng kết sau mỗi phòng, nhấn T để đổi vàng lấy phước lành. Giá tăng 10 vàng theo mỗi phước lành đang có.
 - **Phòng bí mật** nằm sau cánh cổng tím. Phòng 1 của mỗi ải luôn mở một cổng ngoài tầm nhìn trong 55 giây. Mũi tên mờ ở mép màn hình chỉ hướng. Trận đấu dừng lại khi bạn ở trong phòng. Có bốn phòng: thương nhân, bàn thờ máu, hầm kho báu và suối ánh trăng.
-- **Bảng tổng kết** hiện khi vượt phòng, thua hoặc hạ boss, gồm sát thương theo từng thẻ, số hạ gục và kỷ lục. Kỷ lục lưu ở `saves/arena-records.json`. Thử lại phòng sẽ bỏ vàng và phước lành nhặt được trong lần thua.
+- **Bảng tổng kết** hiện khi vượt phòng, thua hoặc hạ boss, gồm sát thương theo từng thẻ, số hạ gục và kỷ lục. Kỷ lục lưu ở `saves/arena-records.json`. Thử lại phòng sẽ bỏ vàng và phước lành nhặt được trong lần thua. **Bỏ cuộc** (X) ở bảng thua kết thúc lượt chơi sau khi hỏi lại, ghi vào lịch sử là gục ngã rồi về đại sảnh. Xu, nâng cấp và cổ vật được giữ.
 
 ### Kinh nghiệm và cấp
 
@@ -133,7 +133,7 @@ Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước là
 
 **Tiến hóa anh hùng** ở cấp 30, 60, 90 và 120. Trận đấu dừng lại cho màn biến hình, rồi anh hùng có hình mới, tên mới và một chiêu mới: đòn phụ ở mỗi lần đánh, vật hộ vệ bay quanh người, lướt gây nổ, và nhật thực đánh cả màn hình mỗi 15 giây. Ô cạnh thanh máu cho biết còn bao lâu tới lần sau. Trỏ vào từng dạng ở màn chọn anh hùng để đọc chiêu. Chỉ số ở mục `evolution`.
 
-**Vật phẩm hóa hình** nằm ở ô thứ ba của rương boss khi chơi đúng anh hùng, và được giữ mãi. Hạ quái để đầy thanh, rồi anh hùng tự hóa hình trong 12 giây và đánh nhanh hơn hẳn. Nhấn T ở màn chọn anh hùng để dùng hoặc cất.
+**Vật phẩm hóa hình** nằm ở ô thứ ba của rương boss khi chơi đúng anh hùng, và chỉ theo bạn đến hết lượt chơi. Bỏ cuộc hoặc bắt đầu mới thì phải hạ boss để nhận lại. Hạ quái để đầy thanh, rồi anh hùng tự hóa hình trong 12 giây và đánh nhanh hơn hẳn. Nhấn T ở màn chọn anh hùng để dùng hoặc cất.
 
 | Anh hùng | Vật phẩm | Hình dạng | Lối đánh |
 |---|---|---|---|

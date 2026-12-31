@@ -239,7 +239,7 @@ void Views::heroes() {
     const bool strike = beat < .36f;
     // Pointing at a form or at the special item shows it in full.
     const int forms = int(r.evolveAt.size()), item = r.shapeCard(viewed);
-    const bool special = r.shapeOf(item) >= 0, owned = special && r.ownsShape(viewed), worn = r.wears(viewed);
+    const bool special = r.shapeOf(item) >= 0, owned = special && !renewing && r.ownsShape(viewed), worn = owned && r.wears(viewed); // A new run starts without it.
     const Rectangle pocket{236, 324, 46, 46};
     const bool overItem = special && CheckCollisionPointRec(mouse, pocket);
     int shown = overItem ? Art::shapeLook : 0;

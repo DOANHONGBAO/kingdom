@@ -30,6 +30,8 @@ bool Save::parse(Run &r) try {
     j.at("artifacts").get_to(p.artifacts);
     p.shapes = j.value("shapes", 0); // Absent before special items existed.
     p.worn = j.value("worn", 0);
+    // Special items once outlived their run. No boss chest was opened yet in stage 1, so one held there is a leftover.
+    if (!j.value("runShapes", false) && p.stage == 1) p.shapes = p.worn = 0;
     if (j.contains("perks")) { // Added later. A shorter list leaves new upgrades at zero.
         const auto perks = j.at("perks").get<std::vector<int>>();
         if (perks.size() > p.perks.size()) return false;
@@ -257,7 +259,7 @@ bool Save::write(const Run &r) try {
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},
         {"points", p.points}, {"skills", p.skills}, {"artifacts", p.artifacts},
         {"goals", p.milestones}, {"claimed", p.claimed}, {"style", p.style}, {"curses", p.curses},
-        {"perks", p.perks},   {"heroes", p.heroes},      {"shapes", p.shapes},   {"worn", p.worn},
+        {"perks", p.perks},   {"heroes", p.heroes},      {"shapes", p.shapes},   {"worn", p.worn}, {"runShapes", true},
         {"eclipse", p.eclipse}, {"eclipseOpen", p.eclipseOpen}};
     if (!field.empty()) state["field"] = Json::parse(field);
     if (p.trees) state["trees"] = *p.trees;

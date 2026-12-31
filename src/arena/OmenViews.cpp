@@ -148,6 +148,9 @@ void Views::recap() {
     const bool chest = r.phase == Phase::Chest, lost = r.phase == Phase::Lost,
                boss = r.phase == Phase::Artifacts;
     const Color accent = lost ? rgb(0xff7768) : gold;
+    const Vector2 pointer = mouse;
+    const bool asked = lost && quitting; // Before the buttons, so that one press cannot also answer the question.
+    if (asked) mouse = {-1, -1};
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .84f));
     panel({110, 40, 1060, 640}, accent, ink);
     text(chest  ? "VƯỢT PHÒNG " + num(r.room)
@@ -254,7 +257,8 @@ void Views::recap() {
                               : boss ? "Mở rương cổ vật   ·   Enter"
                                      : "Màn hình chính   ·   Enter";
     const bool tree = r.phase != Phase::Victory;
-    if (button({tree ? 586.f : 440.f, 616, tree ? 548.f : 400.f, 48}, label, true) || IsKeyPressed(KEY_ENTER)) {
+    const Rectangle next = lost ? Rectangle{650, 616, 484, 48} : tree ? Rectangle{586, 616, 548, 48} : Rectangle{440, 616, 400, 48};
+    if (button(next, label, true) || (!asked && IsKeyPressed(KEY_ENTER))) {
         if (chest) {
             if (r.pactReward().card >= 0) {
                 pactOpen = true;
@@ -274,8 +278,22 @@ void Views::recap() {
         saveNow();
         return;
     }
-    if (tree &&
-        (button({146, 616, 400, 48}, "Nâng cấp   ·   " + num(r.progress.points) + " xu") || IsKeyPressed(KEY_K)))
+    const Rectangle upgrades = lost ? Rectangle{358, 616, 280, 48} : Rectangle{146, 616, 400, 48};
+    if (tree && (button(upgrades, "Nâng cấp   ·   " + num(r.progress.points) + " xu") || (!asked && IsKeyPressed(KEY_K))))
         skills = true;
+    if (lost && (button({146, 616, 200, 48}, "Bỏ cuộc   ·   X") || (!asked && IsKeyPressed(KEY_X)))) quitting = true;
+    mouse = pointer;
+    if (!asked) return;
+
+    DrawRectangle(0, 0, 1280, 720, Fade(shadow, .72f));
+    panel({350, 226, 580, 268}, accent, ink);
+    text("BỎ CUỘC?", 640, 276, 30, accent);
+    text("Lượt này kết thúc. Thẻ, cấp và vật phẩm hóa hình sẽ mất.", 640, 326, 19, paper);
+    text("Xu, nâng cấp và cổ vật vẫn được giữ.", 640, 356, 19, soft);
+    // Enter retries on the screen behind, so here it is the safe answer.
+    if (button({390, 406, 240, 56}, "Bỏ cuộc   ·   X") || IsKeyPressed(KEY_X))
+        giveUp();
+    else if (button({650, 406, 240, 56}, "Quay lại   ·   Enter", true) || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_ESCAPE))
+        quitting = false;
 }
 } // namespace arena

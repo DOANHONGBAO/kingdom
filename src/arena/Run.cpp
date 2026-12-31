@@ -351,6 +351,7 @@ bool Run::newCampaign(int eclipse) {
     progress.stage = 1;
     progress.curses = 0;
     progress.bestRoom = 0;
+    progress.shapes = progress.worn = 0; // Special items belong to one run and are won again from a boss.
     journal = entry = {};
     menu();
     return true;

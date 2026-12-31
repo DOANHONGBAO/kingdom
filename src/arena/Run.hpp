@@ -311,7 +311,7 @@ struct Progress {
     int bestRoom{};              // Normal rooms credited for skill points in this stage.
     std::optional<HeroTrees> trees; // Legacy ranks below seed all heroes when the first purchase is made.
     std::array<int, upgradeCount - 3> perks{}; // Levels of the upgrades after the three skills.
-    int shapes{}, worn{}; // One bit per hero: the special item is owned, and is in use.
+    int shapes{}, worn{}; // One bit per hero: the special item was won in this run, and is in use.
     std::vector<int> heroes;     // Unlocked by coins or missions. Those without a price are always open.
     std::array<int, goals.size()> milestones{};
     int claimed{}, style{};
@@ -499,7 +499,7 @@ class Run {
     [[nodiscard]] bool unlocked(int node) const;
     [[nodiscard]] const Node &upgradeNode(int node) const;
     [[nodiscard]] float bonus(int node) const { return tree.at(node).value * float(level(node)); }
-    bool newCampaign(int eclipse = 0); // Menu only. Back to stage 1 with upgrades, points and artifacts kept.
+    bool newCampaign(int eclipse = 0); // Menu only. Back to stage 1 with upgrades, points and artifacts kept, special items lost.
     [[nodiscard]] float darkness() const;     // 0 in daylight, 1 at full eclipse.
     [[nodiscard]] int price(int slot) const;  // Shards for a secret room option.
     bool decide(int slot);    // 0..2. Event -> Playing.

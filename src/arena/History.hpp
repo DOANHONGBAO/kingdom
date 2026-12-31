@@ -22,7 +22,7 @@ struct History {
     bool write() const;
     // Follows the run by itself. played: real seconds of fighting since the last call. True when it is time to write.
     bool follow(const Run &run, double played, std::int64_t now);
-    void abandon(); // The campaign under way is dropped for a new one.
+    void abandon(Outcome how = Outcome::Left); // The campaign under way is dropped for a new one, or given up after a defeat.
     [[nodiscard]] bool going() const; // A campaign was begun and not finished.
 
   private:
