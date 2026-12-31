@@ -27,16 +27,21 @@ EM_JS(int, kingdomKeep, (const char *path), {
 EM_JS(int, kingdomFetch, (const char *path), {
     const file = UTF8ToString(path);
     const files = Module.kingdomFiles ||= {};
+    // A lost connection must not silence a track for good, so it tries again after 2, 4, 8 and then every 30 seconds.
+    const load = wait => fetch(file.slice(1), { signal: AbortSignal.timeout?.(60000) }).then(r => {
+        if (!r.ok) throw new Error(r.status);
+        return r.arrayBuffer();
+    }).then(bytes => {
+        FS.mkdirTree(file.slice(0, file.lastIndexOf("/")));
+        FS.writeFile(file, new Uint8Array(bytes));
+        files[file] = 1;
+    }).catch(e => {
+        console.warn("Cannot load " + file, e);
+        setTimeout(load, wait, Math.min(30000, wait * 2));
+    });
     if (files[file] === undefined) {
         files[file] = 0;
-        fetch(file.slice(1)).then(r => {
-            if (!r.ok) throw new Error(r.status);
-            return r.arrayBuffer();
-        }).then(bytes => {
-            FS.mkdirTree(file.slice(0, file.lastIndexOf("/")));
-            FS.writeFile(file, new Uint8Array(bytes));
-            files[file] = 1;
-        }).catch(e => { console.warn("Cannot load " + file, e); files[file] = 2; });
+        load(2000);
     }
     return files[file];
 });
