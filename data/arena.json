@@ -98,7 +98,8 @@
       "main_health": [1.1, 2, 1.25, 2.7, 2.6, 2.3],
       "haste": [1, 1, 1, 1.08, 1.15, 1.2],
       "boss_tempo": [1, 1.6, 1.6, 1.7, 1.7, 1.7],
-      "attackers": [0, 0, 0, 0, 0, 1]
+      "attackers": [0, 0, 0, 0, 0, 1],
+      "archers": [0, 0.5, 0, 0, 0, 0]
     },
     "hostile_shot_speed": 265, "warning_seconds": 1.05
   },
@@ -306,9 +307,9 @@
     { "cards": [4, 24], "name": "Xưởng pháo", "description": "Đạn của ụ súng nổ lan trong bán kính 46." }
   ],
   "spells": [
-    { "name": "freeze", "power": 2, "part": 0.35, "boss_part": 0.02, "seconds": 4, "stun": 1.5 },
+    { "name": "freeze", "power": 2, "part": 0.55, "boss_part": 0.02, "seconds": 4, "stun": 1.5 },
     { "name": "meteor", "power": 3, "part": 0.8, "boss_part": 0.015, "seconds": 2.2, "stun": 0.5 },
-    { "name": "storm", "power": 2, "part": 0.6, "boss_part": 0.004, "seconds": 4, "stun": 0.6 },
+    { "name": "storm", "power": 1, "part": 0.22, "boss_part": 0.002, "seconds": 4, "stun": 0.6 },
     { "name": "quake", "power": 1.5, "part": 0.3, "boss_part": 0.012, "seconds": 2, "stun": 0.7 }
   ],
   "cards": [

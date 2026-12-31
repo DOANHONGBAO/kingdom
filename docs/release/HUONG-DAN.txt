@@ -1,0 +1,21 @@
+KINGDOM · CỔNG NHẬT THỰC
+
+Cách chơi
+  1. Giải nén cả thư mục ra một chỗ bạn có quyền ghi, ví dụ Desktop.
+  2. Mở Kingdom.exe. Không cần cài đặt.
+
+Game chưa có chữ ký số nên Windows có thể hiện cảnh báo SmartScreen ở lần mở đầu tiên.
+Tiến trình nằm trong thư mục saves cạnh Kingdom.exe. Khi có bản mới, chép thư mục saves sang bản mới để chơi tiếp.
+
+Phím chính
+  WASD hoặc phím mũi tên   Di chuyển (anh hùng tự đánh)
+  Space                    Lướt né đòn
+  1 2 3 4                  Tung phép Đóng băng, Thiên thạch, Bão điện, Động đất
+  E                        Dùng đá tiến hóa
+  B                        Túi đồ
+  M                        Bản đồ nhỏ
+  Tab                      Tốc độ x1, x2, x3
+  P hoặc Esc               Tạm dừng
+  F11                      Toàn màn hình
+
+Giấy phép: xem LICENSE.txt, thư mục licenses và các tệp ghi công trong assets_custom, assets_cc0.

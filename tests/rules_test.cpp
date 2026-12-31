@@ -1500,6 +1500,28 @@ void evolution() {
 
 // Q: foes, chiefs and the phases of a boss.
 void foes(const std::filesystem::path &data) {
+    {
+        Run r(data, 5);
+        r.progress.stage = 2;
+        r.resume({}, 1);
+        auto count = [&](bool archers) {
+            return int(std::count_if(r.enemies.begin(), r.enemies.end(), [&](const Enemy &e) {
+                return e.hp > 0 && e.affix == Affix::None && r.escort(e) != Trait::Herald && (e.kind == Kind::Shooter) == archers;
+            }));
+        };
+        bool half = true;
+        int called = 0;
+        while (r.elapsed < 90 && r.phase == Phase::Playing) {
+            r.player.hp = r.player.maxHp;
+            r.player.invulnerable = 1;
+            const int archers = count(true), melee = count(false);
+            r.tick();
+            if (count(true) <= archers) continue;
+            ++called;
+            half &= 2 * count(true) <= std::max(melee, count(false)) + 1;
+        }
+        rule(called > 3 && half, "Q8 the archers of stage two are at most half as many as the melee foes");
+    }
     Run run(data, 4);
     Progress p;
     p.stage = 6;

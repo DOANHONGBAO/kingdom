@@ -106,6 +106,9 @@ install(DIRECTORY assets_custom/sfx DESTINATION assets_custom COMPONENT Game)
 install(DIRECTORY assets_cc0/music DESTINATION assets_cc0 COMPONENT Game)
 install(FILES "${raylib_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME raylib.txt COMPONENT Game)
 install(FILES "${json_SOURCE_DIR}/LICENSE.MIT" DESTINATION licenses RENAME nlohmann-json.txt COMPONENT Game)
+install(DIRECTORY docs/release/licenses/ DESTINATION licenses COMPONENT Game) # Parts of the compiler inside the program.
+install(FILES LICENSE DESTINATION . RENAME LICENSE.txt COMPONENT Game)
+install(FILES docs/release/HUONG-DAN.txt DESTINATION . COMPONENT Game)
 
 include(CTest)
 if(BUILD_TESTING)

@@ -1,0 +1,40 @@
+name: Release
+
+# A tag such as v0.2.0 builds the Windows game and publishes it. Its notes are docs/release/<tag>.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: test -f "docs/release/$TAG.md"
+      - run: grep -q "project(Kingdom VERSION ${TAG#v} " CMakeLists.txt
+      - run: cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
+      - run: cmake --build build/release --parallel
+      # arena_ui needs a graphics card, which the runner has not.
+      - run: ctest --test-dir build/release --output-on-failure --parallel 4 -E arena_ui
+      - run: cmake --install build/release --component Game --prefix "pack/Kingdom-$TAG"
+      - name: Pack only what players may have
+        run: |
+          cd pack
+          test -z "$(find . -iname 'saves' -o -iname '*cloudflare*' -o -iname 'assets_local' -o -iname '*.env')"
+          test -f "Kingdom-$TAG/LICENSE.txt" && test -d "Kingdom-$TAG/licenses"
+          # Everything but Windows itself has to be inside the game.
+          objdump -p "Kingdom-$TAG/Kingdom.exe" | grep "DLL Name" > ../dlls.txt
+          if grep -i "libgcc\|libstdc\|winpthread" ../dlls.txt; then exit 1; fi
+          7z a -tzip "../Kingdom-$TAG-windows.zip" "Kingdom-$TAG"
+      - run: gh release create "$TAG" "Kingdom-$TAG-windows.zip" --verify-tag --title "Kingdom $TAG" --notes-file "docs/release/$TAG.md"
+        env:
+          GH_TOKEN: ${{ github.token }}

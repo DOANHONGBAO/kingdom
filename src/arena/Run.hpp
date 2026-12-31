@@ -688,6 +688,7 @@ class Run {
     struct Climb {
         float foe{1}, elite{1}, sub{1}, main{1}, haste{1}, tempo{1}; // Tempo shortens the pauses of bosses.
         int attackers{};
+        float archers{}; // The most archers of the first room for each living melee foe. 0 sets no limit.
     };
     std::array<Climb, stageCount> climb_{};
     [[nodiscard]] Climb climb() const { return trial() ? Climb{} : climb_.at(progress.stage - 1); }
@@ -734,6 +735,7 @@ class Run {
     [[nodiscard]] std::string filled(int card, bool evolved, float value) const;
     [[nodiscard]] float might(int card) const; // Effect of all copies of a card together.
     void spawn(Kind kind);
+    [[nodiscard]] bool archersFull() const;
     void placeOutsideView(Enemy &enemy);
     void move(float dx, float dy, bool dash);
     void updateEnemies();

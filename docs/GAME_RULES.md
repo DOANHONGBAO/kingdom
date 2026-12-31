@@ -82,7 +82,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 |---|---|---|
 | V1 | Có bốn phép: Đóng băng, Thiên thạch, Bão điện, Động đất (phím 1 đến 4, hoặc bấm vào ô phép). Mỗi lần tung tốn một phép. Phải chờ phép trước xong mới tung được phép sau. | Trang, phím là đề xuất |
 | V2 | Màn hình không có quái thì không tung được và không mất phép. | Đề xuất |
-| V3 | Phép đánh mọi quái trong màn hình, không đánh quái ngoài màn hình. Sát thương tính theo sức mạnh của hero cộng một phần máu tối đa của quái. Boss chịu phần nhỏ hơn nhiều. | Trang, các con số là đề xuất |
+| V3 | Phép đánh mọi quái trong màn hình, không đánh quái ngoài màn hình. Sát thương tính theo sức mạnh của hero cộng một phần máu tối đa của quái. Boss chịu phần nhỏ hơn nhiều. Bốn phép được cân để hạ số quái và trừ máu boss gần ngang nhau. | Trang, các con số là đề xuất |
 | V4 | Đóng băng giữ mọi quái đứng yên 4 giây, boss 1,5 giây, rồi băng vỡ gây sát thương. | Trang, các con số là đề xuất |
 | V5 | Thiên thạch thả 10 viên xuống các điểm ngẫu nhiên trong màn hình, báo trước 0,8 giây, quái trúng đòn bị cháy. Bão điện đánh sét liên tục 4 giây. Động đất có ba cơn chấn động, làm choáng và chậm. | Trang, chi tiết là đề xuất |
 | V6 | Thua rồi thử lại thì phép đã dùng không quay về, và phép nhặt trong lần thua cũng mất. | Đề xuất |
@@ -128,6 +128,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | Q5 | Quái mang khiên (mỗi ải một loại) đứng chắn giữa tướng và kẻ cầm cờ hoặc quái bắn xa. Cung xanh nhạt là phía được che, số mảnh còn lại là độ bền. Khiên chặn mọi viên đạn từ phía trước, kể cả đạn xuyên. Đòn chém phá khiên mạnh gấp 3 lần đạn. Khiên xoay chậm nên có thể vòng ra sau. Khiên vỡ thì quái choáng 1,8 giây. Đang choáng thì không chặn được. | Trang, con số là đề xuất |
 | Q6 | Kẻ cầm cờ và quái mang khiên chỉ ra ở phòng 1, đi thành cặp và thay chỗ quái thường nên tổng số quái không tăng. Ải 1 từ giây 75, ải 2 từ giây 40, mỗi lúc tối đa một cặp. Ải 3 đến 6 từ giây 25, tối đa hai cặp. Chỉ số ở `escorts` của `data/arena.json`. | Đề xuất |
 | Q7 | Quái dịch chuyển biến mất 0,5 giây (bóng trên đất báo chỗ hiện), hiện sát người, vạch đường đỏ 0,45 giây rồi chém dọc đường đó. Chém xong nó khựng 0,5 giây. Tinh anh hệ lửa cũng vậy, đường chém dài hơn. | Trang, con số là đề xuất |
+| Q8 | Ở phòng 1 ải 2, không gọi thêm quái bắn xa nếu số quái bắn xa còn sống sẽ vượt một nửa số quái cận chiến. Lượt đó ra quái cận chiến. Không tính tinh anh và kẻ cầm cờ. | Trang |
 | B1 | Boss phụ có hai thanh máu, boss chính có ba ở ải 1 và 2, năm ở ải 3–6. Ở ải 1 và 2, thanh đầu gộp mọi chiêu của ba thanh đầu trước đây. Mỗi thanh thêm chiêu mới. Khi mất một thanh, boss miễn sát thương 1,5 giây. Một đòn không thể bỏ qua cả thanh. | Trang, thời gian miễn sát thương là đề xuất |
 | B2 | Phòng boss là một vòng tròn bán kính 620, không ra ngoài được. Vòng hẹp lại 90 ở thanh cuối của boss chính. | Đề xuất |
 | B3 | Chiêu ra theo thứ tự ngẫu nhiên và có đòn nhử, nhưng mọi đòn mạnh đều báo trước: vòng đỏ, đường lao, vạch của tia quét, vòng sáng an toàn. `balance_test` cho một người chơi máy né đòn để chắc boss nào cũng thắng được với máu thường. | Đề xuất |

@@ -102,8 +102,8 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
             if (!(x >= .1f && x <= 10)) throw std::runtime_error("Invalid stage strength");
             return x;
         };
-        climb_[i] = {at("foe_health"), at("elite_health"), at("sub_health"), at("main_health"), at("haste"), at("boss_tempo"), stages.at("attackers").at(i)};
-        if (climb_[i].attackers < 0 || climb_[i].attackers > 20) throw std::runtime_error("Invalid stage strength");
+        climb_[i] = {at("foe_health"), at("elite_health"), at("sub_health"), at("main_health"), at("haste"), at("boss_tempo"), stages.at("attackers").at(i), stages.at("archers").at(i)};
+        if (climb_[i].attackers < 0 || climb_[i].attackers > 20 || !(climb_[i].archers >= 0 && climb_[i].archers <= 10)) throw std::runtime_error("Invalid stage strength");
     }
     surgePeriod = integer(s, "surge_seconds", 3600);
     surgeSize = integer(s, "surge_count", 100);
@@ -821,6 +821,15 @@ void Run::placeOutsideView(Enemy &e) {
         if (e.y < top + e.radius || e.y > bottom - e.radius) e.y = c.y - y * sign;
         e.x = random(c.x - halfWidth + e.radius, c.x + halfWidth - e.radius);
     }
+}
+
+// Archers keep away and outlive the rest, so they pile up unless their number follows that of the melee foes.
+bool Run::archersFull() const {
+    if (bossRoom() || climb().archers <= 0) return false;
+    int archers = 0, melee = 0;
+    for (const auto &e : enemies)
+        if (e.hp > 0 && e.kind != Kind::Boss && e.affix == Affix::None && escort(e) != Trait::Herald) ++(e.kind == Kind::Shooter ? archers : melee);
+    return float(archers + 1) > climb().archers * float(melee);
 }
 
 void Run::spawn(Kind kind) {
@@ -1555,7 +1564,7 @@ void Run::tick(float dx, float dy, bool dash) {
     }
     if ((spawnClock_ -= dt) <= 0) {
         const float roll = random(0, 1);
-        spawn(roll < .6f ? Kind::Walker : roll < .85f ? Kind::Runner : Kind::Shooter);
+        spawn(roll < .6f || (roll >= .85f && archersFull()) ? Kind::Walker : roll < .85f ? Kind::Runner : Kind::Shooter);
         const float scale = 1 + threat_ * float(depth());
         const float pace = 1 + waveGrowth_ * elapsed / duration;
         spawnClock_ =

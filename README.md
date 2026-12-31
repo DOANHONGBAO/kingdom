@@ -235,6 +235,10 @@ cmake --install build/release --component Game --prefix out/Kingdom-Eclipse
 
 Bài kiểm thử `campaign` thử cả các lượt chơi theo chỉ số thật và các ca tăng máu để kiểm tra chuyển phòng. Bài `omens` kiểm tra nhật thực, quái tinh anh, hố tím, sát thương theo thẻ và kỷ lục. Bài `arena_ui` dựng cảnh bằng OpenGL, chạy 300 giây thời gian mô phỏng, kiểm tra lưu rồi nạp lại, chọn thẻ và chuyển ải. Bài `repository` kiểm tra quy tắc Git và cấu hình ải.
 
+## Phát hành bản Windows
+
+Viết ghi chú vào `docs/release/v<số>.md`, sửa số ở `project(Kingdom VERSION …)` trong `CMakeLists.txt`, đẩy lên `main`, rồi đẩy tag `v<số>`. [release.yml](.github/workflows/release.yml) build, chạy test, đóng gói zip và đăng lên GitHub Releases.
+
 ## Bản chơi trên trình duyệt
 
 GitHub Actions build bản WebAssembly ở mỗi lần đẩy mã và đăng `main` lên Cloudflare Pages. Cách bật, cách build trên máy và điểm khác bản Windows nằm trong [docs/WEB.md](docs/WEB.md).
