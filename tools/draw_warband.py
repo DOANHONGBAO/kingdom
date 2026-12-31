@@ -1,4 +1,4 @@
-"""Draw the soldiers and the twelve chiefs in the grim style, eight looping frames each.
+"""Draw the twelve chiefs in the grim style, eight looping frames each.
 
 Run without arguments to write assets_custom/cast, or with --preview FILE [KEY...]. A sheet named
 KEY + "c" is the pose of a chief while he calls an attack.
@@ -12,105 +12,6 @@ from PIL import Image
 
 from draw_monsters import BLUE, FIRE, GREEN, OUT, Step, VIOLET, bow, blade, club, golem, horns, man, ooze, rgbof, shield, skullface, staff
 from grim import Canvas, cos, pi, sin, strip, turn
-
-
-# ---------------------------------------------------------------- soldiers
-def hd_human(kind, royal):
-    metal, trim = ("gold", "red") if royal else ("steel", "bronze")
-
-    def face(c, x, y):
-        c.put(c.blob(x + 1, y + 0.6, 5.8, 5.6, 2.4), "flesh", 4, bias=0.8)
-        c.flat(c.box(x + 1, y - 1, x + 6.8, y + 0.8), "4a2430")  # The brow keeps the eyes in shade.
-        c.dot("f4fafa", (x + 1, y), (x + 5, y))
-        c.dot("2c4a9a", (x + 2, y), (x + 6, y))
-        c.dot("7a4034", (x + 3, y + 3), (x + 4, y + 3), (x + 5, y + 3))
-
-    def head(c, s, x, y, k):
-        if kind == 3:
-            face(c, x, y)
-            hood = "teal" if not royal else "wine"
-            c.put(c.blob(x - 0.8, y - 0.8, 7.6, 7.6, 2.2) & ~c.blob(x + 3.4, y + 1.6, 5.6, 5.4, 2.3), hood, 3, "cloth")
-            c.put(c.poly((x - 5, y - 6), (x - 10, y - 5 + s.flap), (x - 5, y + 1)), hood, 1.5, "cloth")
-            if royal:
-                c.put(c.poly((x - 9, y - 4), (x - 3, y - 6), (x + 5, y - 6), (x + 11, y - 3), (x + 5, y - 3.6), (x - 3, y - 3.6)), "black", 1.6, "cloth")
-                c.put(c.blob(x + 0.6, y - 7, 5, 3.4), "black", 2.4, "cloth")
-                c.put(c.box(x - 4, y - 6, x + 6, y - 5), "gold", 1)
-                c.put(c.limb([(x - 1, y - 7), (x - 7, y - 14), (x - 13, y - 8 + s.sin)], 1.8, 0.6), "red", 1.4, "fur")
-            else:
-                c.put(c.limb([(x - 2, y - 7), (x - 6, y - 12), (x - 9, y - 9 + s.sin)], 1.1, 0.5), "gold", 1)
-        elif kind == 4:
-            face(c, x, y)
-            c.put(c.poly((x + 0.4, y + 2.2), (x + 7, y + 2.2), (x + 5, y + 8), (x + 1.4, y + 7)), "rust", 2, "fur")  # Beard.
-            c.put(c.blob(x, y - 2, 6.6, 6.2, 2.4) & (c.yy < y - 1.4), metal if royal else "iron", 4, "metal")
-            c.put(c.poly((x - 9.4, y - 0.6), (x - 6, y - 3), (x + 7, y - 3), (x + 10, y - 0.6)), metal if royal else "iron", 1.4, "metal")
-            if royal:
-                c.put(c.limb([(x, y - 8), (x - 7, y - 13), (x - 11, y - 5 + s.sin)], 2, 0.7), "red", 1.5, "fur")
-            c.put(c.box(x - 1, y - 9.4, x + 1.4, y - 2.6), trim, 1)
-        else:
-            c.put(c.limb([(x - 0.6, y - 7), (x - 8, y - 13), (x - 12, y - 4 + s.sin)], 2.2, 0.8), "red" if royal else "ice", 1.6, "fur")
-            c.put(c.blob(x, y - 0.4, 7, 7.4, 2.8), metal, 5, "metal")
-            c.put(c.poly((x - 1, y - 2), (x + 8, y - 2), (x + 7.4, y + 4.6), (x + 3.4, y + 7.6), (x - 1, y + 5)), metal, 2.2, "metal", bias=0.4)
-            c.flat(c.box(x, y - 2, x + 7.6, y - 0.4), "120a18")
-            c.dot("9be4ff" if not royal else "fff6b0", (x + 1, y - 2), (x + 2, y - 2), (x + 5, y - 2), (x + 6, y - 2))
-            c.dot("120a18", (x + 3, y + 2), (x + 5, y + 2), (x + 3, y + 4), (x + 5, y + 4))
-            c.put(c.box(x + 2.8, y - 7, x + 4.2, y - 2.4), trim, 1)
-            if royal:
-                for side in (-1, 1):
-                    for i in range(3):
-                        c.put(c.limb([(x + side * 6, y - 3 + i), (x + side * (11 - i), y - 10 + 3 * i)], 1.2, 0.5), "bone", 1)
-    return head
-
-
-def cannon(c, h, s, royal):
-    x, y = h[0] - 1, h[1] - 2.6
-    if not royal:
-        c.put(c.limb([(x - 7, y + 1), (x - 2, y)], 1.5), "wood", 1.4)
-        c.put(c.poly((x - 3, y - 2.6), (x + 8, y - 3.2), (x + 8, y + 3), (x - 3, y + 2.6)), "iron", 2.4, "metal")
-        for k in (-2, 3):
-            c.put(c.box(x + k, y - 3.4, x + k + 1.4, y + 3.2), "bronze", 1)
-        c.put(c.poly((x + 7, y - 4), (x + 10, y - 4.4), (x + 10, y + 4), (x + 7, y + 3.6)), "bronze", 1.6, "metal")
-        c.flat(c.box(x + 9, y - 2.4, x + 10, y + 2), "f0641e")
-        return
-    c.put(c.poly((x - 5, y - 3.4), (x + 7, y - 3.6), (x + 7, y + 3.4), (x - 5, y + 3)), "gold", 2.8, "scale")  # A bronze dragon with fire in its throat.
-    for dy in (-3, -1):
-        c.put(c.limb([(x + 6, y + dy - 0.6), (x - 1, y + dy - 5)], 1.4, 0.5), "bone", 1)
-    c.put(c.poly((x + 5, y + 2), (x + 13, y + 4), (x + 11, y + 6), (x + 4, y + 5)), "gold", 1.2)
-    c.fire(x + 11, y + 4, 2, 5, s.p * 2, FIRE, lean=0.4)
-    c.put(c.poly((x + 4, y - 5), (x + 14, y - 2.4), (x + 14, y + 0.6), (x + 4, y + 1.6)), "gold", 2, "metal", bias=0.4)
-    c.dot("f4ecc8", (x + 8, y + 1), (x + 10, y + 1), (x + 12, y + 1))
-    c.eye(x + 7, y - 3, "ff5a3c", w=1)
-
-
-def heavybow(c, h, s):
-    x, y = h
-    c.put(c.limb([(x - 8, y + 0.6), (x + 7, y - 0.6)], 1.8), "wine", 1.6)
-    c.put(c.limb([(x + 4, y - 10), (x + 11, y - 0.8), (x + 4, y + 9)], 1.4), "gold", 1, "metal")
-    c.flat(c.limb([(x + 4, y - 9), (x - 2, y - 1), (x + 4, y + 8)], 0.5), "f4ecc8")
-    for d in (-2.4, 0.4):
-        c.put(c.limb([(x - 1, y + d), (x + 13, y + d)], 0.5), "steel", 1)
-
-
-def tower(c, x, y, royal):
-    metal, field = ("gold", "red") if royal else ("steel", "indigo")
-    k = 1.15 if royal else 1
-    c.put(c.poly((x - 5.4 * k, y - 7 * k), (x + 5 * k, y - 7 * k), (x + 5 * k, y + 3 * k), (x, y + 8.4 * k), (x - 5.4 * k, y + 3 * k)), metal, 2, "metal")
-    c.put(c.poly((x - 3.8 * k, y - 5.4 * k), (x + 3.4 * k, y - 5.4 * k), (x + 3.4 * k, y + 2.4 * k), (x, y + 6 * k), (x - 3.8 * k, y + 2.4 * k)), field, 3, line=False)
-    c.put(c.box(x - 0.9, y - 4.4, x + 0.6, y + 4), "gold", 1, line=False)
-    c.put(c.box(x - 3, y - 2, x + 2.6, y - 0.6), "gold", 1, line=False)
-
-
-def soldier(kind, royal):
-    cape = "red" if royal else {3: "teal", 4: None, 5: "indigo"}[kind]
-    if kind == 3:
-        w = (lambda c, s, h: heavybow(c, (h[0], h[1] - 3), s)) if royal else (lambda c, s, h: bow(c, h, s, "wood", "bone"))
-        return lambda c, s: man(c, s, hd_human(3, royal), "leather", "wine" if royal else "teal", "leather", w, None, -0.7, cloak=cape, plate="gold" if royal else None)
-    if kind == 4:
-        return lambda c, s: man(c, s, hd_human(4, royal), "leather", "iron" if not royal else "black", "leather", lambda c, s, h: cannon(c, h, s, royal), None, -0.1, cloak=cape, plate="gold" if royal else "iron", tabard="red" if royal else "indigo")
-    return lambda c, s: man(c, s, hd_human(5, royal), "steel" if not royal else "gold", "steel" if not royal else "gold", "iron", lambda c, s, h: blade(c, h, radians(32 + 9 * s.sin), 16, "steel", 2, "gold"),
-                            lambda c, s, h: tower(c, h[0], h[1] - 2, royal), -0.2, "metal", cloak=cape, plate="steel" if not royal else "gold", tabard="indigo" if not royal else "red")
-
-
-SOLDIERS = {f"{name}{k}": soldier(k, name == "evo") for name in ("ally", "evo") for k in (3, 4, 5)}
 
 
 # ---------------------------------------------------------------- chiefs
@@ -476,8 +377,8 @@ CHIEFS = {
 
 
 def shot(key, n):
-    cast = key not in CHIEFS and key not in SOLDIERS
-    draw, scale = (SOLDIERS[key], 1.0) if key in SOLDIERS else CHIEFS[key[:-1] if cast else key]
+    cast = key not in CHIEFS
+    draw, scale = CHIEFS[key[:-1] if cast else key]
     c = Canvas(scale)
     c.cast = cast
     draw(c, Step(n))
@@ -485,7 +386,7 @@ def shot(key, n):
 
 
 def preview(file, keys, zoom=3, cols=6):
-    cell = (124, 120) if any(k not in SOLDIERS for k in keys) else (60, 56)
+    cell = (124, 120)
     page = Image.new("RGBA", (cols * cell[0], -(-len(keys) // cols) * cell[1]), "#5d7a4c")
     for i, key in enumerate(keys):
         c = shot(key, 1)
@@ -496,7 +397,7 @@ def preview(file, keys, zoom=3, cols=6):
 
 
 if __name__ == "__main__":
-    keys = [*SOLDIERS, *CHIEFS, *(k + "c" for k in CHIEFS)]
+    keys = [*CHIEFS, *(k + "c" for k in CHIEFS)]
     if "--preview" in sys.argv:
         at = sys.argv.index("--preview")
         preview(sys.argv[at + 1], sys.argv[at + 2 :] or keys)
