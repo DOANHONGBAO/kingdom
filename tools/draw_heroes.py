@@ -752,8 +752,6 @@ if __name__ == "__main__":
     else:
         selected = sys.argv[2:] if len(sys.argv) > 1 and sys.argv[1] == "--only" else list(FORMS)
         for key in selected:
-            if key in ("1", "1e"):  # The knight comes from draw_style_sample.py.
-                continue
             folder = "cast" if len(key) == 1 or key.endswith("e") else "heroes"
             sheet(key).save(ROOT / folder / f"hero{key}.png", optimize=True)
         if len(sys.argv) == 1:
