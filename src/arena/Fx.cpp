@@ -1,5 +1,6 @@
 #include "Fx.hpp"
 #include "Manner.hpp"
+#include "Signature.hpp"
 #include "Art.hpp"
 #include <algorithm>
 #include <cmath>
@@ -131,13 +132,21 @@ void Fx::react(const Cue &c, const Run &r) {
     const Color tint = tintOf(c.card);
     const bool lead = leads(c.card) && !c.minor; // The hero hits harder than the soldiers.
     const int edge = Run::ownerOf(c.card) == r.hero ? bladeOf(r, c.type == Cue::Slash && c.burning && !c.minor) : -1;
+    const bool signature = heroStrike(c, r.hero);
+    if (signature || soldierStrike(c) >= 0) {
+        // A squad volley may fill the budget. Always leave room for the player.
+        if (signatures.size() < 8 || signature) {
+            if (signatures.size() >= 12) signatures.erase(signatures.begin());
+            signatures.push_back({c, 0});
+        }
+    }
     switch (c.type) {
     case Cue::Shot: {
-        const float reach = lead ? 132 : c.card == 4 ? 62 : 34;
+        const float reach = signature ? 62 : lead ? 132 : c.card == 4 ? 62 : 34;
         burst(tone == fire ? muzzleFire : muzzleHoly, c.x + c.dx * 16, c.y + c.dy * 16, reach, lead ? .22f : .17f,
               turn * RAD2DEG);
         if (!lead) break;
-        for (int i = 0, n = int(11 * detail); i < n; ++i)
+        for (int i = 0, n = int((signature ? 4 : 11) * detail); i < n; ++i)
             mote(c.x + c.dx * 18, c.y + c.dy * 18, turn + roll(-.5f, .5f), roll(160, 560),
                  roll(.12f, .3f), 5, rgb(hues[tone][i % 3]));
         trauma = std::max(trauma, c.card == 2 ? .38f : .3f);
@@ -448,6 +457,7 @@ void Fx::update(Run &r, float linger) {
         cuts.clear();
         eruptions.clear();
         scraps.clear();
+        signatures.clear();
         health.clear();
         trauma = 0;
         if (dt < 0 || r.phase != Phase::Playing) {
@@ -458,6 +468,7 @@ void Fx::update(Run &r, float linger) {
     }
     // Below about 50 FPS the effects thin out, and they recover slowly.
     if (!steady) detail = std::clamp(detail + (GetFrameTime() > .020f ? -.04f : .01f), .25f, 1.f);
+    std::erase_if(signatures, [dt](Signature &s) { return (s.age += dt) >= .32f; });
     for (auto &c : r.cues) {
         react(c, r);
         act(c, r);
@@ -590,6 +601,39 @@ void Fx::air(const Run &r) const {
     for (auto &c : cuts)
         if (c.edge == -2) sweep(c);
         else if (c.edge < 0) crescent(c, r);
+    // Short class-specific marks at each dash afterimage. No position history
+    // beyond the existing capped ghost buffer is needed.
+    for (const Ghost &g : ghosts) {
+        const float a = g.life / g.span;
+        const Color tint = Fade(glowOf(r.hero), .83f * a);
+        const float x = g.x, y = g.y + 12 - 28 * (1-a);
+        switch (r.hero) {
+        case 0: DrawTriangle({x-6,y+3}, {x+4,y}, {x+6,y-6}, tint); break;
+        case 1: DrawRectangle(int(x)-1,int(y)-7,3,14,tint); DrawRectangle(int(x)-5,int(y)-1,11,3,tint); break;
+        case 2: DrawTriangle({x,y-12}, {x-5,y+4}, {x+5,y+3}, tint); break;
+        case 3: DrawLineEx({x-10,y+8},{x+10,y-8},3,tint); break;
+        case 4: DrawLineEx({x+5,y-10},{x-4,y},3,tint); DrawLineEx({x-4,y},{x+3,y+8},3,tint); break;
+        case 5: DrawTriangle({x-10,y-5},{x,y+4},{x+10,y-5},tint); break;
+        case 6: DrawRing({x,y},6*a,9*a,0,360,8,Fade(rgb(0x38ffe0),a)); break;
+        }
+    }
+    for (const auto &[cue, age] : signatures) {
+        const int soldier = soldierStrike(cue);
+        if (soldier >= 0) {
+            const float u = age / .32f;
+            const Color tint = Fade(rgb(soldier == 0 ? 0xaaff61 : soldier == 1 ? 0xffad45 : 0x80eaff), 1 - u);
+            for (int i = -1; i <= 1; ++i) {
+                const float a = std::atan2(cue.dy, cue.dx) + i * (soldier == 0 ? .13f : .48f);
+                const Vector2 dir{std::cos(a), std::sin(a)};
+                const float d = soldier == 2 ? cue.size * (.62f + u * .34f) : 18 + 38 * u;
+                const Vector2 end{cue.x + dir.x * d, cue.y + dir.y * d};
+                if (soldier == 1) DrawRectangle(int(end.x), int(end.y + 18*u*u), 4, 4, tint);
+                else DrawLineEx({end.x - dir.x * 10, end.y - dir.y * 10}, end, 2, tint);
+            }
+        } else if (r.hero == 0 || r.hero == 2) rangerMagic(cue, age, r);
+        else if (r.hero >= 5) bloodTech(cue, age, r);
+        else meleeFlair(cue, age, r);
+    }
     for (auto &a : arcs) {
         // A bolt in five straight pieces that jumps to a new shape halfway through.
         const float k = a.life / a.span, len = std::max(1.f, std::hypot(a.dx, a.dy));

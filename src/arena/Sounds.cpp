@@ -1,5 +1,5 @@
 #include "Sounds.hpp"
-#include "Run.hpp"
+#include "Signature.hpp"
 
 #include <cmath>
 #include <fstream>
@@ -16,6 +16,13 @@ Sounds::Sounds(const std::filesystem::path &folder) {
         {"windup.wav", .65f, .42f}, {"gem.wav", .48f, .14f}, {"chest.wav", .82f, .30f},
         {"level.wav", .69f, .45f}, {"coin.wav", .62f, .14f}, {"heal.wav", .66f, .25f},
         {"dice.wav", .64f, .23f},
+        {"bow.wav", .60f, .13f}, {"dawn.wav", .66f, .15f}, {"inferno.wav", .59f, .17f},
+        {"twin.wav", .58f, .14f}, {"thunder.wav", .67f, .22f}, {"siphon.wav", .60f, .19f},
+        {"cannon.wav", .54f, .13f},
+        {"forest-step.wav", .58f, .24f}, {"charge.wav", .62f, .24f}, {"flame-step.wav", .58f, .24f},
+        {"vanish.wav", .58f, .24f}, {"storm-step.wav", .63f, .24f}, {"swarm.wav", .58f, .24f},
+        {"jet.wav", .59f, .24f},
+        {"scout.wav", .31f, .24f}, {"mortar.wav", .35f, .32f}, {"guard.wav", .34f, .24f},
     }};
     home = folder;
     for (std::size_t i = 0; i < samples.size(); ++i)
@@ -149,6 +156,11 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
     const bool cried = sing(run, volume, playing);
     auto effect = [&](const Cue &cue) -> Clip {
         if (const Voice v = voiceOf(cue); v != VoiceCount && IsSoundValid(voices[v].sound)) return Count;
+        auto available = [&](Clip clip) { return IsSoundValid(samples[clip].sound); };
+        if (heroStrike(cue, run.hero) && available(Clip(Bow + run.hero))) return Clip(Bow + run.hero);
+        if (cue.type == Cue::Dash && available(Clip(ForestStep + run.hero))) return Clip(ForestStep + run.hero);
+        const int soldier = soldierStrike(cue);
+        if (soldier >= 0 && available(Clip(Scout + soldier))) return Clip(Scout + soldier);
         switch (cue.type) {
         case Cue::Slash: return Slash;
         case Cue::Hit: return cue.minor ? Count : Impact;
@@ -196,17 +208,19 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
     if (best[Level]) best[Gem] = nullptr;
     // Reserve channels for player feedback and boss calls even in a crowded x3 fight.
     constexpr std::array roarPitch{.89f, 1.03f, .95f, .84f, 1.09f, .78f};
+    const Clip weapon = Clip(Bow + run.hero);
+    const Clip movement = Clip(ForestStep + run.hero);
     for (const Clip clip : {Roar, Hurt, Block, Level, Chest, Heal, Dice, Dash,
-                           Windup, Blast, Slash, Impact, Magic, Arrow, Gem, Coin}) {
+                           Windup, movement, weapon, Blast, Slash, Impact, Magic, Arrow, Gem, Coin, Scout, Mortar, Guard}) {
         const Cue *cue = best[clip];
         const bool important = clip == Roar || clip == Hurt || clip == Block || clip == Level || clip == Chest;
-        if (!cue || playing >= (important ? 12 : 8)) continue;
+        if (!cue || playing >= (important ? 12 : clip == weapon || clip == movement ? 10 : 8)) continue;
         auto &sample = samples[clip];
         const float near = important ? 1.f : std::clamp(1.f - distance(*cue) / 880.f, 0.f, 1.f);
         if (near <= 0) continue;
         const float pitch = clip == Roar ? roarPitch[std::clamp(run.progress.stage - 1, 0, 5)]
                                          : .96f + .02f * float(played++ % 5);
-        if (play(sample, volume * near, pitch, cue->x - center.x)) ++playing;
+        if (play(sample, volume * near * (clip == weapon && cue->minor ? .64f : 1.f), pitch, cue->x - center.x)) ++playing;
     }
 }
 } // namespace arena

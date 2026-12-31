@@ -53,7 +53,7 @@ class Fx {
     void reach(const Swing &w) const;
     void keg(const Enemy &e, float t) const;
     Vector2 shake() const;
-    int count() const { return int(motes.size() + bursts.size() + marks.size() + arcs.size() + rings.size() + ghosts.size() + corpses.size() + digits.size() + cuts.size() + eruptions.size() + scraps.size()); }
+    int count() const { return int(motes.size() + bursts.size() + marks.size() + arcs.size() + rings.size() + ghosts.size() + corpses.size() + digits.size() + cuts.size() + eruptions.size() + scraps.size() + signatures.size()); }
 
     // For the files in manners/.
     void add(const Scrap &p);
@@ -136,6 +136,8 @@ class Fx {
     std::vector<Ghost> ghosts;
     std::vector<Fallen> corpses;
     std::vector<Number> digits;
+    struct Signature { Cue cue; float age; };
+    std::vector<Signature> signatures;
     std::vector<Cut> cuts;
     std::unordered_map<int, float> health; // Of every foe one frame ago.
     void count(const Run &r);
