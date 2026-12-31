@@ -125,6 +125,8 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | B9 | Boss dịch chuyển hiện ra cạnh hero rồi chém ngay một nhát có báo trước 0,42 giây. | Trang, thời gian là đề xuất |
 | B10 | Hai tia kẹp khép lại nhanh, hai lượt liền nhau, luôn chừa một khe để đứng. | Trang, tốc độ là đề xuất |
 | B11 | Đại tướng hồng giáp, golem, bọ cạp và mặt trời đen có lúc mặc giáp và thả bốn thùng thuốc súng. Đánh vỡ thùng thì nó cháy 0,6 giây rồi nổ, kéo theo thùng gần đó. Nổ cạnh boss thì vỡ giáp, mất 1,2% máu và boss choáng 2,2 giây. Nổ cạnh hero thì hero mất máu. Thùng để quá 12 giây tự cháy. | Trang, boss và con số là đề xuất |
+| B12 | Boss chính hoặc boss phụ chết thì có 2,1 giây cảnh gục ngã rồi mới tới phần thưởng. Trận đã thắng và đã lưu từ lúc boss chết. Nhấp chuột hoặc Enter để bỏ qua. | Đề xuất |
+| B13 | Các sóng xung kích liền nhau có khe hở gần nhau, lồng đạn luôn mở về phía giữa sân. | Đề xuất |
 
 ## 4. Phần thưởng
 

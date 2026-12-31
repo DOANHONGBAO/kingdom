@@ -9,3 +9,7 @@
 Tiến hóa và biến hình dùng level, magic. Hộ vệ pháo đài xuất hiện dùng windup, cửa pháo đài mở khóa dùng block.
 
 Tiếng gầm phát khi boss vào sân, chuyển thanh hoặc sống lại. Sáu ải dùng các cao độ khác nhau từ cùng một mẫu gầm.
+
+## Tiếng riêng của boss
+
+Thư mục `boss` có 96 tệp OGG, mỗi boss 8 tiếng: tell (lấy đà), blow (đòn gần), wave (sóng xung kích), shot (bắn), ray (tia), blast (nổ), roar (gầm) và fall (gục ngã). Tất cả do [tools/draw_manners.py](../../tools/draw_manners.py) tổng hợp bằng NumPy, không dùng mẫu âm thanh nào, nên theo giấy phép của dự án. Song thiên cẩu xanh dùng tiếng của con đỏ với cao độ cao hơn.
