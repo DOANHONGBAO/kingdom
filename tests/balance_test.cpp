@@ -44,8 +44,7 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
     std::ostringstream log;
     log << (lag ? "slow" : "sharp") << " hero " << run.hero << " weapon " << int(run.weapon) << ':';
     for (int stage = 1; stage <= stageCount; ++stage) {
-        for (int i : {0, 1, 3, 4, 2, 7, 5, 6})
-            while (run.upgrade(i)) {}
+        pilot::grow(run);
         check(run.start(), "A stage did not start");
         while (!run.bossRoom()) {
             int falls = 0;
@@ -92,8 +91,7 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
             result.lost[stage - 1] = falls;
             check(run.phase == Phase::Chest && run.openChest(), "No chest after a room");
             while (run.rolled) run.choose(favorite(run));
-            for (int i : {0, 1, 3, 4, 2, 7, 5, 6})
-                while (run.upgrade(i)) {}
+            pilot::grow(run);
             check(run.choose(favorite(run)), "No reward after a room");
         }
         for (const bool main : {false, true}) {
@@ -132,8 +130,7 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
         check(run.openChest(), "No chest after the sub-boss");
         while (run.rolled) run.choose(favorite(run));
         check(run.choose(favorite(run)), "No reward after the sub-boss");
-        for (int i : {0, 1, 3, 4, 2, 7, 5, 6})
-            while (run.upgrade(i)) {}
+        pilot::grow(run);
         }
     }
     check(run.phase == Phase::Victory, "The campaign did not end");

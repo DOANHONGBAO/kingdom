@@ -93,16 +93,20 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     screenshot("tree-new.png");
     const Progress blank = r.progress;
     r.progress.points = 7;
-    r.progress.skills = {4, 2, 1};
-    r.progress.perks = {3, 1, 2, 0, 0, 0, 2, 1, 0};
+    r.progress.merits = 60;
+    for (int far : {97, 24, 60, 130}) // Some of the arms, as after a few campaigns.
+        for (int id : r.wayTo(far % int(r.tree.size()))) check(r.upgrade(id));
+    r.progress.merits = 3;
     r.progress.artifacts = {9, 13};
     screenshot("tree.png");
+    view.showTree(true, 45); // A large node, with the way to it.
+    screenshot("tree-far.png");
     check(save.write(r));
     Run reloaded = r;
     Save copy;
     copy.file = save.file;
     reloaded.progress = blank;
-    check(copy.read(reloaded) && reloaded.progress.perks == r.progress.perks && reloaded.progress.points == 7);
+    check(copy.read(reloaded) && reloaded.progress.trees == r.progress.trees && reloaded.progress.merits == 3 && reloaded.progress.points == 7);
     r.progress = blank;
     view.showTree(false);
     view.showTitle(false);
@@ -465,6 +469,22 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     r.menu();
     r.journal = {};
     r.setHero(1);
+    r.menu();
+    r.progress.bestRoom = 1;
+    check(r.resume({3, 7}, 2));
+    for (auto &enemy : r.enemies)
+        if (enemy.kind == Kind::Boss) enemy.hp = 0;
+    r.journal.boons = {1, 2, 1, 1, 1};
+    const int steps = r.progress.merits;
+    settle(r);
+    r.tick();
+    settle(r);
+    r.tick();
+    check(r.phase == Phase::Chest && r.progress.merits == steps + r.subSteps);
+    screenshot("sub-recap.png");
+    r.menu();
+    r.journal = {};
+    r.menu();
     for (int i = 1; i <= stageCount; ++i) {
         r.menu();
         r.progress.stage = i;

@@ -27,6 +27,21 @@ void step(Run &run, float dx = 0, float dy = 0, bool dash = false) {
     }
 }
 
+// The node of this stat beside the portrait, or -1.
+int opening(const Run &run, int stat) {
+    for (int i = 0; i < int(run.tree.size()); ++i)
+        if (run.unlocked(i) && !run.owned(i) && run.statOf(i) == stat) return i;
+    return -1;
+}
+
+// Every node, in an order that can be taken.
+std::vector<int> everything(const Run &run) {
+    Run rich = run;
+    for (int id = 0; id < int(rich.tree.size()); ++id)
+        for (int step : rich.wayTo(id)) rich.progress.trees[rich.hero].push_back(step);
+    return rich.progress.trees[rich.hero];
+}
+
 void checkMenu(const Path &data) {
     Run run(data, 1);
     check(run.phase == Phase::Menu && run.progress.stage == 1 && run.duration == 300,
@@ -42,27 +57,28 @@ void checkMenu(const Path &data) {
     save.artifacts = {9, 9};
     check(!run.restore(save), "Duplicate artifacts restored");
     save.artifacts.clear();
-    save.skills[0] = run.maxSkill + 1;
-    check(!run.restore(save), "Skill cap bypassed");
-    save.skills[0] = 0;
+    save.trees[1] = {int(run.tree.size())};
+    check(!run.restore(save), "Unknown node restored");
+    save.trees = {};
     save.merits = 3;
-    check(run.restore(save) && !run.upgrade(-1) && !run.upgrade(3), "Invalid skill branch accepted");
-    for (int branch = 0; branch < 3; ++branch)
-        check(run.upgrade(branch) && run.level(branch) == 1, "Skill did not advance");
-    check(run.progress.merits == 0 && !run.upgrade(0), "Spent a boss twice");
+    check(run.restore(save) && !run.upgrade(-1) && !run.upgrade(int(run.tree.size())), "Invalid node accepted");
+    const std::array<int, 3> firsts{opening(run, Power), opening(run, Vitality), opening(run, Tempo)};
+    for (int node : firsts)
+        check(node >= 0 && run.upgrade(node) && run.owned(node) && !run.upgrade(node), "A node beside the portrait did not open");
+    check(run.progress.merits == 0 && !run.upgrade(opening(run, Drill)), "Spent a boss twice");
     Run base(data, 1);
     check(base.start() && run.start() && !run.start() && !run.restore(save),
           "Start or restore bypassed an active room");
     check(run.player.damage > base.player.damage && run.player.maxShield == base.player.maxShield &&
-              run.player.speed > base.player.speed,
+              run.player.firePeriod < base.player.firePeriod,
           "Skills did not change player stats");
     run.menu();
-    check(run.phase == Phase::Menu && run.level(2) == 1, "Returning to menu lost skills");
+    check(run.phase == Phase::Menu && run.owned(firsts[2]), "Returning to menu lost skills");
 
     Run relic(data, 1);
-    save.skills.fill(0);
+    save.trees = {};
     save.artifacts = {9, 10, 11, 12};
-    check(relic.restore(save) && relic.start() && !relic.upgrade(0), "Changed skills mid-fight");
+    check(relic.restore(save) && relic.start() && !relic.upgrade(firsts[0]), "Changed skills mid-fight");
     check(relic.player.maxShield == base.player.maxShield && relic.player.damage > base.player.damage &&
               relic.player.firePeriod < base.player.firePeriod && relic.dashPeriod < base.dashPeriod,
           "Restored artifacts did not affect combat");
@@ -71,21 +87,28 @@ void checkMenu(const Path &data) {
 void upgrades(const Path &data) {
     Run plain(data, 3), run(data, 3);
     Progress save;
-    save.merits = 60;
-    check(run.restore(save) && !run.upgrade(heroUpgradeCount) && !run.upgrade(Drill), "Opened a locked upgrade");
-    check(run.upgrade(Power) && !run.unlocked(Drill) && run.upgrade(Power) && run.unlocked(Drill),
-          "Parent level did not open its child");
+    save.merits = Run::maxPoints;
+    check(run.restore(save), "Could not hold steps");
+    const int first = opening(run, Power);
+    const auto way = run.wayTo(int(run.tree.size()) - 1);
+    check(way.size() > 2 && !run.upgrade(way.back()) && run.upgrade(way.front()) && run.wayTo(way.back()).size() == way.size() - 1,
+          "The way to a node is wrong");
+    check(run.upgrade(first) && std::abs(run.bonus(Power) - 3) < .001f, "A small node gives three points of power");
     int spent = 2;
-    for (int id = 0; id < upgradeCount; ++id)
-        while (run.upgrade(id))
-            ++spent;
-    for (int id = 0; id < upgradeCount; ++id)
-        check(run.level(id) == run.tree[id].levels, "Could not finish the tree");
-    check(run.progress.merits == 60 - spent && run.progress.points == 0, "Every step costs one boss and no coins");
+    for (bool more = true; more;) {
+        more = false;
+        for (int id = 0; id < int(run.tree.size()); ++id)
+            if (run.upgrade(id)) ++spent, more = true;
+        run.progress.merits = Run::maxPoints; // More than one purse is needed for all of it.
+    }
+    for (int id = 0; id < int(run.tree.size()); ++id) check(run.owned(id), "Could not finish the tree");
+    check(spent == int(run.tree.size()) && run.progress.points == 0, "Every node costs one step and no coins");
     Run copy(data, 3);
-    check(copy.restore(run.progress) && copy.progress.perks == run.progress.perks, "Upgrades not restored");
-    save.perks[0] = run.tree[Drill].levels + 1;
-    check(!copy.restore(save), "Upgrade cap bypassed");
+    check(copy.restore(run.progress) && copy.progress.trees == run.progress.trees, "Upgrades not restored");
+    save.trees[1] = {way.back()};
+    check(!copy.restore(save), "A node out of reach was restored");
+    save.trees[1] = {first, first};
+    check(!copy.restore(save), "A node was restored twice");
 
     // Gold is granted once, however often the first room is entered.
     const int gold = int(run.bonus(Purse));
@@ -101,11 +124,11 @@ void upgrades(const Path &data) {
     relic.artifacts = {10};
     Run stone(data, 3), refined(data, 3);
     check(stone.restore(relic), "Could not hold an artifact");
-    relic.perks[Refining - 3] = 3;
+    relic.trees[1] = everything(refined);
     check(refined.restore(relic) && stone.start() && refined.start(), "Could not refine an artifact");
-    auto blocked = [](Run &r) { // Blows that the stone heart stops in one minute.
+    auto blocked = [](Run &r) { // Blows that the stone heart stops in a minute and a half.
         int n = 0;
-        for (int i = 0; i < 3600; ++i) {
+        for (int i = 0; i < 5400; ++i) {
             r.enemies.clear();
             r.warnings.clear();
             r.portal = {};
@@ -117,13 +140,13 @@ void upgrades(const Path &data) {
         }
         return n;
     };
-    check(blocked(stone) == 3 && blocked(refined) == 4,
+    check(blocked(stone) == 4 && blocked(refined) == 5,
           "Refining did not strengthen the artifact");
 
     // Armor stops its exact share, summed up over many blows of whole points.
     Progress plated;
-    plated.perks[Plating - 3] = 3;
     Run armored(data, 3), bare(data, 3);
+    plated.trees[1] = everything(armored);
     check(armored.restore(plated) && armored.start() && bare.start(), "Could not wear armor");
     std::array<float, 2> lost{};
     for (int i = 0; i < 2; ++i) {
@@ -146,9 +169,9 @@ void upgrades(const Path &data) {
     run.progress.stage = 3;
     run.progress.bestRoom = 2;
     run.progress.artifacts = {9, 12};
-    const auto perks = run.progress.perks;
+    const auto trees = run.progress.trees;
     check(run.newCampaign() && run.progress.stage == 1 && run.progress.bestRoom == 0 &&
-              run.progress.perks == perks && run.progress.artifacts.size() == 2 && run.journal.shards == 0,
+              run.progress.trees == trees && run.progress.artifacts.size() == 2 && run.journal.shards == 0,
           "New campaign lost permanent progress");
     check(run.start() && !run.newCampaign(), "Restarted during a fight");
 
@@ -939,7 +962,7 @@ void campaign(const Path &data) {
                 check(repeat.phase == Phase::Chest && repeat.progress.points == run.progress.points,
                       "Reloading a credited room farmed extra skill points");
             }
-            check(run.progress.merits == stage - 1 && run.openChest(), "Only main bosses open steps of the tree");
+            check(run.progress.merits == 2 * stage - (room == 1 ? 2 : 1) && run.openChest(), "Every boss and sub-boss opens a step of the tree");
             while (run.rolled) check(run.choose(0), "Could not take a level-up card");
             offers(run, false);
             const auto size = run.cards.size();
@@ -987,13 +1010,13 @@ void campaign(const Path &data) {
               "Artifact already owned");
         deckBefore = run.cards;
         check(run.choose(0) && run.progress.points == purse + run.bossCoins[stage - 1] &&
-                  static_cast<int>(run.progress.artifacts.size()) == stage && run.progress.merits == stage &&
+                  static_cast<int>(run.progress.artifacts.size()) == stage && run.progress.merits == 2 * stage &&
                   run.progress.stones[run.hero] == (stage == stageCount) &&
                   run.progress.artifacts.back() == pick,
               "Missing persistent artifact");
         check(run.phase == (stage == stageCount ? Phase::Victory : Phase::Menu), "Incorrect post-boss phase");
         Run loaded(data, 2026);
-        check(loaded.restore(run.progress) && loaded.progress.skills == run.progress.skills && loaded.progress.merits == run.progress.merits && loaded.progress.stones == run.progress.stones &&
+        check(loaded.restore(run.progress) && loaded.progress.trees == run.progress.trees && loaded.progress.merits == run.progress.merits && loaded.progress.stones == run.progress.stones &&
                   loaded.progress.points == run.progress.points &&
                   loaded.progress.artifacts == run.progress.artifacts &&
                   loaded.progress.stage == run.progress.stage,

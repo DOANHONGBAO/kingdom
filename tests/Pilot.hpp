@@ -193,4 +193,23 @@ inline int favorite(const Run &r) {
         if (preference[r.choices[i]] > preference[r.choices[slot]]) slot = i;
     return slot;
 }
+
+// Takes every step of the tree at hand, along the way that adds the most for its length.
+inline void grow(Run &r) {
+    // Worth of a small node of each Upgrade.
+    constexpr std::array<float, upgradeCount> taste{1, .3f, .2f, .5f, .5f, .6f, .4f, .8f, .3f, .05f, .05f, .2f};
+    for (bool more = true; more;) {
+        more = false;
+        float best = 0;
+        std::vector<int> way;
+        for (int i = 0; i < int(r.tree.size()); ++i) {
+            auto to = r.wayTo(i);
+            if (to.empty() || int(to.size()) > std::max(1, r.budget())) continue;
+            float sum = 0;
+            for (int n : to) sum += taste[r.statOf(n)] * r.gain(n) / r.stats[r.statOf(n)].gain[0];
+            if (sum / float(to.size()) > best) best = sum / float(to.size()), way = std::move(to);
+        }
+        if (!way.empty()) more = r.upgrade(way.front());
+    }
+}
 } // namespace pilot

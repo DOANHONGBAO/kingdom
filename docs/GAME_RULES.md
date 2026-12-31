@@ -131,8 +131,8 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | Mã | Quy định | Nguồn |
 |---|---|---|
 | P1 | Vượt một phòng thì được chọn một phép hoặc một kỹ năng. | Trang |
-| P2 | Hạ boss chính được xu, một lượt nâng cây kỹ năng và một rương cổ vật. Boss ải 6 cho thêm một đá tiến hóa. | Trang |
-| P3 | Mỗi lần thắng boss chính được nâng một ô của cây kỹ năng, không tốn xu. Boss phụ không cho lượt nâng. Lượt chưa dùng được để dành. Xu chỉ để mở khóa anh hùng, và không mất khi thua, bỏ cuộc hay bắt đầu chiến dịch mới. Đổi `tree.pay_with` thành `coins` trong `data/arena.json` để mua bằng xu như trước. | Trang, tạm thời |
+| P2 | Hạ boss chính được xu, một lượt nâng cây kỹ năng và một rương cổ vật. Hạ boss phụ cũng được một lượt nâng. Boss ải 6 cho thêm một đá tiến hóa. | Trang |
+| P3 | Mỗi lần thắng boss phụ hoặc boss chính được nâng một nút của cây kỹ năng, không tốn xu. Lượt được trả một lần, ngay khi boss chết. Số lượt ở `tree.sub_boss_steps` và `tree.boss_steps`. Lượt chưa dùng được để dành. Xu chỉ để mở khóa anh hùng, và không mất khi thua, bỏ cuộc hay bắt đầu chiến dịch mới. Đổi `tree.pay_with` thành `coins` trong `data/arena.json` để mua bằng xu như trước. | Trang |
 | P4 | Xu của boss trả đúng một lần cho mỗi lần hạ, ngay khi boss chết. Thoát ở màn cổ vật rồi vào lại không được trả lần nữa. | Đề xuất |
 | P5 | Không cổ vật nào được nhận hai lần. Chọn cổ vật đã có thì đổi thành 2 xu. | Đề xuất |
 | P6 | Không được âm xu, âm vàng, hay mua khi chưa đủ. Xu tối đa 99. Vàng trong tệp lưu được cắt về tối đa 99.999. | Đề xuất |
@@ -170,10 +170,11 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định |
 |---|---|
-| U1 | Bảy tướng dùng chung số lượt nâng nhưng có bậc nâng cấp riêng. Bản lưu cũ cấp toàn bộ bậc đã mua cho cả bảy tướng, giữ nguyên xu. |
-| U2 | Chân dung là gốc miễn phí. Bốn nhánh giữ 12 nâng cấp cũ. Nhánh riêng có sáu nút, mở nút con khi nút cha đạt bậc 2. |
-| U3 | Kỹ năng riêng tăng chỉ số theo vai trò. Nút cuối có một bậc. Nút sinh lực và giáp tăng máu cho 1 máu tối đa mỗi bậc. |
-| U4 | Nút hồi phục cộng 1 máu mỗi bậc cho một lần hồi mỗi 15 giây khi thiếu máu. Tro nóng làm chậm nhịp hồi. |
+| U1 | Bảy tướng dùng chung số lượt nâng nhưng mỗi tướng có cây riêng. |
+| U2 | Chân dung là gốc miễn phí. Mỗi nút nâng một lần, tốn một lượt, và mở khi nối với gốc hoặc với một nút đã nâng. |
+| U3 | Mỗi nút cộng điểm, không cộng phần trăm: sức mạnh +3 ở nút nhỏ, +4 ở nút vừa, +6 ở nút lớn. Sức mạnh cộng vào nền 35, tốc chạy vào nền 238. Tốc đánh, lính, phép, giáp, cổ vật và nhặt vàng tính trên nền 100. Bất tử và hồi lướt tính bằng giây. Nút sinh lực không tăng máu hay giáp chắn. |
+| U4 | Nút hồi sức hồi 1 máu mỗi phút khi thiếu máu. Tro nóng làm chậm nhịp hồi. |
+| U5 | Bản lưu có cây cũ, hoặc cây với cách xếp nút khác (`tree.layout`), được trả lại mỗi bước đã nâng thành một lượt nâng, tối đa 99. Bản sao bậc cũ trên các tướng khác không được tính. |
 
 ## Hiểm họa địa hình
 
