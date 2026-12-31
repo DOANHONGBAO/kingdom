@@ -84,20 +84,22 @@ int main(int argc, char **argv) try {
     Settings s;
     s.file = scratch / "settings.json";
     const int usual = s.music;
+    const int usualEffects = s.effects;
     std::ofstream(s.file) << R"({"fullscreen":true,"rate":2})"; // Written before there was music.
     s.read();
-    check(s.fullscreen && s.rate == 2 && s.music == usual, "Old settings");
+    check(s.fullscreen && s.rate == 2 && s.music == usual && s.effects == usualEffects, "Old settings");
     s.music = 0;
+    s.effects = 3;
     check(s.write(), "Write settings");
     Settings again;
     again.file = s.file;
     again.read();
-    check(again.music == 0 && again.rate == 2, "Music volume is kept");
-    std::ofstream(s.file) << R"({"music":11})";
+    check(again.music == 0 && again.effects == 3 && again.rate == 2, "Independent volume is kept");
+    std::ofstream(s.file) << R"({"music":11,"effects":-1})";
     Settings odd;
     odd.file = s.file;
     odd.read();
-    check(odd.music == usual, "Volume out of range");
+    check(odd.music == usual && odd.effects == usualEffects, "Volume out of range");
     fs::remove_all(scratch);
     std::cout << "Passed " << checks << " music checks\n";
     return 0;

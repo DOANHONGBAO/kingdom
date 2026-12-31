@@ -204,6 +204,7 @@ void Run::secondLife() {
             bossClock_ = 1;
             effects.push_back({e.x, e.y, 190, .6f, .6f, true});
             cue({Cue::Cast, e.x, e.y, 1, 0, e.radius, -1, true});
+            cue({Cue::Roar, e.x, e.y});
             announce("Boss đứng dậy lần nữa!");
             return;
         }

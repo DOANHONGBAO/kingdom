@@ -17,17 +17,17 @@ Jukebox::Voice::~Voice() {
 }
 
 Jukebox::Jukebox(const std::filesystem::path &list, std::filesystem::path tracks, bool device) : folder(std::move(tracks)) {
+    if (device) {
+        InitAudioDevice();
+        ready = IsAudioDeviceReady();
+        // About 0.7 s in two halves, so that a slow frame does not leave a gap.
+        if (ready) SetAudioStreamBufferSizeDefault(16384);
+    }
     try {
         score.emplace(list);
     } catch (const std::exception &e) {
         TraceLog(LOG_WARNING, "MUSIC: %s", e.what());
-        return;
     }
-    if (!device) return;
-    InitAudioDevice();
-    ready = IsAudioDeviceReady();
-    // About 0.7 s in two halves, so that a slow frame does not leave a gap.
-    if (ready) SetAudioStreamBufferSizeDefault(16384);
 }
 
 Jukebox::~Jukebox() {

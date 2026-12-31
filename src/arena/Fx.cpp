@@ -241,6 +241,8 @@ void Fx::react(const Cue &c, const Run &r) {
         spray(c.x, c.y, 34, 420, .7f, 9, theme);
         trauma = std::max(trauma, .4f);
         break;
+    default: // Audio-only events.
+        break;
     }
 }
 // The row of blades for this hero, or -1 for the plain effects. A hero gets one with a new row in draw_effects.py.

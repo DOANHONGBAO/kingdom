@@ -234,7 +234,7 @@ void Views::settingsScreen() {
                                    {"Tự dừng khi rời cửa sổ", state(settings.autoPause), true},
                                    {"Hiện số khung hình", state(settings.showFps), true}}};
     for (int i = 0; i < 6; ++i) {
-        const float y = 146.f + 49 * i;
+        const float y = 137.f + 47 * i;
         text(rows[i].label, 360, y + 21, 20, rows[i].enabled ? paper : soft, 0);
         if (!button({700, y, 220, 42}, rows[i].value, false, rows[i].enabled)) continue;
         if (i == 0 && web::on) web::toggleFullscreen();
@@ -251,18 +251,21 @@ void Views::settingsScreen() {
         if (i == 5) settings.showFps = !settings.showFps;
         applySettings();
     }
-    const float y = 146.f + 49 * 6;
-    text("Âm lượng nhạc", 360, y + 21, 20, paper, 0);
-    text(settings.music ? num(settings.music * 10) + "%" : "Tắt", 810, y + 21, 20, paper);
-    const int step = int(button({868, y, 52, 42}, "+", false, settings.music < 10)) -
-                     int(button({700, y, 52, 42}, "-", false, settings.music > 0));
-    if (step) {
-        settings.music += step;
-        saveError |= !settings.write();
-    }
-    DrawRectangle(360, 497, 560, 2, dim);
-    text("Di chuyển: WASD hoặc phím mũi tên    ·    Lướt: Space", 640, 520, 17, soft);
-    text("Tạm dừng: P hoặc Esc    ·    Túi đồ: B    ·    Nâng cấp: K    ·    Đổi anh hùng: H", 640, 546, 17, soft);
+    auto volumeRow = [&](const char *label, float y, int &volume) {
+        text(label, 360, y + 21, 20, paper, 0);
+        text(volume ? num(volume * 10) + "%" : "Tắt", 810, y + 21, 20, paper);
+        const int step = int(button({868, y, 52, 42}, "+", false, volume < 10)) -
+                         int(button({700, y, 52, 42}, "-", false, volume > 0));
+        if (step) {
+            volume += step;
+            saveError |= !settings.write();
+        }
+    };
+    volumeRow("Âm lượng nhạc", 419, settings.music);
+    volumeRow("Âm lượng hiệu ứng", 466, settings.effects);
+    DrawRectangle(360, 519, 560, 2, dim);
+    text("Di chuyển: WASD hoặc phím mũi tên    ·    Lướt: Space", 640, 539, 17, soft);
+    text("Tạm dừng: P hoặc Esc    ·    Túi đồ: B    ·    Nâng cấp: K    ·    Đổi anh hùng: H", 640, 562, 17, soft);
     if (button({522, 584, 236, 50}, "Xong", true) || IsKeyPressed(KEY_ESCAPE)) options = false;
 }
 } // namespace arena
