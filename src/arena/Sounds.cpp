@@ -17,27 +17,106 @@ Sounds::Sounds(const std::filesystem::path &folder) {
         {"level.wav", .69f, .45f}, {"coin.wav", .62f, .14f}, {"heal.wav", .66f, .25f},
         {"dice.wav", .64f, .23f},
     }};
-    for (std::size_t i = 0; i < samples.size(); ++i) {
-        const auto &[file, gain, delay] = definitions[i];
-        std::ifstream source(folder / file, std::ios::binary);
-        const std::vector<unsigned char> bytes{std::istreambuf_iterator<char>(source), {}};
-        if (bytes.empty()) continue;
-        auto &sample = samples[i];
-        ::Wave wave = LoadWaveFromMemory(".wav", bytes.data(), int(bytes.size()));
-        if (!IsWaveValid(wave)) continue;
-        sample.sound = LoadSoundFromWave(wave);
-        UnloadWave(wave);
-        if (IsSoundValid(sample.sound)) sample.alias = LoadSoundAlias(sample.sound);
-        sample.gain = gain;
-        sample.delay = delay;
-    }
+    home = folder;
+    for (std::size_t i = 0; i < samples.size(); ++i)
+        samples[i] = open(folder / definitions[i].file, definitions[i].gain, definitions[i].delay);
+}
+
+Sounds::Sample Sounds::open(const std::filesystem::path &file, float gain, float delay) {
+    Sample sample;
+    sample.name = file.filename().string();
+    std::ifstream source(file, std::ios::binary);
+    const std::vector<unsigned char> bytes{std::istreambuf_iterator<char>(source), {}};
+    if (bytes.empty()) return sample;
+    ::Wave wave = LoadWaveFromMemory(file.extension().string().c_str(), bytes.data(), int(bytes.size()));
+    if (!IsWaveValid(wave)) return sample;
+    sample.sound = LoadSoundFromWave(wave);
+    UnloadWave(wave);
+    if (IsSoundValid(sample.sound)) sample.alias = LoadSoundAlias(sample.sound);
+    sample.gain = gain;
+    sample.delay = delay;
+    return sample;
+}
+
+void Sounds::close(Sample &s) {
+    if (IsSoundValid(s.alias)) UnloadSoundAlias(s.alias);
+    if (IsSoundValid(s.sound)) UnloadSound(s.sound);
+    s = {};
 }
 
 Sounds::~Sounds() {
-    for (const auto &sample : samples) {
-        if (IsSoundValid(sample.alias)) UnloadSoundAlias(sample.alias);
-        if (IsSoundValid(sample.sound)) UnloadSound(sample.sound);
+    for (auto &s : samples) close(s);
+    for (auto &s : voices) close(s);
+}
+
+void Sounds::prepare(int style) {
+    if (style == bank) return;
+    bank = style;
+    struct Definition { const char *name; float gain, delay; };
+    constexpr std::array<Definition, VoiceCount> definitions{{
+        {"tell", .62f, .45f}, {"blow", .85f, .16f}, {"wave", .8f, .4f}, {"shot", .42f, .2f},
+        {"ray", .6f, .35f}, {"blast", .58f, .24f}, {"roar", .95f, .9f}, {"fall", 1.f, 2.f},
+    }};
+    for (std::size_t i = 0; i < voices.size(); ++i) {
+        close(voices[i]);
+        voices[i] = open(home / "boss" / (std::string(styleNames[style]) + "_" + definitions[i].name + ".ogg"), definitions[i].gain, definitions[i].delay);
     }
+}
+
+// The boss speaks with its own voices. What has none falls back to the common sounds.
+bool Sounds::sing(const Run &run, float volume, int &playing) {
+    const auto center = run.cameraCenter();
+    auto distance = [&](const Cue &c) { return std::hypot(c.x - center.x, c.y - center.y); };
+    std::array<const Cue *, VoiceCount> best{};
+    for (const auto &cue : run.cues) {
+        const Voice v = voiceOf(cue);
+        if (v == VoiceCount || voices[v].cooldown > 0 || !IsSoundValid(voices[v].sound)) continue;
+        if (!best[v] || distance(cue) < distance(*best[v])) best[v] = &cue;
+    }
+    if (best[Fall]) best[Cry] = best[Burst] = nullptr;
+    if (best[Cry]) best[Tell] = nullptr;
+    for (const Voice v : {Fall, Cry, Blow, Wave, Tell, Ray, Burst, Volley}) {
+        const Cue *cue = best[v];
+        const bool important = v == Fall || v == Cry || v == Blow || v == Wave;
+        if (!cue || playing >= (important ? 13 : 9)) continue;
+        // The blue twin has the same voice, a little higher.
+        const float pitch = (cue->style == Style::Gale ? 1.13f : 1.f) * (v == Fall || v == Cry ? 1.f : .95f + .025f * float(played++ % 5));
+        if (play(voices[v], volume * (important ? 1.f : std::clamp(1.15f - distance(*cue) / 900, .25f, 1.f)), pitch, cue->x - center.x)) ++playing;
+    }
+    return best[Cry] || best[Fall];
+}
+
+bool Sounds::play(Sample &sample, float volume, float pitch, float aside) {
+    const Sound sound = IsSoundValid(sample.sound) && !IsSoundPlaying(sample.sound) ? sample.sound : sample.alias;
+    if (!IsSoundValid(sound) || IsSoundPlaying(sound)) return false;
+    const float pan = std::clamp(.5f + aside / 1640.f, .15f, .85f);
+    SetSoundVolume(sound, volume * sample.gain);
+    SetSoundPitch(sound, pitch);
+    SetSoundPan(sound, pan);
+    PlaySound(sound);
+    sample.cooldown = sample.delay;
+    if (heard) heard(sample.name, volume * sample.gain, pitch, pan);
+    return true;
+}
+
+Sounds::Voice Sounds::voiceOf(const Cue &cue) const {
+    const int style = int(cue.style == Style::Gale ? Style::Feather : cue.style);
+    if (!style || style != bank) return VoiceCount;
+    switch (cue.type) {
+    case Cue::Tell: return Tell;
+    case Cue::Slash: return cue.hostile ? Blow : VoiceCount;
+    case Cue::Wave: return Wave;
+    case Cue::Volley: return Volley;
+    case Cue::Ray: return Ray;
+    case Cue::Blast: return cue.hostile ? Burst : VoiceCount;
+    case Cue::Roar: return Cry;
+    case Cue::Kill: return Fall;
+    default: return VoiceCount;
+    }
+}
+
+std::size_t Sounds::voiced() const {
+    return std::count_if(voices.begin(), voices.end(), [](const Sample &s) { return IsSoundValid(s.sound); });
 }
 
 std::size_t Sounds::loaded() const {
@@ -53,17 +132,23 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
     evolving = run.evolveTime;
     shaped = run.shapeTime;
     fort = int(run.fort.state);
+    if (const Enemy *lord = run.boss())
+        if (const Style own = run.bossOf(*lord).style; own != Style::None) prepare(int(own));
     int playing = 0;
-    for (auto &sample : samples) {
+    auto follow = [&](Sample &sample) {
         sample.cooldown = std::max(0.f, sample.cooldown - dt);
         for (const Sound sound : {sample.sound, sample.alias}) {
             if (!IsSoundValid(sound) || !IsSoundPlaying(sound)) continue;
             if (volume > 0) ++playing;
             else StopSound(sound);
         }
-    }
+    };
+    for (auto &sample : samples) follow(sample);
+    for (auto &sample : voices) follow(sample);
     if (volume <= 0) return;
+    const bool cried = sing(run, volume, playing);
     auto effect = [&](const Cue &cue) -> Clip {
+        if (const Voice v = voiceOf(cue); v != VoiceCount && IsSoundValid(voices[v].sound)) return Count;
         switch (cue.type) {
         case Cue::Slash: return Slash;
         case Cue::Hit: return cue.minor ? Count : Impact;
@@ -80,7 +165,12 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
         case Cue::LevelUp: return Level;
         case Cue::Coin: return Coin;
         case Cue::Heal: return Heal;
-        case Cue::Kill: return Count;
+        case Cue::Tell: return Windup;
+        case Cue::Wave: return Blast;
+        case Cue::Ray: return Magic;
+        case Cue::Kill: return cue.style != Style::None ? Roar : Count;
+        case Cue::Volley:
+        case Cue::Break: return Count;
         }
         return Count;
     };
@@ -102,7 +192,7 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
     if (shapes) add(Magic, self);
     if (guards) add(Windup, gate);
     if (opens) add(Block, gate); // The lock falls.
-    if (best[Roar]) best[Windup] = nullptr;
+    if (best[Roar] || cried) best[Windup] = nullptr;
     if (best[Level]) best[Gem] = nullptr;
     // Reserve channels for player feedback and boss calls even in a crowded x3 fight.
     constexpr std::array roarPitch{.89f, 1.03f, .95f, .84f, 1.09f, .78f};
@@ -112,19 +202,11 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
         const bool important = clip == Roar || clip == Hurt || clip == Block || clip == Level || clip == Chest;
         if (!cue || playing >= (important ? 12 : 8)) continue;
         auto &sample = samples[clip];
-        const Sound sound = IsSoundValid(sample.sound) && !IsSoundPlaying(sample.sound)
-                                ? sample.sound : sample.alias;
-        if (!IsSoundValid(sound) || IsSoundPlaying(sound)) continue;
         const float near = important ? 1.f : std::clamp(1.f - distance(*cue) / 880.f, 0.f, 1.f);
         if (near <= 0) continue;
-        SetSoundVolume(sound, volume * sample.gain * near);
         const float pitch = clip == Roar ? roarPitch[std::clamp(run.progress.stage - 1, 0, 5)]
                                          : .96f + .02f * float(played++ % 5);
-        SetSoundPitch(sound, pitch);
-        SetSoundPan(sound, std::clamp(.5f + (cue->x - center.x) / 1640.f, .15f, .85f));
-        PlaySound(sound);
-        sample.cooldown = sample.delay;
-        ++playing;
+        if (play(sample, volume * near, pitch, cue->x - center.x)) ++playing;
     }
 }
 } // namespace arena

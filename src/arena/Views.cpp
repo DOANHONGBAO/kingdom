@@ -666,12 +666,28 @@ void Views::reward() {
     else
         recap();
 }
+void Views::bidFarewell(const Enemy &boss) {
+    lord = boss;
+    outro = Fx::scene;
+    r.warnings.clear(); // Its last threats die with it.
+    r.beams.clear();
+    r.waves.clear();
+    r.swings.clear();
+    std::erase_if(r.shots, [](auto &s) { return s.hostile; });
+}
 void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     if (morph > 0 && interactive) { // Everything else waits for the evolution scene.
         const bool skip = IsMouseButtonPressed(MOUSE_LEFT_BUTTON) || web::tapped() || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE);
         const float left = morph - std::min(dt, .1f);
         morph = skip && morph < 2.9f ? 0 : std::max(left, 0.f);
         if (morph <= 0 && r.phase == Phase::Cards) toss();
+        interactive = false;
+    }
+    const bool parting = outro > 0;
+    if (parting) {
+        const bool skip = interactive && (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) || web::tapped() || IsKeyPressed(KEY_ENTER));
+        outro = skip && outro < Fx::scene - .4f ? 0 : std::max(0.f, outro - std::min(dt, .1f));
+        if (outro <= 0 && r.phase == Phase::Cards) toss();
         interactive = false;
     }
     mouse = interactive ? Vector2{(GetMouseX() - offset.x) / scale, (GetMouseY() - offset.y) / scale}
@@ -715,9 +731,12 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             accumulator += std::min(dt, .20f) * float(settings.speed);
             while (accumulator >= 1.f / 60 && r.phase == Phase::Playing) {
                 const int form = r.form();
+                const Enemy *boss = r.bossRoom() && !r.trial() ? r.boss() : nullptr;
+                const Enemy last = boss ? *boss : Enemy{};
                 r.tick(dx, dy, dash);
                 dash = false;
                 accumulator -= 1.f / 60;
+                if (boss && !r.boss() && r.phase != Phase::Playing && r.phase != Phase::Lost) bidFarewell(last);
                 if (r.form() > form) {
                     showMorph(r.form(), 0);
                     accumulator = 0;
@@ -727,7 +746,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             if (r.phase != Phase::Playing) {
                 accumulator = 0;
                 if (r.phase == Phase::Cards) { // A level-up. The room goes on afterwards.
-                    toss();
+                    if (outro <= 0) toss();
                     saveNow(); // Closing the game must not throw the dice again.
                 }
                 else {
@@ -745,7 +764,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         sounds->update(r, quiet ? 0.f : level * level, dt, audibleToss);
     }
     audibleToss = false;
-    art.fx.update(r);
+    art.fx.update(r, parting ? std::min(dt, .1f) : 0);
     auto c = r.cameraCenter();
     const Vector2 jolt = art.fx.shake();
     if (settings.shake) {
@@ -774,10 +793,25 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         art.levelUp(r);
         art.evolution(r, time);
     }
+    if (parting) { // It shudders where it fell, and goes with the last blast.
+        const float past = Fx::scene - outro;
+        const bool stands = past < Fx::dying;
+        if (stands) {
+            Enemy body = lord;
+            body.x += 5 * std::sin(past * 70) * past;
+            body.flash = std::fmod(past, .16f) < .07f ? .1f : 0;
+            body.cast = body.charge = body.tell = body.swing = body.hop = body.veil = body.strike = body.armor = 0;
+            r.enemies.push_back(body); // Only for this drawing.
+        }
+        art.actors(r, r.elapsed + past);
+        if (stands) r.enemies.pop_back();
+    }
     EndMode2D();
     BeginMode2D({offset, {}, 0, scale});
     if (morph > 0)
         morphScene();
+    else if (parting)
+        ; // Nothing covers its last moments.
     else if (options)
         settingsScreen();
     else if (bagOpen)

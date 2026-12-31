@@ -594,6 +594,7 @@ void Run::beginRoom() {
     canReroll = false;
     elapsed = 0;
     ticks_ = 0;
+    volley_ = -6;
     nextId_ = 1;
     rushes_ = combo_ = 0;
     cast_ = -1;
@@ -896,7 +897,9 @@ void Run::spawn(Kind kind) {
         e.x = player.x;
         e.y = player.y - 230;
         empower(e);
+        voice_ = manner(e);
         cue({Cue::Roar, e.x, e.y});
+        voice_ = Style::None;
     } else {
         e.breed = pickBreed(kind);
         if (const int helper = nextEscort(); helper >= 0) {
@@ -1844,7 +1847,9 @@ void Run::tick(float dx, float dy, bool dash) {
         defeated(e);
         lastBreath(e, young);
         effects.push_back({e.x, e.y, e.radius * 1.35f, .18f, .18f, false});
+        if (e.kind == Kind::Boss) voice_ = manner(e);
         cue({Cue::Kill, e.x, e.y, e.faceLeft ? -1.f : 1.f, 0, e.radius, e.kind == Kind::Boss || e.ward ? -1 : e.breed >= 0 ? e.breed : -2 - int(e.kind)});
+        voice_ = Style::None;
         return true;
     });
     calm();

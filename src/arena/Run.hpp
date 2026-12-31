@@ -75,6 +75,8 @@ enum class Skill {
 using Cast = std::vector<Skill>; // Skills used together.
 // The manner of a boss: how its shots fly, and what all its blows are made of. Rows of assets_custom/fx/bossfx.png.
 enum class Style { None, Ember, Abyss, Scythe, Sand, Frost, Sun, Rot, Silk, Blade, Rune, Crystal, Feather, Gale };
+// As in data/arena.json and in the names of files.
+inline constexpr std::array styleNames{"none", "ember", "abyss", "scythe", "sand", "frost", "sun", "rot", "silk", "blade", "rune", "crystal", "feather", "gale"};
 struct Boss {
     std::string name, sprite;
     float hp{}, speed{}, radius{}, damage{}, period{}, zoom{}; // Zoom 0 scales with the radius.
@@ -255,7 +257,8 @@ struct Effect {
 // Something worth showing. The view drains these each frame and they never affect play.
 struct Cue {
     enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc,
-                Dash, Block, Wounded, Roar, Gem, OpenChest, LevelUp, Coin, Heal } type{};
+                Dash, Block, Wounded, Roar, Gem, OpenChest, LevelUp, Coin, Heal,
+                Tell, Volley, Wave, Ray, Break } type{}; // The last five come from bosses with a style.
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
@@ -869,6 +872,7 @@ class Run {
     // Whether a body stands within reach and within half an angle of where the hero looks.
     [[nodiscard]] bool faced(const Enemy &enemy, float reach, float half) const;
     void cue(const Cue &c);
+    int volley_{-1}; // Tick of the last Volley cue.
     [[nodiscard]] float random(float min, float max);
 };
 

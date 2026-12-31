@@ -839,7 +839,11 @@ void hear(Run &r, const fs::path &list, const fs::path &tracks, const fs::path &
     check(r.resume({}, 3));
     check(std::any_of(r.cues.begin(), r.cues.end(), [](const Cue &c) { return c.type == Cue::Roar; }));
     sounds.update(r, .6f, 1.f / 60);
+    check(sounds.voiced() == 8);
     sounds.update(r, 0, 1.f / 60);
+    for (int style = 1; style < int(Style::Gale); ++style) // The blue twin borrows the voices of the red one.
+        for (auto voice : {"tell", "blow", "wave", "shot", "ray", "blast", "roar", "fall"})
+            check(fs::is_regular_file(effects / "boss" / (std::string(styleNames[style]) + "_" + voice + ".ogg")));
     play(false, 15);
     check(box.count() == 2); // Fading.
     play(false, 75);
@@ -1174,6 +1178,7 @@ void escorts(Run &r, Views &view, int stage, int hero) {
 // sides and saves every fifth frame. It fails when a body that comes closer looks away.
 // A real fight with a boss at one of its health bars, as one picture every four ticks.
 // With ONLY the boss keeps to that cast of the bar, counted from 0. With -2 the hero stays near, to be struck at close range.
+// With -3 the boss loses the bar after a second, and with -4 it dies.
 void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only) {
     r.progress.stage = stage;
     r.progress.bestRoom = room - 1;
@@ -1184,15 +1189,27 @@ void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only
     if (only >= 0)
         for (auto &b : r.bosses)
             if (&b == &r.bossOf(*r.boss())) b.phases.at(bar) = {b.phases.at(bar).at(only)};
+    InitAudioDevice();
+    Sounds sounds(fs::path(KINGDOM_ROOT) / "assets_custom/sfx");
+    std::ofstream log("sounds.txt"); // Second, file, volume, pitch, pan. tools/boss_show.py puts them together.
+    int frame = 0;
+    sounds.heard = [&](const std::string &file, float volume, float pitch, float pan) {
+        log << float(frame) / 60 << ' ' << file << ' ' << volume << ' ' << pitch << ' ' << pan << '\n';
+    };
     const float near = only == -2 ? 120.f : 250.f;
     r.player.damage = 0;
-    for (int i = 0; i < shots * 4; ++i) {
+    for (int i = 0; i < shots * 4; ++i, ++frame) {
         r.player.hp = r.player.maxHp = 1000;
         const Enemy *lord = r.boss();
+        const Enemy last = lord ? *lord : Enemy{};
+        if (i == 60 && only <= -3)
+            for (auto &e : r.enemies)
+                if (e.kind == Kind::Boss) e.hp = only == -4 ? 0.f : e.maxHp * (1 - float(e.wrath + 1) / float(bars));
         const float x = lord ? lord->x - r.player.x : 0, y = lord ? lord->y - r.player.y : 0, far = std::max(1.f, std::hypot(x, y));
         const float in = far > near + 40 ? .8f : far < near - 40 ? -.8f : 0; // Circles at a distance that keeps both in sight.
         r.tick(-y / far * .7f + x / far * in, x / far * .7f + y / far * in);
-        if (r.phase != Phase::Playing) break;
+        if (lord && !r.boss()) view.bidFarewell(last);
+        sounds.update(r, .64f, 1.f / 60);
         draw(view, false);
         if (i % 4) continue;
         Image img = LoadImageFromScreen();
@@ -1368,6 +1385,7 @@ int main(int argc, char **argv) try {
         return 0;
     }
     if (dueling) {
+        art.fx.steady = true;
         duel(r, view, std::clamp(std::atoi(argv[2]), 1, stageCount), std::clamp(std::atoi(argv[3]), 2, int(Run::lastRoom)), std::max(0, std::atoi(argv[4])),
              argc > 5 ? std::atoi(argv[5]) : 90, argc > 6 ? std::atoi(argv[6]) : -1);
         return 0;

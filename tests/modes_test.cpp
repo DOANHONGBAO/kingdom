@@ -155,7 +155,7 @@ void lawEffects() {
             run.tick();
             settle(run);
             for (auto &c : run.cues)
-                n += c.type == Cue::Cast;
+                n += (c.type == Cue::Cast || c.type == Cue::Tell);
         }
         return n;
     };

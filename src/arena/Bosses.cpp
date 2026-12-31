@@ -44,6 +44,10 @@ Shot *Run::cast(Vec from, float angle, float speed, float damage, float radius) 
     shots.push_back({from.x, from.y, std::cos(angle) * speed, std::sin(angle) * speed, radius, damage, 6, true});
     shots.back().style = voice_;
     shots.back().sway = sway_;
+    if (voice_ != Style::None && ticks_ - volley_ >= 6) { // One for all that leave together.
+        volley_ = ticks_;
+        cue({Cue::Volley, from.x, from.y, std::cos(angle), std::sin(angle), radius, -1, true});
+    }
     return &shots.back();
 }
 
@@ -186,7 +190,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         healed_ = rite_ = 0;
         if (e.wrath + 1 == phases && phases > 3) arena.radius -= 90; // The last bar is fought close.
         announce(b.name + (e.wrath + 1 < phases ? " nổi giận!" : " cuồng nộ tột cùng!"));
-        cue({Cue::Cast, e.x, e.y, 1, 0, e.radius, -1, true});
+        cue({voice_ == Style::None ? Cue::Cast : Cue::Break, e.x, e.y, 1, 0, e.radius, -1, true});
         if (!chief(e)) cue({Cue::Roar, e.x, e.y});
         mark(e.x, e.y, 170, 1.5f, b.damage);
         if (chief(e)) return 0;
@@ -291,7 +295,7 @@ void Run::pickCast(Enemy &e) {
     if (b.style != Style::None && !fresh_ && space < reachOf(e) + (stuck ? 0.f : 150.f) && roll(0, 1) < (space < reachOf(e) ? .5f : .3f)) {
         close_ = e.bodily = true;
         e.tell = e.tellSpan = .5f;
-        cue({Cue::Cast, e.x, e.y, 1, 0, e.radius, -1, true});
+        cue({Cue::Tell, e.x, e.y, 1, 0, e.radius, -1, true, false, true});
         return;
     }
     const auto &casts = b.phases.at(e.wrath);
@@ -310,7 +314,7 @@ void Run::pickCast(Enemy &e) {
     e.bodily = bodily(casts[cast_].front());
     // Mostly a short breath. Now and then it holds the pose, and whoever dashes early is caught.
     e.tell = e.tellSpan = roll(0, 1) < .25f ? roll(.85f, 1.3f) : roll(.45f, .6f);
-    cue({Cue::Cast, e.x, e.y, 1, 0, e.radius, -1, true});
+    cue({voice_ == Style::None ? Cue::Cast : Cue::Tell, e.x, e.y, 1, 0, e.radius, -1, true});
 }
 
 float Run::perform(Skill skill, Enemy &e) {
@@ -536,9 +540,12 @@ float Run::perform(Skill skill, Enemy &e) {
                 s->life = 6;
             }
         return .6f;
-    case Skill::Cage:
+    case Skill::Cage: {
+        // The way out must not lead into the wall of the arena.
+        const float cx = arena.x - player.x, cy = arena.y - player.y;
+        const float open = arena.radius > 0 && std::hypot(cx, cy) > 200 ? std::atan2(cy, cx) - circle * 1.5f / 30 : turn;
         for (int i = 4; i < 30; ++i) {
-            const float a = turn + circle * float(i) / 30;
+            const float a = open + circle * float(i) / 30;
             const Vec from{player.x + 330 * std::cos(a), player.y + 330 * std::sin(a)};
             if (Shot *s = cast(from, a + circle / 2, 6, half, 9)) { // Hangs for a moment before it closes.
                 s->life = 3.1f;
@@ -553,6 +560,7 @@ float Run::perform(Skill skill, Enemy &e) {
             }
         }
         return 1.1f;
+    }
     case Skill::Curtain: {
         const int walls = 1 + wrath / 2, door = std::uniform_int_distribution<int>(-5, 5)(brawl_);
         for (int k = 0; k < walls; ++k)
@@ -577,9 +585,12 @@ float Run::perform(Skill skill, Enemy &e) {
         return 1.1f + .55f * float(wrath / 2);
     case Skill::Quake:
         for (int k = 0; k < 2 + wrath; ++k)
-            later(.55f * float(k), [hit](Run &r, Enemy &self) {
-                r.waves.push_back({self.x, self.y, self.radius, 300, hit,
-                                   std::atan2(r.player.y - self.y, r.player.x - self.x) + r.roll(-1.1f, 1.1f), .42f, r.voice_});
+            later(.55f * float(k), [k, hit](Run &r, Enemy &self) {
+                // The next door is never far from the last one, so whoever reads the first can walk through them all.
+                const float door = k && !r.waves.empty() ? r.waves.back().door + r.roll(-.7f, .7f)
+                                                         : std::atan2(r.player.y - self.y, r.player.x - self.x) + r.roll(-1.1f, 1.1f);
+                r.waves.push_back({self.x, self.y, self.radius, 300, hit, door, .42f, r.voice_});
+                if (r.voice_ != Style::None) r.cue({Cue::Wave, self.x, self.y, 1, 0, self.radius, -1, true});
             });
         return .55f * float(2 + wrath) + .4f;
     case Skill::Pull:
@@ -842,6 +853,7 @@ void Run::driveHelper(Enemy &e) {
                 const float len = length(to.x - e.x, to.y - e.y);
                 e.heading = {(to.x - e.x) / len, (to.y - e.y) / len};
                 e.cast = chargeCast;
+                cue({Cue::Tell, e.x, e.y, e.heading.x, e.heading.y, e.radius, -1, true, false, true});
             } else
                 for (int i = -3; i <= 3; ++i) cast({e.x, e.y}, aim + .19f * float(i), hostileSpeed_ * 1.15f, 1, 8);
             break;
@@ -923,7 +935,11 @@ void Run::tickHazards() {
             b.y = source->y;
         }
         if (b.warn > 0) {
-            b.warn -= dt;
+            if ((b.warn -= dt) <= 0 && b.style != Style::None) {
+                voice_ = b.style;
+                cue({Cue::Ray, b.x, b.y, std::cos(b.angle), std::sin(b.angle), b.half, -1, true});
+                voice_ = Style::None;
+            }
             return false;
         }
         b.angle += b.spin * dt;
