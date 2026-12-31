@@ -854,6 +854,53 @@ void effects(Run &r, Views &view, Art &art, int scene) {
     std::cout << "scene " << scene << ": " << total / frames << " ms average, " << worst << " ms worst, "
               << crowd << " actors, " << peak << " effects\n";
 }
+// Kingdom.exe --blows LOOK [HERO] saves every second frame of a hero striking a tough pack: 0..4 are his forms, 5 the special shape, 6 the last form with both skills and dashes.
+void blows(Run &r, Views &view, int look, int hero) {
+    r.progress.heroes = {3, 4, 5, 6};
+    r.setHero(hero);
+    r.journal.level = look == 5 ? 70 : look ? std::min(120, 30 * look) : 1;
+    r.progress.shapes = r.progress.worn = look == 5 ? 1u << hero : 0;
+    r.progress.bestRoom = 0;
+    check(r.resume(look == 6 ? std::vector<Pick>{Run::heroCard(hero, 1), Run::heroCard(hero, 2)} : std::vector<Pick>{}, 1));
+    for (int i = 0; i < 330; ++i) { // Past the banner of the room.
+        r.enemies.clear();
+        r.gems.clear();
+        r.tick(.5f, .2f);
+        settle(r);
+    }
+    if (look == 5) r.fury = 1;
+    for (int i = 0; i < (look == 6 ? 1000 : 420); ++i) {
+        r.gems.clear();
+        if (i % 60 == 0) {
+            r.enemies.clear();
+            for (int k = 0; k < 7; ++k) { // Loosely in front, first on one side and then on the other.
+                Enemy e;
+                e.kind = Kind(k % 3);
+                e.breed = k % 3;
+                e.id = 5000 + i * 20 + k;
+                e.radius = 17;
+                e.hp = e.maxHp = 1e6f;
+                const float a = float(k - 3) * .3f + (i / 60 % 2 ? 2.7f : -.25f), far = 88.f + 34 * float(k * 2 % 3);
+                e.x = r.player.x + far * std::cos(a);
+                e.y = r.player.y + far * std::sin(a);
+                r.enemies.push_back(e);
+            }
+        }
+        r.player.hp = r.player.maxHp;
+        for (auto &e : r.enemies) e.daze = 1;
+        r.player.invulnerable = 0;
+        r.warnings.clear(); // The pack stands still and never strikes back, so nothing hides the blow.
+        std::erase_if(r.shots, [](const Shot &s) { return s.hostile; });
+        r.tick(0, 0, look == 6 && i % 90 == 30);
+        settle(r);
+        draw(view, false);
+        if (i < 180 || i % 2) continue;
+        Image img = LoadImageFromScreen();
+        ImageCrop(&img, {320, 180, 640, 360});
+        check(ExportImage(img, TextFormat("blow%d%d-%03d.png", hero, look, (i - 180) / 2)));
+        UnloadImage(img);
+    }
+}
 // Records the normal simulation with one existing cast selected per boss for the reel.
 void captureBossVideo(const fs::path &data, const fs::path &sheet,
                       const fs::path &pack, const fs::path &output, bool allPhases) {
@@ -1154,10 +1201,11 @@ int main(int argc, char **argv) try {
     bool capture = mode == "--capture", test = capture || mode == "--smoke";
 #ifdef KINGDOM_DEV
     const bool showcase = mode == "--effects" && argc > 2;
+    const bool strike = mode == "--blows" && argc > 2;
     const bool parade = mode == "--march" && argc > 2;
     const bool style = mode == "--style-sample";
     const bool bossVideo = (mode == "--boss-video" || mode == "--boss-phases") && argc > 3;
-    test |= showcase || parade || style || bossVideo;
+    test |= showcase || strike || parade || style || bossVideo;
 #endif
     SetConfigFlags(test ? FLAG_WINDOW_HIDDEN : FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Kingdom  |  Eclipse");
@@ -1210,6 +1258,10 @@ int main(int argc, char **argv) try {
     }
     if (showcase) {
         effects(r, view, art, std::clamp(std::atoi(argv[2]), 0, 9));
+        return 0;
+    }
+    if (strike) {
+        blows(r, view, std::clamp(std::atoi(argv[2]), 0, 6), argc > 3 ? std::clamp(std::atoi(argv[3]), 0, Run::heroCount - 1) : 1);
         return 0;
     }
     if (parade) {
