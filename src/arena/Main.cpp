@@ -522,8 +522,10 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     for (int i = 0; i < 8000; ++i) {
         settle(r);
         r.player.hp = r.player.maxHp = 100000; // A card recomputes health.
+        if (r.phase == Phase::Event) r.decide(2); // Shoved into a gate, and leaves it.
         r.tick();
     }
+    if (r.phase == Phase::Event) r.decide(2);
     settle(r);
     r.drops.push_back({r.player.x + 130, r.player.y + 90, 0, true});
     r.portal = {r.player.x - 170, r.player.y - 60, 30, true};
