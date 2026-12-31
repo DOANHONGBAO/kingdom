@@ -574,7 +574,7 @@ void randomPlay() {
                 again.file = save.file;
                 Records totals;
                 totals.file = records.file;
-                const bool read = again.read(copy) && totals.read(copy, again.picks.size(), again.waiting);
+                const bool read = again.read(copy) && totals.read(copy, again.written, again.waiting);
                 expect(read, "own save refused");
                 if (!read) break;
                 again.enter(copy);

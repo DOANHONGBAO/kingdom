@@ -5,6 +5,7 @@ namespace arena {
 struct Save {
     int hero = 1, room = 1; // Kept beside picks because a chest and a room both use them.
     std::vector<Pick> picks;
+    std::size_t written{}; // Cards in the file before old ones were turned into spells. Records knows its campaign by it.
     Spells spells{};
     int locked = -1, lockedStar = 1;
     Phase waiting = Phase::Menu;

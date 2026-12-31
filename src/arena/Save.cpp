@@ -152,6 +152,7 @@ bool Save::parse(Run &r) try {
     if (j.contains("spells")) j.at("spells").get_to(tmp.spells);
     for (int n : tmp.spells)
         if (n < 0 || n > Run::maxSpells) return false;
+    tmp.written = tmp.picks.size();
     Run::modernize(tmp.picks, tmp.spells);
     if (!r.canTake(tmp.locked)) tmp.locked = -1;
     // Stages had three survival rooms once. The third is now the second, and the boss follows it.
@@ -249,6 +250,7 @@ bool Save::write(const Run &r) try {
         room = over ? 1 : r.room;
         Deck deck = over ? Deck{} : r.kept();
         picks = std::move(deck.cards);
+        written = picks.size();
         spells = deck.spells;
         locked = deck.locked;
         lockedStar = deck.lockedStar;

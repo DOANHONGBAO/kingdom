@@ -159,7 +159,7 @@ class Views {
         settings.file = s.file;
         settings.file.replace_filename(s.file.stem().string() + "-settings.json");
         settings.read();
-        saveError |= !records.read(r, s.picks.size(), s.waiting);
+        saveError |= !records.read(r, s.written, s.waiting);
         board.file = s.file;
         board.file.replace_filename(s.file.stem().string() + "-trials.json");
         saveError |= !board.read();

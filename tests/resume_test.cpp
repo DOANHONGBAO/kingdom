@@ -50,7 +50,7 @@ int main(int, char **argv) {
         Records records;
         save.file = file;
         records.file = totals;
-        return save.read(run) && records.read(run, save.picks.size(), save.waiting);
+        return save.read(run) && records.read(run, save.written, save.waiting);
     };
 
     Run run(argv[1], 11);
@@ -185,6 +185,23 @@ int main(int, char **argv) {
         std::ofstream(file) << j.dump();
         Run old(argv[1], 8);
         rule(load(old, copy) && copy.field.empty() && copy.untouched(old.progress), "Older files still open");
+
+        // A deck of old: a soldier, two copies of a spell and a card of the hero. Two of them stop being cards.
+        j["picks"] = {3, 8, 8, 19};
+        j["stars"] = {1, 2, 1, 3};
+        j.erase("spells");
+        std::ofstream(file) << j.dump();
+        std::ifstream log(totals);
+        auto sums = nlohmann::json::parse(log);
+        log.close();
+        sums["run"]["deck"] = 4;
+        sums["run"]["level"] = 41;
+        sums["run"]["shards"] = 324;
+        std::ofstream(totals) << sums.dump();
+        Run aged(argv[1], 8);
+        rule(load(aged, copy) && copy.picks.size() == 2 && aged.journal.level == 41 && aged.journal.shards == 324, "Old decks keep their level and gold");
+        rule(store(aged, copy) && load(aged, copy) && copy.picks.size() == 2 && aged.journal.level == 41 && aged.journal.shards == 324,
+             "And still after the next save");
     }
     fs::remove_all(folder);
     std::cout << (failures ? "FAILED\n" : "Passed\n");
