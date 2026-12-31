@@ -22,7 +22,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 |---|---|
 | Khởi động, đường dẫn dữ liệu, chế độ kiểm thử | [Main.cpp](src/arena/Main.cpp) |
 | Vòng chơi, sát thương, đợt quái, boss, phần thưởng, camera | [Run.hpp](src/arena/Run.hpp) và [Run.cpp](src/arena/Run.cpp) thuộc thư viện `arena_sim`. Giữ mô phỏng độc lập với raylib và bước thời gian 1/60 giây. |
-| Loại quái, trùm phụ | [Foes.cpp](src/arena/Foes.cpp), chỉ số ở `breeds`, `chiefs` trong [data/arena.json](data/arena.json). Hình do [draw_foes.py](tools/draw_foes.py) tạo. |
+| Loại quái, trùm phụ | [Foes.cpp](src/arena/Foes.cpp), chỉ số ở `breeds`, `chiefs` trong [data/arena.json](data/arena.json). Hình quái thường và tinh anh (`<tên>x.png`) do [draw_monsters.py](tools/draw_monsters.py) tạo, trùm phụ do [draw_foes.py](tools/draw_foes.py). |
 | Chiêu của boss phụ và boss chính | [Bosses.cpp](src/arena/Bosses.cpp) chạy chuỗi chiêu ngẫu nhiên, [BossArt.cpp](src/arena/BossArt.cpp) vẽ vòng đấu, vũng, sóng, vật phụ. Máu, sát thương và bộ chiêu từng thanh ở `subs` (boss phụ) và `bosses` (boss chính) của `data/arena.json`, mỗi mục một ải. Mỗi phần tử của `phases` là một thanh máu, mỗi danh sách con là các chiêu ra cùng lúc. |
 | Chỉnh chỉ số, kích thước đấu trường, mô tả thẻ | [data/arena.json](data/arena.json). Đối chiếu hiệu ứng thực tế trong `Run.cpp` khi sửa mô tả. |
 | Nhiệm vụ và thành tựu | [Goals.cpp](src/arena/Goals.cpp), [GoalBoard.cpp](src/arena/GoalBoard.cpp). `recordGoals` chốt khi thắng phòng. `heroPrice` và `unlockHero` dùng chung danh sách `heroes`. Các trường v4 tùy chọn `goals`, `claimed` và `style` mặc định bằng 0. Giữ thứ tự mảng `goals` khi cập nhật. |

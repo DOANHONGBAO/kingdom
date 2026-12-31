@@ -294,7 +294,7 @@ float Art::foeHeight(const Run &r, const Enemy &e) const {
     const std::string key = foeKey(r, e);
     if (e.ward) return 1.5f * size(key).y;
     // The cast is drawn in whole pixels, like the heroes. Elites stand half again as tall.
-    if (drawn(key)) return size(key).y * (e.kind != Kind::Boss && e.affix != Affix::None ? 3.f : e.small && !e.role ? 1.5f : 2.f);
+    if (drawn(key)) return size(key).y * (e.kind != Kind::Boss && e.affix != Affix::None && !key.ends_with('x') ? 3.f : e.small && !e.role ? 1.5f : 2.f);
     if (e.kind == Kind::Boss || e.role) {
         const float scale = e.role ? 3.f : r.bossOf(e).zoom;
         return scale > 0 ? size(key).y * scale : e.radius * 3.7f;
@@ -311,17 +311,19 @@ std::string Art::foeKey(const Run &r, const Enemy &e) const {
             return e.role == Enemy::Second && has(b.twin) ? b.twin : body(b);
         }
     if (e.ward) return "voidobelisk";
-    if (e.breed >= 0) return r.breeds[e.breed].sprite;
-    return "enemy" + std::to_string(3 * ((r.progress.stage - 1) % 3) + int(e.kind));
+    const std::string key = e.breed >= 0 ? r.breeds[e.breed].sprite : "enemy" + std::to_string(3 * ((r.progress.stage - 1) % 3) + int(e.kind));
+    return e.affix != Affix::None && drawn(key + "x") ? key + "x" : key; // Elites have a larger drawing of their own.
 }
 // A beaten foe tips over backwards, slides and fades.
 void Art::fallen(const Run &r) const {
     for (auto &f : fx.fallen()) {
-        const std::string key = f.breed < 0 ? "enemy" + std::to_string(3 * ((r.progress.stage - 1) % 3) - 2 - f.breed)
+        std::string key = f.breed < 0 ? "enemy" + std::to_string(3 * ((r.progress.stage - 1) % 3) - 2 - f.breed)
                                 : f.breed < int(r.breeds.size()) ? r.breeds[std::size_t(f.breed)].sprite : "";
+        const bool elite = f.size > 25 && drawn(key + "x");
+        if (elite) key += "x";
         const auto it = images.find(key);
         if (!drawn(key) || it == images.end()) continue;
-        const float k = 1 - f.life / f.span, w = size(key).x, h = size(key).y, zoom = f.size > 25 ? 3.f : 2.f;
+        const float k = 1 - f.life / f.span, w = size(key).x, h = size(key).y, zoom = f.size > 25 && !elite ? 3.f : 2.f;
         const float hop = 14 * std::sin(PI * std::min(1.f, k * 2));
         DrawTexturePro(it->second.tex, {0, 0, f.flip ? -w : w, h}, {f.x, f.y + h * zoom * .3f - hop, w * zoom, h * zoom},
                        {w * zoom / 2, h * zoom * .72f}, f.push * 90 * std::min(1.f, k * 2.6f),
