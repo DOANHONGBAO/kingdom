@@ -20,6 +20,13 @@ inline float danger(const Run &r, float vx, float vy, float reach) {
     const auto &p = r.player;
     float cost = 0;
     const Enemy *lord = r.boss();
+    for (const auto &s : r.shots) { // Nearest pass within the next moments.
+        if (!s.hostile) continue;
+        const float x = s.x - p.x, y = s.y - p.y, u = s.vx - vx, v = s.vy - vy, uv = u * u + v * v;
+        const float t = uv > 1 ? std::clamp(-(x * u + y * v) / uv, 0.f, .8f) : 0;
+        const float room = std::hypot(x + u * t, y + v * t) - s.radius - p.radius;
+        if (room < 9) cost += (room < 2 ? 190.f : 60.f) * (1.2f - t);
+    }
     for (int i = 1; i <= 9; ++i) {
         const float t = .1f * float(i), k = 1.2f - t * .8f;
         const float x = std::clamp(p.x + vx * t, r.left + p.radius, r.right - p.radius);
@@ -29,15 +36,21 @@ inline float danger(const Run &r, float vx, float vy, float reach) {
             if (in > 0 && std::abs(w.remaining - t) < .06f) cost += 100 * k;
             else if (in > 0 && w.remaining > t) cost += (2 + in * .05f) / (1 + 2 * (w.remaining - t));
         }
-        for (const auto &s : r.shots)
-            if (s.hostile && std::hypot(s.x + s.vx * t - x, s.y + s.vy * t - y) < s.radius + p.radius + 9) cost += 60 * k;
+        for (const auto &w : r.waves) {
+            const float wx = x - w.x, wy = y - w.y;
+            if (std::abs(std::hypot(wx, wy) - w.radius - w.speed * t) < Wave::edge + 16 &&
+                std::abs(std::remainder(std::atan2(wy, wx) - w.door, circle)) > w.half - .05f)
+                cost += 70 * k;
+        }
+        for (const auto &q : r.pools)
+            if (std::hypot(x - q.x, y + 12 - q.y) < q.radius + 6) cost += 5;
         for (const auto &b : r.beams) {
             const float a = b.angle + b.spin * std::max(0.f, t - b.warn), c = std::cos(a), s = std::sin(a);
             const float bx = x - b.x, by = y - b.y;
-            if (bx * c + by * s > 0 && std::abs(by * c - bx * s) < Beam::width + p.radius + 12) cost += b.warn > t ? 6 : 90 * k;
+            if (bx * c + by * s > 0 && std::abs(by * c - bx * s) < b.half + p.radius + 12) cost += b.warn > t ? 6 : 90 * k;
         }
         for (const auto &e : r.enemies) {
-            if (e.ward) continue;
+            if (e.ward || e.veil > 0 || e.hop > 0 || e.tired > 0) continue;
             const float gap = std::hypot(e.x - x, e.y - y) - e.radius - p.radius;
             if (gap < 14) cost += 40 * k;
             if (e.cast > 0 || e.charge > 0) {
@@ -66,7 +79,13 @@ inline float danger(const Run &r, float vx, float vy, float reach) {
             tx = lord->x;
             ty = lord->y;
         }
-        cost += .06f * std::abs(std::hypot(tx - x, ty - y) - reach);
+        if (near < 1e8f || lord) cost += .06f * std::abs(std::hypot(tx - x, ty - y) - reach);
+        else if (!r.gems.empty()) { // Nobody to fight up close, so gather experience.
+            float best = 1e9f;
+            for (const auto &g : r.gems)
+                best = std::min(best, std::hypot(g.x - x, g.y - y));
+            cost += .03f * std::min(best, 900.f);
+        }
     }
     const float edge = std::min({x - r.left, r.right - x, y - r.top, r.bottom - y});
     if (edge < 300) cost += (300 - edge) * .1f;

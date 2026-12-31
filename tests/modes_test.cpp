@@ -72,8 +72,8 @@ void eclipse() {
     rule(!run.newCampaign(1), "E1 a locked level cannot be started");
     // Win the last boss and take an artifact.
     run.progress.stage = run.stages();
-    run.progress.bestRoom = 3;
-    run.resume({}, 4);
+    run.progress.bestRoom = 2;
+    run.resume({}, 3);
     fell(run);
     const int paid = run.progress.points;
     rule(run.phase == Phase::Artifacts && run.choose(0) && run.phase == Phase::Victory && run.progress.eclipseOpen == 1,
@@ -93,9 +93,9 @@ void eclipse() {
     Run rich = level(0);
     rich.menu();
     rich.progress.eclipse = rich.progress.eclipseOpen = 3;
-    rich.progress.bestRoom = 3;
+    rich.progress.bestRoom = 2;
     rich.progress.points = 0;
-    rich.resume({}, 4);
+    rich.resume({}, 3);
     fell(rich);
     rule(rich.progress.points == rich.bossCoins[0] + 3 && paid == run.bossCoins[run.stages() - 1], "E4 a boss pays one more coin per level");
     Run bad(data, 1);
@@ -147,7 +147,7 @@ void lawEffects() {
     rule(elites(2) == 1 && elites(3) == 2, "E3 elites come in pairs");
 
     auto casts = [](int eclipse) {
-        Run run = level(eclipse, 4);
+        Run run = level(eclipse, Run::lastRoom);
         int n = 0;
         for (int i = 0; i < 1800; ++i) {
             run.player.hp = run.player.maxHp;
@@ -165,11 +165,16 @@ void lawEffects() {
     Run hurt = level(5), fine = level(4);
     for (Run *run : {&hurt, &fine}) {
         run->addCard({8, 4});
-        run->enemies.clear();
+        run->player.maxHp = 1000;
         run->player.hp = 20;
-        run->tick();
+        for (int n = 0; n < 3000; ++n) { // Fifty seconds, away from every foe.
+            run->enemies.clear();
+            run->warnings.clear();
+            run->portal = {};
+            run->tick();
+        }
     }
-    rule(std::abs((fine.player.hp - 20) - 2 * (hurt.player.hp - 20)) < .01f && hurt.player.hp > 20, "E3 deep wounds halve healing");
+    rule(std::abs((fine.player.hp - 20) - 2 * (hurt.player.hp - 20)) <= 1 && hurt.player.hp > 22, "E3 deep wounds halve healing");
 
     auto corpses = [](int eclipse) {
         Run run = level(eclipse);
@@ -189,7 +194,7 @@ void lawEffects() {
     }
     rule(falling == 4, "E3 meteors fall");
 
-    Run twice = level(8, 4);
+    Run twice = level(8, Run::lastRoom);
     auto strike = [&] {
         for (auto &e : twice.enemies)
             if (e.kind == Kind::Boss) e.hp = 0;
@@ -203,7 +208,7 @@ void lawEffects() {
     twice.player.hp = twice.player.maxHp;
     if (twice.phase == Phase::Playing) twice.tick();
     rule(risen && !twice.boss() && twice.phase == Phase::Artifacts, "E3 a boss with two lives rises exactly once");
-    rule(level(5, 4).boss()->maxHp > 1.4f * level(0, 4).boss()->maxHp, "E4 levels raise the health of a boss");
+    rule(level(5, Run::lastRoom).boss()->maxHp > 1.4f * level(0, Run::lastRoom).boss()->maxHp, "E4 levels raise the health of a boss");
 }
 
 // Everything a trial could spoil in the campaign.
@@ -290,15 +295,15 @@ void trials() {
     Run endless = home;
     endless.enter(Mode::Endless, 1);
     endless.player.hp = endless.player.maxHp;
-    for (int i = 0; i < 3; ++i)
-        pass(endless);
-    const bool bossNight = endless.bossRoom() && endless.wave == 3 && endless.boss() && !endless.laws;
+    pass(endless);
+    fell(endless);
+    const bool bossNight = endless.bossRoom() && endless.wave == 2 && endless.boss() && !endless.laws;
     const float first = endless.boss() ? endless.boss()->maxHp : 0;
     fell(endless);
-    rule(bossNight && endless.wave == 4 && endless.room == 1 && endless.progress.stage == 2 && endless.laws == 1,
-         "R3 three nights, a boss, then a new law and the next stage");
+    rule(bossNight && endless.wave == 3 && endless.room == 1 && endless.progress.stage == 2 && endless.laws == 1,
+         "R3 a night, two bosses, then a new law and the next stage");
     const float night = endless.survived();
-    rule(night > 3 * endless.duration && night < 3 * endless.duration + 5, "R3 the time adds up over the nights");
+    rule(night > endless.duration && night < endless.duration + 15, "R3 the time adds up over the nights");
     // Jump to the end of the last stage twice.
     float later = 0, later2 = 0;
     for (float *hp : {&later, &later2}) {

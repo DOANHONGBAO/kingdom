@@ -55,6 +55,10 @@ class Art {
     static constexpr float cellW = 72, cellH = 60, midX = 34.5f, foot = 53;
     // Everything in assets_custom/cast shares one pixel size, with the feet on the lower edge.
     bool drawn(const std::string &key) const { return cast.contains(key); }
+    void bossGround(const Run &run, float time) const; // BossArt.cpp, with the next three.
+    void bossSky(const Run &run, float time) const;
+    bool helper(const Run &run, const Enemy &enemy, float time) const;
+    void mood(const Enemy &enemy, float y, float height, float time) const;
     void fallen(const Run &r) const;  // Beaten foes on the ground.
     void numbers() const;             // Damage over their heads.
     bool sheeted(int id) const { return size("hero" + std::to_string(id)).x == cellW; }
@@ -68,6 +72,9 @@ class Art {
     void aura(const Run &r, float t) const;
     void evolution(const Run &r, float t) const;
     bool shapeShot(const Run &r, const Shot &s, float t) const;
+    void guardian(int id, Vector2 at, float turn, float t) const;
+    bool runeShot(const Run &r, const Shot &s, float t) const;
+    void formSky(const Run &r, float t) const;
     void shot(const Shot &s, float t) const;
     void actors(const Run &r, float t, float bossVisualScale = 1.f) const;
     std::string foeKey(const Run &r, const Enemy &e) const;

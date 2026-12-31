@@ -123,13 +123,21 @@ bool Save::parse(Run &r) try {
     for (Pick &p : tmp.picks)
         p.card = Run::skillOf(p.card, tmp.hero);
     if (tmp.locked >= 0) tmp.locked = Run::skillOf(tmp.locked, tmp.hero);
+    // Stages had three survival rooms once. The third is now the second, and the boss follows it.
+    if (!j.contains("rooms")) {
+        if (tmp.room > 4 || p.bestRoom > 3) return false;
+        if (tmp.room > 2) --tmp.room;
+        // The sub-boss counts as beaten only where that room was cleared, or its reward still waits.
+        const bool waits = tmp.waiting == Phase::Cards || tmp.waiting == Phase::Chest;
+        if (p.bestRoom > 2 || (p.bestRoom == 2 && !waits)) --p.bestRoom;
+    }
     if (tmp.room < 1 || tmp.room > p.bestRoom + 1) return false;
     bool artifacts = tmp.waiting == Phase::Artifacts;
     if (tmp.waiting != Phase::Menu && tmp.waiting != Phase::Cards && !artifacts &&
         tmp.waiting != Phase::Chest)
         return false;
-    if (artifacts && tmp.room != 4) return false;
-    if ((tmp.waiting == Phase::Cards || tmp.waiting == Phase::Chest) && tmp.room > 3)
+    if (artifacts && tmp.room != Run::lastRoom) return false;
+    if ((tmp.waiting == Phase::Cards || tmp.waiting == Phase::Chest) && tmp.room >= Run::lastRoom)
         return false;
     // Only a cleared room pays, and clearing it is what raises bestRoom.
     if ((tmp.waiting == Phase::Cards || tmp.waiting == Phase::Chest) && tmp.room > p.bestRoom) return false;
@@ -182,7 +190,7 @@ bool Save::untouched(const Progress &p) const {
 }
 bool Save::finished(const Progress &p) const {
     // Stage 3 was the last one once, and a campaign won back then is still over.
-    return p.stage >= 3 && p.bestRoom == 3 && room == 1 && picks.empty() && waiting == Phase::Menu;
+    return p.stage >= 3 && p.bestRoom == Run::lastRoom - 1 && room == 1 && picks.empty() && waiting == Phase::Menu;
 }
 void Save::restart(Run &r, int eclipse) {
     if (!r.newCampaign(eclipse)) return;
@@ -192,8 +200,9 @@ void Save::restart(Run &r, int eclipse) {
     next.file = file;
     *this = std::move(next);
 }
-void Save::setHero(Run &r, int id) {
-    if (!r.setHero(id)) return;
+bool Save::setHero(Run &r, int id, bool anew) {
+    if (!anew && id != hero && underway(r.progress)) return false;
+    if (!r.setHero(id)) return false;
     hero = id;
     for (Pick &p : picks)
         p.card = Run::skillOf(p.card, id);
@@ -201,6 +210,7 @@ void Save::setHero(Run &r, int id) {
         for (int &c : offers)
             c = Run::skillOf(c, id);
     if (locked >= 0) locked = Run::skillOf(locked, id);
+    return true;
 }
 bool Save::write(const Run &r) try {
     if (r.trial()) return true; // The campaign waits untouched.
@@ -237,7 +247,7 @@ bool Save::write(const Run &r) try {
         levels.push_back(pick.star);
     }
     Json state = {
-        {"version", 4}, {"weapon", int(r.weapon)},       {"hero", hero},       {"room", room},            {"banned", banned},
+        {"version", 4}, {"weapon", int(r.weapon)},       {"hero", hero},       {"room", room}, {"rooms", Run::lastRoom},            {"banned", banned},
         {"locked", locked},   {"picks", ids},     {"phase", int(waiting)},   {"offers", shown},
         {"dice", dice}, {"rolled", rolled}, {"stars", levels}, {"offerStars", stars}, {"lockedStar", lockedStar},
                 {"reroll", reroll},   {"stage", p.stage},        {"bestRoom", p.bestRoom},

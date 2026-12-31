@@ -84,7 +84,7 @@ void Run::beginTrial() {
     clock = 0;
     progress.stage = 1;
     progress.bestRoom = 0;
-    room = mode == Mode::Rush ? 4 : 1;
+    room = mode == Mode::Rush ? lastRoom : 1;
     if (mode == Mode::Rush) {
         journal.level = std::min(maxLevel, trial_.level);
         journal.rolls = trial_.rolls;
@@ -96,6 +96,7 @@ void Run::beginTrial() {
         fate_.seed(unsigned(plan.date) ^ 0x9e3779b9u);
         mapRng_.seed(unsigned(plan.date) ^ 0x51f15eedu);
         herd_.seed(unsigned(plan.date) ^ 0xbcb1cd5du);
+        brawl_.seed(unsigned(plan.date) ^ 0x2545f491u);
     }
     beginRoom();
 }
@@ -119,7 +120,7 @@ void Run::unpark() {
 // A trial has no chests between its rooms. Health and cards go straight on.
 void Run::nextWave() {
     sweep();
-    const bool fell = bossRoom();
+    const bool fell = finalRoom();
     if (mode == Mode::Rush && progress.stage == stages()) {
         ++wave;
         phase = Phase::Victory;
@@ -143,7 +144,7 @@ void Run::nextWave() {
     }
     const unsigned before = laws;
     beginRoom();
-    player.hp = player.maxHp * std::min(1.f, left + (mode == Mode::Rush ? trial_.rushHeal : trial_.nightHeal));
+    player.hp = std::ceil(player.maxHp * std::min(1.f, left + (mode == Mode::Rush ? trial_.rushHeal : trial_.nightHeal)) - 1e-3f);
     if (const unsigned added = laws & ~before) {
         const auto &law = lawInfo[std::countr_zero(added)];
         announce(std::string("Luật mới, ") + law.name + ": " + law.text);
@@ -156,7 +157,7 @@ void Run::beginLaws() {
     const bool night = mode == Mode::Endless || mode == Mode::Daily;
     limit_ = night && !bossRoom() ? trial_.seconds * 60 : roomTicks_;
     duration = limit_ / 60.f;
-    const int known = night ? std::min(lawCount, wave / 4) : mode == Mode::Campaign ? progress.eclipse : 0;
+    const int known = night ? std::min(lawCount, wave / lastRoom) : mode == Mode::Campaign ? progress.eclipse : 0;
     laws = ((1u << known) - 1) | (mode == Mode::Daily ? plan.laws : 0);
     // Nights compound, so every deck meets its match in the end.
     toughness_ = night ? std::pow(1 + trial_.waveHp, float(wave)) : 1 + trial_.hp * float(progress.eclipse);
@@ -175,10 +176,9 @@ void Run::tickLaws() {
         // Aimed at where the hero is heading, so standing still or turning back is the way out.
         const float ahead = player.moving ? player.speed * warningTime_ * .8f : 0, turn = chance(0, circle);
         const Vec at{player.x + direction_.x * ahead, player.y + direction_.y * ahead};
-        const float power = stats_[0].damage * 1.5f * (1 + stageDamage_ * float(progress.stage - 1));
         for (int i = 0; i < 4; ++i) {
             const float r = i ? 125.f : 0.f, a = turn + circle * float(i) / 3, time = warningTime_ + .1f * float(i);
-            warnings.push_back({at.x + r * std::cos(a), at.y + r * std::sin(a), 66, time, time, power});
+            warnings.push_back({at.x + r * std::cos(a), at.y + r * std::sin(a), 66, time, time, 2});
         }
     }
     const Enemy *big = law(Law::Fury) && bossRoom() ? boss() : nullptr;
@@ -211,12 +211,11 @@ void Run::secondLife() {
 
 void Run::leaveCorpse(const Enemy &e) {
     if (!law(Law::Corpses) || e.kind == Kind::Boss || e.ward || warnings.size() >= maxCorpses || pick(3)) return;
-    const float power = stats_[0].damage * (1 + stageDamage_ * float(progress.stage - 1));
-    warnings.push_back({e.x, e.y, 60, .9f, .9f, power});
+    warnings.push_back({e.x, e.y, 60, .9f, .9f, 1});
 }
 
 int Run::score() const {
-    const int bosses = mode == Mode::Rush ? wave : wave / 4;
+    const int bosses = mode == Mode::Rush ? wave : wave / lastRoom;
     return journal.kills * 10 + journal.elites * 150 + bosses * 2000 + int(survived()) * 5;
 }
 

@@ -34,31 +34,32 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 ### Màn hình khởi đầu
 
 - **Tiếp tục** trở về phòng hoặc rương đang chờ. Với bản lưu cũ chưa trang bị vũ khí, game cho chọn trước khi vào phòng. **Bắt đầu mới** chọn anh hùng và vũ khí rồi chơi lại từ ải 1. Bộ thẻ cũ mất khi trận mới bắt đầu, còn xu, cây nâng cấp và cổ vật được giữ.
+- **Lịch sử** (phím **L**) liệt kê 60 lượt chơi gần nhất với anh hùng, chỗ đi xa nhất, kết quả và thời gian. Lưu ở `saves/arena-history.json`, trên web thì trong trình duyệt.
 - **Cài đặt** gồm toàn màn hình, kích thước cửa sổ, giới hạn khung hình, rung màn hình, tự dừng khi rời cửa sổ, hiện FPS và âm lượng nhạc. Có thể mở lúc tạm dừng. Lựa chọn lưu ở `saves/arena-settings.json`.
 - **Nhạc nền** đổi theo màn hình đầu, đại sảnh, từng phòng và từng boss, giữ nhịp bình thường ở tốc độ x2, x3. Nhạc nhỏ lại khi tạm dừng hoặc chọn thẻ, tắt dần khi rời cửa sổ nếu bật tự dừng. Danh sách và tác giả ở [assets_cc0/music](assets_cc0/music/README.md).
 
 ### Luật chơi
 
-Mỗi ải gồm ba phòng sinh tồn, sau đó là một phòng boss. Đấu trường rộng 6.400 × 3.840. Đường, bãi cỏ và các cụm cây được tạo bằng mã theo từng phòng. Cây và đá là cảnh trang trí có thể đi xuyên qua. Anh hùng và đồng đội tự bắn. Sống sót đủ 300 giây để nhận rương. Trong phòng cuối, hạ boss trước khi đồng hồ về 0.
+Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con tinh anh, phòng 2 đánh boss phụ có hai thanh máu, phòng 3 đánh boss chính có năm thanh máu. Đấu trường rộng 6.400 × 3.840. Đường, bãi cỏ và các cụm cây được tạo bằng mã theo từng phòng. Cây và đá là cảnh trang trí có thể đi xuyên qua. Anh hùng và đồng đội tự bắn. Ở phòng 1, sống sót đủ 300 giây để nhận rương. Ở phòng 2 và 3, hạ boss trước khi đồng hồ về 0.
 
-| Ải | Boss | Cách né |
+| Ải | Boss phụ (2 thanh máu) | Boss chính (5 thanh máu) |
 |---|---|---|
-| 1. Đồng Cỏ Gió | Lãnh chúa tro tàn | Di chuyển ngang khỏi dãy điểm nổ và đường lao |
-| 2. Nghĩa Địa Sương | Nữ vương vực sâu | Tìm khe giữa các vòng bẫy, phá cột hộ mệnh |
-| 3. Khe Nứt Hư Không | Tử thần nhật thực | Tránh hai trục giao nhau, đi vòng theo tia quét |
-| 4. Sa Mạc Hoàng Kim | Bọ cạp hoàng kim | Né cú lao lặp lại, đi giữa hai bức tường nổ |
-| 5. Băng Nguyên Vĩnh Cửu | Rồng băng vĩnh cửu | Luồn qua đạn xoáy, chạy vào vòng sáng |
-| 6. Cung Nhật Thực | Mặt trời đen | Mọi chiêu ở trên, dùng cùng lúc |
+| 1. Đồng Cỏ Gió | Thụ vương mục rữa: đứng yên ở thanh đầu, thả độc | Lãnh chúa tro tàn: ô cờ nổ, dậm đất, thiên thạch |
+| 2. Nghĩa Địa Sương | Nữ hoàng nhện: giăng lồng, hút máu, gọi nhện con | Nữ vương vực sâu: vùng trong rồi vùng ngoài, bong bóng, tắt đèn |
+| 3. Khe Nứt Hư Không | Đại tướng hồng giáp: thủ thế rồi phản đòn, lao chém | Tử thần nhật thực: dịch chuyển, phân thân làm nghi lễ |
+| 4. Sa Mạc Hoàng Kim | Cỗ máy cổ ngữ: lưới tia, tia quét, giáo | Bọ cạp hoàng kim: càng kẹp, bọc giáp, hút vào rồi đâm |
+| 5. Băng Nguyên Vĩnh Cửu | Vua slime pha lê: nhảy đè, đạn nảy, vũng băng | Rồng băng vĩnh cửu: bổ nhào, gió đẩy, đạn xoáy |
+| 6. Cung Nhật Thực | Song thiên cẩu: hai con cùng đánh | Mặt trời đen: lưới tia, vòng sáng di chuyển, tụ lực |
 
-Boss rất khó và có ba giai đoạn, càng về sau ra chiêu càng nhanh. Mọi đòn đều có dấu hiệu báo trước:
+Boss rất khó. Mất một thanh máu, boss miễn sát thương 1,5 giây rồi đổi sang bộ chiêu mới và mạnh hơn. Thứ tự chiêu là ngẫu nhiên, có đòn nhử. Trận đấu diễn ra trong một vòng lửa, vòng này hẹp lại ở thanh cuối của boss chính. Mọi đòn mạnh đều có dấu hiệu báo trước:
 
 - **Tia quét:** vạch đỏ hiện trước, sau đó tia sáng quay quanh boss. Đi vòng cùng chiều hoặc lướt xuyên qua.
 - **Vùng an toàn:** màn hình đỏ dần. Chạy vào vòng sáng xanh trước khi vòng khép lại, mũi tên chỉ hướng.
-- **Cột hộ mệnh:** ba cột đá nối với boss, làm boss chỉ nhận 10% sát thương. Đứng gần để phá cột trước.
+- **Thông báo giữa màn hình:** nhiều chiêu có cách phá riêng, ví dụ đánh trúng bản thật để phá nghi lễ. Game nhắc ngay khi chiêu bắt đầu.
 - **Đạn đuổi:** chậm hơn bạn và chỉ đuổi trong 4 giây.
-- **Lao:** vạch đỏ cho biết đường lao. Ở giai đoạn sau, boss lao thêm một hoặc hai lần.
+- **Lao:** vạch đỏ cho biết đường lao. Boss có thể lao nhiều lần liên tiếp.
 
-Giữa giờ của phòng 2 và phòng 3 có một trùm phụ. Hạ được thì nhận rương như khi hạ quái tinh anh.
+Trùm phụ chỉ xuất hiện trong chế độ vô tận và thử thách ngày, vào giữa đêm. Hạ được thì nhận rương như khi hạ quái tinh anh.
 
 Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 12 con xuất hiện cùng lúc. Tránh đứng lâu ở góc. Mỗi ải có 7 đến 8 loại quái, có loại tách đôi, nổ khi chết, húc hoặc bắn ba tia.
 
@@ -66,7 +67,7 @@ Quái xuất hiện ngoài màn hình và áp sát nhanh dần. Mỗi 55 giây, 
 
 Nhấn **M** để ẩn hoặc hiện bản đồ nhỏ. Chấm xanh trắng là bạn, khung trắng là vùng nhìn thấy. Chấm đỏ là quái, vòng tím là cổng. Biểu tượng thành đỏ đánh dấu nơi có kho báu.
 
-- Phòng 2 và 3 mỗi ải có một pháo đài. Bước vào vòng đỏ để đánh thức ba hộ vệ. Rút khỏi vòng lớn khi chưa thắng sẽ đặt lại trận đánh. Hạ cả ba rồi chạm rương giữa sân để nhận 30 vàng và một phước lành. Có thể bỏ qua pháo đài.
+- Từ ải 2, phòng 1 có một pháo đài. Bước vào vòng đỏ để đánh thức ba hộ vệ. Rút khỏi vòng lớn khi chưa thắng sẽ đặt lại trận đánh. Hạ cả ba rồi chạm rương giữa sân để nhận 30 vàng và một phước lành. Có thể bỏ qua pháo đài.
 - Mỗi phòng sinh tồn có 60% cơ hội sinh **một** rương gỗ vào thời điểm ngẫu nhiên từ giây 60 đến 255. Chạm rương hình tim để hồi 25% máu tối đa. Nếu đầy máu, rương vẫn còn. Rương nam châm hút toàn bộ ngọc và vàng rời, để nguyên rương tinh anh.
 - Phần thưởng khám phá phải nhặt trước khi hết giờ. Phòng boss không có pháo đài hay rương gỗ.
 
@@ -89,7 +90,7 @@ Chỉ ghi tiến độ khi thắng phòng. Bạn giữ tiến độ qua các chi
 
 ### Giao ước Nhật thực
 
-Ở ải 1, 2 và 3, vượt phòng 2 rồi chọn **Xem giao ước**. Nhấn **Y** để nhận thêm món được giới thiệu cùng lời nguyền hoặc **Esc** để từ chối. Cả hai lựa chọn đều giữ quà vượt phòng. Các lời nguyền đang chịu hiện ở mép phải màn hình và được lưu đến khi bắt đầu chiến dịch mới.
+Ở ải 1, 2 và 3, hạ boss phụ rồi chọn **Xem giao ước**. Nhấn **Y** để nhận thêm món được giới thiệu cùng lời nguyền hoặc **Esc** để từ chối. Cả hai lựa chọn đều giữ quà vượt phòng. Các lời nguyền đang chịu hiện ở mép phải màn hình và được lưu đến khi bắt đầu chiến dịch mới.
 
 | Ải | Lời nguyền | Thưởng thêm |
 |---|---|---|
@@ -103,7 +104,7 @@ Chọn **Thử thách** ở màn hình đầu, hoặc nhấn C ở đại sảnh
 
 - **Cấp độ Nhật thực:** thắng cả chiến dịch để mở bậc kế tiếp. Có tám bậc, mỗi bậc giữ các luật cũ và thêm một luật mới. Boss trả thêm xu theo bậc.
 - **Đấu boss liên tiếp:** hạ mọi boss nối nhau, tính thời gian đánh.
-- **Vô tận:** cứ ba đêm lại có một boss. Quái mạnh dần mãi.
+- **Vô tận:** lặp lại một đêm sinh tồn, một boss phụ rồi một boss chính. Quái mạnh dần mãi.
 - **Thử thách hôm nay:** anh hùng, vũ khí, thẻ, cổ vật và luật giống nhau trong cả ngày. Điểm và kỷ lục lưu trên máy này.
 
 Ba thử thách sau không ảnh hưởng tới chiến dịch đang chơi.
@@ -119,26 +120,30 @@ Vùng có vân màu trên nền là vùng nguy hiểm. Dòng ở góc dưới hi
 ### Nhật thực, quái tinh anh và phòng bí mật
 
 - **Nhật thực** bắt đầu từ khoảng 30% thời gian của phòng sinh tồn rồi tối dần. Quái có thêm máu, tốc độ và sát thương, đồng thời dễ rơi vàng hơn. Phòng boss không có nhật thực.
-- **Quái tinh anh** xuất hiện hai lần trong mỗi phòng sinh tồn. Cuồng Nộ lao thẳng, Hỏa Ấn đánh dấu vùng nổ quanh bạn, Chiêu Hồn gọi thêm lính. Mỗi con rơi một rương hồi 20% máu, cho vàng và một phước lành ngẫu nhiên.
+- **Quái tinh anh** xuất hiện ba lần trong phòng 1. Cuồng Nộ lao thẳng, Hỏa Ấn đánh dấu vùng nổ quanh bạn, Chiêu Hồn gọi thêm lính. Mỗi con rơi một rương hồi 20% máu, cho vàng và một phước lành ngẫu nhiên.
 - **Phước lành** cộng dồn đến hết lượt chơi. Ở màn tổng kết sau mỗi phòng, nhấn T để đổi vàng lấy phước lành. Giá tăng 10 vàng theo mỗi phước lành đang có.
 - **Phòng bí mật** nằm sau cánh cổng tím, có thể mở ra ngoài tầm nhìn trong 55 giây. Mũi tên mờ ở mép màn hình chỉ hướng. Trận đấu dừng lại khi bạn ở trong phòng. Có bốn phòng: thương nhân, bàn thờ máu, hầm kho báu và suối ánh trăng.
 - **Bảng tổng kết** hiện khi vượt phòng, thua hoặc hạ boss, gồm sát thương theo từng thẻ, số hạ gục và kỷ lục. Kỷ lục lưu ở `saves/arena-records.json`. Thử lại phòng sẽ bỏ vàng và phước lành nhặt được trong lần thua.
 
 ### Kinh nghiệm và cấp
 
-Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh dưới HUD cho biết còn bao xa tới cấp sau. Lính thường cho 1–2 điểm, quái tinh anh 25, boss 80. Hết phòng thì mọi ngọc còn trên sân được gom hộ. Mỗi cấp tăng 1 máu, 0,3% sát thương và 0,2% năng lượng, tức là lướt và phép hồi nhanh hơn. Tối đa cấp 120.
+Quái chết rơi ngọc kinh nghiệm. Đi lại gần để hút ngọc, thanh dưới HUD cho biết còn bao xa tới cấp sau. Lính thường cho 2–4 điểm, quái tinh anh 45, boss 150. Hết phòng thì mọi ngọc còn trên sân được gom hộ. Mỗi cấp tăng 1 máu, 0,3% sát thương và 0,2% năng lượng, tức là lướt và phép hồi nhanh hơn. Tối đa cấp 120.
 
 Cấp theo bạn đến hết chiến dịch, cùng với thẻ và phước lành. Thử lại phòng thì cấp và thẻ trở về lúc vào phòng. Điểm kỹ năng vẫn nhận riêng khi vượt phòng. Chỉ số nằm ở mục `levels` của [cấu hình](data/arena.json).
 
-**Tiến hóa anh hùng** ở cấp 30, 60, 90 và 120. Mỗi lần, anh hùng đổi hình và tên, hồi đầy máu, tung một vụ nổ quanh mình và mạnh lên rõ rệt. Màn chọn anh hùng cho xem trước bốn dạng. Chỉ số ở mục `evolution`.
+**Tiến hóa anh hùng** ở cấp 30, 60, 90 và 120. Trận đấu dừng lại cho màn biến hình, rồi anh hùng có hình mới, tên mới và một chiêu mới: đòn phụ ở mỗi lần đánh, vật hộ vệ bay quanh người, lướt gây nổ, và nhật thực đánh cả màn hình mỗi 15 giây. Ô cạnh thanh máu cho biết còn bao lâu tới lần sau. Trỏ vào từng dạng ở màn chọn anh hùng để đọc chiêu. Chỉ số ở mục `evolution`.
 
-**Vật phẩm đổi hình dạng** nằm ở ô thứ ba của rương boss khi chơi đúng anh hùng, và được giữ mãi. Nhấn T ở màn chọn anh hùng để dùng hoặc cất.
+**Vật phẩm hóa hình** nằm ở ô thứ ba của rương boss khi chơi đúng anh hùng, và được giữ mãi. Hạ quái để đầy thanh, rồi anh hùng tự hóa hình trong 12 giây và đánh nhanh hơn hẳn. Nhấn T ở màn chọn anh hùng để dùng hoặc cất.
 
 | Anh hùng | Vật phẩm | Hình dạng | Lối đánh |
 |---|---|---|---|
-| Nữ xạ thủ | Mặt nạ Linh Hồ | Linh hồ xạ thủ | Bắn ba lửa hồ ly vào ba quái, thiêu cháy |
-| Kỵ sĩ bình minh | Ngọc Rồng Cổ | Long kỵ sĩ | Chém rộng, thiêu cháy, cứ ba nhát phun lửa một lần |
-| Pháp sư lửa | Cổ thư Bóng Đêm | Ma vương hắc ám | Cầu bóng tối nổ rồi hút quái lại một chỗ |
+| Nữ xạ thủ | Mặt nạ Linh Hồ | Linh hồ xạ thủ | Mỗi lần bắn ra ba lửa hồ ly vào ba quái, thiêu cháy. |
+| Kỵ sĩ bình minh | Ngọc Rồng Cổ | Long kỵ sĩ | Chém rộng 25%, thiêu cháy, cứ ba nhát phun lửa một lần. |
+| Pháp sư lửa | Cổ thư Bóng Đêm | Ma vương hắc ám | Cầu bóng tối nổ rồi hút quái lại một chỗ. |
+| Sát thủ bóng đêm | Nanh Ảnh Quỷ | Ảnh quỷ | Mỗi nhát chém nổ bóng tối trước mặt. |
+| Chiến tướng búa sấm | Trái tim Titan | Titan bão tố | Mỗi nhát búa nổ sấm trước mặt. |
+| Bá tước máu | Huyết Nguyệt Thạch | Chúa dơi huyết nguyệt | Mỗi nhát chém nổ máu trước mặt. |
+| Thợ máy | Lõi Cơ Giáp | Cơ giáp chiến thần | Mỗi lần bắn phóng thêm ba tên lửa. |
 
 ### Anh hùng
 

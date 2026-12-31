@@ -50,20 +50,20 @@ int main(int argc, char **argv) try {
     std::set<std::string> bosses;
     for (int stage = 1; stage <= 3; ++stage) {
         std::string room;
-        for (int number = 1; number <= 4; ++number) {
+        for (int number = 1; number <= Run::lastRoom; ++number) {
             r.menu();
             r.progress.stage = stage;
             r.progress.bestRoom = number - 1;
             check(r.resume({}, number), "Cannot enter the room");
             const auto playing = score.pick(r, false);
-            if (number < 4) {
+            if (number < Run::lastRoom) {
                 room = playing;
                 r.phase = Phase::Cards;
                 check(score.pick(r, false) == playing, "A level-up keeps the music");
                 r.phase = Phase::Event;
                 check(score.pick(r, false) != playing, "A secret room has its own");
             } else {
-                check(playing != room, "A boss has its own");
+                check(playing != room, "The main boss has its own");
                 bosses.insert(playing);
                 r.phase = Phase::Lost;
                 check(score.pick(r, false) != playing, "Defeat ends the boss music");

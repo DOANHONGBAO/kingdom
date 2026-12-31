@@ -13,7 +13,7 @@ void Run::beginExploration() {
     supplyTick_ = std::bernoulli_distribution(exploration_.chance)(mapRng_)
                       ? between(60 * exploration_.earliest, 60 * exploration_.latest) : -1;
     supplyMagnet_ = between(0, 1) != 0;
-    if (room == 1) return;
+    if (progress.stage == 1 && !trial()) return; // The first stage stays simple.
     // Keep a safe approach from spawn and leave space for dodging on all four sides.
     auto offset = [&](float span) {
         const float room = span * .5f - 350;
@@ -25,7 +25,7 @@ void Run::beginExploration() {
 void Run::openSupply(bool magnet) {
     if (!magnet) {
         const float before = player.hp;
-        heal(player.maxHp * exploration_.heal);
+        heal(std::ceil(player.maxHp * exploration_.heal));
         announce("Bình máu   + " + std::to_string(int(std::round(player.hp - before))) + " HP");
         return;
     }

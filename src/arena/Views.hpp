@@ -1,5 +1,6 @@
 #pragma once
 #include "Art.hpp"
+#include "History.hpp"
 #include "Records.hpp"
 #include "Save.hpp"
 #include "Settings.hpp"
@@ -73,6 +74,12 @@ class Views {
     void laws(unsigned on, float x, float y, float width);
     void lawBanner();
     [[nodiscard]] std::string roomTitle() const;
+    // HistoryViews.cpp
+    History history;
+    bool historyOpen{};
+    int historyPage{};
+    void follow(double played); // Real seconds of fighting since the last frame.
+    void historyScreen();
     // Bag.cpp
     bool bagOpen{}, bagBoon{};
     int bagCard{}; // The entry in view, a blessing when bagBoon is set.
@@ -91,6 +98,11 @@ class Views {
     void toss(); // Throws the dice of a new draft, if it has any.
     unsigned throws{};
     void hud();
+    // Morph.cpp
+    float morph{}; // Seconds left of the evolution scene. The fight and the dice wait for it.
+    int morphForm{};
+    void morphScene();
+    void growth(); // The next form and the special item, in the HUD.
     void speedButtons();
     void setSpeed(int times); // 1..3, kept in the settings.
     Records records;
@@ -119,12 +131,17 @@ class Views {
         board.file = s.file;
         board.file.replace_filename(s.file.stem().string() + "-trials.json");
         saveError |= !board.read();
+        history.file = s.file;
+        history.file.replace_filename(s.file.stem().string() + "-history.json");
+        saveError |= !history.read();
     }
     [[nodiscard]] const std::filesystem::path &recordsFile() const { return records.file; }
     void showPact(bool on) { pactOpen = on; }
     void showTrials(bool on, int tab = 0);
     void submitTrial() { endTrial(); } // For the capture test.
     [[nodiscard]] const std::filesystem::path &boardFile() const { return board.file; }
+    void showHistory(bool on);
+    void fillHistory(std::vector<Session> runs) { history.runs = std::move(runs); } // For the capture test.
     void skipRecap() { recapped = true; }
     [[nodiscard]] bool onTitle() const { return front; }
     [[nodiscard]] float loudness() const; // Music volume 0..1, lower while the fight waits.
@@ -155,6 +172,7 @@ class Views {
     }
     [[nodiscard]] int speed() const { return settings.speed; }
     void showPause(bool on) { paused = on; }
+    void showMorph(int form, float age); // For the capture test.
     void showToss(float age); // Freezes nothing: the next frame goes on from there.
     void frame(float dt, float scale, Vector2 offset, bool interactive);
 };

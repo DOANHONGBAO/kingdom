@@ -16,6 +16,7 @@ std::string num(int n) { return std::to_string(n); }
 // Text icons drawn by the game itself, so they show even without the local art set.
 // '#' main tint, 'o' highlight, 'x' shade, 'k' outline.
 using Icon = std::initializer_list<const char *>;
+const Icon shieldIcon{"kkkkkkkkk", "k#oo####k", "k#o####xk", "k######xk", ".k####xk.", "..k##xk..", "...kkk..."};
 const Icon skullIcon{".kkkkkkk.", "k#######k", "k#######k", "k#kk#kk#k", "k#kk#kk#k",
               "kx##k##xk", ".k#####k.", ".kxkxkxk.", "..kkkkk.."},
     crownIcon{"....o....", "o...#...o", "#..###..#", "##.###.##", "#########", "#########", "xxxxxxxxx"},
@@ -153,7 +154,10 @@ bool Views::button(Rectangle b, const std::string &label, bool primary, bool ena
     return hover && click;
 }
 void Views::enterRun() {
-    if (renewing) save.restart(r, newEclipse);
+    if (renewing) {
+        history.abandon();
+        save.restart(r, newEclipse);
+    }
     front = renewing = false;
     save.enter(r);
     intro = 3;
@@ -197,7 +201,7 @@ void Views::menu() {
     const bool swap = button({211, 551, 252, 59}, "") || IsKeyPressed(KEY_H);
     art.figureIn(r.hero, art.look(r), false, {218, 556, 56, 48}, 1, int(time * 6) % 6);
     text(r.title(), 278, 571, 18, paper, 0);
-    text("Đổi anh hùng   ·   H", 278, 594, 14, soft, 0);
+    text(save.underway(p) ? "Cấp " + num(r.journal.level) + "   ·   xem tướng   ·   H" : "Đổi anh hùng   ·   H", 278, 594, 14, soft, 0);
     if (button({476, 551, 304, 59}, label, true) || IsKeyPressed(KEY_ENTER)) {
         choosing = launching = fresh;
         if (!fresh) enterRun();
@@ -213,7 +217,7 @@ void Views::menu() {
     bagButton({1040, 26, 210, 46});
     if (button({820, 26, 208, 46}, "Thử thách   ·   C") || IsKeyPressed(KEY_C)) showTrials(true);
     if (button({30, 26, 210, 46}, "Màn hình chính") || IsKeyPressed(KEY_ESCAPE)) showTitle(true);
-    text("3 phòng sinh tồn   ·   5 phút mỗi phòng   ·   1 trận boss", 640, 649, 21, paper);
+    text("Mỗi ải 3 vòng:   quái và tinh anh   ·   boss phụ 2 thanh máu   ·   boss chính 5 thanh máu", 640, 649, 21, paper);
     text("WASD hoặc phím mũi tên để di chuyển     /     Space để lướt     /     Tự động tấn công", 640,
          683, 18, soft);
 }
@@ -242,18 +246,26 @@ void Views::hud() {
     skin::glow(53, 48, 36, Fade(gold, .5f));
     art.figureIn(r.hero, art.look(r), r.evolved(Run::heroCard(r.hero)), {16, 11, 74, 70}, 2, int(time * 6) % 6);
     ribbon("Cấp " + num(r.journal.level), 53, 86, gold);
-    art.draw("dropheart", {121, 24}, danger && pulse > .5f ? 31 : 25);
-    gauge({150, 9, 272, 30}, hp, hpTrail, blood, 25 / p.maxHp);
+    art.draw("dropheart", {121, 17}, danger && pulse > .5f ? 27 : 22);
+    gauge({150, 6, 272, 20}, hp, hpTrail, blood, p.maxHp < 40 ? 1 / p.maxHp : 0);
+    // The shield below it flashes while it comes back.
+    const Color steel = rgb(0x8fb4e8);
+    const float guard = p.maxShield > 0 ? std::clamp(p.shield / p.maxShield, 0.f, 1.f) : 0;
+    icon(shieldIcon, 121, 45, 2, guard > 0 ? steel : soft);
+    gauge({150, 28, 272, 18}, guard, 0, steel, p.maxShield < 40 ? 1 / p.maxShield : 0);
+    skin::digits(num(int(p.shield)) + " / " + num(int(p.maxShield)), 286, 37, 2, paper);
     auto life = num(int(std::ceil(p.hp))) + " / " + num(int(std::ceil(p.maxHp)));
-    skin::digits(life, 286, 24, 2, paper);
+    skin::digits(life, 286, 16, 2, paper);
+
+    growth();
 
     // Dash
     const bool ready = p.dashCooldown <= 0;
     const Color wind = rgb(0x6fd9ff);
-    keycap("Space", 134, 52, ready);
-    gauge({170, 44, 160, 16}, 1 - p.dashCooldown / r.dashPeriod, 0,
+    keycap("Space", 134, 58, ready);
+    gauge({170, 51, 160, 13}, 1 - p.dashCooldown / r.dashPeriod, 0,
           ready ? wind : ColorBrightness(wind, -.35f));
-    text(ready ? "Lướt" : TextFormat("Lướt  %.1f", p.dashCooldown), 342, 52, 17, ready ? wind : soft, 0);
+    text(ready ? "Lướt" : TextFormat("Lướt  %.1f", p.dashCooldown), 342, 57, 16, ready ? wind : soft, 0);
 
     // Stage plaque
     frameBox({534, -8, 212, 98}, rgb(0xd08a3c), rgb(0x2c2440), rgb(0x211a31));
@@ -264,12 +276,12 @@ void Views::hud() {
     Color clock = left >= 30 ? gold : r.bossRoom() ? ColorLerp(ORANGE, blood, pulse) : mint;
     skin::digits(TextFormat("%02d:%02d", left / 60, left % 60), 640, 43, 4, clock);
     DrawRectangle(586, 73, 100, 2, rgb(0x5a546f));
-    for (int i = 1; i <= 4; ++i) {
-        float x = 550.f + 36 * i;
+    for (int i = 1; i <= Run::lastRoom; ++i) {
+        float x = 640.f + 36 * (i - 2);
         Color c = i < r.room ? rgb(0xb98645) : i == r.room ? paper : rgb(0x5a546f);
         if (i == r.room) skin::glow(x, 74, 15, Fade(gold, .8f));
-        if (i == 4)
-            icon(skullIcon, x, 74, 2, c);
+        if (i > 1)
+            icon(skullIcon, x, 74, i == Run::lastRoom ? 3 : 2, c);
         else
             skin::stud(x, 74, i == r.room ? 3 : 2, c);
     }
@@ -312,11 +324,17 @@ void Views::hud() {
         frameBox({340, 655, 600, 53}, rgb(0x8d4152), Fade(rgb(0x33203a), .96f), Fade(ink, .96f), 2);
         icon(skullIcon, 366, 681, 4, rgb(0xffb29a));
         text(r.bossOf(*boss).name, 394, 669, 19, paper, 0);
-        text(num(int(std::ceil(life * 100))) + "%", 926, 669, 17, soft, 2);
-        gauge({392, 681, 536, 19}, life, bossTrail, rgb(0xff7a45));
-        const int phases = int(r.bossOf(*boss).phases.size());
-        for (int i = 1; i < phases; ++i)
-            DrawRectangle(392 + 536 * i / phases - 1, 683, 3, 15, paper);
+        // One bar at a time, with the next one behind it. A bar that is gone does not come back.
+        static constexpr std::array tints{0xff4a5cu, 0xff7a45u, 0xffb83eu, 0x9a6bffu, 0x4fb4ffu};
+        const int phases = int(r.bossOf(*boss).phases.size()), left = phases - boss->wrath;
+        const float bar = std::clamp(life * float(phases) - float(left - 1), 0.f, 1.f), trail = std::clamp(bossTrail * float(phases) - float(left - 1), 0.f, 1.f);
+        auto tint = [&](int n) { return rgb(tints[std::size_t(n - 1) % tints.size()]); };
+        gauge({392, 681, 536, 19}, bar, trail, tint(left));
+        if (left > 1) DrawRectangle(int(394 + 532 * bar), 696, int(532 * (1 - bar)), 2, tint(left - 1));
+        if (phases > 1)
+            for (int i = 0; i < phases; ++i)
+                skin::stud(918 - 17 * float(i), 668, 6, i < left ? tint(i + 1) : rgb(0x4a3a52));
+        if (boss->armor > 0) DrawRectangle(394, 703, int(532 * boss->armor / boss->maxArmor), 3, rgb(0xb9cbe6));
         if (r.shielded(*boss)) text("Đang có khiên", 660, 669, 17, rgb(0xe58aff));
         if (r.bossRoom()) return;
     }
@@ -624,6 +642,13 @@ void Views::reward() {
         recap();
 }
 void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
+    if (morph > 0 && interactive) { // Everything else waits for the evolution scene.
+        const bool skip = IsMouseButtonPressed(MOUSE_LEFT_BUTTON) || web::tapped() || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE);
+        const float left = morph - std::min(dt, .1f);
+        morph = skip && morph < 2.9f ? 0 : std::max(left, 0.f);
+        if (morph <= 0 && r.phase == Phase::Cards) toss();
+        interactive = false;
+    }
     mouse = interactive ? Vector2{(GetMouseX() - offset.x) / scale, (GetMouseY() - offset.y) / scale}
                         : Vector2{-1, -1};
     click = interactive && (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) | web::tapped());
@@ -663,9 +688,15 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             // More steps of the same length, so the rules stay the same at any speed.
             accumulator += std::min(dt, .20f) * float(settings.speed);
             while (accumulator >= 1.f / 60 && r.phase == Phase::Playing) {
+                const int form = r.form();
                 r.tick(dx, dy, dash);
                 dash = false;
                 accumulator -= 1.f / 60;
+                if (r.form() > form) {
+                    showMorph(r.form(), 0);
+                    accumulator = 0;
+                    break;
+                }
             }
             if (r.phase != Phase::Playing) {
                 accumulator = 0;
@@ -679,6 +710,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             }
         }
     }
+    if (interactive) follow(r.phase == Phase::Playing && !paused && !options && !bagOpen ? dt : 0);
     art.fx.update(r);
     auto c = r.cameraCenter();
     const Vector2 jolt = art.fx.shake();
@@ -710,7 +742,9 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
     }
     EndMode2D();
     BeginMode2D({offset, {}, 0, scale});
-    if (options)
+    if (morph > 0)
+        morphScene();
+    else if (options)
         settingsScreen();
     else if (bagOpen)
         bag();
@@ -718,6 +752,8 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         abilities();
     else if (goalsOpen && r.phase == Phase::Menu)
         goalBoard();
+    else if (historyOpen && r.phase == Phase::Menu)
+        historyScreen();
     else if (trialsOpen && r.phase == Phase::Menu)
         trials();
     else if (armoryOpen && r.phase == Phase::Menu)
@@ -753,7 +789,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         DrawRectangle(0, 0, 1280, 720, Fade(shadow, .82f));
         panel({331, 127, 618, 412}, gold, ink);
         squad(12, squadTop(), 46);
-        text("Cấp " + num(r.journal.level) + ":   +" + num(int(std::lround(r.levelBonus(0)))) + " máu   ·   +" +
+        text("Cấp " + num(r.journal.level) + ":   +" + num(int(std::lround(r.levelBonus(0)))) + " máu tối đa   ·   +" +
                  num(int(std::lround(r.levelBonus(1) * 100))) + "% sát thương   ·   +" +
                  num(int(std::lround(r.levelBonus(2) * 100))) + "% năng lượng (lướt, phép)",
              640, 325, 18, mint);

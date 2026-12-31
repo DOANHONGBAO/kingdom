@@ -101,8 +101,8 @@ void ice(const Path &data) {
 
     Run bossRun(data, 5);
     bossRun.setHero(1);
-    bossRun.progress.bestRoom = 3;
-    check(bossRun.resume({}, 4), "Could not reach a boss");
+    bossRun.progress.bestRoom = 2;
+    check(bossRun.resume({}, 3), "Could not reach a boss");
     auto &boss = bossRun.enemies.front();
     Shot shot{boss.x, boss.y, 0, 0, 2, 1, 1};
     shot.card = 5;
@@ -140,8 +140,8 @@ void crowd(const Path &data) {
         Run run(data, 11);
         run.setHero(hero);
         run.progress.stage = 3;
-        run.progress.bestRoom = 2;
-        check(run.resume({{3, 4}, {3, 4}, {4, 4}, {4, 4}, {5, 4}, {5, 4}, {Run::heroCard(hero, 1), 4}}, 3), "No late room");
+        run.progress.bestRoom = 1;
+        check(run.resume({{3, 4}, {3, 4}, {4, 4}, {4, 4}, {5, 4}, {5, 4}, {Run::heroCard(hero, 1), 4}}, 2), "No late room");
         std::size_t shots = 0, arcs = 0;
         while (run.phase == Phase::Playing || (run.phase == Phase::Cards && run.rolled)) {
             if (run.phase == Phase::Cards) {

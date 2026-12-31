@@ -44,8 +44,8 @@ void take(Run &run, int hero) {
 }
 Run atBoss() {
     Run run(data, 2);
-    run.progress.bestRoom = 3;
-    if (!run.resume({}, 4)) throw std::runtime_error("Could not enter the boss room");
+    run.progress.bestRoom = 2;
+    if (!run.resume({}, 3)) throw std::runtime_error("Could not enter the boss room");
     return run;
 }
 void settle(Run &run) {
@@ -298,6 +298,7 @@ void deaths() {
     Enemy near;
     near.radius = 17;
     near.hp = near.maxHp = 1e6f;
+    near.age = 1;
     Run count(data, 4);
     take(count, 5);
     count.start();
@@ -308,6 +309,7 @@ void deaths() {
         count.enemies.push_back(near);
     }
     count.player.hp = .1f;
+    count.player.shield = 0;
     count.tick();
     rule(count.phase == Phase::Lost, "T3 the blood count cannot drink himself back from death");
 
@@ -443,13 +445,13 @@ void meetings() {
     }
     Run fast(data, 1);
     fast.progress.stage = 3;
-    fast.progress.bestRoom = 2;
+    fast.progress.bestRoom = 1;
     fast.progress.curses = 4;
     fast.progress.artifacts = {12};
     for (int i = 3; i < upgradeCount; ++i)
         fast.progress.perks[i - 3] = fast.tree[i].levels;
     fast.journal.level = 100;
-    fast.resume({}, 3);
+    fast.resume({}, 2);
     fast.gems = {{fast.player.x, fast.player.y, 5000}};
     fast.tick();
     const float leveled = fast.dashPeriod;
@@ -461,9 +463,10 @@ void meetings() {
 void randomPlay() {
     std::ifstream in(data / "arena.json");
     auto cfg = nlohmann::json::parse(in);
-    cfg["room_seconds"] = 12;
+    cfg["room_seconds"] = 24; // Also the time for five bars of a boss.
     cfg["spawn"]["surge_seconds"] = 4;
     cfg["levels"]["first"] = 4;
+    cfg["levels"]["curve"] = .0001;
     cfg["levels"]["step"] = .1; // Fast enough to pass every evolution.
     const fs::path quick = folder / "quick";
     fs::create_directories(quick);
@@ -578,7 +581,7 @@ void randomPlay() {
             expect(std::isfinite(p.hp) && std::isfinite(p.damage) && std::isfinite(p.x) && p.hp <= p.maxHp + .01f, "impossible stats");
             expect(run.phase != Phase::Playing || p.hp > 0, "fighting on after death");
             expect(run.journal.shards >= 0 && run.progress.points >= 0 && run.journal.rolls >= 0, "negative purse");
-            expect(int(run.allies.size()) <= run.maxSoldiers && run.turrets.size() <= 3 && run.mines.size() <= 15 && run.shots.size() < 1500,
+            expect(int(run.allies.size()) <= run.maxSoldiers && run.turrets.size() <= 5 && run.mines.size() <= 15 && run.shots.size() < 1500,
                    "too much on the field");
             top = std::max(top, run.journal.level);
             if (run.phase == Phase::Playing && run.elapsed == 0) door = entrance(run);
@@ -691,6 +694,13 @@ void terrainHazards() {
         throw std::runtime_error("Could not find a hazard");
     };
     bool acrossMaps = true;
+    auto bare = [](Run &r, float hp) { // Health alone, without the shield.
+        r.player.maxHp = 100;
+        r.player.hp = hp;
+        r.player.shield = r.player.maxShield = 0;
+        r.arena.radius = 0; // The ground alone, without a boss or its wall.
+        for (auto &e : r.enemies) e.daze = 1e6f;
+    };
     for (int stage = 1; stage <= 6; ++stage) {
         for (int room : {1, 3}) {
             bool all = true;
@@ -713,7 +723,7 @@ void terrainHazards() {
             r.player.x = spot.x;
             r.player.y = spot.y;
             r.player.dashCooldown = 1.f;
-            r.player.hp -= 20.f;
+            bare(r, 80);
             const float hp = r.player.hp;
             r.tick(1, 0);
             const float moved = r.player.x - spot.x, nominal = r.player.speed / 60.f;
@@ -740,7 +750,21 @@ void terrainHazards() {
             case Hazard::Bog: all &= std::abs(moved / nominal - .65f) < .002f; break;
             case Hazard::Wind: all &= moved > nominal + .7f; break;
             case Hazard::Ice: all &= moved < nominal * .1f; break;
-            case Hazard::Ash: all &= std::abs(r.player.hp - hp - 2.f * .35f / 60.f) < .001f; break;
+            case Hazard::Ash: { // Three points a minute on safe ground, about one here.
+                int first = 0;
+                for (int i = 0; i < 4000 && !first; ++i) {
+                    r.enemies.clear();
+                    r.warnings.clear();
+                    r.shots.clear();
+                    r.portal = {};
+                    r.player.x = spot.x;
+                    r.player.y = spot.y;
+                    r.tick();
+                    if (r.player.hp > hp) first = i;
+                }
+                all &= first > 3300 && first < 3550;
+                break;
+            }
             case Hazard::Heat: {
                 Run safe = r;
                 safe.player.x = 640;
@@ -763,7 +787,7 @@ void terrainHazards() {
                     test->tick();
                 }
                 const float ordinary = before - safe.player.hp;
-                all &= ordinary > 0 && std::abs(before - r.player.hp - ordinary * 1.15f) < .01f;
+                all &= ordinary > 0 && before - r.player.hp > ordinary && before - r.player.hp <= ordinary * 1.15f + 1;
                 break;
             }
             case Hazard::Lava: {
@@ -775,6 +799,7 @@ void terrainHazards() {
                     if (!attempt.resume({}, room)) throw std::runtime_error("Could not reenter lava map");
                     attempt.player.x = spot.x;
                     attempt.player.y = spot.y;
+                    bare(attempt, 80);
                     return attempt;
                 };
                 Run shielded = atLava();
@@ -789,13 +814,13 @@ void terrainHazards() {
                 exposed.shots.push_back({p.x, p.y, 0, 0, 5, 10, 1, true});
                 const float beforeHit = p.hp;
                 exposed.tick();
-                all &= beforeHit - p.hp >= 10 && p.invulnerable > 0;
+                all &= beforeHit - p.hp >= 9 && p.invulnerable > 0;
                 Run revived = atLava();
                 revived.cards.emplace_back(8, 3);
                 revived.player.hp = .01f;
                 revived.tick();
                 rule(revived.phase == Phase::Playing &&
-                         std::abs(revived.player.hp - revived.player.maxHp * .5f) < .001f &&
+                         std::abs(revived.player.hp - std::ceil(revived.player.maxHp * .5f)) < .001f &&
                          revived.player.invulnerable == 0,
                      "DH3 lethal lava revives Suoi bat tu once without hit immunity");
                 revived.player.hp = .01f;
@@ -850,18 +875,30 @@ void heroTrees() {
     rule(branches && roundTrip, "U2 branches follow prerequisites and round trip in v4");
     Run knight(data, 75);
     r.setHero(1);
-    rule(r.start() && knight.start() && std::abs(r.player.maxHp - knight.player.maxHp - 4.f) < .01f, "U3 each health rank adds one point");
+    auto immunity = [](Run &run) {
+        run.enemies.clear();
+        run.shots = {{run.player.x, run.player.y, 0, 0, 5, 1, 1, true}};
+        run.tick();
+        return run.player.invulnerable;
+    };
+    const bool begun = r.start() && knight.start();
+    rule(begun && r.player.maxHp == 6 && r.player.maxShield == 5 && immunity(r) > 1.1f * immunity(knight),
+         "U3 a health rank lengthens the pause after a blow and leaves health and shield alone");
     Run recovery(data, 77);
     recovery.progress.perks[Mending - 3] = 1;
     recovery.start();
-    recovery.player.hp -= 5;
+    recovery.player.hp -= 3;
     const float wounded = recovery.player.hp;
-    for (int i = 0; i < 899; ++i) {
+    for (int i = 0; i < 3590; ++i) {
         recovery.enemies.clear();
+        recovery.portal = {};
         recovery.tick();
     }
     const bool noDrip = recovery.player.hp == wounded;
-    recovery.tick();
+    for (int i = 0; i < 20; ++i) { // A minute, up to the rounding of the clock.
+        recovery.enemies.clear();
+        recovery.tick();
+    }
     rule(noDrip && recovery.player.hp == wounded + 1.f, "U4 recovery heals one whole point on its configured cadence");
     auto malformed = reward("1");
     malformed.insert(1, R"("trees":[[]],)");
@@ -904,9 +941,11 @@ void pacts() {
         auto checkPenalty = [&](Run &test) {
             if (stage == 2) return std::abs(test.player.speed - .88f * skip.player.speed) < .01f;
             if (stage == 3) return std::abs(test.dashPeriod - 1.30f * skip.dashPeriod) < .01f;
+            test.player.hp = test.player.maxHp = 100;
+            test.player.shield = 0;
             test.shots.push_back({test.player.x, test.player.y, 0, 0, 5, 10, 1, true});
             test.tick();
-            return std::abs(test.player.maxHp - test.player.hp - 12) < .01f;
+            return test.player.hp == 88;
         };
         bool effective = checkPenalty(fresh);
         fresh.player.hp = 0;
@@ -965,9 +1004,9 @@ void exploration() {
     r.supplies = {{r.player.x, r.player.y, false}};
     r.tick();
     rule(r.supplies.size() == 1, "K3 do not waste healing at full health");
-    r.player.hp = r.player.maxHp / 2;
+    r.player.hp = 3;
     r.tick();
-    rule(r.supplies.empty() && std::abs(r.player.hp - r.player.maxHp * .75f) < .01f, "K3 heal once");
+    rule(r.supplies.empty() && r.player.hp == 5, "K3 heal a quarter once, in whole points");
     r.supplies = {{r.player.x, r.player.y, true}};
     r.tick();
     rule(r.supplies.size() == 1, "K3 unused magnet remains when the field is empty");
@@ -979,8 +1018,8 @@ void exploration() {
              r.phase == Phase::Cards && r.drops.size() == 1 && r.drops[0].chest && r.journal.shards == 1,
          "K3 magnet grants XP and loose gold, leaves elite chests alone");
     r = Run(data, 2026);
-    r.progress.bestRoom = 1;
-    rule(r.resume({}, 2) && r.fort.state == FortState::Sealed, "K1 guarded fort in room two");
+    r.progress.stage = 2;
+    rule(r.resume({}, 1) && r.fort.state == FortState::Sealed, "K1 guarded fort from the second stage on");
     auto &f = r.fort;
     r.player.x = f.x;
     r.player.y = f.y + 250;
@@ -1026,12 +1065,12 @@ void crowd() {
         run.progress.heroes = {3, 4, 5, 6};
         run.setHero(hero);
         run.progress.stage = 3;
-        run.progress.bestRoom = 3;
+        run.progress.bestRoom = 2;
         run.journal.level = std::min(29, run.maxLevel - 1);
         std::vector<Pick> deck{{Run::heroCard(hero), 4}, {Run::heroCard(hero, 1), 4}, {Run::heroCard(hero, 2), 4}, {6, 4}, {7, 4}, {8, 4}};
         for (int i = 0; i < 12; ++i)
             deck.push_back({3 + i % 3, 4});
-        if (!run.resume(deck, 3)) throw std::runtime_error("Could not enter the crowded room");
+        if (!run.resume(deck, 2)) throw std::runtime_error("Could not enter the crowded room");
         std::size_t shots = 0, foes = 0;
         bool sound = true;
         for (int i = 0; i < 40000 && run.elapsed < 299; ++i) {
@@ -1077,7 +1116,7 @@ void evolution() {
             const std::string before = r.title();
             r.player.hp = 1;
             levelUp(r);
-            grows = grows && r.form() == i + 1 && r.evolveTime > 0 && r.player.maxHp > hp + (hero == 3 ? 5 : 20) &&
+            grows = grows && r.form() == i + 1 && r.evolveTime > 0 && r.player.maxHp == hp + 1 &&
                     r.player.damage > damage * 1.05f && r.title() != before && r.player.hp > r.player.maxHp * .9f;
             settle(r);
             if (i < 3) levelUp(r, 29);
@@ -1108,7 +1147,7 @@ void evolution() {
     Run boss = atBoss();
     boss.phase = Phase::Menu;
     boss.setHero(0);
-    boss.resume({}, 4);
+    boss.resume({}, 3);
     felled(boss);
     boss.tick();
     settle(boss);
@@ -1128,12 +1167,96 @@ void evolution() {
     const bool kept = save.read(owner) && owner.ownsShape(0) && owner.wears(0) && owner.progress.artifacts.empty();
     save.restart(owner);
     rule(kept && owner.ownsShape(0), "B2 the special item is kept in the save and in a new campaign");
-    const bool fire = owner.element(0) == Element::Fire && owner.shifted();
-    rule(fire && owner.wear(0, false) && owner.element(0) == Element::Storm && !owner.shifted() && owner.wear(0, true) &&
-             !owner.wear(1, true) && !owner.wear(5, true),
+    const bool fire = owner.element(0) == Element::Storm && !owner.shifted(); // Only worn. The change comes in a fight.
+    rule(fire && owner.wear(0, false) && !owner.wears(0) && owner.wear(0, true) && !owner.wear(1, true) && !owner.wear(5, true),
          "B3 the item is used or put away in the hall, and only when owned");
     owner.start();
-    rule(!owner.wear(0, false) && owner.shifted(), "B3 the shape does not change during a fight");
+    rule(!owner.wear(0, false) && owner.wears(0), "B3 the item cannot be put away during a fight");
+
+    // The item fills up, turns the hero for a while and lets go again. The form stays as it was.
+    bool filled = true;
+    for (int hero = 0; hero < Run::heroCount; ++hero) {
+        Run r(data, 9);
+        for (int i = 3; i < Run::heroCount; ++i)
+            if (r.heroCost[i]) r.progress.heroes.push_back(i);
+        r.progress.shapes = r.progress.worn = 1u << hero;
+        r.setHero(hero);
+        r.start();
+        const Element own = r.element(Run::heroCard(hero));
+        r.fury = .999f;
+        float on = 0;
+        for (int i = 0; i < 1200; ++i) {
+            r.enemies.clear();
+            r.tick();
+            if (!r.shifted()) continue;
+            on += 1.f / 60;
+            if (r.looks[hero].element != Element::None) filled = filled && r.element(Run::heroCard(hero)) == r.looks[hero].element;
+        }
+        filled = filled && std::abs(on - r.shapeSpan) < .1f && !r.shifted() && r.element(Run::heroCard(hero)) == own && r.form() == 0;
+        r.fury = .5f;
+        lose(r);
+        filled = filled && r.fury == 0 && !r.shifted();
+    }
+    rule(filled, "X9 a full item turns every hero for twelve seconds and then empties");
+
+    // What each form adds.
+    bool strikes = true, circles = true, dashes = true, darkens = true;
+    for (int hero = 0; hero < Run::heroCount; ++hero) {
+        auto fight = [&](int level) {
+            Run r(data, 9);
+            for (int i = 3; i < Run::heroCount; ++i)
+                if (r.heroCost[i]) r.progress.heroes.push_back(i);
+            r.setHero(hero);
+            r.journal.level = level;
+            r.start();
+            settle(r);
+            return r;
+        };
+        auto put = [](Run &r, float dx) {
+            r.enemies.clear();
+            Enemy e;
+            e.id = 900000;
+            e.radius = 17;
+            e.hp = e.maxHp = 1e7f;
+            e.x = r.player.x + dx;
+            e.y = r.player.y;
+            r.enemies.push_back(e);
+        };
+        auto harm = [&](int level, float dx, int ticks, bool dash, int crowd = 1) {
+            Run r = fight(level);
+            float lost = 0;
+            for (int i = 0; i < ticks; ++i) {
+                put(r, dx);
+                for (int k = 1; k < crowd; ++k) { // More around, the first one stays the nearest.
+                    Enemy e = r.enemies[0];
+                    e.id += k;
+                    const float a = .3f * float(k % 2 ? k : -k);
+                    e.x = r.player.x + (dx + 12) * std::cos(a);
+                    e.y = r.player.y + (dx + 12) * std::sin(a);
+                    r.enemies.push_back(e);
+                }
+                r.tick(0, 0, dash && i == 0);
+                for (auto &e : r.enemies)
+                    if (e.id >= 900000) lost += e.maxHp - e.hp;
+            }
+            return lost / r.player.damage;
+        };
+        strikes = strikes && harm(30, 90, 240, false, 5) > harm(29, 90, 240, false, 5) * 1.1f;
+        circles = circles && fight(59).guards().empty() && fight(60).guards().size() == 2 && fight(120).guards().size() == 4;
+        dashes = dashes && harm(90, -60, 30, true) > harm(89, -60, 30, true) + .3f;
+        Run last = fight(120);
+        bool dark = false;
+        for (int i = 0; i < 400; ++i) {
+            put(last, 400);
+            last.tick();
+            dark = dark || last.eclipseTime > 0;
+        }
+        darkens = darkens && dark;
+    }
+    rule(strikes, "X8 the first form adds a strike to every attack");
+    rule(circles, "X8 guards circle the hero from the second form on");
+    rule(dashes, "X8 the third form blasts where a dash begins and ends");
+    rule(darkens, "X8 the last form brings the eclipse");
 }
 
 // Q: foes, chiefs and the phases of a boss.
@@ -1141,8 +1264,8 @@ void foes(const std::filesystem::path &data) {
     Run run(data, 4);
     Progress p;
     p.stage = 6;
-    p.bestRoom = 3;
-    rule(run.restore(p) && run.resume({}, 4) && run.boss(), "T1 the sixth stage has a boss room");
+    p.bestRoom = 2;
+    rule(run.restore(p) && run.resume({}, 3) && run.boss(), "T1 the sixth stage has a boss room");
     auto lord = [&]() -> Enemy & { return *std::find_if(run.enemies.begin(), run.enemies.end(), [](auto &e) { return e.kind == Kind::Boss; }); };
     const float full = lord().maxHp;
     auto blow = [&] { // A shot far stronger than the whole boss.
@@ -1151,9 +1274,9 @@ void foes(const std::filesystem::path &data) {
         run.tick();
     };
     blow();
-    rule(lord().hp > full * .6f && lord().hp < full * .7f, "B1 one blow stops at the next phase");
+    rule(lord().hp > full * .75f && lord().hp < full * .85f, "B1 one blow stops at the next phase");
     blow();
-    rule(lord().shift > 0 && lord().hp > full * .6f, "B1 a boss cannot be hurt while it changes phase");
+    rule(lord().shift > 0 && lord().hp > full * .75f, "B1 a boss cannot be hurt while it changes phase");
     for (int n = 0; n < 100; ++n) {
         run.player.hp = run.player.maxHp = 1e6f;
         run.tick();
@@ -1176,23 +1299,39 @@ void foes(const std::filesystem::path &data) {
              std::none_of(run.enemies.begin(), run.enemies.end(), [](auto &e) { return e.ward; }),
          "S1 a retry starts the boss afresh");
 
-    // A chief comes halfway through rooms 2 and 3, and the room ends whether it lives or not.
+    // The first room has three elites and no boss of any kind.
     run.menu();
     p.stage = 1;
-    rule(run.restore(p) && run.resume({}, 2), "a room 2 starts");
-    bool met = false;
+    rule(run.restore(p) && run.resume({}, 1), "a first room starts");
+    bool alone = true;
+    std::vector<int> strong;
     for (int n = 0; n < 20000 && run.phase != Phase::Chest; ++n) {
         if (run.phase == Phase::Event) run.decide(2);
         while (run.phase == Phase::Cards) run.choose(0);
         run.player.hp = run.player.maxHp = 1e6f;
+        run.tick();
+        alone &= !run.boss();
+        for (auto &e : run.enemies)
+            if (e.affix != Affix::None && std::find(strong.begin(), strong.end(), e.id) == strong.end()) strong.push_back(e.id);
+    }
+    rule(alone && strong.size() == 3 && run.phase == Phase::Chest, "T1 the first room belongs to foes and three elites");
+    // In a trial a chief comes at half time, and the night ends whether it lives or not.
+    run.menu();
+    rule(run.enter(Mode::Endless, 1), "an endless night starts");
+    bool met = false;
+    for (int n = 0; n < 20000 && run.wave == 0; ++n) {
+        if (run.phase == Phase::Event) run.decide(2);
+        while (run.phase == Phase::Cards) run.choose(0);
+        run.player.hp = run.player.maxHp = 1e6f;
         if (const Enemy *b = run.boss()) {
-            if (!met) rule(run.elapsed >= 150 && b->chief >= stageCount, "B4 a chief comes at half time");
+            if (!met) rule(run.elapsed >= run.duration / 2 - .1f && b->chief >= stageCount, "B4 a chief comes at half time");
             met = true;
             lord().hp = lord().maxHp;
         }
         run.tick();
     }
-    rule(met && run.phase == Phase::Chest && run.journal.bossTime[0] == 0, "B4 a chief does not hold up the room");
+    rule(met && run.wave == 1 && run.journal.bossTime[0] == 0, "B4 a chief does not hold up the night");
+    run.menu();
 }
 
 int main(int argc, char **argv) try {
@@ -1218,7 +1357,8 @@ int main(int argc, char **argv) try {
     evolution();
     foes(data);
     Progress old; // A campaign won while there were only three stages.
-    old.stage = old.bestRoom = 3;
+    old.stage = 3;
+    old.bestRoom = 2;
     rule(Save{}.finished(old), "S4 an old victory stays a victory");
     for (const char *name : {"save.json", "save.json.bak", "records.json", "records.json.bak", "play.json", "play-records.json"})
         fs::remove(folder / name);

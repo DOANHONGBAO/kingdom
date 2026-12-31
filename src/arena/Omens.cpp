@@ -33,11 +33,10 @@ void Run::applyBoon(int boon) {
     if (boon == 0) player.damage *= 1.12f;
     if (boon == 1) player.firePeriod /= 1.10f;
     if (boon == 2) {
-        player.maxHp += 25;
-        player.hp += 25;
+        armor_ *= .94f;
     }
     if (boon == 3) player.speed *= 1.06f;
-    if (boon == 4) regen_ += .7f;
+    if (boon == 4) regen_ += 1.f / 60;
 }
 
 void Run::grant(int boon) {
@@ -66,7 +65,7 @@ void Run::empower(Enemy &e) {
     e.hp = e.maxHp *= toughness_;
     if (e.kind == Kind::Boss) return;
     const float d = darkness();
-    e.hp = e.maxHp *= 1 + (omen_.hp + omen_.hpRoom * float((progress.stage - 1) * 3 + room - 1)) * d;
+    e.hp = e.maxHp *= 1 + (omen_.hp + omen_.hpRoom * float(depth())) * d;
     e.speed *= 1 + omen_.speed * d;
     e.power = 1 + omen_.damage * d;
 }
@@ -76,7 +75,7 @@ void Run::spawnElite(Affix affix) {
                       : affix == Affix::Ember ? Kind::Shooter
                                               : Kind::Walker;
     const auto &s = stats_[int(body)];
-    const float extra = threat_ * ((progress.stage - 1) * 3 + room - 1);
+    const float extra = threat_ * float(depth());
     Enemy e;
     e.kind = body;
     e.affix = affix;
@@ -85,8 +84,8 @@ void Run::spawnElite(Affix affix) {
     e.radius = 32;
     e.cooldown = 3;
     // Elites share one health pool so the affix, not the body, sets the challenge.
-    e.hp = e.maxHp = stats_[0].hp * omen_.eliteHp * (1 + 4 * extra);
-    e.speed = std::max(82.f, s.speed) * (1 + extra * .2f);
+    e.hp = e.maxHp = stats_[0].hp * omen_.eliteHp * (1 + 4 * extra) * (1 + .5f * float(progress.stage - 1));
+    e.speed = std::max({82.f, s.speed * (1 + extra * .2f), player.speed * .8f});
     empower(e);
     e.power *= 1.5f;
     placeOutsideView(e);
@@ -97,37 +96,73 @@ void Run::spawnElite(Affix affix) {
 float Run::driveElite(Enemy &e, Vec toward) {
     const bool casting = e.cast > 0;
     e.cast = std::max(0.f, e.cast - dt);
+    const float gap = std::hypot(player.x - e.x, player.y - e.y), shot = 1;
+    const Vec me{e.x, e.y};
     if (e.affix == Affix::Fury) {
         if (casting && e.cast == 0) {
-            e.charge = .55f;
-            e.heading = toward;
+            e.charge = .42f;
+            const Vec to = ahead(e.wrath % 2 ? .3f : 0);
+            const float dx = to.x - e.x, dy = to.y - e.y, len = std::max(1.f, std::hypot(dx, dy));
+            e.heading = {dx / len, dy / len};
         }
         if (e.charge > 0) {
-            e.charge -= dt;
-            e.cooldown = 3.6f;
-            return e.speed * 4.2f;
+            if ((e.charge -= dt) <= 0 && ++e.wrath % 3) // Three rushes, each aimed anew.
+                e.cast = .4f;
+            e.cooldown = 2.6f;
+            return std::max(e.speed * 3.4f, player.speed * 2.5f);
         }
     } else if (casting && e.cast == 0) {
-        e.cooldown = e.affix == Affix::Ember ? 4.2f : 6.5f;
-        if (e.affix == Affix::Ember) {
-            const float turn = chance(0, circle), power = stats_[1].damage * 1.6f * e.power;
+        const float aim = std::atan2(toward.y, toward.x);
+        ++e.wrath;
+        if (e.affix == Affix::Ember && e.wrath % 2 == 0) { // Steps through the fire, to where the hero is going.
+            e.cooldown = 1.6f;
+            const Vec to = ahead(1.1f);
+            e.goal = inside({to.x + 40 * toward.y, to.y - 40 * toward.x}, e.radius);
+            e.veil = .7f;
+            mark(e.goal.x, e.goal.y, 70, .7f, menace(e));
+        } else if (e.affix == Affix::Ember) {
+            e.cooldown = 2.4f;
+            const float turn = chance(0, circle);
+            const Vec to = ahead(warningTime_ * .7f);
             for (int i = 0; i < 4; ++i) {
-                const float r = i ? 118.f : 0.f, a = turn + circle * i / 3;
-                const float time = warningTime_ + .12f * i;
-                warnings.push_back(
-                    {player.x + r * std::cos(a), player.y + r * std::sin(a), 58, time, time, power});
+                const float r = i ? 118.f : 0.f, a = turn + circle * float(i) / 3;
+                mark(to.x + r * std::cos(a), to.y + r * std::sin(a), 58, warningTime_ + .12f * float(i), menace(e));
             }
-        } else
+            ring(me, 8, turn, hostileSpeed_, shot);
+        } else {
+            e.cooldown = 4;
             for (int i = 0; i < 5; ++i)
-                summons_.push_back({e.x + 62 * std::cos(circle * i / 5), e.y + 62 * std::sin(circle * i / 5)});
+                summons_.push_back({e.x + 62 * std::cos(circle * float(i) / 5), e.y + 62 * std::sin(circle * float(i) / 5)});
+            for (int i = -2; i <= 2; ++i)
+                cast(me, aim + .2f * float(i), hostileSpeed_ * 1.2f, shot);
+        }
     }
     if (e.cast > 0) return 0;
-    if (e.cooldown <= 0) e.cast = .75f;
-    return e.speed;
+    if (e.cooldown <= 0 && gap < 620) e.cast = .75f;
+    return gap > 380 ? std::max(e.speed, player.speed * 1.25f) : e.speed;
 }
 
 float Run::strike(Enemy &e, float power, int card) {
+    if (e.veil > 0) power = 0;
+    if (e.role == Enemy::Second) { // One life in two bodies.
+        e.flash = .1f;
+        for (auto &lord : enemies)
+            if (lord.kind == Kind::Boss && lord.hp > 0) return strike(lord, power, card);
+    }
+    if (e.armor > 0) { // The plates take nearly all of it.
+        const float left = e.armor;
+        e.armor -= std::min(left, power);
+        if (e.armor <= 0) {
+            e.tired = 2;
+            announce("Vỡ giáp!");
+        }
+        power *= .15f;
+    }
     if (e.kind == Kind::Boss && e.hp > 0) {
+        if (e.guard > 0) power *= .1f;
+        if (e.tired > 0) power *= 1.5f;
+        if (bossOf(e).pool == Pool::Poison && std::any_of(pools.begin(), pools.end(), [&](auto &p) { return within(p.x - e.x, p.y - e.y, p.radius); }))
+            power *= .4f; // At home in its own venom.
         if (e.shift > 0) power = 0;
         if (warded()) power *= .1f;
         // One blow cannot skip a phase.
@@ -160,7 +195,7 @@ void Run::defeated(const Enemy &e) {
         return;
     }
     if (e.kind == Kind::Boss) {
-        journal.bossTime[progress.stage - 1] = elapsed;
+        if (finalRoom()) journal.bossTime[progress.stage - 1] = elapsed;
         return;
     }
     if (e.affix != Affix::None) {
@@ -185,7 +220,7 @@ void Run::collect(const Drop &drop) {
     const int boon = pick(boonCount), shards = int(std::round((12 + 14 * darkness()) * (1 + bonus(Greed))));
     journal.shards += shards;
     grant(boon);
-    player.hp = std::min(player.maxHp, player.hp + player.maxHp * .2f);
+    heal(std::ceil(player.maxHp * .2f));
     announce(std::string(boonInfo[boon].name) + "  " + boonInfo[boon].effect + "  ·  +" +
              std::to_string(shards) + " vàng");
 }
@@ -252,7 +287,7 @@ void Run::tickOmens() {
         const float angle = chance(0, circle), range = chance(950, 1250);
         auto place = [](float from, float offset, float low, float high) {
             const float at = from + offset;
-            return at < low || at > high ? from - offset : at;
+            return std::clamp(at < low || at > high ? from - offset : at, low, high);
         };
         portal = {place(p.x, range * std::cos(angle), left + 80, right - 80),
                   place(p.y, range * std::sin(angle), top + 80, bottom - 80), omen_.portalSeconds, true};
@@ -276,7 +311,7 @@ bool Run::decide(int slot) {
     phase = Phase::Playing;
     auto &p = player;
     const std::string gift = std::string(boonInfo[boonOffer].name) + "  " + boonInfo[boonOffer].effect;
-    auto heal = [&](float part) { p.hp = std::min(p.maxHp, p.hp + p.maxHp * part); };
+    auto heal = [&](float part) { p.hp = std::min(p.maxHp, p.hp + std::ceil(p.maxHp * part)); };
     news.clear();
     newsTime = 0;
     if (slot == 2 && secret != Secret::Spring) {
@@ -291,7 +326,7 @@ bool Run::decide(int slot) {
         }
     } else if (secret == Secret::Altar) {
         if (slot == 0) {
-            p.hp = std::max(1.f, p.hp * .6f);
+            p.hp = std::max(1.f, std::ceil(p.hp * .6f));
             grant(boonOffer);
             grant(boonOffer);
             announce(gift + "  ×2");

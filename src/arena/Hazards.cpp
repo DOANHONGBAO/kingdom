@@ -14,7 +14,7 @@ constexpr unsigned textures[][2]{
 
 TerrainSample sampleTerrain(Map map, int stage, int room, int w, int h, int x, int y) {
     if (x < 0 || y < 0 || x >= w || y >= h) return {};
-    const int id = 4 * (stage - 1) + room - 1;
+    const int id = 3 * (stage - 1) + room - 1; // Three rooms per stage, as in Art.
     const int i = x + id * 216, j = y + id * 45;
     const auto q = hash(i, j);
     const float n = .48f * noise(i, j, 57) + .26f * noise(i, j, 23) + .17f * noise(i, j, 6) + .09f * noise(i, j, 2);

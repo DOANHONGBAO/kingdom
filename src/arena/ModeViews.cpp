@@ -73,7 +73,7 @@ std::string Views::roomTitle() const {
     const int stage = r.progress.stage;
     if (r.mode == Mode::Rush) return "BOSS " + num(stage) + "/" + num(r.stages()) + "  ·  " + clock(r.survived());
     if (r.trial()) return (r.bossRoom() ? "BOSS  ·  " : "ĐÊM " + num(r.wave + 1) + "  ·  ") + clock(r.survived());
-    return "ẢI " + num(stage) + (r.bossRoom() ? "  ·  BOSS" : "  ·  PHÒNG " + num(r.room)) +
+    return "ẢI " + num(stage) + (r.finalRoom() ? "  ·  BOSS CHÍNH" : r.bossRoom() ? "  ·  BOSS PHỤ" : "  ·  PHÒNG " + num(r.room)) +
            (r.progress.eclipse ? "  ·  BẬC " + num(r.progress.eclipse) : "");
 }
 
@@ -237,7 +237,7 @@ void Views::trialRecap() {
          : !board.endless.empty() && r.mode == Mode::Endless ? "Kỷ lục:  " + clock(board.endless[0].time)
                                                               : "",
          640, 268, 20, board.rank == 0 ? mint : soft);
-    const int bosses = r.mode == Mode::Rush ? r.wave : r.wave / 4;
+    const int bosses = r.mode == Mode::Rush ? r.wave : r.wave / Run::lastRoom;
     const std::array<std::pair<const char *, std::string>, 5> rows{{
         {"Boss đã hạ", num(bosses) + (r.mode == Mode::Rush ? "/" + num(r.stages()) : "")},
         {r.mode == Mode::Rush ? "Thời gian đánh" : "Thời gian trụ", clock(r.survived())},

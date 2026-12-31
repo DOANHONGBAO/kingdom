@@ -4,8 +4,10 @@
 
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <future>
 #include <iostream>
+#include <map>
 #include <sstream>
 #include <stdexcept>
 
@@ -23,8 +25,11 @@ void settle(Run &r) {
 }
 
 struct Tally {
-    std::array<int, stageCount> tries{}; // Of the win, or 0 without one.
-    int falls{}, chiefs{};               // Survival rooms lost, chiefs beaten.
+    std::array<int, 2 * stageCount> tries{}; // Of the win, or 0 without one. Sub-boss and main boss of each stage.
+    int falls{};                         // Survival rooms lost.
+    std::array<int, stageCount> lost{};  // Honest defeats in the survival room of each stage, at most two.
+    std::array<float, stageCount> pain{}, hits{}; // Health bars lost and hits taken per survival room.
+    std::array<std::array<float, 3>, 2 * stageCount> reach{}; // Foes that came close, all of them, seconds lived. Elites after.
     std::string log;
 };
 
@@ -43,33 +48,53 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
         check(run.start(), "A stage did not start");
         while (!run.bossRoom()) {
             int falls = 0;
-            bool chief = false;
+            Move move;
+            int tick = 0;
+            std::map<int, std::array<float, 3>> seen; // Nearest gap, age, elite.
             while (run.phase == Phase::Playing || run.phase == Phase::Event) {
                 if (run.phase == Phase::Event) run.decide(2);
                 settle(run);
                 // After two honest defeats the room is walked with extra health, to reach the boss at all.
                 if (falls > 1) run.player.hp = run.player.maxHp;
-                const float a = run.elapsed * .55f;
-                run.tick(std::cos(a), std::sin(a));
-                chief |= run.boss() != nullptr;
+                if (tick++ % (lag ? 8 : 4) == 0) move = dodge(run);
+                const float before = run.player.hp + run.player.shield;
+                run.tick(move.dx, move.dy, move.dash);
+                for (const auto &e : run.enemies)
+                    if (e.kind != Kind::Boss && !e.small) {
+                        auto &s = seen.try_emplace(e.id, std::array{1e9f, 0.f, float(e.affix != Affix::None)}).first->second;
+                        s[0] = std::min(s[0], std::hypot(e.x - run.player.x, e.y - run.player.y) - e.radius - run.player.radius);
+                        s[1] = e.age;
+                    }
+                if (run.player.hp + run.player.shield < before) {
+                    result.pain[stage - 1] += (before - run.player.hp - run.player.shield) / run.player.maxHp;
+                    result.hits[stage - 1] += 1;
+                }
                 settle(run);
                 if (run.phase == Phase::Lost) {
                     ++falls;
+                    log << "  r" << stage << " lost at " << int(run.elapsed) << 's';
                     run.start();
                 }
             }
+            for (const auto &[id, s] : seen) {
+                auto &row = result.reach[stage - 1 + (s[2] > 0 ? stageCount : 0)];
+                row[0] += s[0] < 8;
+                ++row[1];
+                row[2] += s[1];
+            }
             result.falls += falls;
-            result.chiefs += chief && !run.boss();
+            result.lost[stage - 1] = falls;
             check(run.phase == Phase::Chest && run.openChest(), "No chest after a room");
             while (run.rolled) run.choose(favorite(run));
             for (int i : {0, 1, 3, 4, 2, 7, 5, 6})
                 while (run.upgrade(i)) {}
             check(run.choose(favorite(run)), "No reward after a room");
         }
+        for (const bool main : {false, true}) {
         const float health = run.player.maxHp;
-        float left = 1;
+        float low = 1; // Best honest attempt.
         int tries = 0;
-        while (run.phase != Phase::Artifacts) {
+        while (run.phase != (main ? Phase::Artifacts : Phase::Chest)) {
             if (run.phase == Phase::Lost) run.start();
             ++tries;
             const bool help = tries > retries;
@@ -88,16 +113,32 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
                 }
                 run.tick(move.dx, move.dy, move.dash);
                 settle(run);
-                if (const Enemy *b = run.boss()) left = std::min(left, b->hp / b->maxHp);
+                if (const Enemy *b = run.boss()) (void)0, help ? (void)0 : (void)(low = std::min(low, b->hp / b->maxHp));
             }
         }
-        if (tries <= retries) result.tries[stage - 1] = tries;
-        log << "  " << stage << (tries <= retries ? " try " + std::to_string(tries) : " none") << " (" << int(health)
-            << " hp, level " << run.journal.level << ", " << int(run.elapsed) << "s)";
-        run.choose(0);
+        if (tries <= retries) result.tries[2 * stage - 2 + main] = tries;
+        log << "  " << stage << (main ? "main" : "sub") << (tries <= retries ? " try " + std::to_string(tries) : " none") << " (" << int(health)
+            << " hp, level " << run.journal.level << ", " << int(run.elapsed) << "s" << (tries > retries ? ", left " + std::to_string(int(100 * low)) + "%" : "") << ")";
+        if (main) {
+            run.choose(0);
+            break;
+        }
+        check(run.openChest(), "No chest after the sub-boss");
+        while (run.rolled) run.choose(favorite(run));
+        check(run.choose(favorite(run)), "No reward after the sub-boss");
+        for (int i : {0, 1, 3, 4, 2, 7, 5, 6})
+            while (run.upgrade(i)) {}
+        }
     }
     check(run.phase == Phase::Victory, "The campaign did not end");
-    log << "  rooms lost " << result.falls << ", chiefs " << result.chiefs << "/12";
+    for (int s = 0; s < stageCount; ++s) {
+        char part[128];
+        const auto &foe = result.reach[s], &elite = result.reach[s + stageCount];
+        std::snprintf(part, sizeof part, " | r%d %.1f bars %.0f hits, %.0f%% of %.0f foes came close in %.1f s, elites %.0f%% in %.1f s", s + 1,
+                      result.pain[s], result.hits[s], 100 * foe[0] / foe[1], foe[1], foe[2] / foe[1], 100 * elite[0] / elite[1], elite[2] / elite[1]);
+        log << part;
+    }
+    log << "  rooms lost " << result.falls;
     result.log = log.str();
     return result;
 }
@@ -106,9 +147,10 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
 int main(int argc, char **argv) try {
     check(argc >= 2, "Usage: balance_tests <dataDir> [campaigns]");
     const int games = argc > 2 ? std::stoi(argv[2]) : Run::heroCount;
-    bool easy = false;
+    bool easy = false, hopeless = false, harsh = false;
     for (const int lag : {0, 15}) {
-        std::array<int, stageCount> wins{}, first{};
+        std::array<int, 2 * stageCount> wins{}, first{};
+        std::array<int, stageCount> cleared{};
         for (int done = 0; done < games; done += 4) { // Four at a time leave the computer usable.
             std::vector<std::future<Tally>> batch;
             for (int i = done; i < std::min(games, done + 4); ++i)
@@ -116,19 +158,26 @@ int main(int argc, char **argv) try {
             for (auto &job : batch) {
                 const Tally r = job.get();
                 std::cout << r.log << '\n';
-                for (int s = 0; s < stageCount; ++s) {
+                for (int s = 0; s < stageCount; ++s) cleared[s] += r.lost[s] < 2;
+                for (int s = 0; s < 2 * stageCount; ++s) {
                     wins[s] += r.tries[s] > 0;
                     first[s] += r.tries[s] == 1;
                 }
             }
         }
         for (int s = 0; s < stageCount; ++s) {
-            std::cout << (lag ? "Slow" : "Sharp") << ", boss " << s + 1 << ": beaten by " << wins[s] << "/" << games
+            std::cout << (lag ? "Slow" : "Sharp") << ", stage " << s + 1 << " survival room: cleared within two tries by " << cleared[s] << "/" << games << '\n';
+            if (!lag) harsh |= 2 * cleared[s] < games;
+        }
+        for (int s = 0; s < 2 * stageCount; ++s) {
+            std::cout << (lag ? "Slow" : "Sharp") << ", stage " << s / 2 + 1 << (s % 2 ? " main boss" : " sub-boss") << ": beaten by " << wins[s] << "/" << games
                       << ", at the first try by " << first[s] << '\n';
-            if (!lag) check(wins[s] > 0, "Nobody can dodge this boss with ordinary health");
-            if (lag) easy |= first[s] * 3 > games;
+            if (!lag) hopeless |= !wins[s];
+            if (lag && s % 2) easy |= first[s] * 3 > games;
         }
     }
+    check(!hopeless, "Nobody can dodge this boss with ordinary health");
+    check(!harsh, "Most heroes cannot survive a room even by dodging");
     check(!easy, "A boss falls too easily");
     return 0;
 } catch (const std::exception &error) {

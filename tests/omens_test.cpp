@@ -58,14 +58,14 @@ void eclipse(const Path &data) {
                 (run.elapsed < 60 ? earlyHp : lateHp) = e.maxHp;
     }
     check(last > .99f && lateHp > earlyHp * 1.04f, "Late enemies should be tougher");
-    check(elites == 2 && affixes != 0, "Expected two elites in a survival room");
+    check(elites == 3 && affixes != 0, "Expected three elites in a survival room");
     check(peak <= 112, "Enemy cap exceeded");
     check(run.drops.empty() && run.journal.shards > 0, "Leftover loot should be collected at the end");
     std::cout << "Room peak " << peak << " enemies, " << run.journal.shards << " shards\n";
 
     Run boss(data, 3);
-    boss.progress.bestRoom = 3;
-    check(boss.resume({3, 6}, 4), "Could not enter boss room");
+    boss.progress.bestRoom = 2;
+    check(boss.resume({3, 6}, 3), "Could not enter boss room");
     for (int i = 0; i < 6000; ++i) {
         boss.player.hp = boss.player.maxHp = 100000;
         step(boss);
@@ -133,6 +133,7 @@ void secrets(const Path &data) {
         run.player.x = run.portal.x;
         run.player.y = run.portal.y;
         step(run);
+        if (run.phase == Phase::Playing) step(run); // A level-up may have taken the first one.
         check(run.phase == Phase::Event && !run.portal.open, "Portal did not open the secret room");
         const float time = run.elapsed;
         step(run, 1, 1);
@@ -178,7 +179,7 @@ void levels(const Path &data) {
         run.enemies.push_back(e); // No health left, so the next tick removes it.
     }
     step(run);
-    check(run.kills == 40 && held() == 40 && run.journal.level == 1, "Kills did not leave experience");
+    check(run.kills == 40 && held() == 40 * 2 && run.journal.level == 1, "Kills did not leave experience");
     for (int i = 0; i < 400; ++i) {
         Enemy e;
         e.x = run.player.x + 300 + 40 * (i % 40);
@@ -186,7 +187,7 @@ void levels(const Path &data) {
         run.enemies.push_back(e);
     }
     step(run);
-    check(run.gems.size() <= 120 && held() == 440, "Gem limit lost experience");
+    check(run.gems.size() <= 120 && held() == 440 * 2, "Gem limit lost experience");
 
     // One gem in reach flies in and lifts the hero, soldiers and blessings untouched.
     run.gems = {{run.player.x + 120, run.player.y, run.xpNeeded()}};
@@ -197,8 +198,8 @@ void levels(const Path &data) {
         step(run);
     }
     check(run.journal.level == 2 && run.levelTime > 0 && run.allies.size() == soldiers, "Gem gave no level");
-    check(run.player.maxHp > hp && run.player.damage > damage && run.dashPeriod < dash,
-          "Level did not raise health, damage and energy");
+    check(run.player.maxHp == hp && run.player.damage > damage && run.dashPeriod < dash,
+          "Level did not raise damage and energy, or raised health between two forms");
     const float grownHp = run.player.maxHp, grownDamage = run.player.damage, grownDash = run.dashPeriod;
     run.addCard(4); // Rebuilding stats must agree with raising them in place.
     check(std::abs(run.player.maxHp - grownHp) < .01f && std::abs(run.player.damage - grownDamage) < .01f &&
@@ -216,11 +217,11 @@ void levels(const Path &data) {
 
 void totals(const Path &data) {
     Run run(data, 5);
-    run.progress.bestRoom = 3;
+    run.progress.bestRoom = 2;
     run.journal.shards = 7;
     run.journal.level = 6;
     run.journal.xp = 9;
-    check(run.resume({4, 7}, 4) && run.entry.shards == 7, "Entrance snapshot missing");
+    check(run.resume({4, 7}, 3) && run.entry.shards == 7, "Entrance snapshot missing");
     double before = run.boss()->hp;
     for (int i = 0; i < 300 && run.boss(); ++i) {
         run.player.hp = run.player.maxHp = 100000;
