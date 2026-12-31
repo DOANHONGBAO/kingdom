@@ -150,6 +150,8 @@ bool Save::parse(Run &r) try {
                           : !real(c, tmp.stars[i]) || Run::skillOf(c, tmp.hero) != c)
                 return false;
         }
+    // Checked only when the fight goes on. A bad one costs the fight, not the save.
+    if (j.contains("field") && tmp.waiting == Phase::Menu && tmp.room == 1) tmp.field = j.at("field").dump();
     // A campaign won before the eclipse levels existed opens the first one.
     if (!j.contains("eclipseOpen") && tmp.finished(p)) p.eclipseOpen = 1;
     // Picks still represent cards, including troops. Their new recruitment rate applies on resume.
@@ -170,12 +172,13 @@ bool Save::parse(Run &r) try {
     return false;
 }
 
-void Save::enter(Run &r) const {
+void Save::enter(Run &r) {
     r.setHero(hero);
     r.banned = banned; // Before resume(), which notes what the hero carries into the room.
     r.locked = locked;
     r.lockedStar = lockedStar;
     if (!r.resume(picks, room)) return;
+    if (waiting == Phase::Menu && !field.empty() && !r.thaw(field)) field.clear();
     if (waiting != Phase::Menu) {
         r.await(waiting);
         r.rolled = rolled;
@@ -186,7 +189,7 @@ void Save::enter(Run &r) const {
     }
 }
 bool Save::untouched(const Progress &p) const {
-    return p.stage == 1 && p.bestRoom == 0 && room == 1 && picks.empty() && waiting == Phase::Menu;
+    return p.stage == 1 && p.bestRoom == 0 && room == 1 && picks.empty() && waiting == Phase::Menu && field.empty();
 }
 bool Save::finished(const Progress &p) const {
     // Stage 3 was the last one once, and a campaign won back then is still over.
@@ -226,6 +229,7 @@ bool Save::write(const Run &r) try {
         waiting = (r.phase == Phase::Chest || (r.phase == Phase::Cards && !r.midRoom()) || r.phase == Phase::Artifacts)
                       ? r.phase
                       : Phase::Menu;
+        field = r.freeze();
         offers = r.choices;
         stars = r.stars;
         dice = r.dice;
@@ -255,6 +259,7 @@ bool Save::write(const Run &r) try {
         {"goals", p.milestones}, {"claimed", p.claimed}, {"style", p.style}, {"curses", p.curses},
         {"perks", p.perks},   {"heroes", p.heroes},      {"shapes", p.shapes},   {"worn", p.worn},
         {"eclipse", p.eclipse}, {"eclipseOpen", p.eclipseOpen}};
+    if (!field.empty()) state["field"] = Json::parse(field);
     if (p.trees) state["trees"] = *p.trees;
     auto temp = file;
     temp += ".tmp";

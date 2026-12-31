@@ -111,7 +111,7 @@ void Views::title() {
                       : save.waiting != Phase::Menu    ? "  ·  Rương vòng " + num(save.room)
                       : save.room == Run::lastRoom                 ? "  ·  Boss chính"
                       : save.room > 1                ? "  ·  Boss phụ"
-                                                       : "  ·  Phòng " + num(save.room))
+                                                       : (save.field.empty() ? "  ·  Phòng " : "  ·  Đánh dở phòng ") + num(save.room))
          : save.finished(p) ? "Đã khải hoàn"
                             : "Chưa có lượt chơi",
          going},

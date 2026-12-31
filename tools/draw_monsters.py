@@ -426,6 +426,8 @@ def man(c, s, head, skin="goblin", wear="leather", legs="leather", weapon=None, 
         c.put(c.blob(-sh - 0.4, chest - 2, 3.4 + b * 0.35, 3 + b * 0.3), mount, 2.4, "metal")
     head(c, s, 1.6 + b * 0.35, chest - 9.4 - b * 0.15 + 0.4 * s.sin, b)
     hand = (sh + 4.2 + b * 0.35, hip - 1.6 + s.sin * 1.2)
+    if getattr(c, "cast", False):  # Weapon raised to call an attack.
+        hand = (hand[0] + 4, hand[1] - 12)
     if weapon:
         weapon(c, s, hand)
     c.put(c.limb([(sh * 0.9, chest - 1), (sh + 3.4 + b * 0.4, (chest + hip) / 2), hand], (2 + b * 0.4) * thin, (1.7 + b * 0.36) * thin), skin, 2, tex)

@@ -175,14 +175,14 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| S1 | Phòng chưa xong thì chơi lại từ cửa phòng. Mọi thứ có trong phòng đó bị bỏ: thẻ, sao, cấp, vàng, phước lành, số hạ gục, **thẻ đang giữ và thẻ đã loại**. | Đề xuất, mở rộng cách đang có |
-| S2 | Thua rồi thử lại, về sảnh rồi vào lại, và tắt game rồi mở lại phải cho cùng một kết quả. | Đề xuất |
+| S1 | Phòng boss chưa xong, hoặc phòng nào bị thua, thì chơi lại từ cửa phòng. Mọi thứ có trong phòng đó bị bỏ: thẻ, sao, cấp, vàng, phước lành, số hạ gục, **thẻ đang giữ và thẻ đã loại**. | Đề xuất, mở rộng cách đang có |
+| S2 | Rời phòng thường giữa trận, về sảnh hay tắt game, thì vào lại đánh tiếp: thời gian, máu, cấp, thẻ, xúc xắc đang tung, quái, đồ rơi. Đạn đang bay bị bỏ và tướng bất tử 3 giây. Rời phòng boss thì đánh lại từ cửa phòng, để thoát game không thành cách né boss. | Trang, phần boss là đề xuất |
 | S3 | Đã vượt phòng thì phần thưởng đang chờ được giữ nguyên khi thoát, gồm mặt xúc xắc, ba thẻ và quyền tung lại. | Đang có |
 | S4 | Bản lưu đời cũ phải mở được. Đổi ý nghĩa dữ liệu thì tăng số phiên bản và viết bước chuyển đổi. | Đang có |
 | S5 | Tệp lưu hỏng, bị sửa sai hoặc của bản game mới hơn thì không được nạp. Game chép ngay tệp đó sang một bản có đuôi `.bak` trước khi có thể ghi đè. | Đề xuất |
 | S6 | Ghi tệp lưu theo hai bước, ghi tệp tạm rồi mới thay tệp chính, để mất điện không làm hỏng bản lưu. Nếu tệp chính đang bị chương trình khác giữ thì thử lại trong khoảng 0,25 giây. | Đang có |
 | S7 | Lịch sử chơi ghi 60 lượt gần nhất: một lượt cho mỗi chiến dịch hoặc thử thách, gồm anh hùng, chỗ xa nhất, kết quả, thời gian đánh, số hạ gục, sát thương. Ghi 10 giây một lần khi đang đánh, nên tắt giữa phòng vẫn còn. Chơi lại phòng không làm giảm số đã đạt. | Trang, chi tiết là đề xuất |
-| S8 | Rời game giữa phòng đầu tiên thì lần sau vẫn hiện **Tiếp tục** ở ải 1 phòng 1. Bản web hỏi lại khi người chơi đóng trang giữa trận. | Trang, chi tiết là đề xuất |
+| S8 | Rời game giữa phòng đầu tiên thì lần sau vẫn hiện **Tiếp tục** ở ải 1 phòng 1. Bản web hỏi lại khi người chơi đóng trang giữa trận boss hoặc thử thách. | Trang, chi tiết là đề xuất |
 | S9 | Bản lưu từ lúc mỗi ải có bốn phòng được chuyển sang ba phòng: phòng 3 cũ thành phòng 2 và phòng boss cũ thành phòng 3. Thẻ, cấp, xu và cổ vật giữ nguyên. | Đề xuất |
 
 ## 5b. Cấp độ Nhật thực
