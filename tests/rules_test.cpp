@@ -1195,6 +1195,22 @@ void evolution() {
     }
     rule(grows, "X6 every hero grows and is healed at 30, 60, 90 and 120");
     rule(steady, "X5 level 120 is the last one");
+    bool plain = true;
+    for (int hero = 0; hero < Run::heroCount; ++hero) {
+        auto at = [&](int level) {
+            Run r(data, 4);
+            r.progress.heroes = {3, 4, 5, 6};
+            r.setHero(hero);
+            r.journal.level = level;
+            r.start();
+            return r;
+        };
+        const Run low = at(1), high = at(120);
+        plain = plain && high.player.speed == low.player.speed && high.dashPeriod == low.dashPeriod &&
+                high.player.firePeriod == low.player.firePeriod && high.player.maxShield == low.player.maxShield &&
+                high.player.maxHp == low.player.maxHp + 8 && high.player.damage > low.player.damage * 2.2f;
+    }
+    rule(plain, "X7 levels raise damage and health, never speed, dash or shield");
 
     Run back = playing(6);
     back.journal.level = back.entry.level = 29;

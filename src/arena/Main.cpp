@@ -443,7 +443,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
                         e.id = 5000 + j * 20 + k;
                         e.radius = 17;
                         e.hp = e.maxHp = 1e6f;
-                        const float far = 120.f + 45 * float(k % 5);
+                        const float far = 80.f + 50 * float(k % 5); // The first within reach of a dagger.
                         e.x = r.player.x + far * std::cos(k * .9f);
                         e.y = r.player.y + far * .8f * std::sin(k * .9f);
                         r.enemies.push_back(e);
@@ -522,8 +522,10 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     for (int i = 0; i < 8000; ++i) {
         settle(r);
         r.player.hp = r.player.maxHp = 100000; // A card recomputes health.
+        if (r.phase == Phase::Event) r.decide(2); // Shoved into a gate, and leaves it.
         r.tick();
     }
+    if (r.phase == Phase::Event) r.decide(2);
     settle(r);
     r.drops.push_back({r.player.x + 130, r.player.y + 90, 0, true});
     r.portal = {r.player.x - 170, r.player.y - 60, 30, true};

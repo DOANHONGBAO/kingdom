@@ -518,7 +518,7 @@ void shields(const Path &data) {
     check(run.player.hp == 4 && run.player.shield == full, "Health came back by itself");
     Run last(data, 3);
     last.journal.level = last.maxLevel;
-    check(last.start() && last.player.maxHp == 10, "The knight must end with ten points of health");
+    check(last.start() && last.player.maxHp == 14, "The knight must end with fourteen points of health");
 }
 
 // One hero goes through the whole campaign. His level stays after a stage and after a reload.

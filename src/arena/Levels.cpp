@@ -1,4 +1,4 @@
-// Experience: every kill leaves a gem, and each level raises health, damage and energy.
+// Experience: every kill leaves a gem, and levels raise health and damage, never speed or recovery.
 #include "arena/Run.hpp"
 
 #include <algorithm>
@@ -18,9 +18,8 @@ int Run::xpNeeded() const {
 }
 
 float Run::levelBonus(int stat) const {
-    if (stat == 0) return float(form()) * evolution_.hp;
-    return float(journal.level - 1) * (stat == 1 ? growth_.damage : growth_.energy) +
-           float(form()) * (stat == 1 ? evolution_.damage : evolution_.energy);
+    if (stat == 0) return float(journal.level / growth_.hpEvery);
+    return float(journal.level - 1) * growth_.damage + float(form()) * evolution_.damage;
 }
 
 void Run::dropGem(const Enemy &e) {
@@ -48,12 +47,11 @@ void Run::gainXp(int amount) {
     const int level = journal.level;
     while (journal.level < maxLevel && journal.xp >= xpNeeded()) {
         journal.xp -= xpNeeded();
-        const float health = levelBonus(0), damage = 1 + levelBonus(1), energy = 1 + levelBonus(2);
+        const float health = levelBonus(0), damage = 1 + levelBonus(1);
         const int before = form();
         ++journal.level;
         // Scale in place, so blessings and soldiers already on the field stay as they are.
         player.damage *= (1 + levelBonus(1)) / damage;
-        dashPeriod = std::max(shortestDash() * dashCurse(), dashPeriod * energy / (1 + levelBonus(2)));
         player.maxHp += levelBonus(0) - health;
         player.hp += levelBonus(0) - health;
         levelTime = 2;

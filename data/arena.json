@@ -41,8 +41,8 @@
     "stages": {
       "foe_health": [1, 1, 1, 1.1, 1.2, 1.3],
       "elite_health": [1, 1.2, 1.3, 1.6, 1.8, 2.1],
-      "sub_health": [1.12, 3.8, 1.42, 4, 3.2, 3.8],
-      "main_health": [1.08, 1.58, 0.8, 2.15, 1.95, 2],
+      "sub_health": [1.2, 4.5, 2.3, 5.4, 5, 4.5],
+      "main_health": [1.1, 2, 1.25, 2.7, 2.6, 2.3],
       "haste": [1, 1, 1, 1.08, 1.15, 1.2],
       "boss_tempo": [1, 1.6, 1.6, 1.7, 1.7, 1.7],
       "attackers": [0, 0, 0, 0, 0, 1]
@@ -70,11 +70,11 @@
   },
   "levels": {
     "max_level": 120, "roll_every": 5, "first": 19, "step": 3.5, "curve": 0.0001, "magnet": 165,
-    "damage": 0.003, "energy": 0.002, "worth": [2, 2, 4, 45, 150]
+    "damage": 0.006, "hp_every": 15, "worth": [2, 2, 4, 45, 150]
   },
   "evolution": {
     "levels": [30, 60, 90, 120],
-    "hp": 1, "damage": 0.1, "energy": 0.05, "reach": 0.08, "burst": 270, "blow": 5, "shape_seconds": 10, "eclipse_period": 15
+    "damage": 0.15, "burst": 270, "blow": 5, "shape_seconds": 10, "eclipse_period": 15
   },
   "enemies": [
     { "hp": 33, "speed": 82, "radius": 17, "damage": 12, "period": 1.0 },

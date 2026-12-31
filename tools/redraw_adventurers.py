@@ -1,306 +1,292 @@
-"""The six adventurers beside the Dawn Knight, with two outfits apiece."""
-from math import cos, sin, tau
+"""Pixel art for the six adventurers who fight alongside the Dawn Knight."""
+from math import cos, sin
 
-from draw_style_sample import Figure, PALETTE
-from redraw_heroes import diamond, lit, sword
+from redraw_heroes import DawnFigure, PALETTE, diamond
 
 PALETTE.update({
-    "pine": ("203e3b", "376858", "63977a", "9dc99c"),
-    "leaf": ("284c48", "509674", "8dba80", "c6df9a"),
-    "firecloth": ("542a3c", "904150", "c2665d", "efac81"),
-    "orchid": ("373657", "555381", "8885ac", "c7badc"),
-    "scarlet": ("452540", "7a3e54", "b46676", "eda4a1"),
-    "engine": ("373145", "786047", "bc925c", "f0c982"),
-    "leatherGreen": ("243432", "485a46", "867d52", "b6a66f"),
-    "linen": ("46394f", "837089", "c7adac", "f3dbc8"),
+    "fern": ("083630","0e7b47","5fc840","c5ff73"),
+    "violet": ("24153e","512187","973eda","efaeff"),
+    "flame": ("610e25","c81d24","ff5823","ffca58"),
+    "copper": ("482439","9c4925","ee8831","ffdb82"),
+    "frost": ("14376a","2060b0","51c3ff","d5ffff"),
+    "blood": ("3e092c","85092a","ea153c","ff957e"),
+    "jet": ("090c20","242039","484263","8d85ba"),
+    "jade": ("013546","007d88","12e6cb","b6fffa"),
 })
-
-OUTFITS = {
-    "0": ("pine","leatherGreen","sungold","d2e9a0"),
-    "0e": ("leaf","silver","sungold","e2ffe0"),
-    "2": ("firecloth","embercloth","sungold","ffd180"),
-    "2e": ("ivorySteel","firecloth","sungold","ffbd6a"),
-    "3": ("orchid","silver","dawnsteel","d9e6ff"),
-    "3e": ("starcloth","ivorySteel","sungold","f5d9ff"),
-    "4": ("navycloth","silver","sungold","b7f8ff"),
-    "4e": ("sungold","dawnsteel","ivorySteel","e2fdff"),
-    "5": ("scarlet","linen","sungold","ffb5bf"),
-    "5e": ("scarlet","ivorySteel","sungold","fff1dc"),
-    "6": ("engine","silver","sungold","95f0ec"),
-    "6e": ("sungold","ivorySteel","dawnsteel","acfff0"),
-    "01": ("pine","leatherGreen","sungold","c7e88d"),
-    "02": ("leaf","silver","dawnsteel","bdf5ef"),
-    "03": ("navycloth","orchid","dawnsteel","d5e5ff"),
-    "04": ("ivorySteel","dawnsteel","sungold","ffe6ad"),
-    "21": ("embercloth","firecloth","sungold","ffd985"),
-    "22": ("firecloth","rubySteel","sungold","ffda82"),
-    "23": ("navycloth","ivorySteel","sungold","ffebac"),
-    "24": ("rubySteel","embercloth","sungold","fff3bf"),
-    "31": ("scarlet","orchid","rubySteel","ffc6ac"),
-    "32": ("navycloth","dawnsteel","silver","c3f6ff"),
-    "33": ("starcloth","silver","rubySteel","ffd5eb"),
-    "34": ("orchid","ivorySteel","dawnsteel","ead5ff"),
-    "41": ("navycloth","silver","dawnsteel","a8efff"),
-    "42": ("engine","silver","sungold","ffe3ad"),
-    "43": ("navycloth","dawnsteel","sungold","ccfcff"),
-    "44": ("starcloth","sungold","ivorySteel","efebff"),
-    "51": ("scarlet","linen","rubySteel","ffa7aa"),
-    "52": ("embercloth","ivorySteel","rubySteel","ffbec4"),
-    "53": ("scarlet","silver","dawnsteel","ffa5be"),
-    "54": ("rubySteel","ivorySteel","sungold","ffe5ea"),
-    "61": ("engine","silver","sungold","9ff8ef"),
-    "62": ("rubySteel","ivorySteel","dawnsteel","b9f8ff"),
-    "63": ("sungold","dawnsteel","ivorySteel","e5fffb"),
-    "64": ("starcloth","dawnsteel","sungold","ffc0f4"),
+INK = "090c20"
+# Mantle, metal, light. The last slot is the relic transformation.
+SETS = {
+    "0": ("fern","copper","91ff46","frost"),
+    "2": ("flame","blood","ffb11b","violet"),
+    "3": ("violet","jet","e27aff","violet"),
+    "4": ("frost","azure","6dfaff","moon"),
+    "5": ("blood","jet","ff3151","blood"),
+    "6": ("copper","jade","37ffe8","plume"),
 }
-ADVENTURER_KEYS = tuple(OUTFITS)
+ADVENTURER_KEYS = tuple(h+s for h in SETS for s in ("","e","1","2","3","4","x"))
 
 
-def archer(c, k, armed, sw, cloth, plate, trim, light):
-    c.shape([(19,31),(25,18),(37,12),(53,15),(64,24),(61,35),(66,45),(53,49),
-             (43,45),(30,51),(23,48)],cloth)
-    c.mark("21323a",(28,28),(42,21),(55,25),(62,36),(55,42),(45,43),(36,40))
-    c.mark("a38472",(44,27),(56,29),(60,35),(53,42),(45,40),(39,35))
-    lit(c,(49,32),(56,32),light)
-    c.seam("d6ad65",(30,47),(52,68),1.3)
-    for offset in (0, 4, 8):
-        c.seam("ae7f62",(15+offset,46-offset),(26+offset,63-offset),1.3)
-        c.seam("d4bf7c",(14+offset,47-offset),(18+offset,44-offset),1.1)
-    if k:
-        c.shape([(24,24),(16,17),(19,13),(28,16),(31,8),(37,7),(36,18),(31,24)],trim)
-    y = 50 - 3*armed
-    c.shape([(64,y-26),(75,y-23),(83,y-14),(87,y),(83,y+13),(76,y+23),
-             (64,y+29),(72,y+19),(77,y+10),(79,y),(77,y-11),(72,y-20)],trim,1)
-    anchor = 66-10*armed
-    c.seam("dbd5b3",(65,y-25),(anchor,y),.9)
-    c.seam("dbd5b3",(anchor,y),(65,y+27),.9)
-    if armed:
-        lit(c,(anchor,y),(92,y+1),light)
-        c.mark(light,(87,y-2),(95,y+1),(87,y+4))
-    diamond(c,73,y+1,plate,light,4)
+def rod(c, a, b, col, r=1):
+    c.seam(INK,a,b,r+1)
+    c.seam(col,a,b,r)
 
 
-def mage(c, k, armed, sw, cloth, plate, trim, light):
-    c.shape([(26,46),(48,40),(61,46),(64,63),(69,82),(52,89),(30,86),
-             (22,88),(25,72),(20,61)],cloth)
-    c.seam("e2aa76",(39,54),(34,80),1.3)
-    c.shape([(31,25),(46,20),(59,28),(60,41),(53,48),(42,47),(33,40)],"linen")
-    lit(c,(47,37),(54,37),light,1.15)
-    c.shape([(18,29),(24,23),(33,21),(34,14),(43,6),(55,3),(62,9),
-             (51,12),(56,21),(72,25),(75,30),(62,34),(41,32),(24,34)],cloth)
-    c.seam("f0b976",(29,27),(61,28),1.65)
-    diamond(c,49,24,trim,light,4)
-    y = 23 - 5*armed
-    c.seam("25202e",(73,82),(79,y+7),4)
-    c.seam("b28b5f",(73,81),(79,y+5),2)
-    c.shape([(72,y+11),(71,y+1),(75,y-5),(77,y-12),(83,y-7),(88,y-3),
-             (89,y+7),(84,y+12)],"firecloth")
-    c.mark(light,(76,y+8),(76,y),(80,y-5),(85,y+3),(83,y+8))
-    if k:
-        c.shape([(23,47),(33,40),(40,47),(34,59),(25,60),(19,54)],trim)
-        c.seam("ffe3b4",(39,56),(57,52),1.6)
+def flare(c,x,y,col,r):
+    c.seam(col,(x-r,y),(x+r,y),.55)
+    c.seam(col,(x,y-r),(x,y+r),.55)
+    c.seam("ffffff",(x,y),(x,y),.7)
 
 
-def assassin(c, k, armed, sw, cloth, plate, trim, light):
-    c.shape([(27,39),(16,37-sw),(5,29-sw),(9,41-sw),(21,51-sw),(34,49)],"scarlet")
-    c.shape([(23,31),(24,20),(37,9),(51,12),(65,23),(62,39),(66,46),
-             (55,50),(38,47),(30,43)],cloth)
-    c.shape([(32,28),(48,22),(62,26),(64,35),(58,47),(49,49),(39,44),(32,36)],plate,1)
-    c.mark("212136",(38,30),(61,28),(61,32),(46,35),(39,34))
-    lit(c,(47,31),(56,30),light,1)
-    if k:
-        c.shape([(30,28),(24,19),(24,9),(36,16),(40,10),(51,11),(56,16),
-                 (62,9),(64,17),(60,26),(44,26)],trim,1)
-        diamond(c,48,21,trim,light,3)
-    sword(c,(69,55),-.65+armed*.65,plate,trim,light,21)
-    sword(c,(28,64),2.5-armed*.8,plate,trim,light,18)
+def mantle(c,h,rank,tone,metal,glow,wave,trail):
+    shape,mark = c.shape,c.mark
+    if rank==5 and h=="0":
+        for i in range(5):
+            x,y = -24-abs(i-2)*2, -8+8*i+wave
+            shape([(-6,18),(x+4,y+6),(x,y),(x+9,y+1),(-3,12)],"moon",1)
+            c.seam(glow,(x+2,y+2),(x+9,y+4),.8)
+    elif rank>=3 or h=="5":
+        for d in (-1,1):
+            t = 19+(rank>=4)*5
+            if h in "235":
+                shape([(d*3,11),(d*15,3),(d*t,1+wave),(d*(t-2),10),
+                       (d*t,21+wave),(d*17,16),(d*15,22),(d*8,15)],"jet",1)
+                mark(PALETTE[tone][1],(d*6,12),(d*(t-2),5+wave),(d*16,14),(d*14,18))
+            else:
+                for k in range(3):
+                    x=d*(t-k*2)
+                    shape([(d*5,10),(x,-9+wave+k*6),(x-d*2,1+k*6),(d*7,18)],metal,1)
+                    c.seam(glow,(x-d*2,-5+wave+k*6),(d*10,10+k),.6)
+    if rank==4:
+        for i in range(17):
+            a=i*.19635
+            c.seam("ffda61",(16*cos(a),-16*sin(a)),(16*cos(a+.16),-16*sin(a+.16)),.7)
+    x=-21-trail
+    shape([(-4,7),(-13,9),(x,15+wave-trail),(x+3,17+wave-trail),
+           (x-1,25+wave-trail),(-13,22),(-6,26),(2,10)],tone)
+    mark(PALETTE[tone][2],(-5,8),(-13,10),(x,15+wave-trail),(-13,14))
+    c.seam("ffbc43",(x+1,23+wave-trail),(-12,20),.6)
 
 
-def hammer(c, k, armed, sw, cloth, plate, trim, light):
-    c.shape([(20,43),(34,37),(41,53),(31,64),(20,60),(14,52)],plate)
-    c.shape([(53,42),(65,36),(78,43),(77,56),(64,67),(54,60)],plate)
-    c.shape([(28,27),(29,17),(39,12),(55,13),(65,23),(64,40),(53,49),(36,44)],plate)
-    c.shape([(30,25),(19,19),(14,7),(23,10),(30,17),(39,17),(55,18),
-             (65,13),(73,7),(71,18),(64,26)],trim)
-    c.mark("232939",(34,30),(52,27),(65,30),(61,35),(41,36))
-    c.mark("a88772",(40,36),(59,36),(56,44),(50,46),(42,42))
-    lit(c,(45,32),(60,31),light)
-    diamond(c,48,20,trim,light,3 if not k else 5)
-    y = 34 + 10*armed
-    c.seam("29242e",(62,70),(79,y),4.5)
-    c.seam("b28562",(62,70),(79,y),2)
-    c.shape([(68,y-12),(89,y-10),(95,y-3),(91,y+7),(69,y+8),(64,y)],plate)
-    c.seam("807a70",(73,y-6),(88,y-5),1.1)
-    lit(c,(74,y+4),(88,y+2),light,1.5)
-
-
-def count(c, k, armed, sw, cloth, plate, trim, light):
-    c.shape([(31,43),(18,31),(20,48),(14,60),(9-sw,80),(30,87),(49,80),
-             (71,84),(64,49),(55,43)],cloth)
-    c.mark("b76c77",(21,43),(30,52),(29,73),(20,80),(17,77))
-    c.shape([(28,27),(32,16),(43,10),(58,16),(66,25),(62,40),(51,48),(39,45),(30,37)],"linen")
-    c.shape([(26,30),(26,18),(36,9),(53,9),(64,16),(67,23),
-             (55,20),(46,27),(40,36),(30,37)],"ivorySteel" if k else "starcloth")
-    c.mark("c7adac",(43,30),(55,24),(63,29),(60,41),(51,46),(44,42))
-    lit(c,(51,32),(60,31),light)
-    c.shape([(29,49),(22,41),(21,33),(33,41),(44,44),(53,43),(66,36),
-             (65,45),(58,53),(45,60),(33,56)],cloth)
-    diamond(c,46,48,trim,light,4)
-    y=19+22*armed
-    c.seam("292034",(63,75),(80,y+13),4)
-    c.seam("b5816a",(64,73),(80,y+12),2)
-    c.shape([(75,y+14),(68,y+8),(72,y-1),(82,y-5),(93,y-2),(98,y+7),
-             (98,y+17),(93,y+23),(94,y+13),(89,y+6),(81,y+4),(80,y+14)],plate)
-    c.seam("ff9baf",(79,y-2),(91,y+1),1.4)
-    c.seam("f7c6c3",(91,y+1),(97,y+10),1.3)
-
-
-def engineer(c, k, armed, sw, cloth, plate, trim, light):
-    c.shape([(18,39),(29,35),(43,43),(40,69),(23,74),(13,65),(13,52)],plate)
-    c.seam("aa8e5f",(19,39),(17,63),2)
-    c.seam(light,(24,44),(19,61),1.3)
-    c.shape([(24,27),(27,16),(38,12),(51,11),(65,17),(70,29),(63,36),(57,47),
-             (39,48),(29,42)],cloth)
-    c.shape([(33,28),(44,22),(60,22),(66,26),(64,35),(54,40),(39,36)],plate,1)
-    lit(c,(44,29),(60,28),light,2.8)
-    diamond(c,35,20,trim,light,3 if not k else 5)
-    y = 56 - 5*armed
-    c.shape([(41,y-2),(52,y-11),(72,y-12),(77,y-7),(92,y-7),(94,y+2),(87,y+7),
-             (68,y+7),(65,y+11),(53,y+9),(44,y+4)],plate)
-    c.shape([(52,y-9),(58,y-15),(70,y-11),(70,y+1),(60,y+4),(53,y)],trim,1)
-    lit(c,(58,y-7),(66,y-7),light,2)
-    if armed:
-        c.mark(light,(94,y-3),(98,y-5),(97,y-1),(99,y+2),(94,y+2))
-    if k:
-        c.seam("f1d68e",(71,y-5),(87,y-5),2)
-        c.shape([(18,37),(15,26),(19,20),(23,28),(26,38)],trim,1)
-
-
-DRAW = {"0":archer, "2":mage, "3":assassin, "4":hammer, "5":count, "6":engineer}
-
-
-def halo(c, x, y, radius, color, phase):
-    for i in range(16):
-        a = i*tau/16 + phase*.12
-        start = x+radius*cos(a), y+radius*.56*sin(a)
-        end = x+radius*cos(a+.27), y+radius*.56*sin(a+.27)
-        lit(c,start,end,color,1.25)
-
-
-def mantle(c, kind, metal, color, sway):
-    for side in (-1,1):
-        x = 48 + side*14
-        tip = x+side*25
-        if kind == "metal":
-            points = [(x,52),(x+side*12,26),(tip,20-sway),
-                      (tip-side*3,40),(x+side*14,47),(tip-side*7,54),(x,68)]
-        elif kind == "cloth":
-            points = [(x,39),(x+side*12,24),(tip,26-sway),(tip-side*3,45),
-                      (x+side*11,42),(tip-side*5,58),(x,64)]
+def head(c,h,rank,tone,metal,trim,glow,wave):
+    shape,mark,line = c.shape,c.mark,c.seam
+    hi=PALETTE[tone][2]
+    if h in "03":
+        shape([(-12,5),(-10,-6),(-14,-10),(-6,-12),(3,-10),(9,-6),
+               (12,0),(10,7),(3,11),(-6,8)],tone)
+        mark(hi,(-9,-8),(-5,-11),(4,-8),(10,-2),(2,-5),(-4,-3))
+        mark(INK,(-4,3),(2,-2),(9,-3),(10,4),(5,9),(-2,7))
+        line(hi,(-5,2),(2,-3),1)
+        if h=="0":
+            for k in range(2):
+                shape([(-8,-4),(-17,-6-k*5),(-21,-10-k*5+wave),
+                       (-14,-10-k*4),(-8,-7)],"plume",1)
+            diamond(c,-7,-3,trim,glow,2)
         else:
-            points = [(x,45),(x+side*12,19-sway),(tip,10-sway),(tip-side*3,31),
-                      (x+side*12,40),(tip-side*4,40),(x,66)]
-        c.shape(points,metal)
-        lit(c,points[1],points[2],color,1.1)
-        c.seam(color,points[1],(x+side*7,53),1.25)
+            for k in range(2):
+                y=wave*(1-k*2)
+                shape([(-6,7),(-15,4),(-23,1+k*8+y),(-27,-2+k*11+y),
+                       (-21,-3+k*9+y),(-14,0+k*6)],tone,1)
+            shape([(-8,4),(3,8),(10,6),(6,11),(-4,10)],tone,1)
+    elif h=="2":
+        shape([(-9,1),(-4,-6),(8,-4),(11,4),(6,10),(-5,9)],"jet")
+        mark(INK,(-6,1),(10,-2),(9,6),(2,9),(-4,7))
+        shape([(-17,0),(-9,-4),(-6,-12),(-11,-14),(-18,-12),(-13,-17),
+               (-4,-18),(3,-15),(9,-6),(15,-4),(17,-1),(8,0),(-9,4),(-16,3)],tone,1)
+        mark(hi,(-13,-16),(-5,-17),(2,-14),(6,-8),(-1,-12))
+        line("ffba36",(-8,-4),(7,-7),1)
+        line(hi,(-13,1),(11,-3),.8)
+        diamond(c,3,-7,trim,glow,3)
+    elif h=="4":
+        shape([(-12,2),(-9,-7),(-3,-11),(5,-10),(11,-4),(11,5),(4,11),(-6,9)],tone)
+        mark(INK,(-4,0),(4,3),(11,0),(9,6),(4,10),(-2,7))
+        shape([(-5,-10),(-1,-13),(5,-10),(9,-6),(6,1),(2,-4)],metal,1)
+        for d in (-1,1):
+            shape([(d*7,-3),(d*14,-7),(d*16,-12),(d*14,-16),(d*19,-12),
+                   (d*18,-5),(d*12,0),(d*8,1)],"moon" if rank!=5 else "frost",1)
+        diamond(c,5,-4,trim,glow,3)
+    elif h=="5":
+        shape([(-11,11),(-17,5),(-7,6),(3,12),(15,4),(12,12),(0,16)],tone,1)
+        shape([(-10,-3),(2,-10),(11,-3),(10,5),(5,10),(-3,8),(-16,-1),(-7,1)],"ivorySteel",1)
+        mark("ffcfbe",(-3,1),(6,-5),(10,1),(8,6),(4,9),(-3,6))
+        shape([(-10,6),(-13,-3),(-9,-10),(-2,-13),(7,-11),(12,-5),(11,3),
+               (7,-4),(3,0),(4,-6),(-3,2),(-4,9),(-7,3)],"moon",1)
+        mark("f1f6ff",(-10,-5),(-4,-11),(4,-11),(-2,-8),(-7,-1))
+        line("c3d7fc",(-2,-4),(4,-9),1)
+        diamond(c,-6,5,trim,glow,2)
+    else:
+        shape([(-10,1),(9,-3),(10,6),(6,10),(-5,8)],"jet")
+        shape([(-12,4),(-12,-4),(-7,-10),(1,-12),(8,-9),(11,-3),
+               (15,-1),(13,1),(-5,1),(-8,6)],tone,1)
+        mark(hi,(-9,-5),(-6,-9),(1,-10),(5,-8),(-4,-6))
+        rod(c,(-11,-2),(10,-4),"663137",1.5)
+        for x in (-2,7):
+            shape([(x-4,-6),(x,-8),(x+4,-6),(x+4,-2),(x,0),(x-4,-2)],trim,1)
+            line(INK,(x-1,-4),(x+1,-4),2)
+            line(glow,(x-1,-4),(x+1,-4),1.2)
+            line("ffffff",(x-1,-5),(x,-5),.5)
+        shape([(-14,-2),(-9,-2),(-9,6),(-14,5)],metal,1)
+    for x in (1,8):
+        y=3+(h in "26")+(h=="4")
+        rod(c,(x-1,y-1),(x+1,y),glow,.9)
+        line("ffffff",(x,y),(x,y),.5)
+    if rank in (2,4,5):
+        for d in (-1,1):
+            u=d*9
+            shape([(u,-5),(d*14,-14),(d*14,-7),(u,-1)],trim,1)
+    if rank==1:
+        shape([(-10,-4),(-15,-12),(-10,-10),(-5,-6)],trim,1)
+    if rank==5:
+        if h=="0":
+            for d in (-1,1):
+                shape([(d*4,-6),(d*11,-17),(d*12,-4)],"moon",1)
+                line(glow,(d*10,-12),(d*9,-7),.8)
+        elif h=="3":
+            shape([(-7,4),(3,7),(11,3),(7,10),(3,13),(-4,9)],"moon",1)
+            for x in (0,3,6):
+                line(INK,(x,8),(x,10),.6)
+        elif h=="4":
+            for x in (-11,-5,1):
+                shape([(x-4,11),(x-1,4),(x+3,11),(x+2,16)],"frost",1)
+                line(glow,(x-1,8),(x,13),.65)
+        elif h=="5":
+            for i in range(14):
+                a=i*.24
+                line(glow,(16*cos(a),-16*sin(a)),(16*cos(a+.25),-16*sin(a+.25)),1)
+        elif h=="6":
+            shape([(-13,-5),(-9,-12),(5,-12),(11,-7),(10,-4),(-6,-1)],"moon",1)
+            rod(c,(-5,-2),(9,-4),glow,1)
+        diamond(c,1,-9,trim,glow,4)
+    if rank in (1,3,4):
+        diamond(c,-8,-4,trim,glow,3)
+        if rank==4:
+            flare(c,0,-16,glow,2)
 
 
-def evolution_back(c, hero, rank, cloth, plate, trim, light, pose):
-    if hero == "0":
-        if rank == 2:
-            mantle(c,"feather",plate,light,pose.sway)
-        elif rank >= 3:
-            halo(c,48,17,26,light,pose.phase)
-            if rank == 4:
-                mantle(c,"feather",cloth,light,pose.sway)
-    elif hero == "2":
-        if rank in (2,4):
-            mantle(c,"feather",cloth,light,pose.sway)
-        elif rank == 3:
-            halo(c,47,23,24,light,pose.phase)
-    elif hero in "35":
-        if rank >= 3 or hero == "5" and rank == 2:
-            mantle(c,"cloth",cloth,light,pose.sway)
-        if rank == 4:
-            halo(c,47,17,27,light,pose.phase)
-    elif hero == "4" and rank >= 3:
-        halo(c,48,23,26,light,pose.phase)
-        if rank == 4:
-            mantle(c,"cloth",trim,light,pose.sway)
-    elif hero == "6" and rank >= 2:
-        mantle(c,"metal",cloth if rank != 2 else plate,light,pose.sway)
-        if rank == 4:
-            halo(c,44,19,28,light,pose.phase)
-
-
-def evolution_trim(c, hero, rank, plate, trim, light, attack):
-    if hero == "0":
-        if rank == 1:
-            c.shape([(24,25),(17,14),(21,9),(28,18),(30,10),(35,9),(36,17),(30,25)],trim,1)
-        elif rank == 3:
-            c.shape([(29,22),(31,12),(40,8),(49,10),(42,12),(37,16),(38,21)],plate,1)
-        if rank >= 2:
-            diamond(c,77,49,trim,light,4+rank*.4)
-    elif hero == "2":
-        diamond(c,47,24,trim,light,3+rank*.4)
-        if rank >= 3:
-            lit(c,(31,53),(47,63),light,1.05)
-            lit(c,(47,63),(58,54),light,1.05)
-    elif hero == "3":
-        if rank >= 2:
-            lit(c,(50,31),(61,30),light,1.55)
-        if rank == 4:
-            c.shape([(36,26),(49,24),(61,26),(61,34),(52,42),(46,41),(40,35)],plate,1)
-            lit(c,(43,31),(55,29),light,1.2)
-            c.seam("443f61",(49,36),(54,36),.9)
-    elif hero == "4":
-        if rank == 2:
-            c.shape([(26,24),(23,12),(32,14),(39,18),(53,15),(62,9),(66,17),
-                     (63,27),(51,29),(34,29)],plate,1)
-        if rank >= 2:
-            diamond(c,76,34+10*attack,trim,light,3+rank*.35)
-        if rank >= 3:
-            lit(c,(28,52),(41,63),light)
-    elif hero == "5":
-        if rank == 1:
-            c.shape([(22,23),(27,18),(32,9),(51,10),(56,18),(67,22),(60,26),
-                     (44,23),(32,25)],trim,1)
-        elif rank >= 3:
-            c.shape([(30,24),(26,13),(35,15),(42,10),(48,16),(60,9),(59,21),
-                     (45,23),(39,20)],trim,1)
-            diamond(c,46,48,trim,light,5)
-    else:  # Engineer: lamp, rocket nozzles, plating and a reactor.
-        if rank == 1:
-            diamond(c,42,17,trim,light,4.5)
-        elif rank == 2:
-            lit(c,(19,48),(18,63),light,2)
+def weapon(c,h,pose,tone,metal,trim,glow,wave):
+    shape,mark,line = c.shape,c.mark,c.seam
+    hit = pose.action==2
+    i = pose.step if hit else 0
+    force=(0,-2,2,5,3,1)[i]
+    y=15+round(sin(pose.phase))
+    if h=="0":
+        y-=2
+        x=17+force
+        pull=(4,7,12,0,1,2)[i]
+        rod(c,(4,13),(x,y),"945137",2)
+        for d in (-1,1):
+            line("ffe4b8",(x-4,y+d*18),(x-4-pull,y),.6)
+            shape([(x,y),(x-2,y+d*9),(x-6,y+d*15),(x-4,y+d*20),
+                   (x-1,y+d*14),(x+3,y+d*10),(x+4,y+d*4)],trim,1)
+            line(glow,(x+2,y+d*4),(x-2,y+d*13),.7)
+        if not hit or i<3 or i==5:
+            rod(c,(x-7-pull,y),(x+11-pull,y),"f8f4c5",.55)
+            mark(glow,(x+7-pull,y-3),(x+13-pull,y),(x+7-pull,y+3))
         else:
-            c.shape([(23,42),(34,38),(40,44),(35,55),(25,60),(19,53)],trim,1)
-            diamond(c,65,50-5*attack,trim,light,4 if rank == 3 else 6)
+            flare(c,x+6,y,glow,4-i+1)
+        diamond(c,x-5-pull,y,metal,glow,3)
+    elif h in "25":
+        x=17+force
+        top=-4-force
+        rod(c,(6,12),(15,y),PALETTE[tone][2],1.8)
+        rod(c,(12,28),(x,top),"b36129",1.5)
+        line("ffd371",(14,22),(x+1,top),.65)
+        diamond(c,15,y,metal,glow,3)
+        if h=="2":
+            shape([(x-6,top),(x-4,top-6),(x-2,top-4),(x+wave,top-10),
+                   (x+5,top-5),(x+6,top+1),(x,top+5)],tone,1)
+            mark(glow,(x-4,top),(x+wave,top-6),(x+3,top-1),(x,top+3))
+            flare(c,x,top,"fff695",2)
+        else:
+            diamond(c,x,top,trim,"ff2948",6)
+            diamond(c,x,top,"blood",glow,4)
+            flare(c,x-1,top-1,"ff8e9f",1)
+        if hit:
+            for k in range(4):
+                a=pose.phase+k*1.57
+                flare(c,x+(7+i)*cos(a),top+(7+i)*sin(a),glow,1)
+    elif h in "34":
+        a=(-1.04,-1.55,-.87,.05,.59,-.48)[i] + (0 if hit else .05*wave)
+        x=5 if i in (3,4) else 9
+        if i==4: y-=3
+        def p(u,v=0):
+            return x+u*cos(a)-v*sin(a),y+u*sin(a)+v*cos(a)
+        rod(c,p(-7),p(20),"98532b",1.35)
+        if h=="4":
+            shape([p(12,-9),p(23,-9),p(25,-6),p(25,7),p(21,10),p(12,10),p(14,4),p(14,-4)],metal,1)
+            for d in (-1,1):
+                shape([p(11,d*6),p(24,d*6),p(24,d*10),p(18,d*12),p(11,d*10)],"moon",1)
+                line(glow,p(13,d*7),p(22,d*7),1)
+            diamond(c,*p(19),trim,glow,4)
+        else:
+            shape([p(3,-2),p(18,-2),p(24,-6),p(20,0),p(10,3),p(4,2)],"moon",1)
+            line(glow,p(5,1),p(19,-1),.9)
+            rod(c,p(3,-4),p(3,4),"ffb349")
+            b=18+force
+            shape([(-10,b-2),(-18,b-2),(-27,b-8),(-21,b),(-15,b+2),(-10,b+2)],"moon",1)
+            line(glow,(-11,b+1),(-21,b-1),1)
+            rod(c,(-12,b-4),(-12,b+4),"ffc265")
+        if i in (2,3,4):
+            c.flat(c.curve(c.point(13,-11),c.point(36,2),c.point(26,14+3*i),.5,2),glow)
+            line("ffffff",(25,2),(27,5),.6)
+    else:
+        recoil=(0,1,2,-4,-2,-1)[i]
+        x=26+recoil
+        shape([(-14,1),(-9,1),(-10,17),(-18,15),(-18,4)],tone)
+        line(glow,(-16,5),(-14,5),1.2)
+        shape([(1,y-5),(x,y-6),(x+3,y+5),(5,y+6)],metal,1)
+        for u in (5,x-9,x):
+            shape([(u-3,y-6),(u+1,y-7),(u+3,y-4),(u+3,y+5),(u-2,y+6),(u-4,y+3)],tone,1)
+        line(glow,(9,y-1),(x-4,y-1),1)
+        line(INK,(x+1,y-3),(x+1,y+3),2)
+        line(glow,(x+1,y-2),(x+1,y+2),1)
+        if i in (3,4):
+            mark("fff170",(x+3,y),(x+9,y-6),(x+8,y-1),(31,y),(x+8,y+5))
+            flare(c,x+5,y,"ffffff",3)
 
 
-def adventurer_frame(width, height, key, pose):
-    cloth, plate, trim, light = OUTFITS[key]
-    hero = key[0]
-    rank = int(key[1]) if len(key) > 1 and key[1].isdigit() else 0
-    walking = 4.5*cos(pose.phase) if pose.action == 1 else 0
-    attack = (0,.35,.72,1,.63,.24)[pose.step] if pose.action == 2 else 0
-    sway = pose.sway
-    c = Figure(width,height,(pose.head-(36.5-pose.big*1.2))*.95)
-    if rank:
-        evolution_back(c,hero,rank,cloth,plate,trim,light,pose)
-    if hero not in "56":
-        c.shape([(31,37),(57,37),(56,58),(59,75),(42,85),(23-sway,91),
-                 (15-sway,85),(23-sway,72),(22,55)],cloth)
-    c.shape([(29,63),(43,64),(43+walking,77),(46+walking,84),(27+walking,86),
-             (24+walking,80)],plate)
-    c.shape([(47,63),(60,61),(63-walking,77),(68-walking,83),(50-walking,86),
-             (46-walking,78)],plate)
-    c.shape([(27,43),(44,39),(66,46),(67,59),(55,73),(33,72),(23,63)],cloth)
-    c.shape([(31,45),(49,43),(60,53),(56,61),(41,66),(31,60)],plate)
-    c.seam("aa8a63",(30,65),(55,65),1.8)
-    diamond(c,45,62,trim,light,3.2)
-    DRAW[hero](c,key.endswith("e") or rank >= 2,attack,sway,cloth,plate,trim,light)
-    if rank:
-        evolution_trim(c,hero,rank,plate,trim,light,attack)
+def adventurer_frame(width,height,key,pose):
+    h=key[0]
+    rank={"":0,"e":2,"1":1,"2":2,"3":3,"4":4,"x":5}[key[1:]]
+    tone,metal,glow,shift=SETS[h]
+    trim="sun"
+    if key.endswith("e"):
+        metal,trim="sun","moon"
+    elif rank==2:
+        metal="moon"
+    elif rank==3:
+        tone,metal=metal,tone
+    elif rank==4:
+        metal="sun"
+    elif rank==5:
+        tone,metal=shift,("jet" if h in "235" else "moon")
+        glow={"0":"77fdff","2":"ff80ff","3":"ff6eff","4":"54edff","5":"ff4c5c","6":"46fffe"}[h]
+    c=DawnFigure(width,height)
+    run,hit=pose.action==1,pose.action==2
+    a=pose.phase
+    wave=round(2*sin(a+.4))
+    lean=(-1,-2,0,2,1,0)[pose.step] if hit else int(run)
+    bob=(0,-1,-1,2,1,0)[pose.step] if hit else -round(2*abs(sin(a))) if run else int(pose.step in (2,3))
+    c.x,c.y=34+lean,22+bob
+    mantle(c,h,rank,tone,metal,glow,wave,6 if run else 2 if hit else 0)
+    for d in (-1,1):
+        x=d*(5+(round(8*cos(a)) if run else 3 if hit and pose.step in (2,3,4) else 0))-lean
+        y=30-bob-(round(max(0,d*sin(a))*7) if run else 0)
+        rod(c,(4*d,16),(x,y-2),"34253a",2.6)
+        c.shape([(x-3,y-6),(x+2,y-5),(x+3,y-2),(x+5,y),(x-3,y)],metal,1)
+        c.seam("ffd778",(x-2,y-4),(x+1,y-4),.6)
+    c.shape([(-8,7),(6,7),(8,18),(11,24),(4,25),(0,21),(-4,25),(-10,22)],tone)
+    c.shape([(-6,9),(6,9),(5,16),(-5,17)],metal,1)
+    rod(c,(-7,18),(7,17),"773623",1)
+    diamond(c,1,17,trim,glow,2)
+    if h=="0":
+        for k in range(3):
+            rod(c,(-10,14),(-18+k*3,1-k),"ffe9ad",.6)
+            c.seam("e63543",(-18+k*3,1-k),(-17+k*3,4-k),1)
+    if h=="2":
+        c.shape([(-6,13),(5,12),(10,25),(1,28),(-2,20),(-6,28),(-15,24)],tone,1)
+        c.seam("ffbf44",(1,15),(-4,25),.75)
+    c.shape([(-13,10),(-8,7),(-3,10),(-4,15),(-12,16)],metal,1)
+    diamond(c,-9,18,metal,glow,3)
+    head(c,h,rank,tone,metal,trim,glow,wave)
+    weapon(c,h,pose,tone,metal,trim,glow,wave)
     return c

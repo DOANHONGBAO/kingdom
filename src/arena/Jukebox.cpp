@@ -55,8 +55,8 @@ void Jukebox::update(const Run &r, bool front, float wanted, float dt) {
     dt = std::min(dt, .1f);
     volume = volume < 0 ? wanted : approach(volume, wanted, dt / .5f);
     const auto &key = score->pick(r, front);
-    if (!broken.contains(key) && std::none_of(voices.begin(), voices.end(), [&](const auto &v) { return v->key == key; }) &&
-        web::fetch(folder / score->tracks().at(key).file) != web::Fetch::Loading) { // The old track plays on meanwhile.
+    auto here = [&] { return std::any_of(voices.begin(), voices.end(), [&](const auto &v) { return v->key == key; }); };
+    if (!broken.contains(key) && !here() && web::fetch(folder / score->tracks().at(key).file) != web::Fetch::Loading) {
         if (auto voice = open(key)) {
             SetMusicVolume(voice->stream, 0);
             PlayMusicStream(voice->stream);
@@ -64,13 +64,14 @@ void Jukebox::update(const Run &r, bool front, float wanted, float dt) {
         } else
             broken.insert(key);
     }
+    const std::string lead = here() ? key : playing(); // The old track plays on while the new one is missing.
     for (auto &v : voices) {
-        const bool on = v->key == key;
+        const bool on = v->key == lead;
         v->level = approach(v->level, on ? 1.f : 0.f, dt / (on ? fadeIn : fadeOut));
         SetMusicVolume(v->stream, v->level * v->gain * volume);
         UpdateMusicStream(v->stream);
     }
-    std::erase_if(voices, [&](const auto &v) { return v->key != key && v->level <= 0; });
+    std::erase_if(voices, [&](const auto &v) { return v->key != lead && v->level <= 0; });
 }
 
 const std::string &Jukebox::playing() const {

@@ -858,8 +858,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         panel({331, 127, 618, 412}, gold, ink);
         squad(12, squadTop(), 46);
         text("Cấp " + num(r.journal.level) + ":   +" + num(int(std::lround(r.levelBonus(0)))) + " máu tối đa   ·   +" +
-                 num(int(std::lround(r.levelBonus(1) * 100))) + "% sát thương   ·   +" +
-                 num(int(std::lround(r.levelBonus(2) * 100))) + "% năng lượng (lướt, phép)",
+                 num(int(std::lround(r.levelBonus(1) * 100))) + "% sát thương",
              640, 325, 18, mint);
         text("CỘNG HƯỞNG", 640, 556, 19, gold);
         synergies(560, 588);

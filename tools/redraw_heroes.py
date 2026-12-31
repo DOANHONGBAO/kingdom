@@ -1,7 +1,7 @@
 """Original heroic fantasy sprites in the Dawn Knight's pixel-art style."""
 from math import cos, sin
 
-from draw_style_sample import Figure, PALETTE, knight
+from draw_style_sample import Figure, PALETTE
 
 PALETTE.update({
     "silver": ("27374a", "567188", "a8c0cb", "e2edef"),
@@ -10,17 +10,23 @@ PALETTE.update({
     "ivorySteel": ("655663", "ac9b94", "e5dbcb", "fff6dc"),
     "navycloth": ("1d2647", "334d79", "5573a7", "8cafcf"),
     "starcloth": ("302443", "513a69", "80659d", "c2a6c6"),
+    "azure": ("101d56", "18449c", "2875dd", "68ceff"),
+    "plume": ("580e31", "aa1536", "ee2d40", "ff7954"),
+    "moon": ("35405e", "788bab", "c7ddf4", "ffffff"),
+    "sun": ("884126", "e69124", "ffcf48", "fff8aa"),
     "embercloth": ("452833", "883f3e", "ba6250", "ed9970"),
     "rubySteel": ("592f3e", "9a4952", "d07465", "ffae82"),
 })
 
-KNIGHT_KEYS = ("11", "12", "13", "14", "1x")
+KNIGHT_KEYS = ("11", "12", "13", "14", "1x", "1", "1e")
 KNIGHT_FORMS = (
     ("silver", "navycloth", "sungold", "aeefff"),
     ("ivorySteel", "embercloth", "sungold", "ffcf87"),
     ("sungold", "ivorySteel", "dawnsteel", "fff4b8"),
     ("dawnsteel", "starcloth", "sungold", "dcdaff"),
     ("rubySteel", "embercloth", "sungold", "ffbd84"),
+    ("moon", "azure", "sun", "53f5ff"),
+    ("sun", "plume", "moon", "fff199"),
 )
 
 
@@ -46,70 +52,114 @@ def sword(c, hand, direction, metal, trim, light, length):
     c.seam("4d3340", at(-5), at(2), 2)
 
 
+
 class DawnFigure(Figure):
-    """Reuse the approved armour and replace material shades for each evolution."""
-    def __init__(self, width, height, motion, armour, cloth, trim, glow):
-        super().__init__(width, height, motion)
-        self.materials = {"heroSteel": armour, "royalBlue": cloth, "brass": trim}
-        self.colors = {old: new for original, evolved in self.materials.items()
-                       for old, new in zip(PALETTE[original], PALETTE[evolved])}
-        self.colors.update({"c9f7ff": glow, "60748c": PALETTE[armour][1]})
-        self.evolved_shade = True
-
-    def shape(self, points, material, cut=2):
-        key = self.materials.get(material, material) if self.evolved_shade else material
-        super().shape(points, key, cut)
-
-    def mark(self, color, *points):
-        super().mark(self.colors.get(color, color) if self.evolved_shade else color, *points)
-
-    def seam(self, color, start, end, width=1):
-        super().seam(self.colors.get(color, color) if self.evolved_shade else color, start, end, width)
+    # Local pixel coordinates relative to the helmet pivot.
+    def point(self, x, y):
+        return self.x + x, self.y + y
 
 
 def knight_frame(width, height, key, pose):
-    rank = KNIGHT_KEYS.index(key)
-    steel, cloth, trim, light = KNIGHT_FORMS[rank]
-    swing = pose.sway
-    c = DawnFigure(width, height, (pose.head - (36.5 - pose.big*1.2)) * .92,
-                   steel, cloth, trim, light)
-    c.evolved_shade = False
-    if rank == 2:
-        for side in (-1, 1):
-            x = 47 + side*19
-            for j in range(3):
-                y = 17+8*j
-                c.shape([(x,45+j*4),(x+side*(17-j*3),y-swing),
-                         (x+side*(16-j*3),y+18),(x,59+j*3)],"ivorySteel")
-    if rank == 3:
-        c.shape([(24,41),(17,23),(23,10),(36,3),(51,1),(67,7),(75,20),(71,35),
-                 (68,30),(70,20),(63,10),(50,6),(36,8),(28,14),(23,24),(28,38)],"sungold",1)
-    if rank == 4:
-        for side in (-1,1):
-            x = 47+side*15
-            c.shape([(x,39),(x+side*13,17-swing),(x+side*27,30-swing),
-                     (x+side*24,52),(x+side*17,45),(x+side*10,61),(x,65)],"embercloth")
-            c.seam("f49a71",(x,45),(x+side*15,24-swing),1.4)
-    c.evolved_shade = True
-    walk = 4.6*cos(pose.phase) if pose.action == 1 else 0
-    knight(c, walk, pose.action == 2, weapon=False)
-    c.evolved_shade = False
-    if rank == 0:
-        c.shape([(31,17),(43,7),(55,7),(61,13),(51,13),(39,20)],"navycloth",1)
-    elif rank == 1:
-        c.shape([(29,20),(21,15),(24,10),(36,12),(40,6),(53,6),(61,12),
-                 (67,10),(71,14),(65,20),(55,15),(43,15),(36,23)],"sungold",1)
-        for a,b in [((24,61),(27,60)),((21,65),(27,65))]:
-            lit(c,a,b,"ffe6a4")
-    elif rank == 2:
-        c.shape([(29,26),(22,15),(27,7),(34,16),(37,25),(31,30)],"ivorySteel",1)
-        c.shape([(59,15),(68,6),(72,11),(68,22),(64,24)],"ivorySteel",1)
-    elif rank == 3:
-        diamond(c,49,18,trim,light,5)
-    else:
-        c.shape([(28,25),(21,18),(21,8),(33,15),(44,14),(59,13),(67,4),(71,16),
-                 (65,24),(55,24),(42,20),(34,27)],"sungold",1)
-        c.seam("ffd29a",(43,41),(57,37),1.8)
-    angle = (-1.02,-1.55,-.52,.07,.65,-.22)[pose.step] if pose.action == 2 else -1.04
-    sword(c,(69,61),angle,steel,trim,light,28 if rank>0 else 26)
+    steel, cloth, trim, light = KNIGHT_FORMS[KNIGHT_KEYS.index(key)]
+    c = DawnFigure(width, height)
+    i, phase = pose.step, pose.phase
+    run, hit = pose.action == 1, pose.action == 2
+    surge = (-2, -3, 1, 2, 2, 1)[i] if hit else int(run)
+    bob = (0, -1, 0, 2, 2, 1)[i] if hit else -round(abs(sin(phase))*2) if run else int(i in (2, 3))
+    c.x, c.y = 34 + surge, 22 + bob
+    shape, mark, line = c.shape, c.mark, c.seam
+    dark, mid, bright, white = PALETTE[steel]
+    gold = PALETTE[trim][2]
+    ink = "0a1024"
+    wave = round(2*sin(phase+.4))
+    drag = 7 if run else 4 if hit else 0
+    tail = -22-drag
+    # Cloth trails the stride while the planted foot stays at ground level.
+    shape([(-5,7),(-14,8),(tail,13+wave-drag),(tail+3,16+wave-drag),
+           (tail-2,26+wave-drag),(-14,23-wave),(-7,26),(-1,13)], cloth)
+    mark(PALETTE[cloth][2],(-5,9),(-14,10),(tail+1,15+wave-drag),(-15,12),(-10,14))
+    line(gold,(tail,24+wave-drag),(-15,21-wave),.55)
+    for side in (1,-1):
+        step = round(8*cos(phase)) if run else 3 if hit and i in (2,3,4) else 0
+        x = side*(5+step)-surge
+        y = 30-bob-round(max(0,side*sin(phase))*7 if run else 0)
+        line(ink,(side*4,18),(x,y-2),3.7)
+        line(mid,(side*4,18),(x,y-2),2.5)
+        shape([(x-3,y-5),(x+2,y-5),(x+3,y-2),(x+5,y),(x-3,y)],steel,1)
+        line(bright,(x-2,y-3),(x+1,y-3),.6)
+    shape([(-8,10),(5,7),(9,19),(12,23),(3,25),(1,20),(-2,25),(-11,23)],cloth)
+    shape([(-9,8),(6,8),(8,14),(3,17),(-7,16)],steel,1)
+    line(ink,(-6,18),(7,17),1.7)
+    diamond(c,3,17,trim,white,2)
+    # The higher forms keep their individual crests, wings and halo.
+    if key in ("13","1e","1x"):
+        for d in (-1,1):
+            for k in range(3):
+                a = 16-k*2
+                shape([(d*6,9),(d*a,-8+6*k+wave),(d*(a-1),1+6*k),(d*7,15)],
+                      "embercloth" if key=="1x" else "moon",1)
+    if key=="14":
+        for r,col in ((15,gold),(14,white)):
+            for t in range(16):
+                a,b=t*.2,(t+1)*.2
+                line(col,(r*cos(a),-r*sin(a)),(r*cos(b),-r*sin(b)),.55)
+    plume = "plume" if key in ("1","11","14") else "moon" if key!="1x" else "sun"
+    tip = -23-drag
+    shape([(0,-9),(-3,-15),(-10,-18),(-17,-17),(-13,-15),(tip,-11+wave),
+           (-17,-10),(tip+1,-4+wave),(-15,-5),(-20,0+wave),(-10,-3),(-6,-9)],plume,1)
+    mark(PALETTE[plume][2],(-2,-12),(-9,-16),(-14,-17),(-10,-14),(tip+4,-9+wave),(-10,-11))
+    line(PALETTE[plume][2],(-8,-10),(-17,-6+wave),.85)
+    shape([(-5,-9),(-4,-12),(1,-12),(3,-9)],trim,1)
+    shape([(-11,-3),(-8,-8),(-3,-10),(4,-10),(9,-7),(12,-2),(10,6),
+           (6,10),(-3,9),(-9,5)],steel)
+    mark(bright,(-8,-5),(-3,-9),(3,-9),(8,-6),(10,-3),(0,0),(-5,-2))
+    mark(white,(-6,-6),(-3,-8),(0,-8),(-2,-5),(-5,-4))
+    line(white,(3,-8),(7,-4),.75)
+    shape([(-4,-2),(2,-1),(11,-4),(12,1),(9,8),(5,10),(-3,6)],steel,1)
+    mark(ink,(-4,-1),(4,1),(12,-2),(11,2),(4,5),(-3,2))
+    line(light,(0,1),(5,3),.8)
+    line(light,(7,2),(10,0),.7)
+    for x in (0,3,6):
+        line(ink,(x,4+(x>0)),(x,6+(x>0)),.55)
+    diamond(c,-6,-1,trim,white,2)
+    if key in ("12","1x","11"):
+        for d in (-1,1):
+            shape([(d*6,-4),(d*11,-13),(d*12,-6),(d*8,-1)],trim,1)
+    # Kite shield and four-point dawn star.
+    sx = -9 - (3 if hit else round(2*cos(phase)) if run else 0)
+    sy = 16 + (1 if run and wave>0 else 0)
+    shape([(sx-7,sy-6),(sx,sy-9),(sx+7,sy-6),(sx+6,sy+3),(sx,sy+10),(sx-6,sy+4)],trim,1)
+    mark(PALETTE[cloth][1],(sx-5,sy-5),(sx,sy-7),(sx+5,sy-5),(sx+4,sy+3),(sx,sy+7),(sx-5,sy+2))
+    mark(gold,(sx,sy-6),(sx+1,sy-1),(sx+5,sy),(sx+1,sy+1),(sx,sy+6),
+         (sx-1,sy+1),(sx-5,sy),(sx-1,sy-1))
+    line("fffddd",(sx,sy-2),(sx,sy+1),.65)
+    greatsword(c, pose, steel, trim, light)
     return c
+
+
+def greatsword(c, pose, steel, trim, light):
+    # Lift, wind-up, cut, impact, follow-through and recovery.
+    i, phase = pose.step, pose.phase
+    if pose.action == 2:
+        x,y,a = [(14,14,-1.48),(14,15,-1.74),(12,13,-.91),
+                 (0,15,.14),(5,14,.62),(9,15,-.71)][i]
+        if i in (2,3,4):
+            for k,col in enumerate(("2481e7",light,"ffffff")):
+                c.flat(c.curve(c.point(15,-19),c.point(36-k*2,1),
+                               c.point(24-k*2,8 if i==2 else 25),.5,2.6-k),col)
+    elif pose.action == 1:
+        x,y,a = 11,15,-.92+.14*cos(phase)
+    else:
+        x,y,a = 13,15,-1.24+.05*sin(phase)
+    def at(u,v=0):
+        return x+u*cos(a)-v*sin(a), y+u*sin(a)+v*cos(a)
+    c.seam("0a1024",(6,11),(x,y),3.6)
+    c.seam(PALETTE[steel][1],(6,11),(x,y),2.5)
+    c.seam("171127",at(-6),at(4),1.6)
+    c.shape([at(3,-2),at(7,-3),at(28,-2),at(33),at(28,2),at(7,3),at(3,2)],"moon",1)
+    c.mark("ffffff",at(6,-2),at(28,-2),at(32),at(7))
+    c.seam(light,at(6),at(29),.94)
+    c.shape([at(5,-6),at(3,-5),at(2,0),at(3,5),at(5,6),at(5,2),at(7,0),at(5,-2)],trim,1)
+    diamond(c,*at(4),trim,light,2)
+    diamond(c,*at(-6),trim,"ffffff",1.5)
+    c.shape([(x-3,y-2),(x+1,y-2),(x+2,y+1),(x-1,y+3),(x-3,y+2)],steel,1)
