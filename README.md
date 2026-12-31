@@ -2,9 +2,7 @@
 
 <img src="docs/media/banner.webp" width="100%" alt="Kingdom · Cổng Nhật Thực: bảy anh hùng đứng trước nhật thực, tử thần và rồng băng ở hai bên">
 
-### Mặt trời đã tắt. Bảy anh hùng, sáu vùng đất, mười hai trận boss.
-
-Game sinh tồn đánh boss, đồ họa pixel dark fantasy, viết bằng C++20 và raylib.
+### KingDom.
 
 <a href="https://kingdom-eclipse.pages.dev"><img src="docs/media/nut-choi.png" width="260" alt="Chơi trên web"></a>
 &nbsp;
