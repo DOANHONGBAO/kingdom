@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <source_location>
 #include <rlgl.h>
@@ -59,6 +60,63 @@ void fullBatch() {
     UnloadRenderTexture(target);
     UnloadTexture(none);
 }
+// Walks through the lessons, with a picture of every step, and hands the campaign back.
+void lessons(Run &r, Views &view, const std::function<void(std::string)> &picture) {
+    auto press = [&](int key) {
+        for (unsigned type : {2u, 1u}) {
+            AutomationEvent event{0, type, {key}};
+            PlayAutomationEvent(event);
+            draw(view, true);
+        }
+    };
+    draw(view, true);
+    press(KEY_ENTER); // Somebody new meets the lessons on the way to the first campaign, and once.
+    check(view.lessons() && r.phase == Phase::Playing);
+    press(KEY_X);
+    check(!view.lessons() && r.phase == Phase::Menu);
+    press(KEY_ESCAPE); // Out of the choice of a hero.
+    press(KEY_ENTER);
+    check(!view.lessons());
+    press(KEY_ESCAPE);
+    const int coins = r.progress.points = 5;
+    view.beginLessons(false);
+    check(view.lessons() && r.phase == Phase::Playing && !r.progress.points);
+    std::string last;
+    int form = 0;
+    for (int i = 0; view.lessons()->lesson != Lesson::Done; ++i) {
+        check(i < 60 * 120);
+        Coach &coach = *view.lessons();
+        const std::string now = std::to_string(int(coach.lesson)) + (coach.forged ? "b" : "");
+        if (r.phase == Phase::Cards) {
+            view.showToss(dice::toss + 2);
+            picture("lesson" + now + "-cards.png");
+            check(r.choose(1));
+            continue;
+        }
+        Vec to{r.player.x, r.player.y};
+        if (coach.beacon) to = coach.spot;
+        else if (!r.gems.empty()) to = {r.gems[0].x, r.gems[0].y};
+        else if (!r.enemies.empty()) to = {r.enemies[0].x, r.enemies[0].y};
+        const bool dodging = coach.lesson == Lesson::Dash, dash = dodging && !r.warnings.empty() && r.warnings[0].remaining < .4f;
+        const float dx = to.x - r.player.x, dy = to.y - r.player.y;
+        const bool there = std::hypot(dx, dy) < 4;
+        r.tick(dodging ? float(dash) : there ? 0 : dx, dodging || there ? 0 : dy, dash);
+        coach.after(r);
+        if (r.form() > form) form = r.form(), view.showMorph(form, 2.6f), picture("lesson-morph.png"), view.showMorph(0, 0);
+        if (i % 2 == 0) draw(view, false);
+        // Shortly into the step, once there is something to see.
+        static int since = 0;
+        since = now == last ? since + 1 : 0;
+        last = now;
+        if (since == (dodging ? 80 : 40)) picture("lesson" + now + ".png");
+    }
+    picture("lesson-end.png");
+    view.showPause(true);
+    view.showPause(false);
+    view.endLessons();
+    check(!view.lessons() && r.phase == Phase::Menu && r.progress.points == coins && view.onTitle());
+    r.progress.points = 0;
+}
 void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     // raylib's TextFormat buffers may be reused by the HUD during draw().
     auto screenshot = [&](std::string filename) {
@@ -71,6 +129,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
         UnloadImage(img);
     };
     screenshot("title.png");
+    lessons(r, view, screenshot);
     view.showConfirm(true);
     screenshot("title-confirm.png");
     view.showConfirm(false);
@@ -1323,7 +1382,8 @@ int main(int argc, char **argv) try {
     const bool escorted = mode == "--escorts" && argc > 2;
     const bool style = mode == "--style-sample";
     const bool bossVideo = (mode == "--boss-video" || mode == "--boss-phases") && argc > 3;
-    test |= showcase || strike || parade || dueling || escorted || style || bossVideo;
+    const bool schooling = mode == "--lessons";
+    test |= schooling || showcase || strike || parade || dueling || escorted || style || bossVideo;
 #endif
     SetConfigFlags(test ? FLAG_WINDOW_HIDDEN : FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Kingdom  |  Eclipse");
@@ -1388,6 +1448,17 @@ int main(int argc, char **argv) try {
         art.fx.steady = true;
         duel(r, view, std::clamp(std::atoi(argv[2]), 1, stageCount), std::clamp(std::atoi(argv[3]), 2, int(Run::lastRoom)), std::max(0, std::atoi(argv[4])),
              argc > 5 ? std::atoi(argv[5]) : 90, argc > 6 ? std::atoi(argv[6]) : -1);
+        return 0;
+    }
+    if (schooling) {
+        art.fx.steady = true;
+        lessons(r, view, [&](std::string file) {
+            for (int i = 0; i < 3; ++i)
+                draw(view, false);
+            Image img = LoadImageFromScreen();
+            check(ExportImage(img, file.c_str()));
+            UnloadImage(img);
+        });
         return 0;
     }
     if (escorted) {

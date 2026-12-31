@@ -503,6 +503,10 @@ class Run {
     bool restore(const Progress &saved);        // Menu only.
     bool resume(const std::vector<Pick> &picks, int atRoom); // Start a room with the saved deck.
     bool start();           // Menu -> room 1 with the current deck, or Lost -> retry current room.
+    // Practice.cpp. For the lessons, on a run whose campaign is kept elsewhere.
+    bool practise();
+    void sparring(Kind kind, float x, float y); // A plain foe of the first stage.
+    int xpTo(int level);                        // Experience still missing.
     bool setHero(int id);   // Menu only, unlocked heroes only. Copies already collected follow the new hero.
     [[nodiscard]] bool heroOpen(int id) const;
     bool unlockHero(int id); // Menu only. Completed goals waive the usual price.

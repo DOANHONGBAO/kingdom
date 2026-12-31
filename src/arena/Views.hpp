@@ -1,9 +1,11 @@
 #pragma once
 #include "Art.hpp"
 #include "History.hpp"
+#include "Practice.hpp"
 #include "Records.hpp"
 #include "Save.hpp"
 #include "Settings.hpp"
+#include <memory>
 namespace arena {
 class Sounds;
 // Bronze, silver, gold and platinum, for stars 1..4.
@@ -66,6 +68,15 @@ class Views {
     void title();
     void beginAnew(int eclipse = 0); // Hero choice first. The old campaign is dropped only when the fight starts.
     void settingsScreen();
+    // Tutorial.cpp
+    std::unique_ptr<Run> campaign; // Set aside while the lessons use the run.
+    Coach coach;
+    bool launchAfter{};            // They came before a new campaign, so go on to it.
+    [[nodiscard]] bool learning() const { return campaign != nullptr; }
+    [[nodiscard]] bool newcomer() const; // Never played, and never asked.
+    void lessonField();
+    void lessonHud();
+    void lessonDraft();
     // ModeViews.cpp
     bool trialsOpen{};
     int trialTab{}, trialHero{}, trialWeapon{1}, eclipseLevel{}, newEclipse{}; // newEclipse: for the campaign about to begin.
@@ -114,7 +125,7 @@ class Views {
     void setSpeed(int times); // 1..3, kept in the settings.
     Records records;
     bool recapped{}; // The boss summary was seen, so show the artifacts.
-    void pointer(Vec at, Color, bool strong); // Edge arrow for something out of view.
+    void pointer(Vec at, Color, bool strong, float roof = 80); // Edge arrow for something out of view, which begins below roof.
     void omenHud();
     void secretRoom();
     void recap();
@@ -153,6 +164,9 @@ class Views {
     [[nodiscard]] const std::filesystem::path &boardFile() const { return board.file; }
     void showHistory(bool on);
     void fillHistory(std::vector<Session> runs) { history.runs = std::move(runs); } // For the capture test.
+    void beginLessons(bool launch);
+    void endLessons(); // Finished or skipped.
+    [[nodiscard]] Coach *lessons() { return campaign ? &coach : nullptr; } // For the capture test.
     void showGiveUp(bool on) { quitting = on; } // For the capture test, as is the next one.
     void quitRun() { giveUp(); }
     void skipRecap() { recapped = true; }

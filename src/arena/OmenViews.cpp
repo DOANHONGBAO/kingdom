@@ -43,12 +43,12 @@ const std::array<Room, secretCount> rooms{{
 }};
 } // namespace
 
-void Views::pointer(Vec at, Color c, bool strong) {
+void Views::pointer(Vec at, Color c, bool strong, float roof) {
     const Vec cam = r.cameraCenter();
     const float x = at.x - cam.x + 640, y = at.y - cam.y + 395;
-    if (x > 10 && x < 1270 && y > 80 && y < 710) return;
+    if (x > 10 && x < 1270 && y > roof && y < 710) return;
     const float dx = x - 640, dy = y - 395;
-    const float k = std::min(590 / std::max(1.f, std::abs(dx)), 245 / std::max(1.f, std::abs(dy)));
+    const float k = std::min(590 / std::max(1.f, std::abs(dx)), (dy < 0 ? 325 - roof : 245.f) / std::max(1.f, std::abs(dy)));
     const Vector2 p{640 + dx * k, 395 + dy * k};
     const float a = std::atan2(dy, dx), size = strong ? 17.f : 13.f;
     c = Fade(c, strong ? 1.f : .55f + .3f * std::sin(time * 4));

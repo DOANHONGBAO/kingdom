@@ -11,6 +11,7 @@ struct Settings {
     static constexpr std::array<std::array<int, 2>, 4> sizes{{{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}}};
     static constexpr std::array<int, 4> rates{30, 60, 120, 144};
     bool fullscreen = false, shake = true, autoPause = true, showFps = false;
+    bool taught = false; // The lessons were played or skipped.
     int size = 0, rate = 1; // Indices into the lists above.
     int speed = 1;          // The fight runs 1, 2 or 3 times as fast.
     int music = 7;          // Music volume, 0..10.
@@ -31,6 +32,7 @@ struct Settings {
         flag("shake", shake);
         flag("autoPause", autoPause);
         flag("showFps", showFps);
+        flag("taught", taught);
         index("size", size);
         index("rate", rate);
         index("speed", speed);
@@ -43,7 +45,7 @@ struct Settings {
         std::filesystem::create_directories(file.parent_path(), failed);
         std::ofstream out(file);
         out << nlohmann::json{{"fullscreen", fullscreen}, {"shake", shake}, {"autoPause", autoPause},
-                              {"showFps", showFps},       {"size", size},   {"rate", rate},
+                              {"showFps", showFps}, {"taught", taught},     {"size", size},   {"rate", rate},
                               {"speed", speed},     {"music", music}, {"effects", effects}}
                    .dump(2);
         out.close();

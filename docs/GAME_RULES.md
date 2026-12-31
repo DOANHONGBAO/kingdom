@@ -186,6 +186,13 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | DH2 | Bụi gai đồng cỏ giảm 15% tốc đi bộ. Lướt qua bình thường và không mất máu. Nghĩa địa có âm khí làm hồi lướt chậm một nửa. Tro nóng giảm 65% lượng hồi máu thụ động. Bùn lầy giảm 35% tốc đi bộ. Thiên giới có gió đẩy sang phải. |
 | DH3 | Dung nham trừ 1 máu mỗi nhịp 1,25 giây, cháy thêm tối đa 2,5 giây sau khi rời vùng. Bước ra rồi quay lại dung nham không rút ngắn nhịp trừ máu. Cát nóng rút ngắn lướt 28%. Băng khiến tướng trượt khi đổi hướng. Khe hư không tăng 15% sát thương nhận từ địch. Cháy vẫn gây sát thương trong lúc bất tử, không cấp bất tử và dùng đúng số lần hồi sinh của Suối bất tử. Hiệu ứng địa hình đặt lại khi vào phòng. |
 
+## 4e. Hướng dẫn đầu game
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| G1 | Người chưa từng chơi bấm Bắt đầu mới thì vào sân tập trước, rồi mới chọn anh hùng. Bỏ qua được bất cứ lúc nào, và không tự mở lại. Xem lại từ màn hình chính. | Trang, cách mở là đề xuất |
+| G2 | Trong sân tập không ai chết. Cấp, lính và quái đã hạ ở đó không tính vào chiến dịch, kỷ lục hay lịch sử. | Đề xuất |
+
 ## 5. Thua, thoát và chơi tiếp
 
 | Mã | Quy định | Nguồn |

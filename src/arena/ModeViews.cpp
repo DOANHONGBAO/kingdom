@@ -71,6 +71,7 @@ void Views::lawBanner() { // Right of the pause panel, where all eight fit.
 
 std::string Views::roomTitle() const {
     const int stage = r.progress.stage;
+    if (learning()) return "SÂN TẬP";
     if (r.mode == Mode::Rush) return "BOSS " + num(stage) + "/" + num(r.stages()) + "  ·  " + clock(r.survived());
     if (r.trial()) return (r.bossRoom() ? "BOSS  ·  " : "ĐÊM " + num(r.wave + 1) + "  ·  ") + clock(r.survived());
     return "ẢI " + num(stage) + (r.finalRoom() ? "  ·  BOSS CHÍNH" : r.bossRoom() ? "  ·  BOSS PHỤ" : "  ·  PHÒNG " + num(r.room)) +

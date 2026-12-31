@@ -90,7 +90,7 @@ void Views::announce(int card, int forged, unsigned before) {
 
 void Views::cardTools(int slot, Rectangle b) {
     const int c = r.choices[slot];
-    if (!r.canTake(c)) return;
+    if (!r.canTake(c) || learning()) return;
     const bool held = r.locked == c, spare = int(r.banned.size()) < r.maxBanned && c >= 3 && c < 9;
     Rectangle keep{b.x + 11, b.y + 12, 30, 30}, drop{b.x + b.width - 41, b.y + 12, 30, 30};
     const bool overKeep = CheckCollisionPointRec(mouse, keep), overDrop = CheckCollisionPointRec(mouse, drop);
@@ -117,6 +117,7 @@ void Views::cardTools(int slot, Rectangle b) {
 
 // Returns true when the input belonged to a tool, so the card itself is not picked.
 bool Views::useTools(int slot, Rectangle b) {
+    if (learning()) return false;
     const Rectangle keep{b.x + 11, b.y + 12, 30, 30}, drop{b.x + b.width - 41, b.y + 12, 30, 30};
     const bool key = IsKeyPressed(KEY_ONE + slot);
     const bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);

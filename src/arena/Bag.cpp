@@ -32,11 +32,12 @@ std::optional<ElementTag> elementOf(const Run &r, int card) {
 }
 
 bool Views::bagAllowed() const {
-    return !options && !skills && !choosing && !armoryOpen && !goalsOpen && !trialsOpen && !(r.phase == Phase::Menu && front) &&
+    return !learning() && !options && !skills && !choosing && !armoryOpen && !goalsOpen && !trialsOpen && !(r.phase == Phase::Menu && front) &&
            !(r.phase == Phase::Cards && rolling > 0);
 }
 
 void Views::bagButton(Rectangle b) {
+    if (learning()) return; // The bag looks at the campaign.
     if (button(b, "")) bagOpen = true;
     const bool wide = b.width > 120;
     const float x = b.x + (wide ? 28 : b.width / 2 - 11), y = b.y + b.height / 2;

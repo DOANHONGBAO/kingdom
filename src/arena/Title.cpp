@@ -155,6 +155,11 @@ void Views::title() {
         goalButton({800, 640, 312, 50});
         if (button({560, 640, 228, 50}, "Lịch sử   ·   L") || IsKeyPressed(KEY_L)) showHistory(true);
     }
+    const bool lessons = !confirming && pressed < 0 && (button({1040, 26, 210, 46}, "Hướng dẫn   ·   T") || IsKeyPressed(KEY_T));
+    if (lessons) {
+        beginLessons(false);
+        return;
+    }
     if (pressed == 0) {
         if (r.weapon == Weapon::None && save.waiting == Phase::Menu) showArmory(true, true);
         else enterRun();
@@ -164,6 +169,8 @@ void Views::title() {
             showTrials(true); // Pick a level, which also warns about the campaign under way.
         else if (going)
             confirming = true;
+        else if (newcomer())
+            beginLessons(true);
         else
             beginAnew();
     }

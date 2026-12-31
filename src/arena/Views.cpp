@@ -183,7 +183,7 @@ void Views::giveUp() {
     saveNow();
 }
 void Views::saveNow() {
-    if (r.trial()) return; // Only its result is kept.
+    if (r.trial() || learning()) return; // Only its result is kept.
     saveError = !save.write(r);
     saveError |= !records.write(r, save.picks.size(), save.waiting);
     unsaved = 0;
@@ -296,9 +296,10 @@ void Views::hud() {
     for (int x : {534, 746})
         skin::stud(float(x), 66, 5, rgb(0xd08a3c));
     text(roomTitle(), 640, 14, 17, soft);
-    int left = int(std::ceil(r.duration - r.elapsed));
+    const int left = learning() ? 0 : int(std::ceil(r.duration - r.elapsed));
     Color clock = left >= 30 ? gold : r.bossRoom() ? ColorLerp(ORANGE, blood, pulse) : mint;
-    skin::digits(TextFormat("%02d:%02d", left / 60, left % 60), 640, 43, 4, clock);
+    if (learning()) text("Hướng dẫn", 640, 44, 24, gold);
+    else skin::digits(TextFormat("%02d:%02d", left / 60, left % 60), 640, 43, 4, clock);
     DrawRectangle(586, 73, 100, 2, rgb(0x5a546f));
     for (int i = 1; i <= Run::lastRoom; ++i) {
         float x = 640.f + 36 * (i - 2);
@@ -340,6 +341,7 @@ void Views::hud() {
             text(TextFormat("%.1f", r.weaponCooldown), 1173, 224, 13, paper);
         }
     }
+    if (learning()) return;
     speedButtons();
     if (auto boss = r.boss()) {
         const float life = boss->hp / boss->maxHp;
@@ -599,13 +601,15 @@ void Views::choices() {
             toss();
             saveNow();
         }
-        const bool tree = !r.trial() && button({840, 584, 300, 54}, "Nâng cấp   ·   " + treeLabel());
-        if (!r.trial()) keycap("K", 1108, 611);
-        if (ready && !r.trial() && (tree || IsKeyPressed(KEY_K))) skills = true;
+        const bool fixed = r.trial() || learning();
+        const bool tree = !fixed && button({840, 584, 300, 54}, "Nâng cấp   ·   " + treeLabel());
+        if (!fixed) keycap("K", 1108, 611);
+        if (ready && !fixed && (tree || IsKeyPressed(KEY_K))) skills = true;
     }
     text(relic ? "Cổ vật có hiệu lực ở mọi phòng, đến khi bạn bỏ cuộc." : !hint.empty() ? hint
                  : "Ba bản giống nhau, cùng số sao sẽ ghép lên một sao.",
          640, 682, 19, hint.empty() ? soft : gold);
+    if (learning() && settled) lessonDraft();
     if (relic || !r.rolled || settled) return;
     // The throw takes the stage in front of the face-down cards, then the dice move up to their slots.
     constexpr Vector2 middle{640, 410};
@@ -722,18 +726,19 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
                 (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)) - (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W));
             dash |= IsKeyPressed(KEY_SPACE);
             if (IsKeyPressed(KEY_E) && r.useStone()) saveNow(); // Spent for good, also when the game closes now.
-            if (IsKeyPressed(KEY_TAB)) setSpeed(settings.speed % 3 + 1);
+            if (IsKeyPressed(KEY_TAB) && !learning()) setSpeed(settings.speed % 3 + 1);
             if (IsMouseButtonPressed(MOUSE_RIGHT_BUTTON) && !r.allies.empty()) {
                 const Vec at = r.cameraCenter();
                 r.placeSquad(at.x + mouse.x - 640, at.y + mouse.y - 395);
             }
             // More steps of the same length, so the rules stay the same at any speed.
-            accumulator += std::min(dt, .20f) * float(settings.speed);
+            accumulator += std::min(dt, .20f) * float(learning() ? 1 : settings.speed);
             while (accumulator >= 1.f / 60 && r.phase == Phase::Playing) {
                 const int form = r.form();
                 const Enemy *boss = r.bossRoom() && !r.trial() ? r.boss() : nullptr;
                 const Enemy last = boss ? *boss : Enemy{};
                 r.tick(dx, dy, dash);
+                if (learning()) coach.after(r);
                 dash = false;
                 accumulator -= 1.f / 60;
                 if (boss && !r.boss() && r.phase != Phase::Playing && r.phase != Phase::Lost) bidFarewell(last);
@@ -757,7 +762,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             }
         }
     }
-    if (interactive) follow(r.phase == Phase::Playing && !paused && !options && !bagOpen ? dt : 0);
+    if (interactive && !learning()) follow(r.phase == Phase::Playing && !paused && !options && !bagOpen ? dt : 0);
     if (sounds) {
         const float level = float(settings.effects) / 10;
         const bool quiet = front || (settings.autoPause && !(IsWindowFocused() && web::focused()));
@@ -788,6 +793,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             DrawRectangle(x - 1, y - 30, 3, 31, rgb(0x5b3a2a));
             DrawTriangle({float(x + 2), float(y - 30)}, {float(x + 2), float(y - 16)}, {float(x + 20), float(y - 23)}, gold);
         }
+        if (learning()) lessonField();
         art.actors(r, r.elapsed);
         art.eclipse(r, r.elapsed);
         art.levelUp(r);
@@ -836,6 +842,9 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         reward();
     else if (!paused) {
         hud();
+        if (learning())
+            lessonHud();
+        else {
         omenHud();
         const auto type = hazardFor(mapFor(r.progress.stage, r.room));
         const auto underfoot = r.hazardAt(r.player.x, r.player.y);
@@ -853,6 +862,7 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
             if (r.fort.state == FortState::Fighting)
                 text(num(r.fort.guards) + " hộ vệ", 1258, 694, 15, gold, 2);
         }
+        }
     } else {
         DrawRectangle(0, 0, 1280, 720, Fade(shadow, .82f));
         panel({331, 127, 618, 412}, gold, ink);
@@ -866,15 +876,18 @@ void Views::frame(float dt, float scale, Vector2 offset, bool interactive) {
         text("TẠM DỪNG", 640, 196, 34, gold);
         text("WASD / mũi tên   ·   Space lướt   ·   F11 toàn màn hình", 640, 257, 20, paper);
         text("Chuột phải chọn chỗ đứng cho lính   ·   Tab đổi tốc độ x1, x2, x3", 640, 281, 18, paper);
-        text(r.trial() ? "Về sảnh sẽ kết thúc lượt thử thách này."
+        text(learning() ? "Xem lại hướng dẫn bất cứ lúc nào ở màn hình chính."
+             : r.trial() ? "Về sảnh sẽ kết thúc lượt thử thách này."
              : !r.bossRoom() ? "Về sảnh hoặc thoát game sẽ lưu trận này để đánh tiếp."
                              : "Về sảnh sẽ lưu đội hình và bắt đầu lại phòng này.", 640, 304, 18, soft);
         lawBanner();
         if (button({466, 349, 348, 48}, "Tiếp tục   ·   P", true)) paused = false;
         bagButton({466, 408, 348, 48});
         if (button({649, 467, 165, 48}, "Cài đặt")) options = true;
-        if (button({466, 467, 173, 48}, "Về đại sảnh")) {
-            if (r.trial()) {
+        if (button({466, 467, 173, 48}, learning() ? "Bỏ qua" : "Về đại sảnh")) {
+            if (learning()) {
+                endLessons();
+            } else if (r.trial()) {
                 endTrial();
                 leaveTrial();
             } else {

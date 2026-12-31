@@ -40,7 +40,9 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await open();
   await page.waitForTimeout(1000);
-  await page.mouse.click(330, 333); // New campaign, then hero, weapon and fight.
+  await page.mouse.click(330, 333); // New campaign. The lessons come first and can be skipped, then hero, weapon and fight.
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("x", { delay: 300 });
   for (let i = 0; i < 2; ++i) {
     await page.waitForTimeout(1500);
     await page.keyboard.press("Enter", { delay: 300 });
@@ -91,6 +93,8 @@ try {
   await veteran.waitForTimeout(1000);
   if (process.env.SHOT) await veteran.screenshot({ path: process.env.SHOT });
   await veteran.mouse.click(330, 333); // The same place as for a new player, because nothing is there to continue.
+  await veteran.waitForTimeout(1500);
+  await veteran.keyboard.press("x", { delay: 300 });
   for (let i = 0; i < 2; ++i) {
     await veteran.waitForTimeout(1500);
     await veteran.keyboard.press("Enter", { delay: 300 });
