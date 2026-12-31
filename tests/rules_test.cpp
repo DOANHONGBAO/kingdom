@@ -600,7 +600,10 @@ void randomPlay() {
                 if (!read) break;
                 again.enter(copy);
                 const Deck a = run.kept(), b = copy.kept();
-                const Journal &x = run.midRoom() ? run.entry : run.journal, &y = copy.journal;
+                const bool inside = !run.freeze().empty(); // The fight itself is kept, not only its entrance.
+                expect(inside == !again.field.empty(), "a fight was not taken back");
+                if (inside) expect(run.cards == copy.cards && run.phase == copy.phase && run.elapsed == copy.elapsed && run.kills == copy.kills, "fight changed by a reload");
+                const Journal &x = run.midRoom() && !inside ? run.entry : run.journal, &y = copy.journal;
                 expect(a.cards == b.cards && a.banned == b.banned && a.locked == b.locked && (a.locked < 0 || a.lockedStar == b.lockedStar),
                        "deck changed by a reload");
                 expect(x.shards == y.shards && x.level == y.level && x.xp == y.xp && x.rolls == y.rolls && x.boons == y.boons,
@@ -613,7 +616,7 @@ void randomPlay() {
                 expect(run.progress.shapes == copy.progress.shapes && run.progress.worn == copy.progress.worn && run.weapon == copy.weapon &&
                            run.progress.eclipse == copy.progress.eclipse && run.progress.eclipseOpen == copy.progress.eclipseOpen,
                        "gear or eclipse level changed by a reload");
-                if (run.midRoom()) same(copy);
+                if (run.midRoom() && !inside) same(copy);
                 if (!run.midRoom()) expect(run.phase == copy.phase, "a waiting reward was lost by a reload");
                 ++loads;
                 if (pick(3) == 0) run = std::move(copy), save = std::move(again), last = run.phase;

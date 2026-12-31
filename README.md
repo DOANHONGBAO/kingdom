@@ -33,7 +33,7 @@ Sau bước cài đặt bên dưới, mở `out/Kingdom-Eclipse/Kingdom.exe`, ch
 
 ### Màn hình khởi đầu
 
-- **Tiếp tục** trở về phòng hoặc rương đang chờ. Với bản lưu cũ chưa trang bị vũ khí, game cho chọn trước khi vào phòng. **Bắt đầu mới** chọn anh hùng và vũ khí rồi chơi lại từ ải 1. Bộ thẻ cũ mất khi trận mới bắt đầu, còn xu, cây nâng cấp và cổ vật được giữ.
+- **Tiếp tục** trở về trận đang đánh dở, phòng hoặc rương đang chờ. Với bản lưu cũ chưa trang bị vũ khí, game cho chọn trước khi vào phòng. **Bắt đầu mới** chọn anh hùng và vũ khí rồi chơi lại từ ải 1. Bộ thẻ cũ mất khi trận mới bắt đầu, còn xu, cây nâng cấp và cổ vật được giữ.
 - **Lịch sử** (phím **L**) liệt kê 60 lượt chơi gần nhất với anh hùng, chỗ đi xa nhất, kết quả và thời gian. Lưu ở `saves/arena-history.json`, trên web thì trong trình duyệt.
 - **Cài đặt** gồm toàn màn hình, kích thước cửa sổ, giới hạn khung hình, rung màn hình, tự dừng khi rời cửa sổ, hiện FPS và âm lượng nhạc. Có thể mở lúc tạm dừng. Lựa chọn lưu ở `saves/arena-settings.json`.
 - **Nhạc nền** đổi theo màn hình đầu, đại sảnh, từng phòng và từng boss, giữ nhịp bình thường ở tốc độ x2, x3. Nhạc nhỏ lại khi tạm dừng hoặc chọn thẻ, tắt dần khi rời cửa sổ nếu bật tự dừng. Danh sách và tác giả ở [assets_cc0/music](assets_cc0/music/README.md).
@@ -219,7 +219,7 @@ Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật đ�
 
 Xem chi tiết trong [cấu hình chiến dịch](data/arena.json).
 
-Tệp `saves/arena.json` v4 nằm cạnh file thực thi và lưu cả vũ khí. Bản cũ v1–v3 vẫn đọc được. Mỗi thẻ lính đã lưu nay gọi một lính nên số quân và sao có thể thay đổi. Trò chơi lưu đầu phòng, thẻ, kỹ năng, cổ vật và phần thưởng đang chờ chọn. Thoát giữa trận hoặc về sảnh sẽ bắt đầu lại phòng đang chơi khi trở lại. Thua có thể thử lại phòng đó.
+Tệp `saves/arena.json` v4 nằm cạnh file thực thi và lưu cả vũ khí. Bản cũ v1–v3 vẫn đọc được. Mỗi thẻ lính đã lưu nay gọi một lính nên số quân và sao có thể thay đổi. Trò chơi lưu đầu phòng, thẻ, kỹ năng, cổ vật và phần thưởng đang chờ chọn. Phòng thường còn lưu cả trận đang đánh 5 giây một lần và lúc thoát, nên khi trở lại sẽ đánh tiếp đúng chỗ cũ. Hai phòng boss bắt đầu lại từ đầu phòng. Thua có thể thử lại phòng đó.
 
 ## Build và kiểm tra
 

@@ -119,6 +119,7 @@ class Views {
     void pact();
     void curseList();
     void saveNow();
+    float unsaved{}; // Seconds of fighting since the last save.
 
   public:
     Views(Run &run, Art &a, Save &s, bool badSave) : r(run), art(a), save(s), saveError(badSave) {
@@ -145,6 +146,7 @@ class Views {
     void skipRecap() { recapped = true; }
     [[nodiscard]] bool onTitle() const { return front; }
     [[nodiscard]] float loudness() const; // Music volume 0..1, lower while the fight waits.
+    void leave(); // The game may close right after: writes the fight under way.
     [[nodiscard]] bool closing() const { return leaving; }
     void applySettings(); // Window, frame limit, and the file.
     void showTitle(bool on) {
