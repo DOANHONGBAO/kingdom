@@ -262,7 +262,8 @@ def hd_kabuto(lacquer, gold, eye):
 
 def samurai(lacquer, dark, gold, eye, steel):
     def draw(c, s):
-        a = radians(12 if c.cast else 34 + 7 * s.sin)
+        act = getattr(c, "act", None)
+        a = act.cut if act else radians(12 if c.cast else 34 + 7 * s.sin)
         c.put(c.limb([(-9, -22), (-13, -44)], 0.9), "wood", 1)  # War banner.
         c.put(c.ragged(c.poly((-24 - s.sin, -44), (-12, -45), (-11, -28), (-23 - 1.6 * s.sin, -26)), 3, 4), dark, 2.4, "cloth")
         c.tint(c.blob(-17.6, -37, 3), rgbof(gold))
@@ -303,8 +304,9 @@ def hd_tengu(skin, eye):
 
 def tengu(skin, robe, wing, eye, power):
     def draw(c, s):
-        lift = -0.2 if c.cast else 0
-        up = (0.24 if c.cast else 0) + 0.15 * s.flap
+        act = getattr(c, "act", None)
+        up = act.wing if act else (0.24 if c.cast else 0) + 0.15 * s.flap
+        rod = act.cut if act else radians(20 + 4 * s.sin)
         for side in (-1, 1):  # Arm of the wing, then long, middle and short feathers.
             r = (side * 4, -21)
             wrist = turn(r, side * (0.75 - up), 17)
@@ -320,9 +322,9 @@ def tengu(skin, robe, wing, eye, power):
             c.put(c.limb([r, turn(r, side * (0.4 - up), 11), wrist], 2.4, 1.6), wing, 1.6, bias=0.9)
 
         def armed(c, s, h):
-            h = (h[0] + (0 if c.cast else 4), h[1] + 1)
-            staff(c, h, radians(20 + 4 * s.sin), s, power, 24, "none", "bronze")
-            t = turn(h, radians(20 + 4 * s.sin), 27)
+            h = (h[0] + (0 if c.cast or act else 4), h[1] + 1)
+            staff(c, h, rod, s, power, 24, "none", "bronze")
+            t = turn(h, rod, 27)
             c.put(c.blob(*t, 4.8) & ~c.blob(*t, 3), "gold", 1, "metal")
             for k in (-1, 1):
                 c.put(c.blob(t[0] + 4.6 * k, t[1] + 3.6 + s.sin * k, 1.5), "gold", 1)

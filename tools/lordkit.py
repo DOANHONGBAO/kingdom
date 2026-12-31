@@ -31,6 +31,28 @@ tone("cape", "1c0814", "5c1424", "b03a34")
 tone("bonewhite", "4a3440", "b8a284", "fff4d4")
 
 
+tone("abyss", "07141f", "17505a", "6fd0b4")
+tone("abyssdeep", "080c1c", "152f48", "3f7f92")
+tone("drowned", "2a3350", "7f9aa8", "e4f4e6")
+tone("coral", "3a1030", "a8385c", "ff9a90")
+tone("kelp", "060d14", "123038", "2f6a5c")
+tone("shroud", "0a0716", "241c40", "5f4c92")
+tone("shroudlight", "120c26", "3a2c66", "8f74cc")
+tone("grave", "2e2440", "9c8ca0", "f4ecdc")
+tone("silver", "161a30", "68779c", "eef4ff")
+
+
+tone("sungold", "2a0e18", "a0601c", "ffe07a")
+tone("sandblack", "120a12", "3c2424", "9a6a48")
+tone("lapis", "0c1238", "28489c", "80b8ff")
+tone("glacier", "0a1236", "2f629c", "c8f0ff")
+tone("deepice", "0a1230", "24487c", "7cc0ec")
+tone("membrane", "0a0e2a", "26356e", "6a8ed0")
+tone("oldice", "2c3c64", "9cb8cc", "ffffff")
+tone("crust", "08060c", "261a26", "74505a")
+tone("burnt", "100a10", "38262c", "9a6450")
+
+
 def mix(a, b, k):
     if isinstance(a, tuple):
         return tuple(mix(u, v, k) for u, v in zip(a, b))
@@ -68,7 +90,7 @@ def swing(rest, wind, hit, i):
 class Lord(Canvas):
     """A canvas that knows its row, frame and wounds, and can draw a part enlarged or turned."""
 
-    def __init__(self, row, i, wound, half=150, top=212, low=14):
+    def __init__(self, row, i, wound, half=176, top=236, low=14):
         super().__init__(1.0, left=half, top=top, low=low)
         self.m = np.array([[1.0, 0, half], [0, 1.0, top], [0, 0, 1]])
         self.gx, self.gy = np.meshgrid(np.arange(self.w) + 0.5, np.arange(self.h) + 0.5)
@@ -88,12 +110,12 @@ class Lord(Canvas):
             self.heat = 1.0
 
     @contextmanager
-    def around(self, x, y, k=1.0, a=0.0, flip=False):
-        """Everything drawn inside is enlarged k times and turned clockwise by a around (x, y)."""
+    def around(self, x, y, k=1.0, a=0.0, flip=False, wide=1.0, tall=1.0, dx=0.0, dy=0.0):
+        """Everything drawn inside is enlarged k times, stretched, turned clockwise by a around (x, y) and moved."""
         old = self.m, self.s, self.xx, self.yy
-        go = np.array([[1, 0, x], [0, 1, y], [0, 0, 1.0]]) @ np.array([[k * cos(a), -k * sin(a), 0], [k * sin(a), k * cos(a), 0], [0, 0, 1]])
-        go = go @ np.diag([-1.0 if flip else 1.0, 1, 1]) @ np.array([[1, 0, -x], [0, 1, -y], [0, 0, 1.0]])
-        self.m, self.s = self.m @ go, self.s * k
+        go = np.array([[1, 0, x + dx], [0, 1, y + dy], [0, 0, 1.0]]) @ np.array([[k * cos(a), -k * sin(a), 0], [k * sin(a), k * cos(a), 0], [0, 0, 1]])
+        go = go @ np.diag([-wide if flip else wide, tall, 1]) @ np.array([[1, 0, -x], [0, 1, -y], [0, 0, 1.0]])
+        self.m, self.s = self.m @ go, self.s * k * (wide * tall) ** 0.5
         n = np.linalg.inv(self.m)
         self.xx = n[0, 0] * self.gx + n[0, 1] * self.gy + n[0, 2]
         self.yy = n[1, 0] * self.gx + n[1, 1] * self.gy + n[1, 2]
@@ -161,6 +183,25 @@ class Lord(Canvas):
             self.dot(color, (x, y), on=True)
 
 
+def arm_of(root, angle, length, curl=0.0, wave=0.0, phase=0.0, n=14, late=1.0):
+    """Points of a tentacle or tail that leaves root at an angle, curls and ripples."""
+    pts, a = [root], angle
+    for i in range(n):
+        t = (i + 1) / n
+        a = angle + curl * t ** late + wave * t * sin(phase + 4.2 * t)
+        pts.append(turn(pts[-1], a, length / n))
+    return pts
+
+
+def tube(c, pts, a, b, name, bulge=None, tex=None, bias=0.0, seed=0, power=1.0):
+    m = np.zeros((c.h, c.w), bool)
+    n = len(pts) - 1
+    r = [a + (b - a) * (i / n) ** power for i in range(n + 1)]
+    for i in range(n):
+        m |= c.limb([pts[i], pts[i + 1]], r[i], r[i + 1])
+    return c.put(m, name, bulge or max(2, a * 0.7), tex, bias=bias, seed=seed)
+
+
 def dance(c, x, y, wide, tall, n, seed=0, colors=("7a1420", "f0641e", "ffc040", "fff6b0")):
     """A bed of separate flames."""
     for i in range(n):
@@ -183,6 +224,10 @@ def sheet(draw, wound, pool):
     """Every pose on one page, cut to the widest and tallest of them. Returns the page and the walking strip."""
     shots = pool.map(cell, [(draw, row, i, wound) for row in range(ROWS) for i in range(COLS)])
 
+    for k, a in enumerate(shots):
+        if a[0, :, 3].any() or a[:, 0, 3].any() or a[:, -1, 3].any():
+            print(f"{getattr(draw, '__name__', draw)} row {k // COLS} frame {k % COLS} touches the edge")
+
     def page(shots, cols, low):
         alpha = np.max([a[..., 3] for a in shots], axis=0) > 0
         ys, xs = np.nonzero(alpha)
@@ -197,5 +242,5 @@ def sheet(draw, wound, pool):
     return page(shots, COLS, None), page(shots[:COLS], COLS, SOLE - 1)
 
 
-__all__ = ["BLOW", "CALL", "COLS", "INK", "Lord", "MOVE", "Pose", "REST", "ROWS", "RUSH", "TONES", "cos", "dance", "ease", "mix", "np", "sheet",
-           "pi", "rgb", "roll", "sin", "swing", "tone", "turn"]
+__all__ = ["BLOW", "CALL", "COLS", "INK", "Lord", "MOVE", "Pose", "REST", "ROWS", "RUSH", "TONES", "arm_of", "cos", "dance", "ease", "mix", "np", "sheet",
+           "pi", "rgb", "roll", "sin", "swing", "tone", "tube", "turn"]

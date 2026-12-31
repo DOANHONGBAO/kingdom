@@ -457,7 +457,7 @@ void Art::actors(const Run &r, float t) const {
         const Color tint = e.role ? Fade(rgb(0xc9a6ff), e.role == Enemy::Decoy ? .8f : 1.f) : e.flash > 0 && !cast ? rgb(0xff957c) : e.chill > 0 ? rgb(0x8ccfff) : WHITE;
         if (acts) lord(key, r, e, {e.x, y + h / 2}, 2, squash, tint);
         else draw(key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft, tint);
-        if (big) mood(e, acts ? y + h * .1f : y, acts ? h * .8f : h, t);
+        if (big) mood(e, acts ? y + h * .1f : y, acts ? std::min(h * .8f, 280.f) : h, t);
         if (e.flash > 0 && cast) struck.push_back({key, {e.x, y}, h, int(e.age * 9) + e.id, e.faceLeft, acts ? &e : nullptr, squash});
         if (e.chill > 0) // Ice clings to the feet.
             for (int k = -1; k <= 1; ++k) {

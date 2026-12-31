@@ -392,6 +392,9 @@ def man(c, s, head, skin="goblin", wear="leather", legs="leather", weapon=None, 
     # The far arm swings opposite to the weapon arm.
     sh = 5.4 + b
     farhand = (-sh - 1.5 - b * 0.3, hip - 1 - s.sin * 1.4)
+    act = getattr(c, "act", None)  # Set by draw_subposes.py.
+    if act:
+        farhand = (farhand[0] + act.far[0], farhand[1] + act.far[1])
     for i, side in enumerate((-1, 1)):  # Legs.
         st = s.cos * (1 if side > 0 else -1)
         up = max(0, -s.sin if side > 0 else s.sin) * 2.6
@@ -426,7 +429,9 @@ def man(c, s, head, skin="goblin", wear="leather", legs="leather", weapon=None, 
         c.put(c.blob(-sh - 0.4, chest - 2, 3.4 + b * 0.35, 3 + b * 0.3), mount, 2.4, "metal")
     head(c, s, 1.6 + b * 0.35, chest - 9.4 - b * 0.15 + 0.4 * s.sin, b)
     hand = (sh + 4.2 + b * 0.35, hip - 1.6 + s.sin * 1.2)
-    if getattr(c, "cast", False):  # Weapon raised to call an attack.
+    if act:
+        hand = (hand[0] + act.hand[0], hand[1] + act.hand[1])
+    elif getattr(c, "cast", False):  # Weapon raised to call an attack.
         hand = (hand[0] + 4, hand[1] - 12)
     if weapon:
         weapon(c, s, hand)
