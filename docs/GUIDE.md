@@ -207,8 +207,8 @@ Vượt một phòng thì chọn thêm một lính sao Bạc, không cần tung 
 - **Ghép sao:** ba bản giống nhau, cùng số sao tự ghép thành một bản cao hơn một sao, tối đa Bạch kim. Mỗi thẻ lính gọi đúng một lính.
 - **Anh hùng và lính:** người chơi điều khiển một trong bảy anh hùng, chọn ở đại sảnh. Tối đa 10 lính đi theo, ưu tiên lính nhiều sao. Lính còn lại chờ ghép.
 - **Lính di chuyển:** lính tự chạy theo anh hùng rồi đứng vào chỗ. Xạ thủ và pháo chỉ bắn khi đứng, vệ binh chạy ra chém quái tới gần rồi quay về.
-- **Khiên binh (Băng):** chặn đạn bay tới từ phía trước và đẩy lùi quái. Khiên chịu đủ số đạn thì phải nghỉ vài giây. Không chặn được tia, sóng, vụ nổ và không đẩy được boss.
-- **Trống trận (Hỏa):** không tự đánh, tăng 16% đến 34% sát thương cho tướng và lính đứng trong vòng sáng. Nhiều trống không cộng dồn, phép không được tăng.
+- **Khiên binh (Băng):** chặn đạn bay tới từ phía trước và đẩy lùi quái. Khiên chịu đủ số đạn thì phải nghỉ vài giây. Khi quái đông, khiên binh cắm khiên hút 5 con gần nhất về phía mình vài giây rồi nện văng chúng ra, trừ boss. Không chặn được tia, sóng, vụ nổ và không đẩy được boss.
+- **Trống trận (Hỏa):** không tự đánh, tăng 20% đến 38% sát thương cho tướng và lính đứng trong vòng sáng. Nhiều trống không cộng dồn, phép không được tăng.
 - **Pháo thủ súng cối (Hỏa):** bắn cầu vồng vào cụm quái đông ở xa, không bắn được quái đứng sát.
 - **Thương binh (Lôi):** đâm xuyên cả hàng quái.
 - **Man tộc (Băng):** xoay rìu quanh mình, hạ được quái thì đánh nhanh hơn trong vài giây.

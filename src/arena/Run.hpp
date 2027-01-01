@@ -169,6 +169,8 @@ struct Enemy {
     float swing{}, swingSpan{};   // Winds up for a blow at close range.
     float orbit{-1};          // Angle of a companion around its boss, or -1.
     // Escorts.cpp.
+    float lure{}; // Seconds a shield bearer still holds it at bait. Below zero: seconds until it can be drawn again.
+    Vec bait{};
     float fervor{};    // Seconds of frenzy left: faster, stronger, tougher and red.
     int patron{-1};    // Id of the herald who called it.
     float shout{};     // Of a herald: seconds the wave of its call is still seen.
@@ -259,6 +261,9 @@ struct Ally {
     bool moving{}, faceLeft{};
     float facing{}, fury{}, action{};
     int blocks{};
+    float taunt{}, rest{}; // Of a shield bearer: seconds it still holds the foes it drew, and until it calls again.
+    static constexpr int drawn = 5, crowd = 5; // Foes drawn by one call, and how many must be near for it.
+    static constexpr float callRange = 280;
     static float drumRange(int rank) { return 122 + rank*28.f; }
     int prey{-1}; // Id of the enemy a guard runs at.
     [[nodiscard]] bool evolved() const { return star >= 3; }
@@ -793,6 +798,8 @@ class Run {
     void refresh();
     void updateSquad();
     float drum(float x, float y) const;
+    bool taunt(Ally &ally, float power);
+    void shove(Enemy &enemy, Vec way, int star);
     void recruit(Ally &, float power, float haste);
     bool intercept(const Shot &);
     void tickShells();

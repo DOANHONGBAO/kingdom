@@ -1085,6 +1085,9 @@ void Run::updateEnemies() {
         e.flash = std::max(0.f, e.flash - dt);
         e.steady = std::max(0.f, e.steady - dt);
         e.fervor = std::max(0.f, e.fervor - dt);
+        if (e.lure > 0) {
+            if ((e.lure -= dt) <= 0) e.lure = -3; // Wary for a while, so that no crowd stays held forever.
+        } else e.lure = std::min(0.f, e.lure + dt);
         if (e.burn > 0) {
             const float flash = e.flash; // Burning has its own flames instead of a hit flash.
             strike(e, e.burnPower * dt, e.burnCard);
@@ -1134,6 +1137,17 @@ void Run::updateEnemies() {
                 e.tired -= dt;
                 continue;
             }
+        }
+        if (e.lure > 0 && e.cast <= 0 && e.charge <= 0) { // Runs at the shield and forgets the hero, even in passing.
+            const float x = e.bait.x - e.x, y = e.bait.y - e.y, far = std::hypot(x, y), stop = e.radius + 26;
+            if (far > stop) {
+                const float step = std::min(far - stop, std::max(e.speed * 1.5f, player.speed * 1.1f) * (1 - e.slow) * dt);
+                e.x += x / far * step;
+                e.y += y / far * step;
+            }
+            if (std::abs(x) > 4) e.faceLeft = x < 0;
+            e.facing = std::atan2(y, x);
+            continue;
         }
         e.cooldown -= raging(e) ? dt * escorts_.speed : dt;
         if (e.orbit >= 0) { // Circles its boss and shoots.
@@ -1293,7 +1307,9 @@ void Run::updateSquad() {
         ally.cooldown = std::max(0.f, ally.cooldown - dt);
         ally.action = std::max(0.f,ally.action-dt);
         ally.fury = std::max(0.f,ally.fury-dt);
-        if (ally.card == 5 || ally.card == Shieldman || ally.card >= Lancer)
+        if (ally.taunt > 0) {
+            // Stands where it called.
+        } else if (ally.card == 5 || ally.card == Shieldman || ally.card >= Lancer)
             guard(ally, home);
         else {
             // Shooters hold their ground until the hero is well away, then run to their place.
