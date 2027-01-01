@@ -48,3 +48,7 @@ Chạy `python tools/spell_sfx.py` từ gốc dự án để tái tạo tám WAV
 | spell-pit.wav | 1,167 | Khi mở cảnh hố tím. Không phát lại theo vòng lặp hình. |
 
 Âm lượng và khoảng nghỉ của từng tiếng đặt trong `Sounds.cpp`.
+
+### Nữ vương vực sâu
+
+Chạy `python tools/sea_sfx.py` với NumPy để tạo sáu WAV mono 24 kHz. Nhiễu lọc và dao động trượt tần tạo bọt nước (`sea-arms`), sóng (`sea-tide`), xoáy (`sea-pull`), đinh ba (`sea-spear`), ngập sân (`sea-flood`) và quật gần (`sea-lash`). Không dùng mẫu thu sẵn.

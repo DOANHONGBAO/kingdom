@@ -271,6 +271,25 @@ void trials() {
          "R4 only the daily challenge lends a locked hero");
 
     Run rush = home;
+    for (Mode mode : {Mode::Rush, Mode::Endless}) {
+        Run trial = home;
+        trial.enter(mode, 1);
+        if (mode == Mode::Endless) {
+            pass(trial);
+            fell(trial);
+        }
+        fell(trial);
+        if (mode == Mode::Endless) {
+            pass(trial);
+            fell(trial);
+        }
+        for (int i = 0; i < 360 && !trial.sea.active(Skill::Arms); ++i) {
+            trial.player.invulnerable = 1;
+            trial.tick();
+            settle(trial);
+        }
+        rule(trial.progress.stage == 2 && trial.sea.active(Skill::Arms), "Q9 queen calls arms in trials");
+    }
     rush.enter(Mode::Rush, 1);
     int bosses = 0;
     float total = 0;

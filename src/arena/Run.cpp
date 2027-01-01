@@ -1133,7 +1133,7 @@ void Run::updateEnemies() {
         float strafe = 0, look = dx; // Horizontal direction the body faces.
         if (e.kind == Kind::Boss) {
             forward = driveBoss(e, d, look);
-            if (e.cast <= 0 && e.charge <= 0) strafe = std::sin(e.age * 1.7f) * 42;
+            if (bossOf(e).style != Style::Abyss && e.cast <= 0 && e.charge <= 0) strafe = std::sin(e.age * 1.7f) * 42;
         } else if (e.affix != Affix::None) {
             forward = driveElite(e, d);
             if (e.charge > 0) {
@@ -1585,6 +1585,12 @@ void Run::tick(float dx, float dy, bool dash) {
     std::vector<Enemy> young;
     std::erase_if(enemies, [&](const Enemy &e) {
         if (e.hp > 0) return false;
+        if (e.role == Enemy::Tentacle) {
+            ++sea.broken;
+            std::erase_if(swings, [&](const Swing &s){ return s.x == e.x && s.y == e.y; });
+            effects.push_back({e.x, e.y, 35, .23f, .23f, false});
+            return true;
+        }
         ++kills;
         defeated(e);
         lastBreath(e, young);

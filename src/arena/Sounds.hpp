@@ -17,7 +17,7 @@ class Sounds {
                 Bow, Dawn, Inferno, Twin, Thunder, Siphon, Cannon,
                 ForestStep, Charge, FlameStep, Vanish, StormStep, Swarm, Jet,
                 Scout, Mortar, Guard,
-                SpellFreeze, SpellShatter, SpellFall, SpellHit, SpellStorm, SpellBolt, SpellQuake, SpellPit, Count };
+                SpellFreeze, SpellShatter, SpellFall, SpellHit, SpellStorm, SpellBolt, SpellQuake, SpellPit, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Count };
     struct Sample {
         Sound sound{}, alias{};
         float gain{}, delay{}, cooldown{};

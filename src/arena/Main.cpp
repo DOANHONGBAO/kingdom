@@ -894,7 +894,7 @@ void hear(Run &r, const fs::path &list, const fs::path &tracks, const fs::path &
     }
     SetMasterVolume(0);
     Sounds sounds(effects);
-    check(sounds.loaded() == 41);
+    check(sounds.loaded() == 47);
     const Score score(list);
     for (const auto &[key, track] : score.tracks())
         check(box.opens(key));

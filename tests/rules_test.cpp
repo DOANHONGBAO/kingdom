@@ -1524,6 +1524,67 @@ void evolution() {
 
 // Q: foes, chiefs and the phases of a boss.
 void foes(const std::filesystem::path &data) {
+    for (auto skill : {Skill::Arms, Skill::Tide, Skill::Maelstrom, Skill::Trident, Skill::Flood}) {
+        Run r(data, 5);
+        r.progress.stage = 2;
+        r.progress.bestRoom = 2;
+        r.bosses.at(1).phases[0] = {{skill}};
+        rule(r.resume({}, 3) && r.boss(), "Q9 queen opens");
+        auto &p = r.player;
+        p.damage = 0;
+        for (int i = 0; i < 360 && !r.sea.active(skill); ++i) r.tick();
+        rule(r.sea.active(skill), "Q9 queen uses the selected water attack");
+        if (!r.sea.active(skill)) continue;
+        auto place = [&](float x, float y) {
+            p.x = x;
+            p.y = y;
+            p.hp = p.maxHp;
+            p.shield = p.invulnerable = 0;
+        };
+        if (skill == Skill::Arms) {
+            for (int i = 0; i < 55; ++i) r.tick();
+            int arms = 0;
+            for (auto &e : r.enemies)
+                if (e.role == Enemy::Tentacle) {
+                    ++arms;
+                    e.hp = 0;
+                }
+            r.tick();
+            r.tick();
+            rule(arms == 3 && r.boss() && r.boss()->tired > 1 && r.swings.empty(), "Q9 break three arms to stun");
+        } else if (skill == Skill::Tide) {
+            for (int frame = 0; frame < 90 && r.sea.age < 1.4f; ++frame) r.tick();
+            place(r.sea.wall(), r.sea.gap);
+            r.tick();
+            rule(p.hp == p.maxHp, "Q9 gap is safe");
+            place(r.sea.wall(), r.sea.gap + 100);
+            r.tick();
+            rule(p.hp < p.maxHp, "Q9 wave outside the gap");
+        } else if (skill == Skill::Flood) {
+            for (int i = 0; i < 3; ++i) {
+                const auto site = r.sea.sites[0];
+                // Isolate each pulse from other hits during the preceding 1.55 seconds.
+                for (int frame = 0; frame < 96 && r.sea.active(skill) && r.sea.sunk() <= i; ++frame) {
+                    place(site.x, site.y);
+                    r.tick();
+                }
+                rule((p.hp == p.maxHp) == (i == 0), "Q9 sunken island no longer protects");
+            }
+            rule(r.boss() && r.boss()->tired > 2, "Q9 queen stranded");
+        } else if (skill == Skill::Trident) {
+            place(r.sea.tip.x, r.sea.tip.y);
+            for (int i = 0; i < 43; ++i) r.tick();
+            rule(p.hp < p.maxHp, "Q9 spear lands");
+            place((r.sea.origin.x+r.sea.tip.x)/2, (r.sea.origin.y+r.sea.tip.y)/2);
+            for (int i = 0; i < 56; ++i) r.tick();
+            rule(p.hp < p.maxHp, "Q9 spear returns along line");
+        } else {
+            const auto o = r.sea.origin;
+            place(o.x + 200, o.y);
+            for (int i = 0; i < 65; ++i) r.tick();
+            rule(std::hypot(p.x-o.x,p.y-o.y) < 165 && p.y != o.y, "Q9 spiral pulls inwards");
+        }
+    }
     {
         Run r(data, 5);
         r.progress.stage = 2;

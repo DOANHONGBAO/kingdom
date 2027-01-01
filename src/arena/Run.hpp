@@ -70,7 +70,8 @@ enum class Skill {
     Spears,  // Rays from all around, ahead of the hero.
     Eclipse, // One safe circle, and it walks.
     Dark,    // The light goes out for a while.
-    Barrels  // Armor, and powder kegs around it. One that goes off beside the boss breaks the armor.
+    Barrels, // Armor, and powder kegs around it. One that goes off beside the boss breaks the armor.
+    Arms, Tide, Maelstrom, Trident, Flood
 };
 using Cast = std::vector<Skill>; // Skills used together.
 // The manner of a boss: how its shots fly, and what all its blows are made of. Rows of assets_custom/fx/bossfx.png.
@@ -146,7 +147,7 @@ struct Enemy {
     int chief{-1}; // Index into Run::bosses, or -1 for the boss of the stage.
     bool small{};  // Half of a split foe or a ward. Leaves nothing behind.
     // A helper of the boss: crawls to it, waits to burst, only looks like it, or fights beside it.
-    enum Role { Plain, Leech, Block, Decoy, Second, Barrel } role{};
+    enum Role { Plain, Leech, Block, Decoy, Second, Barrel, Tentacle } role{};
     float armor{}, maxArmor{}; // Takes the blows first.
     bool ward{};   // A standing stone. Its boss takes a tenth of all damage while one stands.
     int wrath{};   // Phase of a boss.
@@ -266,7 +267,7 @@ struct Cue {
     enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc,
                 Dash, Block, Wounded, Roar, Gem, OpenChest, LevelUp, Coin, Heal,
                 Tell, Volley, Wave, Ray, Break, // These five come from bosses with a style.
-                Magic, Lightning, Shock, Shatter } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
+                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
@@ -395,6 +396,22 @@ class Run {
     std::vector<Warning> warnings;
     std::vector<Beam> beams;
     std::vector<Swing> swings;
+    struct Sea {
+        Skill skill{Skill::Arms};
+        float age{}, span{}, lash{}, gap{}, edge{}, direction{};
+        Vec origin{}, tip{};
+        std::array<Vec, 3> sites{};
+        int broken{};
+        bool active(Skill s) const { return span > 0 && skill == s; }
+        static constexpr float gapHalf = 78, speed = 415, island = 98, pulse = 1.55f;
+        float wall(float ahead = 0) const { return edge + direction * speed * std::max(0.f, age + ahead - .72f); }
+        int sunk() const { return int(age / pulse); }
+        float spearDistance(float x, float y) const {
+            const float dx = tip.x-origin.x, dy = tip.y-origin.y;
+            const float t = std::clamp(((x-origin.x)*dx+(y-origin.y)*dy)/std::max(1.f,dx*dx+dy*dy),0.f,1.f);
+            return std::hypot(x-origin.x-t*dx, y-origin.y-t*dy);
+        }
+    } sea;
     std::vector<Haven> havens;
     std::vector<Pool> pools;
     std::vector<Wave> waves;
@@ -773,6 +790,10 @@ class Run {
     void swing(Enemy &enemy, float turn, float half, float reach, float wind, float lead = 0);
     void runScript(Enemy &enemy);
     void pickCast(Enemy &enemy);
+    float drift(Enemy &, Vec &);
+    float seaCast(Skill, Enemy &);
+    void seaTick(Enemy &);
+    void armTick(Enemy &);
     float perform(Skill skill, Enemy &enemy); // Returns how long it lasts.
     [[nodiscard]] float roll(float min, float max) { return std::uniform_real_distribution<float>(min, max)(brawl_); }
     [[nodiscard]] Vec ahead(float seconds) const; // Where the hero will be, walking on.

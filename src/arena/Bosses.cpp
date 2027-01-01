@@ -146,6 +146,7 @@ float Run::strikeClose(Enemy &e) {
 
 // The hero and the boss are locked in, so walls count, and running away for good does not.
 void Run::beginArena() {
+    sea = {};
     arena = {};
     if (bossRoom()) arena = {player.x, player.y - 130, 620};
 }
@@ -193,6 +194,10 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         cue({voice_ == Style::None ? Cue::Cast : Cue::Break, e.x, e.y, 1, 0, e.radius, -1, true});
         if (!chief(e)) cue({Cue::Roar, e.x, e.y});
         mark(e.x, e.y, 170, 1.5f, b.damage);
+        if (b.style == Style::Abyss) {
+            sea = {};
+            return 0;
+        }
         if (chief(e)) return 0;
         later(1.5f, [](Run &r, Enemy &self) { r.ring({self.x, self.y}, 22, r.roll(0, 1), 250, std::max(1.f, std::floor(r.bossOf(self).damage / 2))); });
         return 0;
@@ -239,7 +244,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
             const float haste = b.period / 2.7f * (1 - .12f * float(rage(e))) / climb().tempo;
             bossClock_ = time + roll(.25f, .75f) * haste;
         }
-        return e.speed * .35f;
+        return b.style == Style::Abyss ? 0.f : e.speed * .35f;
     }
     if (e.cast > 0 || e.charge > 0) {
         const bool rushing = e.cast <= 0;
@@ -260,6 +265,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
     }
     if (std::any_of(beams.begin(), beams.end(), [](auto &ray) { return !ray.pinned; })) return 0; // Its rays turn around it.
     if (rite_ <= 0 && (bossClock_ -= dt) <= 0) pickCast(e);
+    if (b.style == Style::Abyss) return drift(e, toward);
     if (b.rooted && e.wrath == 0) return 0;
     if (rite_ > 0) return 0;
     // Close a long gap continuously so dashing still buys a short respite.
@@ -292,7 +298,7 @@ void Run::pickCast(Enemy &e) {
     // Whoever comes near is met with steel, and now and then it comes near by itself.
     const float space = std::hypot(player.x - e.x, player.y - e.y);
     const bool stuck = b.rooted && e.wrath == 0;
-    if (b.style != Style::None && !fresh_ && space < reachOf(e) + (stuck ? 0.f : 150.f) && roll(0, 1) < (space < reachOf(e) ? .5f : .3f)) {
+    if (b.style != Style::None && b.style != Style::Abyss && !fresh_ && space < reachOf(e) + (stuck ? 0.f : 150.f) && roll(0, 1) < (space < reachOf(e) ? .5f : .3f)) {
         close_ = e.bodily = true;
         e.tell = e.tellSpan = .5f;
         cue({Cue::Tell, e.x, e.y, 1, 0, e.radius, -1, true, false, true});
@@ -327,6 +333,8 @@ float Run::perform(Skill skill, Enemy &e) {
     const Vec d{dx / gap, dy / gap}, me{e.x, e.y};
     auto warn = [&](float x, float y, float r, float delay = 0) { mark(x, y, r, warningTime_ + delay, hit); };
     switch (skill) {
+    case Skill::Arms: case Skill::Tide: case Skill::Maelstrom: case Skill::Trident: case Skill::Flood:
+        return seaCast(skill, e);
     case Skill::Fissure:
         for (int arm = -(wrath > 0); arm <= int(wrath > 0); ++arm)
             for (int i = 1; i <= 5; ++i) {
@@ -803,6 +811,7 @@ void Run::driveHelper(Enemy &e) {
         if (std::abs(x) > 4) e.faceLeft = x < 0;
     };
     switch (e.role) {
+    case Enemy::Tentacle: armTick(e); break;
     case Enemy::Leech: {
         const float x = lord->x - e.x, y = lord->y - e.y;
         if (std::hypot(x, y) < lord->radius + e.radius) { // It heals no more than the bar holds, and little in all.
@@ -874,9 +883,12 @@ bool Run::warded() const {
 void Run::tickHazards() {
     enemies.insert(enemies.end(), stones_.begin(), stones_.end());
     stones_.clear();
+    if (!sea.active(Skill::Arms))
+        std::erase_if(enemies, [](const Enemy &arm) { return arm.role == Enemy::Tentacle; });
     const Enemy *source = boss();
     if (!source) { // Nothing outlives the one who cast it, but for what already lies on the ground.
         std::erase_if(beams, [](auto &b) { return !b.pinned; });
+        sea = {};
         havens.clear();
         waves.clear();
         swings.clear();
@@ -894,6 +906,7 @@ void Run::tickHazards() {
         Enemy *lord = nullptr;
         for (auto &e : enemies)
             if (e.id == source->id) lord = &e;
+        if (bossOf(*lord).style == Style::Abyss) seaTick(*lord);
         const auto left = std::count_if(enemies.begin(), enemies.end(), [](auto &e) { return e.role == Enemy::Block && e.hp > 0; });
         if (frosted_ && left == 0) {
             frosted_ = false;

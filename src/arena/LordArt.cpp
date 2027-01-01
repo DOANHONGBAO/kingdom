@@ -25,6 +25,10 @@ Cell act(const Run &r, const Enemy &e) {
     if (e.cast > 0) return {Rushing, std::clamp(int(3 * (1 - e.cast / Run::rushCast)), 0, 2)};
     if (e.charge > 0) return {Rushing, 3 + int(e.age * 14) % 5};
     if (e.hop > 0) return {Blow, e.hop < .14f ? 5 : 4}; // Falls with the blow ready.
+    if (r.sea.active(Skill::Trident))
+        return {Blow, r.sea.age < .68f ? 4 : r.sea.age < 1.61f ? 6 : 7};
+    if (r.sea.active(Skill::Flood) || r.sea.active(Skill::Maelstrom))
+        return {Call, 3 + int(e.age*8)%2};
     if (e.guard > 0) return {Call, 3 + int(e.age * 6) % 2};
     if (e.tell > 0) { // The wind-up ends when the last sign shows, however long it holds the pose.
         const float k = (e.tellSpan - e.tell) / std::max(.1f, e.tellSpan - .25f);

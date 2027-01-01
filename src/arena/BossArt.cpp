@@ -1,5 +1,6 @@
 // What bosses put on the field, drawn by code: the closed arena, pools, waves, landing marks, helpers and the dark.
 #include "arena/Art.hpp"
+#include "SeaArt.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -11,6 +12,7 @@ Color hex(unsigned c) { return {(unsigned char)(c >> 16), (unsigned char)(c >> 8
 } // namespace
 
 void Art::bossGround(const Run &r, float t) const {
+    seaFloor(r,t);
     if (const auto &a = r.arena; a.radius > 0) { // Burning posts on a glowing line.
         DrawRing({a.x, a.y}, a.radius + 4, a.radius + 1700, 0, 360, 96, Fade(hex(0x120a1c), .5f));
         DrawRing({a.x, a.y}, a.radius, a.radius + 5, 0, 360, 96, Fade(hex(0xff6a4a), .75f + .2f * std::sin(t * 4)));
@@ -60,7 +62,8 @@ void Art::bossGround(const Run &r, float t) const {
 
 // Helpers without a sprite. True if this one is done.
 bool Art::helper(const Run &r, const Enemy &e, float t) const {
-    if (e.orbit >= 0) {
+    if (e.role == Enemy::Tentacle) seaArm(e,t);
+    else if (e.orbit >= 0) {
         const float glow = e.cooldown < .4f ? 1.f : .5f;
         DrawCircleGradient(int(e.x), int(e.y), e.radius * 2.2f, Fade(hex(0xffb347), glow), BLANK);
         DrawCircleV({e.x, e.y}, e.radius * .85f, hex(0x2b1838));
@@ -122,6 +125,7 @@ void Art::mood(const Enemy &e, float y, float h, float t) const {
 }
 
 void Art::bossSky(const Run &r, float t) const {
+    seaSpray(r,t);
     const Vec c = r.cameraCenter();
     if (r.gusty()) {
         const Vec w = r.wind();

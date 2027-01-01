@@ -88,3 +88,7 @@ Bản kiểm tra đầy đủ dùng `--boss-phases`. Video lấy một chiêu ho
 python tools/encode_boss_phases.py out/boss-video/phase-frames out/boss-video/Kingdom-All-Boss-Phases.mp4
 python tools/draw_boss_phase_board.py out/boss-video/art/cast out/boss-video/boss-phase-art.png
 ```
+
+### Nữ vương vực sâu
+
+`SeaArt.cpp` vẽ xúc tu, nước, gò và đinh ba trực tiếp bằng hình học pixel từ trạng thái `Run::sea`. `LordArt.cpp` chọn tư thế từ các khung hiện có. Tham khảo ý tưởng màu nước và giác hút từ một lượt miễn phí Higgsfield Muse Image 2.0. Toàn bộ hình trong trận được vẽ bằng mã và bộ hình Kingdom.

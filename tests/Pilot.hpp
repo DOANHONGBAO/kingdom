@@ -91,6 +91,14 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
         const float t = .1f * float(i), k = 1.2f - t * .8f;
         const float x = std::clamp(p.x + vx * t, r.left + p.radius, r.right - p.radius);
         const float y = std::clamp(p.y + vy * t, r.top + p.radius, r.bottom - p.radius);
+        const auto &sea = r.sea;
+        if (sea.active(Skill::Tide) && std::abs(y-sea.gap) > Run::Sea::gapHalf-12 &&
+            std::abs(x-sea.wall(t)) < 42) cost += 105*k;
+        if (sea.active(Skill::Trident)) {
+            if (sea.age+t < .78f && std::hypot(x-sea.tip.x,y-sea.tip.y)<78) cost += 65*k;
+            if (sea.age+t > 1.36f && sea.age < 1.62f && sea.spearDistance(x,y)<50) cost += 80*k;
+        }
+        if (sea.active(Skill::Maelstrom) && lord && std::hypot(x-lord->x,y-lord->y)<148) cost += 85*k;
         for (const auto &w : r.warnings) {
             const float in = w.radius + p.radius + 8 - std::hypot(x - w.x, y - w.y);
             if (in > 0 && std::abs(w.remaining - t) < .06f) cost += 100 * k;
@@ -131,7 +139,12 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
         }
     }
     const float x = p.x + vx * .6f, y = p.y + vy * .6f;
-    if (!r.havens.empty()) {
+    if (r.sea.active(Skill::Flood)) {
+        float best = 1e9f;
+        for (int j=std::min(2,r.sea.sunk()+1);j<3;++j)
+            best = std::min(best,std::hypot(x-r.sea.sites[j].x,y-r.sea.sites[j].y));
+        cost += std::max(0.f,best-58)*.85f;
+    } else if (!r.havens.empty()) {
         float best = 1e9f;
         for (const auto &h : r.havens)
             best = std::min(best, std::max(0.f, std::hypot(x - h.x, y - h.y) - h.radius * .7f));
@@ -140,7 +153,7 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
         // Stay within reach of a stone, or else of the boss.
         float tx = p.x, ty = p.y, near = 1e9f;
         for (const auto &e : r.enemies)
-            if (e.ward && std::hypot(e.x - p.x, e.y - p.y) < near) {
+            if ((e.ward || e.role == Enemy::Tentacle) && std::hypot(e.x - p.x, e.y - p.y) < near) {
                 near = std::hypot(e.x - p.x, e.y - p.y);
                 tx = e.x;
                 ty = e.y;
