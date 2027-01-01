@@ -127,7 +127,7 @@ void Art::seaSpray(const Run &r,float t) const {
         const auto [tex,n]=images.at(name);
         const float w=float(tex.width)/n,h=float(tex.height);
         const float turn=std::atan2(shot.vy,shot.vx)+(eel ? std::atan2(Run::flight(shot.style,shot.age).y,std::hypot(shot.vx,shot.vy)) : 0);
-        const float z=shot.water==Water::Drop ? .55f : 1.f;
+        const float z=shot.water==Water::Drop ? .55f : eel ? 1.4f : 1.f;
         DrawTexturePro(tex,{w*(frame%n),0,w,h},{x,y,w*z,h*z},{w*z/2,h*z/2},turn*RAD2DEG,WHITE);
     }
     if (s.active(Skill::Trident) && has("seaspear")) {
