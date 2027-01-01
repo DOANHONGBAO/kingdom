@@ -872,6 +872,34 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
     screenshot("eclipse-pause.png");
     view.showPause(false);
     r.menu();
+    // What players see while stages, modes and heroes are shut. The locks are set here, not read, so lifting them breaks nothing.
+    const Progress whole = r.progress;
+    const Save deck = save;
+    r.locks = {4, 0x78, 15};
+    r.progress.eclipse = 0;
+    r.progress.stage = 2;
+    r.progress.bestRoom = 1;
+    save.room = 2;
+    save.waiting = Phase::Menu;
+    for (const int stage : {2, 5}) {
+        r.progress.stage = stage;
+        view.showTitle(true);
+        screenshot(TextFormat("locks-title%d.png", stage));
+        if (stage == 5) {
+            view.showConfirm(true);
+            screenshot("locks-anew.png");
+            view.showConfirm(false);
+        }
+        view.showTitle(false);
+        screenshot(TextFormat("locks-hall%d.png", stage));
+    }
+    view.showHeroes(true, 4);
+    screenshot("locks-heroes.png");
+    view.showHeroes(false);
+    r.locks = {};
+    r.progress = whole;
+    save = deck;
+    view.showTitle(true);
     fs::remove(view.boardFile());
     fs::remove(save.file);
     fs::remove(save.file.parent_path() / (save.file.stem().string() + "-settings.json"));
@@ -1450,7 +1478,7 @@ struct Page {
     Views view;
     Jukebox music{"/data/music.json", "/assets_cc0/music"};
     Sounds sounds{"/assets_custom/sfx"};
-    Page() : save(at("/saves/arena.json")), view(run, art, save, !save.read(run)) {
+    Page() : save(at("/saves/arena.json")), view(run, art, save, (run.applyLocks(), !save.read(run))) {
         art.fx.load("/assets_custom/fx/fx.png");
         view.attachSounds(sounds);
         web::askName(true);
@@ -1536,6 +1564,7 @@ int main(int argc, char **argv) try {
     save.file = test ? fs::temp_directory_path() /
                            ("kingdom-arena-" + std::to_string(std::random_device{}()) + ".json")
                      : base / "saves/arena.json";
+    if (!test) r.applyLocks();
     Views view(r, art, save, !test && !save.read(r));
     auto list = base / "data/music.json";
     if (!fs::is_regular_file(list)) list = source / "data/music.json";

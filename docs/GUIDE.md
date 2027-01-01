@@ -122,6 +122,10 @@ Chỉ ghi tiến độ khi thắng phòng. Bạn giữ tiến độ qua các chi
 | 2 | Chân chì, tốc chạy giảm 12% | Cổ vật vĩnh viễn chưa sở hữu, hoặc một lính Vàng nếu đã đủ bộ |
 | 3 | Dư ảnh, hồi lướt lâu hơn 30% | Một lính Vàng cùng hệ với anh hùng |
 
+## Đang tạm khóa
+
+Ải 5 và 6, mọi chế độ trong **Thử thách** và bốn anh hùng phải mở bằng xu đang được chỉnh lại nên tạm khóa. Tiến trình, xu và anh hùng đã mở vẫn được giữ. Xem [quy định khóa tạm](GAME_RULES.md#5d-khóa-tạm-nội-dung-chưa-chỉnh).
+
 ## Cấp độ Nhật thực và các thử thách
 
 Chọn **Thử thách** ở màn hình đầu, hoặc nhấn C ở đại sảnh.

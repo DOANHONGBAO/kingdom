@@ -252,6 +252,19 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | R5 | Kỷ lục lưu ở máy này: năm lượt nhanh nhất, năm lượt trụ lâu nhất, và điểm cao nhất của từng ngày. Lượt bắt đầu trước nửa đêm tính cho ngày bắt đầu. Về sảnh giữa lượt vô tận hoặc thử thách ngày vẫn được tính. | Trang, chi tiết là đề xuất |
 | R6 | Điểm ngày: quái 10, tinh anh 150, boss 2.000, mỗi giây trụ được 5. | Đề xuất |
 
+## 5d. Khóa tạm nội dung chưa chỉnh
+
+Mục `locks` của `data/arena.json`. Đây là khóa tạm: mở dần bằng cách tăng `stages` (ải cuối được chơi), bỏ số của tướng khỏi `heroes` hoặc bỏ tên chế độ khỏi `modes`.
+
+| Mã | Quy định | Nguồn |
+|---|---|---|
+| K1 | Chỉ chơi được ải 1 đến 4, ba anh hùng có sẵn và chiến dịch thường. Khóa chỉ áp dụng khi chơi thật, các bài kiểm thử vẫn chạy toàn bộ nội dung. | Trang |
+| K2 | Anh hùng ngoài ba người đầu không mở khóa được và không chọn được, kể cả khi đã mở từ trước. Lượt mở khóa và xu vẫn được giữ. | Trang, phần giữ lại là đề xuất |
+| K3 | Đấu boss, vô tận, thử thách ngày và các bậc Nhật thực bị khóa. Kỷ lục và bậc đã mở vẫn được giữ. | Trang, phần giữ lại là đề xuất |
+| K4 | Lượt đang chơi dở với anh hùng bị khóa được chơi tiếp tới hết ải 4. Lượt mới phải chọn anh hùng đang mở. | Đề xuất |
+| K5 | Lượt đang ở ải bị khóa thì chờ nguyên vẹn tới khi ải mở lại. Bắt đầu lượt mới lúc đó không tính là bỏ cuộc: chỉ mất thẻ, cấp và vị trí, còn cây kỹ năng, cổ vật và đá tiến hóa được giữ. | Đề xuất |
+| K6 | Hạ boss ải 4 và nhận cổ vật xong thì về đại sảnh chờ ải 5. Đá tiến hóa vẫn cần thắng đủ sáu ải nên tạm thời chưa nhận được. | Đề xuất |
+
 ## 6. Giới hạn để máy không quá tải
 
 | Mã | Quy định | Nguồn |

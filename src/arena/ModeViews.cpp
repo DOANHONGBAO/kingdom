@@ -33,7 +33,7 @@ int Views::today() {
 void Views::showTrials(bool on, int tab) {
     trialsOpen = on;
     trialTab = tab;
-    trialHero = r.hero;
+    trialHero = r.heroOpen(r.hero) ? r.hero : Save{}.hero;
     trialWeapon = std::max(1, int(r.weapon));
     eclipseLevel = r.progress.eclipseOpen;
 }
@@ -90,7 +90,7 @@ void Views::trials() {
         const Color tint = tabs[i].tint;
         skin::frame(b, on ? tint : dim, on ? ColorLerp(ink, tint, .3f) : rgb(0x26243a), on ? ColorLerp(ink, tint, .14f) : ink, false);
         text(tabs[i].name, b.x + 22, b.y + 34, 21, on ? paper : soft, 0);
-        text(tabs[i].note, b.x + 22, b.y + 62, 16, soft, 0);
+        text(r.modeShut(Mode(i)) ? "Tạm khóa" : tabs[i].note, b.x + 22, b.y + 62, 16, soft, 0);
         const Result *day = board.day(today());
         const std::string best = i == 0   ? "Đã mở bậc " + num(r.progress.eclipseOpen) + "/" + num(lawCount)
                                  : i == 1 ? (board.rush.empty() ? "" : "Kỷ lục  " + tenths(board.rush[0].time))
@@ -127,7 +127,7 @@ void Views::trials() {
                                 num(eclipseLevel) + " xu."
                           : "Chiến dịch gốc, chưa có luật thêm.",
              mid, 536, 18, mint);
-        const bool going = underway();
+        const bool going = underway() && !r.stageShut();
         text(going ? "Bắt đầu là bỏ cuộc ở ải " + num(r.progress.stage) + ". " + forfeits()
                    : "Cây kỹ năng, cổ vật và đá tiến hóa đi theo bạn sang lượt mới.",
              mid, 566, 17, going ? blood : soft);
@@ -193,12 +193,13 @@ void Views::trials() {
             text(fixed ? num(e.tries) + " lượt" : trialTab == 1 ? dayName(e.date) : num(e.waves) + " đêm  ·  " + dayName(e.date), left + 556, at, 16, soft, 2);
         }
     }
-    go |= button({610, 626, 372, 56}, label, true);
+    const bool shut = r.modeShut(Mode(trialTab));
+    go |= button({610, 626, 372, 56}, shut ? "Tạm khóa" : label, true, !shut);
     if (button({44, 626, 290, 56}, "Trở lại   ·   Esc") || IsKeyPressed(KEY_ESCAPE)) {
         trialsOpen = false;
         return;
     }
-    if (!go) return;
+    if (!go || shut) return;
     if (trialTab == 0) {
         trialsOpen = false;
         beginAnew(eclipseLevel);

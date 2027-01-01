@@ -157,7 +157,7 @@ void Views::heroes() {
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .9f));
     text("CHỌN ANH HÙNG", 640, 52, 38, gold);
     const bool bound = !renewing && save.underway(r.progress); // One hero sees a campaign through.
-    text(bound ? r.title() + " đi cùng bạn tới hết chiến dịch. Ở đây chỉ xem và mở khóa anh hùng khác."
+    text(bound ? r.title() + " đi cùng bạn tới hết chiến dịch. Ở đây chỉ xem" + (r.locks.heroes ? "" : " và mở khóa") + " anh hùng khác."
                : "Chọn một anh hùng cho cả chiến dịch. Lính nhận khi lên cấp sẽ đi theo, tối đa " + num(r.maxSoldiers) + ".",
          640, 90, 19, bound ? gold : soft);
     struct Profile {
@@ -198,11 +198,13 @@ void Views::heroes() {
         art.hero(i, false, {x, 218}, 2, on ? 1 : 0, int(time * (on ? 10 : 6)) % (on ? 8 : 6), false);
         if (!open) {
             DrawRectangleRec({b.x + 4, b.y + 4, b.width - 8, 130}, Fade(ink, .62f));
-            DrawRing({x, 180}, 9, 14, 180, 360, 20, soft);
-            DrawRectangleRec({x - 17, 181, 34, 27}, soft);
-            DrawRectangleRec({x - 3, 190, 6, 10}, ink);
-            text(num(r.heroPrice(i)) + " xu", x - 10, 226, 19, r.progress.points >= r.heroPrice(i) ? gold : soft);
-            art.coin({x + 28, 226}, 2);
+            skin::padlock(x, 180, soft);
+            if (r.heroShut(i))
+                text("Tạm khóa", x, 226, 19, soft);
+            else {
+                text(num(r.heroPrice(i)) + " xu", x - 10, 226, 19, r.progress.points >= r.heroPrice(i) ? gold : soft);
+                art.coin({x + 28, 226}, 2);
+            }
         }
         text(r.catalog[Run::heroCard(i)].name, x, 266, 15, on ? gold : open ? paper : soft);
         text(num(i + 1), b.x + 14, b.y + 17, 15, on ? gold : soft);
@@ -226,7 +228,7 @@ void Views::heroes() {
     const bool strike = beat < .36f;
     // Pointing at a form or at the special item shows it in full.
     const int forms = int(r.evolveAt.size()), item = r.shapeCard(viewed);
-    const bool special = r.shapeOf(item) >= 0, owned = special && r.ownsShape(viewed) && !(renewing && underway()); // Giving up costs it.
+    const bool special = r.shapeOf(item) >= 0, owned = special && r.ownsShape(viewed) && !(renewing && underway() && !r.stageShut()); // Giving up costs it.
     const Rectangle pocket{236, 324, 46, 46};
     const bool overItem = special && CheckCollisionPointRec(mouse, pocket);
     int shown = overItem ? Art::shapeLook : 0;
@@ -297,6 +299,11 @@ void Views::heroes() {
             if (IsKeyPressed(KEY_ESCAPE) || button({44, 640, 230, 54}, "Quay lại   ·   Esc")) eyed = -1;
             return;
         }
+        if (r.heroShut(eyed)) {
+            text(std::string("Anh hùng này đang được chỉnh lại nên tạm khóa.") + (r.heroOwned(eyed) ? " Lượt mở khóa của bạn vẫn được giữ." : ""), 660, 667, 20, gold);
+            if (IsKeyPressed(KEY_ESCAPE) || button({44, 640, 230, 54}, "Quay lại   ·   Esc")) eyed = -1;
+            return;
+        }
         const int cost = r.heroPrice(eyed), missing = cost - r.progress.points;
         const bool pressed = button({434, 640, 412, 54}, cost == 0 ? "Nhận miễn phí   ·   Enter" : missing > 0 ? "Còn thiếu " + num(missing) + " xu" : "Mở khóa   ·   " + num(cost) + " xu   ·   Enter", true, missing <= 0);
         text("Hạ boss và vượt phòng để nhận xu.", 862, 667, 17, soft, 0);
@@ -319,7 +326,7 @@ void Views::heroes() {
             saveNow();
     } else if (IsKeyPressed(KEY_ESCAPE)) {
         choosing = false;
-        if (renewing) save.setHero(r, priorHero, true);
+        if (renewing && r.setHero(priorHero, true)) save.hero = priorHero;
         renewing = false;
         saveNow();
     }

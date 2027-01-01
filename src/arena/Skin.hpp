@@ -48,6 +48,11 @@ inline void disc(float cx, float cy, float rx, float ry, Color c, int p = 4) {
         if (half) cell(x - half * p, y + j * p - p / 2, 2 * half * p, p, c);
     }
 }
+inline void padlock(float x, float y, Color c) {
+    DrawRing({x, y}, 9, 14, 180, 360, 20, c);
+    DrawRectangleRec({x - 17, y + 1, 34, 27}, c);
+    DrawRectangleRec({x - 3, y + 10, 6, 10}, outline);
+}
 // Light in three flat steps instead of a blurred halo.
 inline void glow(float x, float y, float r, Color c) {
     for (float k : {1.f, .74f, .48f})

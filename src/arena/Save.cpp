@@ -194,10 +194,11 @@ bool Save::parse(Run &r) try {
     if (!priced && r.heroCost[tmp.hero]) p.heroes.push_back(tmp.hero);
     const Progress before = r.progress;
     if (!r.restore(p)) return false;
-    if (!r.setHero(tmp.hero)) {
+    if (!r.setHero(tmp.hero, true)) {
         r.progress = before;
         return false;
     }
+    if (!r.heroOpen(tmp.hero) && !tmp.underway(p)) r.setHero(tmp.hero = Save{}.hero); // Shut, and not needed to go on.
     r.weapon = Weapon(weapon);
     *this = std::move(tmp);
     return true;
@@ -206,7 +207,7 @@ bool Save::parse(Run &r) try {
 }
 
 void Save::enter(Run &r) {
-    r.setHero(hero);
+    r.setHero(hero, true);
     r.spells = spells; // Before resume(), which notes what the hero carries into the room.
     r.locked = locked;
     r.lockedStar = lockedStar;
@@ -229,10 +230,11 @@ bool Save::finished(const Progress &p) const {
     return p.stage >= 3 && p.bestRoom == Run::lastRoom - 1 && room == 1 && picks.empty() && waiting == Phase::Menu;
 }
 void Save::restart(Run &r, int eclipse, bool forfeit) {
-    if (!r.newCampaign(eclipse, forfeit || underway(r.progress))) return;
+    if (!r.newCampaign(eclipse, (forfeit || underway(r.progress)) && !r.stageShut())) return;
     // Everything but the hero and the file belongs to the old campaign, later fields included.
     Save next;
-    next.hero = hero;
+    if (r.heroOpen(hero)) next.hero = hero;
+    else r.setHero(next.hero); // Shut for now.
     next.file = file;
     *this = std::move(next);
 }

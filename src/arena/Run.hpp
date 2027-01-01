@@ -582,6 +582,17 @@ class Run {
     std::string news;       // Latest announcement, shown while newsTime lasts.
     float newsTime{};
 
+    // What players cannot reach for now, from "locks" in arena.json. Only the real game applies it: tests see everything.
+    struct Locks {
+        int stages{stageCount};   // The last stage that can be played.
+        unsigned heroes{}, modes{}; // One bit each. Mode::Campaign stands for its eclipse levels.
+    };
+    Locks locks;
+    void applyLocks() { locks = plannedLocks_; }
+    [[nodiscard]] bool heroShut(int id) const { return locks.heroes >> id & 1; }
+    [[nodiscard]] bool modeShut(Mode m) const { return locks.modes >> int(m) & 1; }
+    [[nodiscard]] bool stageShut() const { return !trial() && progress.stage > locks.stages; } // The campaign waits here.
+
     // Modes.cpp. A trial borrows the run, and menu() hands the campaign back.
     Mode mode{};
     unsigned laws{}; // One bit per Law that holds in this room.
@@ -631,8 +642,11 @@ class Run {
     bool restore(const Progress &saved);        // Menu only.
     bool resume(const std::vector<Pick> &picks, int atRoom); // Start a room with the saved deck.
     bool start();           // Menu -> room 1 with the current deck, or Lost -> retry current room.
-    bool setHero(int id);   // Menu only, unlocked heroes only. Copies already collected follow the new hero.
-    [[nodiscard]] bool heroOpen(int id) const;
+    // Menu only, open heroes only. A campaign already under way keeps its hero, even one shut since.
+    // Copies already collected follow the new hero.
+    bool setHero(int id, bool bound = false);
+    [[nodiscard]] bool heroOwned(int id) const; // Free, or unlocked before.
+    [[nodiscard]] bool heroOpen(int id) const;  // Owned and not shut for now.
     bool unlockHero(int id); // Menu only. Completed goals waive the usual price.
     [[nodiscard]] int heroPrice(int id) const;
     [[nodiscard]] bool ready(int index) const;
@@ -797,6 +811,8 @@ class Run {
     std::mt19937 rng_;
     int ticks_{}, limit_{}, nextId_{}, maxEnemies_{};
     float shotClock_{}, spawnClock_{}, bossClock_{}, regen_{}, haste_{1};
+    void readLocks(const nlohmann::json &cfg);
+    Locks plannedLocks_;
     float spawnPeriod_{}, shotSpeed_{}, hostileSpeed_{}, dashTime_{}, dashSpeed_{}, immunity_{};
     float threat_{}, waveGrowth_{}, shotRadius_{}, shotLife_{}, minSpawnPeriod_{};
     float warningTime_{}, dashBase_{};

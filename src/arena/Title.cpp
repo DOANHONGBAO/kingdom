@@ -86,6 +86,7 @@ void Views::beginAnew(int eclipse) {
     newEclipse = eclipse;
     confirming = false;
     priorHero = r.hero;
+    if (!r.heroOpen(r.hero)) save.setHero(r, Save{}.hero, true); // Shut for now, so a new run needs another.
     renewing = choosing = launching = true;
 }
 
@@ -99,14 +100,15 @@ void Views::title() {
 
     const auto &p = r.progress;
     // Leaving before the first room is cleared leaves the save as good as new, but the run was begun.
-    const bool going = underway();
+    const bool going = underway(), stuck = r.stageShut(), trialsOff = trialsShut();
     struct Item {
         std::string label, note;
         bool enabled;
     };
     const std::array<Item, 6> items{{
         {"Tiếp tục",
-         going ? "Ải " + num(p.stage) +
+         stuck   ? "Ải " + num(p.stage) + " đang tạm khóa"
+         : going ? "Ải " + num(p.stage) +
                      (save.waiting == Phase::Artifacts ? "  ·  Rương cổ vật"
                       : save.waiting != Phase::Menu    ? "  ·  Rương vòng " + num(save.room)
                       : save.room == Run::lastRoom                 ? "  ·  Boss chính"
@@ -114,9 +116,9 @@ void Views::title() {
                                                        : (save.field.empty() ? "  ·  Phòng " : "  ·  Đánh dở phòng ") + num(save.room))
          : save.finished(p) ? "Đã khải hoàn"
                             : "Chưa có lượt chơi",
-         going},
-        {"Bắt đầu mới", p.eclipseOpen ? "Chọn bậc Nhật thực" : "", true},
-        {"Thử thách", "Boss, vô tận, mỗi ngày", true},
+         going && !stuck},
+        {"Bắt đầu mới", p.eclipseOpen && !r.modeShut(Mode::Campaign) ? "Chọn bậc Nhật thực" : "", true},
+        {"Thử thách", trialsOff ? "Tạm khóa" : "Boss, vô tận, mỗi ngày", !trialsOff},
         {"Cây nâng cấp", treeLabel(), true},
         {"Cài đặt", "", true},
         {"Thoát", "", true},
@@ -128,7 +130,7 @@ void Views::title() {
                          : IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W) ? count - 1
                                                                        : 0;
         cursor = (cursor + step) % count;
-        if (!items[cursor].enabled) cursor = (cursor + (step ? step : 1)) % count;
+        while (!items[cursor].enabled) cursor = (cursor + (step ? step : 1)) % count;
         if (IsKeyPressed(KEY_ENTER)) pressed = cursor;
         if (IsKeyPressed(KEY_K)) pressed = 3;
     }
@@ -161,7 +163,7 @@ void Views::title() {
         else enterRun();
     }
     if (pressed == 1) {
-        if (p.eclipseOpen)
+        if (p.eclipseOpen && !r.modeShut(Mode::Campaign))
             showTrials(true); // Pick a level, which also warns about the campaign under way.
         else if (going)
             confirming = true;
@@ -177,9 +179,15 @@ void Views::title() {
     DrawRectangle(0, 0, 1280, 720, Fade(shadow, .72f));
     panel({330, 226, 620, 268}, gold, ink);
     text("BẮT ĐẦU CHIẾN DỊCH MỚI?", 640, 276, 30, gold);
-    text("Như vậy là bỏ cuộc lượt đang chơi ở ải " + num(p.stage) + ".", 640, 314, 19, paper);
-    text(forfeits(), 640, 342, 18, rgb(0xff7768));
-    text("Xu, anh hùng đã mở và kỷ lục vẫn được giữ.", 640, 370, 18, soft);
+    if (stuck) {
+        text("Lượt đang chờ ở ải " + num(p.stage) + " sẽ kết thúc, bộ lính và cấp sẽ mất.", 640, 314, 19, paper);
+        text("Muốn chơi tiếp lượt đó thì chờ ải " + num(p.stage) + " mở lại.", 640, 342, 18, rgb(0xffcc67));
+        text("Cây kỹ năng, cổ vật, đá tiến hóa, xu và anh hùng vẫn được giữ.", 640, 370, 18, soft);
+    } else {
+        text("Như vậy là bỏ cuộc lượt đang chơi ở ải " + num(p.stage) + ".", 640, 314, 19, paper);
+        text(forfeits(), 640, 342, 18, rgb(0xff7768));
+        text("Xu, anh hùng đã mở và kỷ lục vẫn được giữ.", 640, 370, 18, soft);
+    }
     // Enter opened this question, so here it is the safe answer.
     if (button({390, 406, 240, 56}, "Bắt đầu mới   ·   X") || IsKeyPressed(KEY_X))
         beginAnew();

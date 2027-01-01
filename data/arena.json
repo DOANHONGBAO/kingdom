@@ -1,5 +1,6 @@
 {
   "room_seconds": 300,
+  "locks": { "stages": 4, "heroes": [3, 4, 5, 6], "modes": ["eclipse", "rush", "endless", "daily"] },
   "world": {
     "width": 6400, "height": 3840, "spawn_margin": 34,
     "recycle_range": 1040, "boss_pursuit_range": 305

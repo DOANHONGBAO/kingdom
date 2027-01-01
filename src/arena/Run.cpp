@@ -265,6 +265,23 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         catalog.push_back(std::move(c));
     }
     readModes(cfg);
+    readLocks(cfg);
+}
+
+void Run::readLocks(const Json &cfg) {
+    if (!cfg.contains("locks")) return;
+    const auto &l = cfg.at("locks");
+    plannedLocks_.stages = integer(l, "stages", stageCount);
+    for (const int id : l.at("heroes").get<std::vector<int>>()) {
+        if (id < 0 || id >= heroCount || !heroCost[id]) throw std::runtime_error("Only heroes with a price can be locked");
+        plannedLocks_.heroes |= 1u << id;
+    }
+    static constexpr std::array names{"eclipse", "rush", "endless", "daily"}; // In the order of Mode.
+    for (const auto &name : l.at("modes").get<std::vector<std::string>>()) {
+        const auto at = std::find(names.begin(), names.end(), name);
+        if (at == names.end()) throw std::runtime_error("Unknown mode in locks");
+        plannedLocks_.modes |= 1u << (at - names.begin());
+    }
 }
 
 bool Run::restore(const Progress &saved) {
@@ -340,7 +357,7 @@ void Run::menu() {
 
 bool Run::newCampaign(int eclipse, bool forfeit) {
     if (phase != Phase::Menu || eclipse < 0 || eclipse > progress.eclipseOpen) return false;
-    progress.eclipse = eclipse;
+    progress.eclipse = modeShut(Mode::Campaign) ? 0 : eclipse;
     progress.stage = 1;
     progress.curses = 0;
     progress.bestRoom = 0;
@@ -356,7 +373,7 @@ bool Run::newCampaign(int eclipse, bool forfeit) {
 }
 
 bool Run::start() {
-    if (phase != Phase::Menu && phase != Phase::Lost) return false;
+    if ((phase != Phase::Menu && phase != Phase::Lost) || stageShut()) return false;
     if (trial()) {
         beginTrial(); // A trial starts over from its first room.
         return true;
@@ -370,7 +387,7 @@ bool Run::start() {
 }
 
 bool Run::resume(const std::vector<Pick> &picks, int atRoom) {
-    if (phase != Phase::Menu || atRoom < 1 || atRoom > progress.bestRoom + 1 || picks.size() > maxPicks)
+    if (phase != Phase::Menu || stageShut() || atRoom < 1 || atRoom > progress.bestRoom + 1 || picks.size() > maxPicks)
         return false;
     for (const Pick &p : picks)
         if (!troop(p.card) || p.star < 1 || p.star > 4) return false;
@@ -481,18 +498,20 @@ std::string Run::filled(int card, bool evolved, float value) const {
     return out;
 }
 
-bool Run::setHero(int id) {
-    if (phase != Phase::Menu || !heroOpen(id)) return false;
+bool Run::setHero(int id, bool bound) {
+    if (phase != Phase::Menu || !(bound ? heroOwned(id) : heroOpen(id))) return false;
     hero = id;
     return true;
 }
 
-bool Run::heroOpen(int id) const {
+bool Run::heroOpen(int id) const { return heroOwned(id) && !heroShut(id); }
+
+bool Run::heroOwned(int id) const {
     return id >= 0 && id < heroCount && (!heroCost[id] || owns(progress.heroes, id));
 }
 
 bool Run::unlockHero(int id) {
-    if (phase != Phase::Menu || id < 0 || id >= heroCount || heroOpen(id)) return false;
+    if (phase != Phase::Menu || id < 0 || id >= heroCount || heroOwned(id) || heroShut(id)) return false;
     const int price = heroPrice(id);
     if (progress.points < price) return false;
     progress.points -= price;

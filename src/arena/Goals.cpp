@@ -26,7 +26,7 @@ bool Run::ready(int i) const {
 
 int Run::pending() const {
     int total = 0;
-    for (int i = 0; i < int(goals.size()); ++i) total += ready(i);
+    for (int i = 0; i < int(goals.size()); ++i) total += ready(i) && !(goals[i].prize == Prize::Hero && heroShut(goals[i].item) && !heroOwned(goals[i].item));
     return total;
 }
 
@@ -39,7 +39,7 @@ int Run::heroPrice(int id) const {
 bool Run::claim(int i) {
     if (phase != Phase::Menu || !ready(i)) return false;
     const auto &g = goals[i];
-    if (g.prize == Prize::Hero && !heroOpen(g.item)) return unlockHero(g.item);
+    if (g.prize == Prize::Hero && !heroOwned(g.item)) return unlockHero(g.item);
     if (g.prize == Prize::Style)
         progress.style = g.item;
     else if (g.prize == Prize::Artifact && !count(g.item))

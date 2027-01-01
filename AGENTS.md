@@ -63,6 +63,7 @@ Trên máy phát triển ban đầu, nếu CMake và Ninja nằm trong `build/to
 | Sáu lính mới, khiên binh hút quái | [Recruits.cpp](src/arena/Recruits.cpp): `Run::taunt` chọn quái và nện khi hết giờ, `Enemy::lure` và `bait` lái quái trong `updateEnemies`. Chỉ số lính ở cuối mỗi dòng trong `cards`. |
 | Lính đi theo, đứng bắn, chỗ đứng | `Run::station`, `march`, `guard`, `updateSquad` và `placeSquad` trong `Run.cpp` |
 | Mở khóa anh hùng | `cost` trong `heroes` của JSON, `Run::heroOpen`, `Run::unlockHero`, lưu ở `heroes` trong `saves/arena.json`. Test muốn dùng anh hùng 3–6 phải đặt `progress.heroes` trước `setHero`. |
+| Khóa tạm ải, tướng, chế độ chưa chỉnh | Mục `locks` của [data/arena.json](data/arena.json): `stages` là ải cuối được chơi, `heroes` và `modes` là những gì đang khóa. Chỉ bản chơi thật gọi `Run::applyLocks`, test và `--capture` thấy toàn bộ. Luật K1–K6 ở [GAME_RULES.md](docs/GAME_RULES.md). |
 | Tốc độ x1, x2, x3 | `Views::setSpeed`, lưu trong `Settings`. Chỉ đổi số bước mô phỏng mỗi khung hình. |
 | Túi đồ | [Bag.cpp](src/arena/Bag.cpp). Hệ của tướng và lính nối vào qua `elementOf` trong [Bag.hpp](src/arena/Bag.hpp). |
 | Lịch sử các lượt chơi | [History.cpp](src/arena/History.cpp) tự theo dõi `Run` qua `follow`, màn hình ở [HistoryViews.cpp](src/arena/HistoryViews.cpp), lưu ở `saves/arena-history.json`. Chỉ đọc mô phỏng, không đổi luật. |

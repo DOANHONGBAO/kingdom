@@ -2011,6 +2011,79 @@ void foes(const std::filesystem::path &data) {
     run.menu();
 }
 
+// What is shut for now, see "locks" in arena.json. The values here are the test's own, so lifting a lock breaks nothing.
+void locks() {
+    Run::Locks some;
+    some.stages = 4;
+    some.heroes = 1u << 3 | 1u << 4 | 1u << 5 | 1u << 6;
+    some.modes = 15;
+    Run r(data, 1);
+    rule(r.locks.stages == stageCount && !r.locks.heroes && !r.locks.modes, "K1 nothing is shut before the game asks for it");
+    r.applyLocks(); // The file itself is read.
+    r.locks = some;
+    r.progress.points = 20;
+    r.progress.heroes = {4};
+    r.progress.eclipseOpen = 3;
+    rule(!r.unlockHero(6) && r.progress.points == 20 && !r.setHero(4) && r.setHero(2), "K2 a shut hero costs nothing and cannot be chosen");
+    for (Mode m : {Mode::Rush, Mode::Endless, Mode::Daily})
+        rule(!r.enter(m, 1, 20270101) && !r.trial(), "K3 a shut mode does not start");
+    rule(r.newCampaign(3) && r.progress.eclipse == 0 && r.progress.eclipseOpen == 3, "K3 a shut eclipse level is not played, and stays won");
+
+    // A campaign of a hero shut since goes on. The next one needs another hero.
+    Save save, back;
+    save.file = back.file = folder / "save.json";
+    auto stored = [&](int stage, int bestRoom) {
+        Run full(data, 2);
+        full.progress.heroes = {4};
+        full.progress.points = 7;
+        full.progress.stones[4] = 2;
+        full.progress.merits = 9;
+        full.progress.artifacts = {9};
+        full.progress.stage = stage;
+        full.progress.bestRoom = bestRoom;
+        full.setHero(4);
+        save = {};
+        save.file = back.file;
+        save.hero = 4;
+        save.picks = {{3, 2}, {4, 3}};
+        save.room = bestRoom + 1;
+        return save.write(full);
+    };
+    auto kept = [](const Run &x) {
+        return x.progress.points == 7 && x.progress.stones[4] == 2 && x.progress.merits == 9 && x.progress.artifacts.size() == 1 && x.heroOwned(4);
+    };
+    Run on(data, 3);
+    on.locks = some;
+    rule(stored(4, 1) && back.read(on) && on.hero == 4 && kept(on) && !on.stageShut(), "K4 a campaign of a shut hero loads");
+    back.enter(on);
+    rule(on.phase == Phase::Playing && on.room == 2 && on.hero == 4 && on.cards.size() == 2, "K4 and goes on");
+    on.menu();
+    back.restart(on);
+    rule(back.hero == 1 && on.hero == 1 && !on.progress.stones[4] && on.heroOwned(4), "K4 giving it up costs the usual, and the next hero is an open one");
+
+    // A campaign at a shut stage waits, in full, and is not given up by starting over.
+    Run far(data, 4), later(data, 5);
+    far.locks = some;
+    rule(stored(5, 1) && back.read(far) && far.stageShut() && kept(far) && back.picks.size() == 2, "K5 a campaign at a shut stage loads");
+    back.enter(far);
+    rule(far.phase == Phase::Menu && !far.start(), "K5 it cannot go on for now");
+    rule(back.write(far) && back.read(later) && later.progress.stage == 5 && later.hero == 4 && back.picks.size() == 2 && back.room == 2 && !later.stageShut(),
+         "K5 it is all there once the stage opens");
+    rule(back.read(far), "K5 read again");
+    back.restart(far);
+    rule(far.progress.stage == 1 && back.hero == 1 && kept(far) && back.picks.empty(), "K5 starting over keeps the tree, the stones and the artifacts");
+
+    // The boss of the last open stage leads to the hall, where the next stage is shut.
+    Run last(data, 6);
+    last.locks = some;
+    last.progress.stage = 4;
+    last.progress.bestRoom = 2;
+    last.resume({}, 3);
+    last.phase = Phase::Artifacts;
+    last.choices = {9, 10, 11};
+    rule(last.choose(0) && last.phase == Phase::Menu && last.progress.stage == 5 && last.stageShut() && !last.start(), "K6 after the last open stage the campaign waits");
+}
+
 int main(int argc, char **argv) try {
     if (argc != 2) throw std::runtime_error("Usage: rules_tests <dataDir>");
     data = argv[1];
@@ -2033,6 +2106,7 @@ int main(int argc, char **argv) try {
     spells();
     crowd();
     evolution();
+    locks();
     recruits(data);
     calls(data);
     foes(data);

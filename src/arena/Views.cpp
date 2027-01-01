@@ -158,6 +158,16 @@ bool Views::button(Rectangle b, const std::string &label, bool primary, bool ena
 }
 std::string Views::treeLabel() const { return num(r.budget()) + (r.bossTree ? " lượt nâng" : " xu"); }
 bool Views::underway() const { return !save.finished(r.progress) && (!save.untouched(r.progress) || history.going()); }
+bool Views::trialsShut() const {
+    for (Mode m : {Mode::Campaign, Mode::Rush, Mode::Endless, Mode::Daily})
+        if (!r.modeShut(m)) return false;
+    return true;
+}
+std::string Views::shutStages() const {
+    std::string list;
+    for (int i = r.locks.stages + 1; i <= stageCount; ++i) list += (list.empty() ? "" : i == stageCount ? " và " : ", ") + num(i);
+    return "Ải " + list;
+}
 std::string Views::forfeits() const {
     int stones = 0;
     for (int n : r.progress.stones) stones += n;
@@ -205,21 +215,25 @@ void Views::menu() {
     for (int i = 0; i < stageCount; ++i) {
         const float x = 118 + 358.f * float(i % 3), y = i < 3 ? 190.f : 364.f;
         const bool done = p.stage > i + 1 || (save.finished(p) && p.stage == i + 1), current = p.stage == i + 1 && !done;
-        const Color accent = current ? gold : done ? mint : rim;
-        panel({x, y, 328, 162}, accent, current ? rgb(0x2c2a40) : ink);
+        const bool shut = i >= r.locks.stages;
+        const Color accent = shut ? rim : current ? gold : done ? mint : rim;
+        panel({x, y, 328, 162}, accent, current && !shut ? rgb(0x2c2a40) : ink);
         DrawRectangleGradientV(int(x + 8), int(y + 8), 134, 146, shadow, Fade(moods[i], .3f));
         DrawCircleGradient(int(x + 75), int(y + 84), 70, Fade(moods[i], .44f), BLANK);
         DrawEllipse(int(x + 75), int(y + 140), 48, 7, Fade(shadow, .65f));
         const Boss &b = r.bosses[i];
         const Vector2 px = art.size(b.sprite);
         art.draw(b.sprite, {x + 75, y + 82}, std::min(122.f, 128 * px.y / px.x), int(time * 7), false,
-                 current || done ? WHITE : rgb(0xaba5b8));
+                 shut ? rgb(0x6b6678) : current || done ? WHITE : rgb(0xaba5b8));
+        if (shut) skin::padlock(x + 75, y + 78, soft);
         text("ẢI  0" + num(i + 1), x + 235, y + 28, 20, accent);
         text(areas[i], x + 235, y + 62, 19, paper);
         text(b.name, x + 235, y + 92, 16, soft);
-        text(current ? "ĐANG MỞ" : done ? "ĐÃ QUA" : "CHƯA MỞ", x + 235, y + 131, 16, accent);
+        text(shut ? "TẠM KHÓA" : current ? "ĐANG MỞ" : done ? "ĐÃ QUA" : "CHƯA MỞ", x + 235, y + 131, 16, accent);
     }
-    std::string label = save.waiting != Phase::Menu ? "Nhận thưởng"
+    const bool stuck = r.stageShut(); // Every stage that can be played now is behind.
+    std::string label = stuck                         ? "Bắt đầu lượt mới"
+                        : save.waiting != Phase::Menu ? "Nhận thưởng"
                         : !save.field.empty()  ? "Đánh tiếp ải  " + num(p.stage)
                         : save.room == 1     ? "Vào ải  " + num(p.stage)
                                              : "Tiếp tục   /   Phòng " + num(save.room);
@@ -229,8 +243,13 @@ void Views::menu() {
     text(r.title(), 278, 571, 18, paper, 0);
     text(save.underway(p) ? "Cấp " + num(r.journal.level) + "   ·   xem tướng   ·   H" : "Đổi anh hùng   ·   H", 278, 594, 14, soft, 0);
     if (button({476, 551, 304, 59}, label, true) || IsKeyPressed(KEY_ENTER)) {
-        choosing = launching = fresh;
-        if (!fresh) enterRun();
+        if (stuck) {
+            showTitle(true); // It asks before the deck is dropped.
+            confirming = true;
+        } else {
+            choosing = launching = fresh;
+            if (!fresh) enterRun();
+        }
     } else if (swap) {
         choosing = true;
         launching = false;
@@ -241,9 +260,14 @@ void Views::menu() {
     if (button({1040, 85, 210, 46}, "Vũ khí   ·   V") || IsKeyPressed(KEY_V)) showArmory(true);
     if (r.weapon != Weapon::None) art.weaponIcon(r.weapon, {1068, 108}, 34);
     bagButton({1040, 26, 210, 46});
-    if (button({820, 26, 208, 46}, "Thử thách   ·   C") || IsKeyPressed(KEY_C)) showTrials(true);
+    const bool trialsOff = trialsShut();
+    if (button({820, 26, 208, 46}, trialsOff ? "Thử thách: khóa" : "Thử thách   ·   C", false, !trialsOff) || (!trialsOff && IsKeyPressed(KEY_C)))
+        showTrials(true);
     if (button({30, 26, 210, 46}, "Màn hình chính") || IsKeyPressed(KEY_ESCAPE)) showTitle(true);
-    text("Mỗi ải 3 vòng:   quái và tinh anh   ·   boss phụ 2 thanh máu   ·   boss chính 5 thanh máu", 640, 649, 21, paper);
+    if (stuck)
+        text("Bạn đã qua các ải đang mở. " + shutStages() + " đang được chỉnh lại, tiến trình của bạn vẫn được giữ.", 640, 649, 21, gold);
+    else
+        text("Mỗi ải 3 vòng:   quái và tinh anh   ·   boss phụ 2 thanh máu   ·   boss chính 5 thanh máu", 640, 649, 21, paper);
     text("WASD hoặc phím mũi tên để di chuyển     /     Space để lướt     /     Tự động tấn công", 640,
          683, 18, soft);
 }

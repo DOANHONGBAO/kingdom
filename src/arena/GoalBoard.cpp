@@ -60,7 +60,7 @@ void Views::goalBoard() {
         const bool focus = goalCursor == i, done = (p.claimed & (1 << i)) != 0;
         const bool style = g.prize == Prize::Style, hero = g.prize == Prize::Hero;
         const bool wearing = style && p.style == g.item;
-        const bool duplicate = !done && (hero ? r.heroOpen(g.item) : !style && r.count(g.item));
+        const bool duplicate = !done && (hero ? r.heroOwned(g.item) : !style && r.count(g.item));
         const bool full = duplicate && p.points > Run::maxPoints - Run::spareCoins;
         const bool ready = r.ready(i);
         const Color accent = ready ? gold : done ? mint : soft;
@@ -81,7 +81,7 @@ void Views::goalBoard() {
         if (duplicate) prize += "   ·   Đã có, đổi 2 xu";
         text(prize, x + 98, y + 68, 16, accent, 0);
         const std::string state = done ? (style ? (wearing ? "Tháo" : "Trang bị") : "Đã nhận")
-                                : ready ? (full ? "Túi xu đầy" : "Nhận")
+                                : ready ? (full ? "Túi xu đầy" : hero && !duplicate && r.heroShut(g.item) ? "Tạm khóa" : "Nhận")
                                         : num(p.milestones[i]) + "/" + num(g.target);
         text(state, x + 519, y + 23, 17, accent, 2);
         DrawRectangleRec({x + 98, y + 82, 420, 4}, dim);
