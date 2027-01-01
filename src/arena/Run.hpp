@@ -279,7 +279,7 @@ struct Cue {
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
-    bool minor{};
+    bool minor{}; // For a Blast: it happens around the hero, so it stays low on the ground.
     float arc{}; // Of a Slash: half the angle it covers, or 0 for a full turn.
     Style style{}; // Of the boss behind it.
 };
@@ -869,7 +869,7 @@ class Run {
     void ignite(Enemy &enemy, int card);
     void scorch(Enemy &enemy, float power, float seconds, int card);
     int explode(float x, float y, float radius, float power, bool hostile, int card = -1,
-                bool burning = false); // Returns how many enemies it hit.
+                bool burning = false, bool low = false); // Returns how many enemies it hit.
     bool fire(float x, float y, Shot shot, bool main);
     void readModes(const nlohmann::json &cfg);
     void readTree(const nlohmann::json &cfg);

@@ -167,15 +167,33 @@ bool Art::runeShot(const Run &r, const Shot &s, float t) const {
     return true;
 }
 
-// Bolts, and the darkened sky of the last form.
-void Art::formSky(const Run &r, float t) const {
+// The black sun of the last form lies on the ground around the hero's feet, so that it hides nobody.
+void Art::eclipseSeal(const Run &r, float t) const {
+    if (r.eclipseTime <= 0) return;
+    const auto &p = r.player;
+    const Color glow = glowOf(r);
+    const float age = Run::eclipseSpan - r.eclipseTime, dark = std::min({1.f, age * 3, r.eclipseTime * 3});
+    constexpr float flat = .42f; // Seen from above at a slant, like the other seals.
+    const float y = p.y + 19, wide = 84 * (.6f + .4f * dark);
+    auto on = [&](float a, float d) { return Vector2{p.x + d * std::cos(a), y + d * flat * std::sin(a)}; };
+    DrawEllipse(int(p.x), int(y), wide, wide * flat, Fade(rgb(0x0c0718), .35f * dark));
+    for (int i = 0; i < 48; ++i) {
+        const float a = 2 * PI * float(i) / 48;
+        DrawLineEx(on(a, wide), on(a + 2 * PI / 48, wide), 3, Fade(ColorBrightness(glow, .5f), .85f * dark));
+    }
+    for (int i = 0; i < 16; ++i) {
+        const float a = 2 * PI * float(i) / 16 + t * .45f;
+        DrawLineEx(on(a, wide + 7), on(a, wide + 22 + 6 * std::sin(t * 9 + float(i))), 3, Fade(glow, .6f * dark));
+    }
+}
+
+// Bolts, and the slightly darkened sky of the last form.
+void Art::formSky(const Run &r) const {
     const Color glow = glowOf(r);
     if (r.eclipseTime > 0) {
         const Vec c = r.cameraCenter();
         const float age = Run::eclipseSpan - r.eclipseTime, dark = std::min({1.f, age * 3, r.eclipseTime * 3});
-        DrawRectangle(int(c.x) - 660, int(c.y) - 420, 1320, 780, Fade(rgb(0x0c0718), .42f * dark));
-        const auto &p = r.player; // The hero stays lit.
-        DrawCircleGradient(int(p.x), int(p.y), 95, Fade(glow, .45f * dark), Fade(glow, 0));
+        DrawRectangle(int(c.x) - 660, int(c.y) - 420, 1320, 780, Fade(rgb(0x0c0718), .2f * dark));
     }
     for (const auto &b : r.bolts) {
         const float a = std::clamp(b.remaining / (b.kind ? .4f : .28f), 0.f, 1.f);
@@ -199,21 +217,11 @@ void Art::formSky(const Run &r, float t) const {
         }
         DrawCircleGradient(int(b.x), int(b.y), 34, Fade(rgb(0xfffbd0), .8f * a), Fade(rgb(0x3c9cf0), 0));
     }
-    if (r.eclipseTime <= 0) return;
-    const Vec c = r.cameraCenter(); // The black sun hangs over it all.
-    const float age = Run::eclipseSpan - r.eclipseTime, dark = std::min({1.f, age * 3, r.eclipseTime * 3});
-    const Vector2 sun{c.x, c.y - 215};
-    for (int i = 0; i < 16; ++i) {
-        const float a = 22.5f * float(i) + t * 25;
-        DrawCircleSector(sun, 105 + 20 * std::sin(t * 9 + float(i)), a, a + 9, 4, Fade(glow, .8f * dark));
-    }
-    DrawCircleV(sun, 66, Fade(ColorBrightness(glow, .6f), dark));
-    DrawCircleV(sun, 58, Fade(rgb(0x0c0718), dark));
 }
 
 // Above the actors. Rays gather, the hero flashes, and the new name rises.
 void Art::evolution(const Run &r, float t) const {
-    formSky(r, t);
+    formSky(r);
     constexpr float show = 1.6f;
     const bool turned = r.shifted() && r.shapeTime > r.shapeSpan - show; // The special item has just taken hold.
     if (r.evolveTime <= 0 && !turned) return;

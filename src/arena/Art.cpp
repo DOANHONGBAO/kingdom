@@ -361,6 +361,7 @@ void Art::numbers() const {
 }
 void Art::actors(const Run &r, float t) const {
     fx.ground(r);
+    eclipseSeal(r, t);
     bossGround(r, t);
     escortGround(r, t);
     for (auto &w : r.warnings) {

@@ -236,7 +236,7 @@ void Run::tickEvolution() {
     std::erase_if(bolts, [](Bolt &b) { return (b.remaining -= dt) <= 0; });
     // The third form: a blast where a dash begins and another where it ends.
     if (form() >= 3 && (player.dash > lastDash_ || (lastDash_ > 0 && player.dash <= 0)))
-        explode(player.x, player.y, 120, player.damage * blade_[hero] * .8f, false, heroCard(hero));
+        explode(player.x, player.y, 120, player.damage * blade_[hero] * .8f, false, heroCard(hero), false, true);
     lastDash_ = player.dash;
     circleGuards();
     eclipse();

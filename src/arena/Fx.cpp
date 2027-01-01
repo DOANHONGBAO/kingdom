@@ -211,6 +211,16 @@ void Fx::react(const Cue &c, const Run &r) {
             else blast(c.x, c.y, c.size, theme, true);
             const float gap = std::hypot(c.x - r.player.x, c.y - r.player.y);
             trauma = std::max(trauma, gap < 260 ? .75f : .45f);
+        } else if (c.minor) { // Where a dash begins and ends. A full blast here would hide the hero and the foes around.
+            if (int(marks.size()) >= maxMarks) marks.erase(marks.begin());
+            marks.push_back({tone, c.x, c.y, c.size * 1.3f, .7f, .7f});
+            ring(c.x, c.y, c.size, .34f, glowOf(r.hero));
+            ring(c.x, c.y, c.size * .7f, .26f, WHITE);
+            for (int i = 0, n = int(22 * detail); i < n; ++i) {
+                const float a = circle * i / n;
+                mote(c.x + 24 * std::cos(a), c.y + 24 * std::sin(a), a, c.size * 2.6f, .3f, 6, i % 3 ? glowOf(r.hero) : WHITE);
+            }
+            trauma = std::max(trauma, .32f);
         } else if (c.size > 150) {
             // A shock wave around the hero. Its ring is drawn from Run::effects.
             for (int i = 0, n = int(30 * detail); i < n; ++i) {

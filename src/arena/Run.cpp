@@ -1045,10 +1045,10 @@ void Run::wound(Enemy &e, float power, int card) {
 }
 
 int Run::explode(float x, float y, float radius, float power, bool hostile, int card,
-                 bool burning) {
+                 bool burning, bool low) {
     int hit = 0;
     effects.push_back({x, y, radius, .32f, .32f, hostile, voice_});
-    cue({Cue::Blast, x, y, 1, 0, radius, card, hostile, burning});
+    cue({Cue::Blast, x, y, 1, 0, radius, card, hostile, burning, low});
     if (hostile) {
         if (touches(x - player.x, y - player.y, radius + player.radius)) hurt(power);
     } else {
