@@ -130,7 +130,7 @@ void Run::tickSpells() {
 void Run::modernize(std::vector<Pick> &cards, Spells &spells) {
     int turn = 0;
     std::erase_if(cards, [&](Pick &p) {
-        if (p.card >= 3 && p.card < 6) return false;
+        if (troop(p.card)) return false;
         for (int i = 0; i < spellCount; ++i)
             if (p.card == spellCard(Spell(i))) {
                 spells[i] = std::min(maxSpells, spells[i] + 1);

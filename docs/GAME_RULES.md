@@ -22,7 +22,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| X1 | Cứ 5 cấp hero được tung ba xúc xắc một lần, rồi chọn một trong ba lính: Xạ thủ, Lính pháo, Vệ binh. Xúc xắc không ra phép và không ra thẻ cho hero. Hero giữ bộ kỹ năng mặc định và chỉ mạnh lên theo cấp, tiến hóa, cây kỹ năng, cổ vật và phước lành. Một chiến dịch có tối đa 24 lượt. | Trang, số 5 là đề xuất |
+| X1 | Cứ 5 cấp hero được tung ba xúc xắc một lần, rồi chọn một trong ba loại khác nhau rút từ chín loại lính. Nếu đang có lính dưới bạch kim, ít nhất một ô là loại có thể ghép tiếp. Thưởng vượt phòng cũng dùng cách này. Xúc xắc không ra phép và không ra thẻ cho hero. Hero giữ bộ kỹ năng mặc định và chỉ mạnh lên theo cấp, tiến hóa, cây kỹ năng, cổ vật và phước lành. Một chiến dịch có tối đa 24 lượt. | Trang, số 5 là đề xuất |
 | X2 | Ba mặt giống nhau ra 3 sao (vàng). Ba số liền nhau, thứ tự nào cũng được, ra 2 sao (bạc). Còn lại ra 1 sao (đồng). Tỉ lệ lần lượt là 6/216, 24/216 và 186/216. Bạch kim chỉ có khi ghép. | Trang |
 | X3 | Lên nhiều cấp cùng lúc thì được đủ mọi lượt tung đã kiếm, lần lượt từng lượt. Không lượt nào bị mất, kể cả khi lên cấp đúng lúc hết phòng hoặc hạ boss. | Đề xuất |
 | X4 | Mỗi lượt chọn được tung lại một lần. | Đang có |
@@ -52,7 +52,10 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | L4 | Chỉ có một hero và tối đa 10 lính ra trận. Lính nhiều sao ra trước. Lính dư vẫn được giữ để ghép. | Đề xuất, Trang đã được báo |
 | L5 | Ghép sao không bao giờ làm đội yếu đi. | Đề xuất |
 | L6 | Thẻ hero và thẻ phép trong bản lưu cũ được đổi khi mở: mỗi bản thẻ phép thành một lần dùng (Suối bất tử cũ thành Đóng băng), mỗi thẻ hero thành một lính cùng số sao, chia lần lượt Xạ thủ, Lính pháo, Vệ binh. | Đề xuất |
-| L7 | Giữ được một thẻ lính, kèm số sao của nó. Không còn loại thẻ, vì mỗi lượt tung luôn có đủ ba loại lính. | Đề xuất |
+| L7 | Giữ được một thẻ lính, kèm số sao của nó. Thẻ này luôn trở lại khi tung lại hoặc nhận lượt thưởng sau, cho tới khi chọn hoặc bỏ giữ. | Đề xuất |
+| L8 | Khiên binh Băng hướng về nguy hiểm gần nhất, chặn đạn từ phía trước, không chặn tia, sóng, nổ hay cận chiến. Bốn bậc chặn 3, 10, 32, 99 viên rồi nghỉ 3,85 đến 2,2 giây. Đẩy lùi quái phía trước, tinh anh chỉ bị đẩy nửa quãng, boss không bị đẩy. | Đề xuất |
+| L9 | Trống trận Hỏa không tự đánh. Trống mạnh nhất trong tầm tăng 16/22/28/34% sát thương đòn đánh cho tướng và lính, bán kính 150/178/206/234. Phép không hưởng. | Đề xuất |
+| L10 | Pháo thủ súng cối Hỏa nhắm cụm đông ở khoảng 160–610, đạn bay 0,76 giây rồi nổ. Thương binh Lôi xuyên hàng, tầm tăng từ 151 đến 217. Man tộc Băng xoay rìu, hạ quái được cuồng nộ 1,8–3,9 giây. Người lùn Lôi nện búa choáng quái thường và tinh anh. Bán kính nổ và nện tăng từ 90 đến 132. | Đề xuất |
 
 ## 3a. Lính di chuyển
 

@@ -6,7 +6,7 @@
 namespace arena {
 namespace {
 bool real(int card, int star = 1) {
-    return card >= 0 && card < 33 && (card < 9 || card > 14) && star >= 1 && star <= 4;
+    return (troop(card) || (card >= 0 && card < 33 && (card < 9 || card > 14))) && star >= 1 && star <= 4;
 }
 constexpr int shapeCode = 1000;
 using Json = nlohmann::json;
@@ -182,7 +182,7 @@ bool Save::parse(Run &r) try {
                           : !real(c, tmp.stars[i]))
                 return false;
         }
-    if (tmp.waiting == Phase::Cards) tmp.offers = {3, 4, 5}; // An older offer had spells and skills. Its stars stay.
+    if (tmp.waiting == Phase::Cards && !std::all_of(tmp.offers.begin(),tmp.offers.end(),troop)) tmp.offers = {3, 4, 5}; // An older offer had spells and skills. Its stars stay.
     // Checked only when the fight goes on. A bad one costs the fight, not the save.
     if (j.contains("field") && tmp.waiting == Phase::Menu && tmp.room == 1) tmp.field = j.at("field").dump();
     // A campaign won before the eclipse levels existed opens the first one.

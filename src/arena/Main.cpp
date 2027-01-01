@@ -894,7 +894,7 @@ void hear(Run &r, const fs::path &list, const fs::path &tracks, const fs::path &
     }
     SetMasterVolume(0);
     Sounds sounds(effects);
-    check(sounds.loaded() == 47);
+    check(sounds.loaded() == 53);
     const Score score(list);
     for (const auto &[key, track] : score.tracks())
         check(box.opens(key));
@@ -1309,6 +1309,15 @@ void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only
     r.progress.stage = stage;
     r.progress.bestRoom = room - 1;
     check(r.resume({}, room) && r.boss());
+    const bool preview = only <= -Shieldman && only >= -Smith;
+    if (preview) {
+        check(r.addCard({-only,3}));
+        r.post={150,64};
+        auto &ally=r.allies.front();
+        const auto at=r.station(0);
+        ally.x=at.x;
+        ally.y=at.y;
+    }
     const int bars = int(r.bossOf(*r.boss()).phases.size());
     for (auto &e : r.enemies)
         if (e.kind == Kind::Boss) e.hp = e.maxHp * (1 - (float(bar) + .01f) / float(bars)), e.wrath = std::max(0, bar - 1);
@@ -1323,17 +1332,35 @@ void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only
         log << float(frame) / 60 << ' ' << file << ' ' << volume << ' ' << pitch << ' ' << pan << '\n';
     };
     const float near = only == -2 ? 120.f : 250.f;
-    r.player.damage = 0;
+    r.player.damage = preview ? 6 : 0;
     for (int i = 0; i < shots * 4; ++i, ++frame) {
         r.player.hp = r.player.maxHp = 1000;
         const Enemy *lord = r.boss();
         const Enemy last = lord ? *lord : Enemy{};
-        if (i == 60 && only <= -3)
+        if (i == 60 && only <= -3 && !preview)
             for (auto &e : r.enemies)
                 if (e.kind == Kind::Boss) e.hp = only == -4 ? 0.f : e.maxHp * (1 - float(e.wrath + 1) / float(bars));
         const float x = lord ? lord->x - r.player.x : 0, y = lord ? lord->y - r.player.y : 0, far = std::max(1.f, std::hypot(x, y));
         const float in = far > near + 40 ? .8f : far < near - 40 ? -.8f : 0; // Circles at a distance that keeps both in sight.
-        r.tick(-y / far * .7f + x / far * in, x / far * .7f + y / far * in);
+        if (preview) {
+            if (i%85==0) {
+                for (int j=0;j<4;++j) {
+                    Enemy foe{};
+                    foe.x=r.player.x+(-only==Mortar ? 378 : 196)+j*28;
+                    foe.y=r.player.y+60+30*(j%2);
+                    foe.id=5000+i+j;
+                    foe.hp=foe.maxHp=60;
+                    foe.speed=55;
+                    foe.radius=18;
+                    r.enemies.push_back(foe);
+                }
+            }
+            if (-only==Shieldman && i%16==0 && !r.allies.empty()) {
+                const auto &a = r.allies.front();
+                r.shots.push_back({a.x+100,a.y,-260,0,9,1,1,true});
+            }
+            r.tick();
+        } else r.tick(-y / far * .7f + x / far * in, x / far * .7f + y / far * in);
         if (lord && !r.boss()) view.bidFarewell(last);
         sounds.update(r, .64f, 1.f / 60);
         draw(view, false);

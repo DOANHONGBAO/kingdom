@@ -10,7 +10,7 @@ inline bool heroStrike(const Cue &c, int hero) {
 }
 
 inline int soldierStrike(const Cue &c) {
-    if (c.hostile || c.card < 3 || c.card > 5) return -1;
+    if (c.hostile || !troop(c.card) || c.card >= Shieldman) return -1;
     return c.type == (c.card == 5 ? Cue::Slash : Cue::Shot) ? c.card - 3 : -1;
 }
 

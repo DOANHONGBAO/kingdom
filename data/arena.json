@@ -291,7 +291,7 @@
     "drain": 0.012, "rage": 1.0, "steal": 2,
     "turret_damage": 0.8, "turret_period": 0.45, "turret_life": 16, "turret_build": 5
   },
-  "squad": { "max_soldiers": 10, "elements": ["storm", "fire", "ice"] },
+  "squad": { "max_soldiers": 10, "elements": ["storm", "fire", "ice", "ice", "fire", "fire", "storm", "ice", "storm"] },
   "elements": {
     "burn": 0.12, "burn_seconds": 3, "slow": 0.25, "slow_seconds": 1.5, "boss_slow": 0.4,
     "arc": 0.3, "arc_range": 140, "kindred": 1.5
@@ -370,6 +370,12 @@
      "Mưa tên lửa", "Định kỳ mỗi ụ súng phóng hai tên lửa nổ rộng, sát thương ×{}.", 1.6, 0.5],
     ["Gài mìn", "Mỗi lần lướt thả một quả mìn nổ trong bán kính 110, sát thương ×{}.",
      "Bãi mìn", "Mỗi lần lướt thả ba quả mìn nổ trong bán kính 110, sát thương ×{}.", 3, 0.5],
-    ["Bão điện", "Sét đánh liên hồi xuống quái trên màn hình trong 4 giây, làm choáng quái trúng đòn."]
+    ["Bão điện", "Sét đánh liên hồi xuống quái trên màn hình trong 4 giây, làm choáng quái trúng đòn."],
+    ["Khiên binh", "Đỡ đạn chính diện và đẩy lùi nhóm quái trước khiên.", "Hộ vệ băng thành", "Khiên bền hơn, hồi nhanh hơn và đẩy xa hơn.", 1, 1],
+    ["Trống trận", "Tăng sát thương của tướng và lính trong vòng sáng. Chỉ lấy trống mạnh nhất.", "Trống lửa", "Tăng sát thương mạnh hơn trên vùng rộng hơn. Không cộng dồn.", 1, 1],
+    ["Pháo thủ súng cối", "Bắn cầu vồng vào cụm quái cách ít nhất 160. Sát thương ×{}.", "Pháo thủ công thành", "Đạn nổ rộng hơn, sát thương ×{}. Cự ly tối thiểu 160.", 2.4, 1],
+    ["Thương binh", "Đâm xuyên một hàng quái, sát thương ×{}.", "Thương sấm", "Đâm xa và nhanh hơn, sát thương ×{}.", 0.74, 1],
+    ["Man tộc", "Xoay hai rìu gây ×{} sát thương. Hạ quái để đánh nhanh hơn.", "Cuồng chiến", "Xoáy rìu gây ×{} sát thương. Cuồng nộ lâu hơn khi hạ quái.", 0.86, 1],
+    ["Người lùn", "Nện búa gây ×{} sát thương, choáng quái quanh mình trừ boss.", "Thợ rèn sét", "Nện búa trên vùng rộng hơn, gây ×{} sát thương và choáng quái trừ boss.", 1.4, 1]
   ]
 }

@@ -77,7 +77,7 @@ bool Run::thaw(const std::string &kept) try {
     std::vector<Pick> deck;
     for (const auto &p : j.at("cards")) {
         deck.emplace_back(p.at(0).get<int>(), whole(p.at(1), 1, 4));
-        need(ownerOf(deck.back().card) >= 0 || (deck.back().card >= 3 && deck.back().card < 9));
+        need(troop(deck.back().card) || ownerOf(deck.back().card) >= 0 || (deck.back().card >= 3 && deck.back().card < 9));
     }
     need(deck.size() <= maxPicks);
     Spells held{};
@@ -102,6 +102,7 @@ bool Run::thaw(const std::string &kept) try {
     for (int n : now.boons)
         need(n >= 0 && n <= 99);
     log.at("damage").get_to(now.damage);
+    now.damage.resize(catalog.size()+1);
     for (double n : now.damage)
         need(n >= 0);
 
@@ -171,7 +172,7 @@ bool Run::thaw(const std::string &kept) try {
         again = offer.at("reroll");
         for (int i = 0; i < 3; ++i)
             need(starsShown[i] >= 1 && starsShown[i] <= 4 && thrown[i] >= 1 && thrown[i] <= 6);
-        cardsShown = {3, 4, 5}; // An older offer had a spell and a skill in it. The stars stay.
+        if (!std::all_of(cardsShown.begin(),cardsShown.end(),troop)) cardsShown = {3, 4, 5}; // An older offer had a spell and a skill in it. The stars stay.
     }
     Spell gift{};
     if (was == Phase::Event) { // It was one of four secret rooms once, with a blessing in it.

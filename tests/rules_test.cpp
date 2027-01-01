@@ -1523,6 +1523,53 @@ void evolution() {
 }
 
 // Q: foes, chiefs and the phases of a boss.
+void recruits(const std::filesystem::path &root) {
+    Run draft(root,11);
+    rule(draft.resume({{Lancer,1},{Lancer,1}},1) && draft.shapeCard(0)==34, "L7 old shape slots unchanged");
+    for (int i=0;i<24;++i) {
+        draft.phase=Phase::Chest;
+        draft.journal.rolls=i%2;
+        draft.locked=Smith;
+        draft.lockedStar=3;
+        draft.openChest();
+        const auto &c=draft.choices;
+        rule(std::count(c.begin(),c.end(),Lancer)==1 && std::count(c.begin(),c.end(),Smith)==1 &&
+             std::all_of(c.begin(),c.end(),troop) && c[0]!=c[1] && c[1]!=c[2] && c[2]!=c[0],
+             "X1 locked and mergeable troops in drafts and room rewards");
+    }
+    for (int id=Shieldman;id<=Smith;++id) {
+        Run r(root,5);
+        r.setHero(0); // The hero projectile has not yet reached the raider’s target.
+        r.resume({{id,1}},1);
+        rule(r.addCard({id,1}) && r.addCard({id,1}) && r.allies.size()==1 && r.allies.front().star==2,
+             "L7 new soldiers merge");
+        auto &a=r.allies.front();
+        a.x=r.player.x+36;
+        a.y=r.player.y;
+        Enemy e{};
+        e.id=125;
+        e.radius=14;
+        e.hp=e.maxHp=id==Raider ? 1 : 10000;
+        e.x=a.x+48;
+        e.y=a.y;
+        r.enemies={e};
+        if (id==Shieldman)
+            for (int i=0;i<10;++i) r.shots.push_back({a.x+27,a.y,-40,0,5,1,1,true});
+        r.tick();
+        if (id==Shieldman) rule(a.guard>0 && r.enemies.front().x>e.x+50, "L7 shield breaks and shoves");
+        if (id==Drummer) rule(r.journal.damage.at(Drummer+1)==0, "L7 drum does not attack");
+        if (id==Mortar) {
+            rule(r.shells.empty(), "L7 mortar blind spot");
+            r.enemies.front().x=a.x+290;
+            for (int j=0;j<20;++j) r.tick();
+            rule(!r.shells.empty() && r.journal.damage.at(Mortar+1)==0, "L7 mortar shell travels before blast");
+        }
+        if (id==Lancer) rule(r.journal.damage.at(id+1)>0,"L7 spear strikes");
+        if (id==Raider) rule(a.fury>0,"L7 killing blow grants frenzy");
+        if (id==Smith) rule(r.enemies.front().daze>0,"L7 hammer stuns");
+    }
+}
+
 void foes(const std::filesystem::path &data) {
     for (Skill other : {Skill::Tide, Skill::Trident}) {
         Run q(data, 11);
@@ -1726,6 +1773,7 @@ int main(int argc, char **argv) try {
     spells();
     crowd();
     evolution();
+    recruits(data);
     foes(data);
     Progress old; // A campaign won while there were only three stages.
     old.stage = 3;

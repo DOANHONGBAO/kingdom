@@ -55,7 +55,8 @@ void owners(const Path &data) {
     const std::array<Element, Run::heroCount> heroes{Element::Storm, Element::Ice, Element::Fire, Element::Ice,
                                                      Element::Storm, Element::Fire, Element::Storm};
     for (int c = 0; c < int(run.catalog.size()); ++c) {
-        const Element expected = c < 6 ? all[c] : c < 15 || c > 32 ? Element::None : heroes[Run::ownerOf(c)];
+        const std::array recruits{Element::Ice,Element::Fire,Element::Fire,Element::Storm,Element::Ice,Element::Storm};
+        const Element expected = c>=Shieldman && c<=Smith ? recruits[c-Shieldman] : c < 6 ? all[c] : c < 15 || c > 32 ? Element::None : heroes[Run::ownerOf(c)];
         if (c != 14) check(run.element(c) == expected, "Card has the wrong element");
     }
     check(run.element(-1) == Element::None, "Unknown source has an element");

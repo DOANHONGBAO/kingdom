@@ -271,7 +271,7 @@ void offers(const Run &run, bool artifacts) {
     if (artifacts) return;
     for (int i = 0; i < 3; ++i)
         check(run.canTake(run.choices[i]), "Offered a card that cannot be used");
-    check(ids == std::array{3, 4, 5}, "The roll must offer the three soldiers and nothing else");
+    check(std::all_of(ids.begin(),ids.end(),troop) && ids[0]!=ids[1] && ids[1]!=ids[2], "The roll must offer the three soldiers and nothing else");
     int star = 2;
     if (run.rolled) {
         for (int d : run.dice)
@@ -300,9 +300,9 @@ void dice(const Path &data) {
     check(Run::quality({6, 6, 6}) == 3 && Run::quality({3, 1, 2}) == 2 && Run::quality({6, 5, 4}) == 2 &&
               Run::quality({5, 6, 1}) == 1 && Run::quality({6, 6, 5}) == 1,
           "Wrong star for a roll");
-    std::array<bool, 34> cards{};
+    std::array<bool, Smith+1> cards{};
     cards.fill(true); // Spells come from the pit, artifacts from bosses, and heroes grow by level.
-    cards[3] = cards[4] = cards[5] = false;
+    for (int id : troopIds) cards[id]=false;
     std::array<bool, 3> stars{}; // Platinum comes from merging only.
     for (int hero = 0; hero < Run::heroCount; ++hero) {
         Run source(data, 7 + hero);

@@ -29,6 +29,8 @@ Sounds::Sounds(const std::filesystem::path &folder) {
         {"spell-quake.wav", 1.2f, .5f}, {"spell-pit.wav", 1.1f, .5f},
         {"sea-arms.wav", .64f, .3f}, {"sea-tide.wav", .66f, .4f}, {"sea-pull.wav", .66f, .4f},
         {"sea-spear.wav", .7f, .35f}, {"sea-flood.wav", .68f, .4f}, {"sea-lash.wav", .61f, .25f},
+        {"buckler.wav", .49f, .22f}, {"drum.wav", .42f, .46f}, {"howitzer.wav", .47f, .45f},
+        {"lance.wav", .45f, .23f}, {"axes.wav", .42f, .22f}, {"hammer.wav", .5f, .38f},
     }};
     home = folder;
     for (std::size_t i = 0; i < samples.size(); ++i)
@@ -191,6 +193,7 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
             return either(cue.card == Run::spellCard(Spell::Freeze) ? SpellFreeze : cue.card == Run::spellCard(Spell::Meteor) ? SpellFall
                           : cue.card == Run::spellCard(Spell::Storm) ? SpellStorm : SpellQuake, Magic);
         case Cue::Lightning: return either(SpellBolt, Blast);
+        case Cue::RecruitAction: return Clip(Buckler + cue.card - Shieldman);
         case Cue::SeaArms: case Cue::SeaTide: case Cue::SeaPull:
         case Cue::SeaSpear: case Cue::SeaFlood: case Cue::SeaLash:
             return Clip(SeaArms + (cue.type - Cue::SeaArms));
@@ -231,7 +234,7 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
     const Clip movement = Clip(ForestStep + run.hero);
     for (const Clip clip : {Roar, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Hurt, Block, Level, Chest, Heal, Dice, SpellPit, SpellFreeze, SpellFall, SpellStorm, SpellQuake,
                             SpellShatter, SpellHit, SpellBolt, Dash,
-                           Windup, movement, weapon, Blast, Slash, Impact, Magic, Arrow, Gem, Coin, Scout, Mortar, Guard}) {
+                           Windup, movement, weapon, Blast, Slash, Impact, Magic, Arrow, Gem, Coin, Scout, Mortar, Guard, Buckler, Drum, ShellFire, Spear, Axes, Hammer}) {
         const Cue *cue = best[clip];
         const bool important = clip == Roar || clip == Hurt || clip == Block || clip == Level || clip == Chest || (clip >= SpellFreeze && clip <= SeaLash);
         if (!cue || playing >= (important ? 12 : clip == weapon || clip == movement ? 10 : 8)) continue;

@@ -52,3 +52,7 @@ Chạy `python tools/spell_sfx.py` từ gốc dự án để tái tạo tám WAV
 ### Nữ vương vực sâu
 
 Chạy `python tools/sea_sfx.py` với NumPy để tạo sáu WAV mono 24 kHz. Nhiễu lọc và dao động trượt tần tạo bọt nước (`sea-arms`), sóng (`sea-tide`), xoáy (`sea-pull`), đinh ba (`sea-spear`), ngập sân (`sea-flood`) và quật gần (`sea-lash`). Không dùng mẫu thu sẵn.
+
+### Sáu lính hỗ trợ
+
+Chạy `python tools/draw_recruits.py` với Pillow và NumPy để dựng sáu tiếng buckler, drum, howitzer, lance, axes và hammer (mono 24 kHz). Dùng nhiễu lọc, dao động trượt tần và cộng hưởng tổng hợp. Lính pháo cũ vẫn dùng mortar.wav.

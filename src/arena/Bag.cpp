@@ -115,7 +115,12 @@ void Views::bag() {
     heading("ANH HÙNG", "", 0, rows[0], mint);
     entries.push_back({self, false, {72, rows[0], 300, cell}});
     heading("LÍNH", num(std::min(owned, r.maxSoldiers)) + "/" + num(r.maxSoldiers) + " ra trận", 0, rows[1], accents[1]);
-    row(troops, 0, 3, rows[1]);
+    int index = 0;
+    for (int id : troops)
+        if (r.count(id)) {
+            entries.push_back({id,false,{72.f+61*(index%5),rows[1]+61*(index/5),57,57}});
+            ++index;
+        }
     heading("PHÉP", "Phím 1 đến 4", 3, rows[1], accents[2]);
     for (int i = 0; i < spellCount; ++i)
         entries.push_back({Run::spellCard(Spell(i)), false, {slot(3, 0).x + 76 * float(i), rows[1], 70, cell}});
@@ -189,6 +194,12 @@ void Views::bag() {
             portrait(e.id, {b.x + b.width / 2, b.y + 36}, 64, false);
             if (!held) DrawRectangleRec({b.x + 4, b.y + 4, b.width - 8, b.height - 8}, Fade(ink, .62f));
             text("×" + num(held), b.x + b.width / 2, b.y + 78, 17, held ? paper : soft);
+            continue;
+        }
+        if (b.width<cell) {
+            portrait(e.id,{b.x+b.width/2,b.y+b.height/2-2},b.width-6,on,star);
+            if (star) medals(star,b.x+b.width/2,b.y+b.height-6);
+            if (copies(e.id)>1) text("×"+num(copies(e.id)),b.x+b.width-4,b.y+9,14,paper,2);
             continue;
         }
         portrait(e.id, {b.x + cell / 2, b.y + 42}, 66, on, star);

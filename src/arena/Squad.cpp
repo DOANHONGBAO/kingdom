@@ -131,7 +131,7 @@ std::string Views::elementHint(int card) const {
     const Element e = r.element(card);
     if (e == Element::None) return {};
     return std::string("Hệ ") + elementInfo[int(e)].name + ":  " + elementInfo[int(e)].effect +
-           (card >= 3 && card < 6 && r.kindred(card) ? ". Cùng hệ với anh hùng nên hiệu ứng mạnh hơn." : ".");
+           (troop(card) && r.kindred(card) ? ". Cùng hệ với anh hùng nên hiệu ứng mạnh hơn." : ".");
 }
 
 void Views::cardExtras(Pick pick, Rectangle scene) {

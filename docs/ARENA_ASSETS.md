@@ -92,3 +92,7 @@ python tools/draw_boss_phase_board.py out/boss-video/art/cast out/boss-video/bos
 ### Nữ vương vực sâu
 
 `SeaArt.cpp` đọc các dải PNG do `python tools/draw_sea.py` (Pillow) tạo ở `assets_custom/fx/sea`. Xúc tu có 4 khung mọc, 6 khung chờ, 5 khung quật và 5 khung gãy. Trạng thái `Run::sea` điều khiển giờ đánh và điểm neo của cả hai chiêu phối hợp. `LordArt.cpp` chọn tư thế từ các khung hiện có. Tham khảo ý tưởng màu nước và giác hút từ một lượt miễn phí Higgsfield Muse Image 2.0. Toàn bộ hình trong trận được vẽ bằng mã và bộ hình Kingdom.
+
+### Sáu lính hỗ trợ
+
+Sáu lính mới dùng dải 48 × 32, 8 khung di chuyển, 6 khung hành động và 1 khung nghỉ khiên. Tham khảo bố cục và màu từ một lượt Muse Image 2.0 miễn phí, vẽ lại từng bộ bằng Pillow. Chạy `python tools/draw_recruits.py` để dựng cả hình và tiếng. Bản Dev có `--duel 1 3 0 52 -41` đến `-46` để quay từng lính.

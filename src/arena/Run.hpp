@@ -242,6 +242,11 @@ struct Haven {
     float x{}, y{}, radius{}, remaining{}, duration{}, damage{};
     float vx{}, vy{}; // It may walk.
 };
+// Shape items retain slots 34..40 in old journals. New recruits start after them.
+enum Recruit { Shieldman = 41, Drummer, Mortar, Lancer, Raider, Smith };
+inline constexpr std::array<int,9> troopIds{3,4,5,Shieldman,Drummer,Mortar,Lancer,Raider,Smith};
+constexpr bool troop(int id) { return (id >= 3 && id <= 5) || (id >= Shieldman && id <= Smith); }
+struct Shell { Vec from, to; float age, power, radius; };
 struct Ally {
     float x{}, y{};
     int card{}; // Index into catalog, always a troop.
@@ -249,6 +254,9 @@ struct Ally {
     int star{1};
     float guard{}; // Seconds until a gold guard can block again.
     bool moving{}, faceLeft{};
+    float facing{}, fury{}, action{};
+    int blocks{};
+    static float drumRange(int rank) { return 122 + rank*28.f; }
     int prey{-1}; // Id of the enemy a guard runs at.
     [[nodiscard]] bool evolved() const { return star >= 3; }
 };
@@ -267,7 +275,7 @@ struct Cue {
     enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc,
                 Dash, Block, Wounded, Roar, Gem, OpenChest, LevelUp, Coin, Heal,
                 Tell, Volley, Wave, Ray, Break, // These five come from bosses with a style.
-                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
+                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
@@ -424,6 +432,7 @@ class Run {
     struct Arena { // Closed around the hero and the boss. No radius, no wall.
         float x{}, y{}, radius{};
     } arena;
+    std::vector<Shell> shells;
     std::vector<Ally> allies;
     std::vector<Turret> turrets;
     std::vector<Effect> effects;
@@ -741,6 +750,10 @@ class Run {
     void beginRoom();
     void refresh();
     void updateSquad();
+    float drum(float x, float y) const;
+    void recruit(Ally &, float power, float haste);
+    bool intercept(const Shot &);
+    void tickShells();
     bool march(Ally &ally, Vec to, float near); // True once within near of the goal.
     void guard(Ally &ally, Vec home);
     void tickSpells();

@@ -46,7 +46,7 @@ DailyPlan Run::daily(int date) const {
     DailyPlan p;
     p.date = date;
     p.hero = deal.below(heroCount);
-    p.cards = {3 + deal.below(3), 3 + deal.below(3)}; // Two soldiers.
+    p.cards = {troopIds[deal.below(int(troopIds.size()))], troopIds[deal.below(int(troopIds.size()))]}; // Two soldiers.
     p.artifact = 9 + deal.below(6);
     while (std::popcount(p.laws) < 2)
         p.laws |= 1u << deal.below(lawCount);

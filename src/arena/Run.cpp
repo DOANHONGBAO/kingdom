@@ -52,9 +52,9 @@ bool owns(const std::vector<int> &list, int id) {
 // Worth of one copy per star, counted in bronze copies. Slightly over three per step, so
 // merging never weakens a deck.
 constexpr std::array<float, 4> worth{1, 3.3f, 11, 36};
-constexpr int catalogSize = 34;
+constexpr int catalogSize = 40;
 
-bool troop(int card) { return card >= 3 && card < 6; }
+
 // Order of the synergies in data/arena.json.
 enum Pair { EagleEye, ShieldWall, DragonPowder, StandIn, ThunderGun, BloodOath, FireNet, Cannonry, pairCount };
 } // namespace
@@ -233,21 +233,27 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
     if (elements_.slow * elements_.kindred > .8f || elements_.bossSlow > 1)
         throw std::runtime_error("Slow too strong");
     if (cfg.at("enemies").size() != 3 || cfg.at("cards").size() != catalogSize)
-        throw std::runtime_error("Arena requires 3 enemies and 34 cards");
+        throw std::runtime_error("Arena requires 3 enemies and 40 cards");
     for (int i = 0; i < 3; ++i) {
         stats_[i] = stats(cfg.at("enemies").at(i));
         if (stats_[i].radius > spawnMargin_ || stats_[i].radius > 60)
             throw std::runtime_error("Enemy exceeds off-screen spawn allowance");
     }
     readFoes(dataDir);
-    for (int i = 0; i < catalogSize; ++i) {
-        const auto &row = cfg.at("cards").at(i);
+    for (int index = 0; index < catalogSize; ++index) {
+        if (index == 34) {
+            firstShape_ = index;
+            for (const Look &look : looks)
+                catalog.push_back({Category::Artifact, look.item, look.text, {}, {}});
+        }
+        const int i = int(catalog.size());
+        const auto &row = cfg.at("cards").at(index);
         const bool heroic = ownerOf(i) >= 0;
-        Card c{heroic ? Category::Hero : i >= 33 ? Category::Spell : static_cast<Category>(std::min(3, i / 3)), row.at(0), row.at(1), {}, {}};
+        Card c{troop(i) ? Category::Troop : heroic ? Category::Hero : i >= 33 ? Category::Spell : static_cast<Category>(std::min(3, i / 3)), row.at(0), row.at(1), {}, {}};
         if (heroic)
             c.element = elementNamed(cfg.at("heroes").at(ownerOf(i)).at("element"));
         else if (c.category == Category::Troop)
-            c.element = elementNamed(cfg.at("squad").at("elements").at(i - 3));
+            c.element = elementNamed(cfg.at("squad").at("elements").at(i >= Shieldman ? i-Shieldman+3 : i-3));
         if (heroic || troop(i)) {
             c.evolvedName = row.at(2);
             c.evolvedDescription = row.at(3);
@@ -258,10 +264,6 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         if (c.name.empty() || c.description.empty()) throw std::runtime_error("Missing card text");
         catalog.push_back(std::move(c));
     }
-    // Special items follow the last card. Saves name them by hero, so new cards may come before them.
-    firstShape_ = catalogSize;
-    for (const Look &look : looks)
-        catalog.push_back({Category::Artifact, look.item, look.text, {}, {}});
     readModes(cfg);
 }
 
@@ -316,6 +318,7 @@ void Run::menu() {
     rocks.clear();
     enemies.clear();
     shots.clear();
+    shells.clear();
     warnings.clear();
     beams.clear();
     swings.clear();
@@ -392,7 +395,7 @@ int Run::quality(std::array<int, 3> roll) {
 
 int Run::count(int card) const {
     if (card >= 9 && card < 15) return owns(progress.artifacts, card);
-    if (card >= firstShape_) return ownsShape(shapeOf(card));
+    if (card >= firstShape_ && card < Shieldman) return ownsShape(shapeOf(card));
     return static_cast<int>(std::count_if(cards.begin(), cards.end(), [&](auto &p) { return p.card == card; })) +
            (card == heroCard(hero));
 }
@@ -583,6 +586,7 @@ void Run::beginRoom() {
     direction_ = {1, 0};
     enemies.clear();
     shots.clear();
+    shells.clear();
     warnings.clear();
     beams.clear();
     swings.clear();
@@ -659,14 +663,15 @@ void Run::refresh() {
     // Those already in the field keep their place, so a new card does not call everyone back.
     auto veterans = std::move(allies);
     allies.clear();
-    std::array<Stock, 3> held{stock(3), stock(4), stock(5)};
+    std::array<Stock, troopIds.size()> held{};
+    for (std::size_t i=0;i<held.size();++i) held[i]=stock(troopIds[i]);
     for (int star = 4; star > 0; --star)
         for (bool more = true; more;) {
             more = false;
-            for (int i = 0; i < 3; ++i)
+            for (std::size_t i = 0; i < held.size(); ++i)
                 if (held[i][star - 1] > 0 && static_cast<int>(allies.size()) < maxSoldiers) {
                     --held[i][star - 1];
-                    Ally ally{player.x, player.y, 3 + i, 0, star};
+                    Ally ally{player.x, player.y, troopIds[i], 0, star};
                     const auto old = std::find_if(veterans.begin(), veterans.end(), [&](auto &a) { return a.card == ally.card; });
                     if (old != veterans.end()) {
                         ally = *old;
@@ -700,7 +705,22 @@ void Run::deal(bool artifacts, bool fresh) {
     // Soldiers only, always one of each kind. A cleared room gives silver without any roll.
     for (int &d : dice)
         d = rolled ? std::uniform_int_distribution<int>(1, 6)(rng_) : 0;
-    choices = {3, 4, 5};
+    auto pool = troopIds;
+    std::shuffle(pool.begin(),pool.end(),rng_);
+    int slots = 0;
+    if (troop(locked)) choices[slots++] = locked;
+    auto mergeable = [&](int id) {
+        const auto n = stock(id);
+        return n[0]+n[1]+n[2]>0;
+    };
+    if (!slots || !mergeable(locked))
+        for (int id : pool)
+            if (mergeable(id)) { choices[slots++] = id; break; }
+    for (int id : pool) {
+        if (slots == 3) break;
+        if (std::find(choices.begin(),choices.begin()+slots,id) == choices.begin()+slots) choices[slots++] = id;
+    }
+    std::shuffle(choices.begin(),choices.end(),rng_);
     for (int slot = 0; slot < 3; ++slot) // Every card has the star of the roll. A held card keeps its own.
         stars[slot] = choices[slot] == locked ? lockedStar : rollStar();
 }
@@ -728,7 +748,7 @@ Pick Run::pactReward() const {
         for (int id : {11, 10, 9, 13, 12, 14})
             if (!count(id)) return {id};
     if (cards.size() + journal.rolls + 2 > maxPicks) return {-1};
-    for (int c = 3; c < 6; ++c) // The soldier of the hero's own element.
+    for (int c : troopIds) // The soldier of the hero's own element.
         if (catalog[c].element == catalog[heroCard(hero)].element) return {c, stage == 3 ? 4 : 3};
     return {-1};
 }
@@ -995,6 +1015,7 @@ void Run::stun(Enemy &e, float scale) {
 void Run::wound(Enemy &e, float power, int card) {
     // Heroes who fight from afar thin out a pack faster. Bosses take the plain blow.
     if (e.kind != Kind::Boss && card >= 0 && card == heroCard(hero)) power *= foeFactor();
+    if (ownerOf(card) == hero) power *= drum(player.x,player.y);
     strike(e, power, card);
     const float lift = kindred(card) ? elements_.kindred : 1;
     switch (element(card)) {
@@ -1258,25 +1279,29 @@ void Run::guard(Ally &ally, Vec home) {
 }
 
 void Run::updateSquad() {
+    tickShells();
     for (int i = 0; i < static_cast<int>(allies.size()); ++i) {
         auto &ally = allies[i];
         const Vec home = station(i);
         ally.guard = std::max(0.f, ally.guard - dt);
         ally.cooldown = std::max(0.f, ally.cooldown - dt);
-        if (ally.card == 5)
+        ally.action = std::max(0.f,ally.action-dt);
+        ally.fury = std::max(0.f,ally.fury-dt);
+        if (ally.card == 5 || ally.card == Shieldman || ally.card >= Lancer)
             guard(ally, home);
         else {
             // Shooters hold their ground until the hero is well away, then run to their place.
             // The slack differs, so they do not all stop firing at once.
             const float slack = 80.f + 14.f * float(i % 5);
             if (ally.moving || !touches(home.x - ally.x, home.y - ally.y, slack)) ally.moving = !march(ally, home, 6);
-            if (ally.moving) continue; // They fire only while standing.
+            if (ally.moving && ally.card != Drummer) continue; // They fire only while standing.
         }
-        if (ally.cooldown > 0) continue;
+        if (ally.cooldown > 0 && ally.card != Shieldman) continue;
         const bool evo = ally.evolved();
         const Card &card = catalog[ally.card];
-        const float unit = player.damage * (1 + bonus(Drill)) * card.amount * std::pow(worth[ally.star - 1], card.growth);
+        const float unit = player.damage * drum(ally.x,ally.y) * (1 + bonus(Drill)) * card.amount * std::pow(worth[ally.star - 1], card.growth);
         const float haste = 1.08f - .08f * ally.star;
+        if (ally.card >= Shieldman) { recruit(ally, unit, haste); continue; }
         float power, period;
         Shot shot;
         shot.radius = shotRadius_;
@@ -1480,6 +1505,7 @@ void Run::updateShots() {
                 shot.vx = speed * std::cos(to);
                 shot.vy = speed * std::sin(to);
             }
+            if (intercept(shot)) return true;
             for (auto &a : allies)
                 if (a.card == 5 && a.evolved() && a.guard == 0 &&
                     touches(a.x - shot.x, a.y - shot.y, 18 + shot.radius)) {

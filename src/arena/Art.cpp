@@ -511,6 +511,16 @@ void Art::actors(const Run &r, float t) const {
             else draw(s.key, s.at, s.tall, s.frame, s.flip, rgb(0xffe0d0));
         EndBlendMode();
     }
+    for (const auto &a : r.allies)
+        if (a.card==Drummer) {
+            float diameter = 2*Ally::drumRange(a.star);
+            draw("beat", {a.x,a.y},diameter,int(t*6));
+        }
+    for (const auto &s : r.shells) {
+        float k=std::clamp(s.age/.76f,0.f,1.f);
+        draw("sight",{s.to.x,s.to.y},2*s.radius,int(t*8));
+        draw("shell",{s.from.x+(s.to.x-s.from.x)*k,s.from.y+(s.to.y-s.from.y)*k-620*k*(1-k)},44,int(t*14));
+    }
     // Soldiers lower on the screen stand in front.
     std::vector<const Ally *> line;
     for (auto &a : r.allies)
@@ -529,7 +539,19 @@ void Art::actors(const Run &r, float t) const {
         }
         const std::string key = (evo ? "evo" : "ally") + std::to_string(a.card);
         const float tall = sheeted(0) ? troopTall : evo ? 34.f : 30.f; // Feet stay on the ring.
-        draw(key, {a.x, a.y + 17 - tall / 2 + (a.moving ? 0.f : float(int(t * 2.5f + a.x) % 2))}, tall, a.moving ? int(t * 11) + a.card : 0, a.faceLeft);
+        draw(key, {a.x, a.y + 17 - tall / 2 + (a.moving ? 0.f : float(int(t * 2.5f + a.x) % 2))}, tall,
+             a.action>0 ? 8+std::clamp(int((.36f-a.action)*16),0,5) :
+             a.card==Shieldman && a.guard>0 ? 14 : a.moving ? (int(t*11)+a.card)%8 : 0,a.faceLeft);
+        if (a.action>0 && a.card>=Shieldman && a.card!=Mortar && a.card!=Drummer) {
+            const float reach = a.card==Lancer ? 129+22.f*a.star : a.card==Smith ? 76+14.f*a.star : 76;
+            const auto &swipe = images.find("move"+std::to_string(a.card));
+            if (swipe!=images.end()) {
+                const auto tex=swipe->second.tex;
+                const float side=float(tex.height);
+                DrawTexturePro(tex,{side*std::clamp(int((.36f-a.action)*16),0,5),0,side,side},
+                               {a.x,a.y,2*reach,2*reach},{reach,reach},a.facing*RAD2DEG,WHITE);
+            }
+        }
         if (a.card == 5 && evo && a.guard > .75f)
             DrawRing({a.x, a.y}, 18, 21, 0, 360, 24, Fade(SKYBLUE, (a.guard - .75f) * 4));
     }

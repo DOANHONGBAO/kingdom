@@ -84,7 +84,7 @@ void Views::portrait(int c, Vector2 at, float box, bool moving, int star) {
                    std::max(1.f, std::floor(box / 32)), step % 6);
         return;
     }
-    auto key = (c >= 6 ? "card" : evolved ? "evo" : "ally") + num(c);
+    auto key = (!troop(c) ? "card" : evolved ? "evo" : "ally") + num(c);
     if (!art.has(key) && c >= 6) {
         icon(*emblems[int(r.catalog[c].category)], at.x, at.y, std::max(2, int(box / 14)),
              accentOf(r.catalog[c].category));
@@ -473,7 +473,7 @@ void Views::cardFace(int slot, Rectangle b, bool over) {
     }
     const float floor = scene.y + 126;
     const bool lead = Run::kindOf(c) == 0;
-    if (c < 6 || lead) {
+    if (troop(c) || lead) {
         skin::disc(x, floor + 4, 108, 14, shadow);
         skin::disc(x, floor, 104, 13, ColorLerp(ink, accent, .3f));
         skin::disc(x, floor - 2, 96, 9, ColorLerp(ink, accent, .5f));

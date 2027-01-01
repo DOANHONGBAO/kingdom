@@ -371,7 +371,7 @@ void trials() {
         different += p.hero != q.hero || p.cards != q.cards || p.laws != q.laws || p.artifact != q.artifact;
         heroes |= 1u << p.hero;
         for (int c : p.cards)
-            if (c < 3 || c > 5) different = -99;
+            if (!troop(c)) different = -99;
     }
     rule(different >= 26 && std::popcount(heroes) >= 5, "R4 days differ and use the whole cast");
     // Pinned, so an accidental change of the draw is noticed. Update it when the cast changes.
