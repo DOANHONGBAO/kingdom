@@ -85,7 +85,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | V3 | Phép đánh mọi quái trong màn hình, không đánh quái ngoài màn hình. Sát thương tính theo sức mạnh của hero cộng một phần máu tối đa của quái. Boss chịu phần nhỏ hơn nhiều. Bốn phép được cân để hạ số quái và trừ máu boss gần ngang nhau. | Trang, các con số là đề xuất |
 | V4 | Đóng băng giữ mọi quái đứng yên 4 giây, boss 1,5 giây, rồi băng vỡ gây sát thương. | Trang, các con số là đề xuất |
 | V5 | Thiên thạch thả 10 viên xuống các điểm ngẫu nhiên trong màn hình, báo trước 0,8 giây, quái trúng đòn bị cháy. Bão điện đánh sét liên tục 4 giây. Động đất có ba cơn chấn động, làm choáng và chậm. | Trang, chi tiết là đề xuất |
-| V6 | Thua rồi thử lại thì phép đã dùng không quay về, và phép nhặt trong lần thua cũng mất. | Đề xuất |
+| V6 | Thử lại khôi phục đúng số phép từng loại lúc vào phòng, kể cả phép đã dùng. Mất phép nhặt trong lần thua. Bỏ cuộc mất hết phép. | Trang |
 | V7 | Hố tím: mất 50% máu hiện có để lấy một phép. Hố cho biết trước là phép nào. Hero còn đúng 1 máu thì không đổi được. Giữ tối đa 9 phép mỗi loại. | Trang, tính theo máu hiện có và số 9 là đề xuất |
 | V8 | Hố tím: trả 15 vàng để hồi 50% máu tối đa. Máu đầy hoặc thiếu vàng thì không chọn được. Mỗi hố chỉ chọn một lần, hoặc rời đi mà không mất gì. | Trang, giá là đề xuất |
 | V9 | Số phép được lưu cùng chiến dịch. Bản lưu cũ vẫn mở được, xem L6. | Đề xuất |
@@ -205,7 +205,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| S1 | Phòng boss chưa xong, hoặc phòng nào bị thua, thì chơi lại từ cửa phòng. Mọi thứ có trong phòng đó bị bỏ: thẻ, sao, cấp, vàng, phước lành, số hạ gục, **thẻ đang giữ và phép vừa nhặt**. Phép mang vào phòng mà đã dùng thì không được trả lại. | Đề xuất, mở rộng cách đang có |
+| S1 | Phòng boss chưa xong, hoặc phòng nào bị thua, thì chơi lại từ cửa phòng. Mọi thứ có trong phòng đó bị bỏ: thẻ, sao, cấp, vàng, phước lành, số hạ gục, **thẻ đang giữ và phép vừa nhặt**. Khôi phục phép lúc vào phòng theo V6. Mở lại phòng 1 đang chơi thì tiếp tục với số phép hiện tại, vẫn giữ mốc đầu phòng cho lần thử lại. | Đề xuất, mở rộng cách đang có |
 | S2 | Rời phòng thường giữa trận, về sảnh hay tắt game, thì vào lại đánh tiếp: thời gian, máu, cấp, thẻ, xúc xắc đang tung, quái, đồ rơi. Đạn đang bay bị bỏ và tướng bất tử 3 giây. Rời phòng boss thì đánh lại từ cửa phòng, để thoát game không thành cách né boss. | Trang, phần boss là đề xuất |
 | S3 | Đã vượt phòng thì phần thưởng đang chờ được giữ nguyên khi thoát, gồm mặt xúc xắc, ba thẻ và quyền tung lại. | Đang có |
 | S4 | Bản lưu đời cũ phải mở được. Đổi ý nghĩa dữ liệu thì tăng số phiên bản và viết bước chuyển đổi. | Đang có |

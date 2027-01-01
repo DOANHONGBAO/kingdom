@@ -1150,16 +1150,40 @@ void spells() {
         if (spell == Spell::Freeze) rule(frozen == 10, "V4 the cold holds every foe on the screen");
         if (spell == Spell::Meteor) rule(seen >= 9 && rocks > 1, "V5 ten meteors fall");
         lose(run);
-        rule(run.spells[kind] == 0, "V6 a retry gives back no spell cast, and keeps none won in the lost room");
+        rule(run.spells[kind] == 0, "V6 retry discards spells acquired after entering the room");
     }
     Run kept = playing(3);
     kept.menu();
     kept.spells = {1, 1, 0, 0};
     kept.start();
     kept.enemies = {target(kept, 900, 100, 0)};
-    kept.castSpell(Spell::Freeze);
+    rule(kept.castSpell(Spell::Freeze), "V6 spend the entrance spell");
     lose(kept);
-    rule(kept.spells == Spells{0, 1, 0, 0}, "V6 a retry keeps the spells brought along, less those cast");
+    rule(kept.spells == Spells{1, 1, 0, 0}, "V6 retry restores the entrance spell counts");
+
+    for (int room : {1, 2, 3}) {
+        Run before(data, 32), after(data, 33);
+        const Spells initial{2, 1, 0, 0};
+        before.progress.bestRoom = room - 1;
+        before.spells = initial;
+        rule(before.resume({}, room), "V6 enter room with spells");
+        before.tick();
+        before.enemies.push_back(target(before, 900, 100, 0));
+        rule(before.castSpell(Spell::Freeze), "V6 cast before saving");
+        ++before.spells[int(Spell::Quake)];
+        Save disk, reopened;
+        disk.file = reopened.file = folder / "save.json";
+        rule(disk.write(before) && reopened.read(after), "V6 reload during a fight");
+        reopened.enter(after);
+        rule(after.phase == Phase::Playing && after.room == room &&
+                 after.spells == (room == 1 ? Spells{1, 1, 0, 1} : initial),
+             "V6 continue live stock in room one, restart boss with entrance stock");
+        lose(after);
+        rule(after.phase == Phase::Playing && after.spells == initial, "V6 retry after reload rolls back gains and casts");
+        after.menu();
+        reopened.restart(after, 0, true);
+        rule(after.spells == Spells{} && reopened.spells == Spells{}, "V6 forfeiting clears spells");
+    }
 
     // The pit: half of the health for a spell, or gold for half of all health.
     auto pit = [&] {

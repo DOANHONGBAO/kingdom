@@ -44,8 +44,7 @@ bool Run::castSpell(Spell spell) {
         return false;
     }
     --spells[kind];
-    // Spent for good: a lost room does not bring it back.
-    entryDeck_.spells[kind] = std::min(entryDeck_.spells[kind], spells[kind]);
+    // Keep the entrance inventory intact for a retry. Room saves track live stock separately.
     const float span = magics_[kind].seconds;
     ritual = Ritual{spell, span, span, 0};
     const Vec c = cameraCenter();
