@@ -915,6 +915,7 @@ void Run::move(float dx, float dy, bool dash) {
     const auto dir = p.dash > 0 ? direction_ : movement;
     Vec step = terrainMotion(dir, ground, p.dash > 0);
     if (p.snare > 0 && p.dash <= 0) step = {step.x * .6f, step.y * .6f}; // Poison and ice of a boss.
+    if (sand.slow && p.dash<=0) step={step.x*.7f,step.y*.7f};
     const Vec at = inside({p.x + step.x + p.pushX * dt, p.y + step.y + p.pushY * dt}, p.radius);
     p.x = at.x;
     p.y = at.y;
@@ -999,7 +1000,7 @@ void Run::ignite(Enemy &e, int card) {
 
 // The stronger of two fires wins. A weaker one neither cools a blaze nor keeps it alive.
 void Run::scorch(Enemy &e, float power, float seconds, int card) {
-    if (power < e.burnPower) return;
+    if (e.role==Enemy::Pillar || power < e.burnPower) return; // A burn tick is not a new blow.
     e.burn = std::max(e.burn, seconds);
     e.burnPower = power;
     e.burnCard = card;
@@ -1008,7 +1009,7 @@ void Run::scorch(Enemy &e, float power, float seconds, int card) {
 // Stunned enemies stand still and cannot hurt by touch. A pause between two stuns keeps the
 // field from freezing for good, and bosses shake it off quickly.
 void Run::stun(Enemy &e, float scale) {
-    if (e.hp <= 0 || e.steady > 0 || e.hop > 0 || e.veil > 0) return;
+    if (e.role==Enemy::Pillar || e.hp <= 0 || e.steady > 0 || e.hop > 0 || e.veil > 0) return;
     const bool big = e.kind == Kind::Boss;
     e.daze = std::min(2.f, traits_.stun * scale * (1 + knack_)) * (big ? traits_.bossStun : 1);
     e.steady = e.daze + (big ? traits_.bossRest : traits_.rest);
@@ -1174,7 +1175,7 @@ void Run::updateEnemies() {
         float strafe = 0, look = dx; // Horizontal direction the body faces.
         if (e.kind == Kind::Boss) {
             forward = driveBoss(e, d, look);
-            if (bossOf(e).style != Style::Abyss && bossOf(e).style != Style::Scythe && e.cast <= 0 && e.charge <= 0) strafe = std::sin(e.age * 1.7f) * 42;
+            if (bossOf(e).style != Style::Abyss && bossOf(e).style != Style::Scythe && bossOf(e).style != Style::Sand && e.cast <= 0 && e.charge <= 0) strafe = std::sin(e.age * 1.7f) * 42;
         } else if (e.affix != Affix::None) {
             forward = driveElite(e, d);
             if (e.charge > 0) {
@@ -1199,7 +1200,7 @@ void Run::updateEnemies() {
             e.x = at.x;
             e.y = at.y;
         }
-        if (!(e.kind==Kind::Boss && (e.veil>0 || reaper.move==Reaper::Dash)) && e.tired <= 0 && e.age > .4f && touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
+        if (!(e.kind==Kind::Boss && (sand.diving || e.veil>0 || reaper.move==Reaper::Dash)) && e.tired <= 0 && e.age > .4f && touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
     }
     voice_ = Style::None;
 }
@@ -1541,7 +1542,12 @@ void Run::updateShots() {
                 broken.push_back(shot);
                 return true;
             }
-            if (arena.radius > 0) {
+            if (shot.needle && shot.life<=0) {
+                sandSound(shot.landing,Scorpion::Needles,false);
+                sand.traces.push_back({Scorpion::Needles,shot.landing,{},1,1,18});
+                return true;
+            }
+            if (!shot.needle && arena.radius > 0) {
                 const float ax = shot.x - arena.x, ay = shot.y - arena.y, far = std::hypot(ax, ay);
                 const float out = far > 0 ? (shot.vx * ax + shot.vy * ay) / far : 0;
                 if (far > arena.radius && out > 0) {
@@ -1576,10 +1582,14 @@ void Run::updateShots() {
                     effects.push_back({shot.x, shot.y, 14, .18f, .18f, false});
                     return true;
                 }
-            if (!touches(player.x - shot.x, player.y - shot.y, player.radius + shot.radius))
+            if ((shot.needle && shot.damage==0) || !touches(player.x - shot.x, player.y - shot.y, player.radius + shot.radius))
                 return false;
             if (shot.water==Water::Bubble) pop(shot);
             hurt(shot.damage, unit(shot.vx, shot.vy));
+            if (shot.needle) {
+                shot.damage=0;
+                return false;
+            }
             return true;
         }
         for (auto &e : enemies) { // A great shield covers more than its bearer, and nothing pierces it.
@@ -1679,6 +1689,7 @@ void Run::tick(float dx, float dy, bool dash) {
     std::vector<Enemy> young;
     std::erase_if(enemies, [&](const Enemy &e) {
         if (e.hp > 0) return false;
+        if (e.role==Enemy::Pillar || e.role==Enemy::Stinger) return true;
         if (e.role == Enemy::Tentacle) {
             ++sea.broken;
             std::erase_if(swings, [&](const Swing &s){ return s.x == e.x && s.y == e.y; });

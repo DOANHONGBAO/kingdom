@@ -143,18 +143,26 @@ float Run::driveElite(Enemy &e, Vec toward) {
     return gap > 380 ? std::max(e.speed, player.speed * 1.25f) : e.speed;
 }
 
-float Run::strike(Enemy &e, float power, int card) {
+float Run::strike(Enemy &e, float power, int card, bool viaTail) {
+    if (e.role==Enemy::Pillar) power=power>0 ? 1.f : 0.f;
+    if (sand.diving && e.kind==Kind::Boss && !viaTail) return 0;
     if (e.veil > 0) power = 0;
-    if (e.role == Enemy::Second) { // One life in two bodies.
+    if (e.role == Enemy::Second || e.role==Enemy::Stinger) { // One life in two bodies.
         e.flash = .1f;
         for (auto &lord : enemies)
-            if (lord.kind == Kind::Boss && lord.hp > 0) return strike(lord, power, card);
+            if (lord.kind == Kind::Boss && lord.hp > 0) return strike(lord, power, card, e.role==Enemy::Stinger);
     }
     if (e.armor > 0) { // The plates take nearly all of it.
         const float left = e.armor;
         e.armor -= std::min(left, power);
         if (e.armor <= 0) {
             e.tired = 2;
+            if (e.kind==Kind::Boss && bossOf(e).style==Style::Sand && sand.move==Scorpion::Shell) {
+                sand.duration=0;
+                sand.resting=false;
+                sand.move=Scorpion::Idle;
+                e.tell=0;
+            }
             announce("Vỡ giáp!");
         }
         power *= .15f;

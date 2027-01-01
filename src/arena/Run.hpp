@@ -71,7 +71,7 @@ enum class Skill {
     Eclipse, // One safe circle, and it walks.
     Dark,    // The light goes out for a while.
     Barrels, // Armor, and powder kegs around it. One that goes off beside the boss breaks the armor.
-    Arms, Tide, Maelstrom, Trident, Flood, Reap, Hunt, Return, Crescent
+    Arms, Tide, Maelstrom, Trident, Flood, Reap, Hunt, Return, Crescent, Pillars, Sandballs
 };
 using Cast = std::vector<Skill>; // Skills used together.
 // The manner of a boss: how its shots fly, and what all its blows are made of. Rows of assets_custom/fx/bossfx.png.
@@ -147,7 +147,7 @@ struct Enemy {
     int chief{-1}; // Index into Run::bosses, or -1 for the boss of the stage.
     bool small{};  // Half of a split foe or a ward. Leaves nothing behind.
     // A helper of the boss: crawls to it, waits to burst, only looks like it, or fights beside it.
-    enum Role { Plain, Leech, Block, Decoy, Second, Barrel, Tentacle } role{};
+    enum Role { Plain, Leech, Block, Decoy, Second, Barrel, Tentacle, Pillar, Stinger } role{};
     float armor{}, maxArmor{}; // Takes the blows first.
     bool ward{};   // A standing stone. Its boss takes a tenth of all damage while one stands.
     int wrath{};   // Phase of a boss.
@@ -219,7 +219,8 @@ struct Shot {
     Style style{};        // Of the boss who cast it. The speed above is only the mean, see Run::flight.
     float sway{1}, age{}; // Side to which it swings first, and seconds in the air.
     Water water{};
-    bool soul{};
+    bool soul{}, needle{};
+    Vec landing{};
 };
 struct Warning {
     float x{}, y{}, radius{}, remaining{}, duration{}, damage{};
@@ -283,7 +284,7 @@ struct Cue {
     enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc,
                 Dash, Block, Wounded, Roar, Gem, OpenChest, LevelUp, Coin, Heal,
                 Tell, Volley, Wave, Ray, Break, // These five come from bosses with a style.
-                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, ReaperSound, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
+                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, ReaperSound, SandSound, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
@@ -432,6 +433,23 @@ class Run {
         };
         std::vector<Path> paths;
     } reaper;
+    struct Scorpion : Chain {
+        enum Move { Needles, Burrow, Sting, Crab, Balls, Claws, Shell, Forest, Sink, Tail, Shift, Idle };
+        Move preview{Idle}, move{Idle};
+        int chase{};
+        bool lead{};
+        float age{}, duration{}, tail{}, next{}, pace{1};
+        bool diving{}, resting{}, slow{};
+        Vec start{}, elbow{}, end{};
+        Vec crabAt(float time) const;
+        struct Trace {
+            Move kind;
+            Vec from, to;
+            float wait, span, radius;
+            bool covers(float x,float y,float margin,float future=0) const;
+        };
+        std::vector<Trace> traces;
+    } sand;
     struct Queen : Chain {
         enum Move { Eels, Jet, Lash, Bubbles, Slide, Both, Idle };
         Move move{Idle};
@@ -882,6 +900,12 @@ class Run {
     int basic(Chain &, std::vector<float> weights, int preview = -1);
     const Cast &special(Chain &, const Enemy &, bool randomFirst = false, std::optional<Skill> skip = {});
     float reap(Enemy &, Vec &);
+    float scuttle(Enemy &, Vec &);
+    void sandTick(Enemy &);
+    void sandMove(Enemy &, Scorpion::Move);
+    void sandSound(Vec, Scorpion::Move, bool);
+    void sandVolley(Vec);
+    void sandSting(Vec, float);
     void reapTick(Enemy &);
     void reapMove(Enemy &, Reaper::Move);
     void reapSound(const Enemy &, Reaper::Move, bool release);
@@ -922,7 +946,7 @@ class Run {
     [[nodiscard]] float shortestDash() const { return 2.5f * dashTime_; }
     // The pact lengthens every pause, the shortest one too.
     [[nodiscard]] float dashCurse() const { return progress.curses & 4 ? 1.30f : 1.f; }
-    float strike(Enemy &enemy, float power, int card); // All damage to enemies passes here.
+    float strike(Enemy &enemy, float power, int card, bool viaTail=false); // All damage to enemies passes here.
     void wound(Enemy &enemy, float power, int card); // A direct hit: strike, then the element.
     void ignite(Enemy &enemy, int card);
     void scorch(Enemy &enemy, float power, float seconds, int card);

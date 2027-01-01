@@ -61,7 +61,11 @@ void Art::bossGround(const Run &r, float t) const {
 
 // Helpers without a sprite. True if this one is done.
 bool Art::helper(const Run &r, const Enemy &e, float t) const {
-    if (e.role == Enemy::Tentacle) seaArm(e,t);
+    if (e.role==Enemy::Pillar) draw("scarrock",{e.x,e.y-22},82,int(t*10));
+    else if (e.role==Enemy::Stinger) {
+        draw("scarmound",{e.x,e.y-16},95,int(t*12));
+        draw("scartail",{e.x,e.y-84},190,int(t*10),r.player.x<e.x);
+    } else if (e.role == Enemy::Tentacle) seaArm(e,t);
     else if (e.orbit >= 0) {
         const float glow = e.cooldown < .4f ? 1.f : .5f;
         DrawCircleGradient(int(e.x), int(e.y), e.radius * 2.2f, Fade(hex(0xffb347), glow), BLANK);

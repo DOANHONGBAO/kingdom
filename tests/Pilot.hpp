@@ -95,6 +95,12 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
             std::hypot(x-lord->goal.x,y-lord->goal.y)<lord->radius+p.radius+10) cost+=45*k;
         for (const auto &path:r.reaper.paths)
             if (path.covers(x,y,p.radius+5,path.age+t)) cost+=105*k;
+        for (const auto &v:r.sand.traces)
+            if (v.covers(x,y,p.radius+5,t)) cost+=105*k;
+        if (lord && r.sand.move==Run::Scorpion::Crab) {
+            const auto pos=r.sand.crabAt(r.sand.age+t);
+            if (std::hypot(x-pos.x,y-pos.y)<lord->radius+p.radius+6) cost+=95*k;
+        }
         const auto &sea = r.sea;
         const auto &q=r.queen;
         if (q.slide>0 || q.move==Run::Queen::Slide) {
@@ -140,7 +146,7 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
             if (bx * c + by * s > 0 && std::abs(by * c - bx * s) < b.half + p.radius + 12) cost += b.warn > t ? 6 : 90 * k;
         }
         for (const auto &e : r.enemies) {
-            if (e.ward || e.veil > 0 || e.hop > 0 || e.tired > 0) continue;
+            if (e.role==Enemy::Stinger || (e.kind==Kind::Boss && r.sand.diving) || e.ward || e.veil > 0 || e.hop > 0 || e.tired > 0) continue;
             const float gap = std::hypot(e.x - x, e.y - y) - e.radius - p.radius;
             if (gap < 14) cost += 40 * k;
             if (e.slash > 0 && e.slash < t + .12f) { // The marked line of a foe that blinked.
@@ -203,6 +209,12 @@ inline Move dodge(const Run &r) {
         if (r.queen.move==Run::Queen::Lash || r.queen.move==Run::Queen::Eels ||
             r.queen.move==Run::Queen::Both || r.queen.move==Run::Queen::Jet) reach=235;
         else reach=r.hero==3 ? 88.f : r.hero==5 ? 130.f : 110.f;
+    }
+    if (r.boss() && r.bossOf(*r.boss()).style==Style::Sand && Run::melee(r.hero)) {
+        // Stay inside the volley threshold, then leave enough room to sidestep the mound.
+        if (r.hero==1) reach=r.sand.diving ? 140.f : 105.f;
+        else if (r.hero==5) reach=r.sand.diving ? 165.f : 95.f;
+        else reach=r.sand.diving ? 160.f : 90.f;
     }
     Move best;
     const auto flying = tracks(r);

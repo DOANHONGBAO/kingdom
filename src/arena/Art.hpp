@@ -39,6 +39,7 @@ class Art {
     Vector2 size(const std::string &key) const; // One frame in source pixels.
     void draw(const std::string &key, Vector2 at, float height, int frame = 0, bool flip = false,
               Color tint = WHITE) const;
+    void scorpionSky(const Run &,float) const;
     void reaperEyes(const Run &, const Enemy &) const;
     void reaperSky(const Run &, float) const;
     void seaArm(const Enemy &, float) const;

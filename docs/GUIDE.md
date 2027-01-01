@@ -64,6 +64,15 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 - Đánh bản có bóng dưới chân để phá nghi lễ. Khi sân tối, nhìn mắt và đường lưỡi hái. Gặp Án tử, vào vòng sáng trong 2,6 giây.
 - Mỗi lần đổi thanh, ra ngoài vòng quét bán kính 260 hoặc lướt đúng lúc. Thanh cuối có thể gặp sân tối cùng lưỡi hái quay về, hoặc lưỡi xoay cùng trăng khuyết.
 
+**Bọ cạp hoàng kim · ải 4, phòng 3**
+
+- Ở xa hơn 330 điểm, Bọ cạp bắn năm kim thay vì ba và có thể đuổi liên tiếp 2–4 lần. Đổi hướng khi nó lấy đà vì nó thường đón đầu. Khi kim cắm đất, đứng chéo giữa các vạch đỏ. Sau một giây, mỗi kim nổ ra bốn tia cát. Lúc đổi thanh, tránh giữa sân rồi tìm khe chéo trong vòng tám kim.
+- Đợi gò cát dừng rồi chạy thẳng ra khỏi vòng đỏ. Bọ cạp miễn sát thương khi ở dưới đất. Khi nó chích ba lần, né ngang từng nhịp và để dành cú lướt cho nhịp cuối chậm hơn.
+- Khi thấy hai vạch nối nhau, tránh đường chạy đầu, đợi Bọ cạp khựng lại rồi tránh đường thứ hai. Rẽ ngang để né ba cầu cát. Đống cát ở chỗ rơi làm chậm 30% trong ba giây.
+- Đi giữa hai hàng nổ khi càng khép. Đánh vỡ lớp giáp để Bọ cạp choáng hai giây. Tìm khe giữa các cột đá hoặc đánh ba lần để phá một cột.
+- Khi cát lún hút vào tâm, vừa chạy ra ngoài vừa né hai vệt cát. Đuôi rời vẫn tấn công khi thân chui xuống. Đánh đuôi cũng làm Bọ cạp mất máu.
+- Thanh cuối nhanh hơn 12%. Càng khép có thể đi cùng Cầu cát, Đuôi rời có thể đi cùng Rừng cột đá.
+
 Boss rất khó. Mất một thanh máu, boss miễn sát thương 1,5 giây rồi đổi sang bộ chiêu mới và mạnh hơn. Thứ tự chiêu là ngẫu nhiên, có đòn nhử. Trận đấu diễn ra trong một vòng lửa, vòng này hẹp lại ở thanh cuối của boss chính. Mọi đòn mạnh đều có dấu hiệu báo trước:
 
 - **Tia quét:** vạch đỏ hiện trước, sau đó tia sáng quay quanh boss. Đi vòng cùng chiều hoặc lướt xuyên qua.

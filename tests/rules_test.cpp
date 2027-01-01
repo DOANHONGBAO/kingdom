@@ -1637,6 +1637,49 @@ void calls(const std::filesystem::path &root) {
 }
 
 void foes(const std::filesystem::path &data) {
+    using S=Run::Scorpion;
+    auto scorpion=[](Run &q) {
+        q.progress.stage=4;
+        q.progress.bestRoom=2;
+        rule(q.resume({},3) && q.boss(),"Q11 scorpion setup");
+        q.player.damage=0;
+        q.player.invulnerable=40;
+    };
+    {
+        Run q(data,47);
+        scorpion(q);
+        const auto &b=q.bossOf(*q.boss());
+        rule(b.hp==560000 && b.damage==4 && b.phases.size()==5 &&
+             b.phases.back()==std::vector<Cast>{{Skill::Pincer},{Skill::Armor},{Skill::Pillars},
+                {Skill::Pull},{Skill::Twin},{Skill::Pincer,Skill::Sandballs},{Skill::Twin,Skill::Pillars}},
+             "Q11 scorpion health and combinations");
+        S::Trace cross{S::Needles,{0,0},{},0,1,18};
+        rule(cross.covers(190,18,0) && cross.covers(0,-190,0) && !cross.covers(19,19,0)
+             && !cross.covers(191,0,0),"Q11a four sand rays");
+        S::Trace sting{S::Sting,{0,0},{260,0},.35f,.35f,25};
+        rule(!sting.covers(120,0,0) && sting.covers(120,25,0,.35f)
+             && !sting.covers(120,26,0,.35f),"Q11a sting timing and width");
+        for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.hp=e.maxHp*.8f;
+        for (int i=0;i<96;++i) q.tick();
+        rule(q.boss()->wrath==1 && !q.sand.diving &&
+            std::count_if(q.sand.traces.begin(),q.sand.traces.end(),[&](auto &v){
+                return v.kind==S::Needles && std::abs(std::hypot(v.from.x-q.arena.x,v.from.y-q.arena.y)-300)<.01f;
+            })==8,"Q11a eight planted needles on shift");
+    }
+    {
+        Run q(data,48);
+        scorpion(q);
+        for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.wrath=4;
+        for (auto &b:q.bosses) if (&b==&q.bossOf(*q.boss())) b.phases.back()={{Skill::Twin,Skill::Pillars}};
+        q.sand.special=true;
+        for (int i=0;i<180;++i) q.tick();
+        bool pillar=false,tail=false;
+        for (const auto &e:q.enemies) {
+            pillar|=e.role==Enemy::Pillar && e.maxHp==3;
+            tail|=e.role==Enemy::Stinger;
+        }
+        rule(pillar && tail && q.sand.tail>8,"Q11b detached tail and destructible forest");
+    }
     using R=Run::Reaper;
     auto setup=[](Run &q) {
         q.progress.stage=3;

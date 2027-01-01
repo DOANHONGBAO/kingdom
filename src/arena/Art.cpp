@@ -58,6 +58,7 @@ Art::Art(const fs::path &dir, const fs::path &maps) {
     load(maps.parent_path() / "fx/orb.png", 1);
     loadSet(maps.parent_path() / "fx/boss/abyss");
     loadSet(maps.parent_path() / "fx/boss/scythe");
+    loadSet(maps.parent_path() / "fx/boss/sand");
     load(dir.parent_path() / "tiny/soldier.png", 1);
     paintOriginals();
     auto fonts = fs::path(std::getenv("WINDIR") ? std::getenv("WINDIR") : "C:/Windows") / "Fonts";
@@ -571,6 +572,7 @@ void Art::actors(const Run &r, float t) const {
         if (a.card == 5 && evo && a.guard > .75f)
             DrawRing({a.x, a.y}, 18, 21, 0, 360, 24, Fade(SKYBLUE, (a.guard - .75f) * 4));
     }
+    scorpionSky(r,t); // Keep the hero above sand, claws, needles and warning lines.
     DrawCircleGradient(int(p.x), int(p.y), 45, Fade(GOLD, .36f), BLANK);
     if (r.hero == 5) // The count glows as his power grows.
         DrawCircleGradient(int(p.x), int(p.y), 58, Fade(rgb(0xff2447), .6f * (1 - p.hp / p.maxHp)), BLANK);
@@ -592,7 +594,7 @@ void Art::actors(const Run &r, float t) const {
     fx.blades(r);
     fx.beams(r);
     for (auto &s : r.shots) {
-        if (s.soul || shapeShot(r, s, t)) continue;
+        if (s.needle || s.soul || shapeShot(r, s, t)) continue;
         if (!s.hostile && s.card >= 0) {
             Shot look = s;
             if (look.card >= 14) look.card = Run::ownerOf(s.card) == 6 ? s.card : Run::heroCard(r.hero); // The mirror and hero skills copy the hero's weapon.

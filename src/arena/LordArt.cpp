@@ -22,6 +22,7 @@ Cell act(const Run &r, const Enemy &e) {
                : e.charge > 0 ? Cell{Rushing, 3 + int(e.age * 14) % 5} : Cell{Move, int(e.age * 8) % 8};
     if (e.shift > 0) return {Rest, 4 + int(e.age * 12) % 4};
     if (e.tired > 0 || e.daze > 0) return {Rest, int(e.age * 5) % 4};
+    if (r.sand.move==Run::Scorpion::Crab) return {Rushing,e.tell>0 ? 1 : 3+int(e.age*15)%5};
     if (r.reaper.move==Run::Reaper::Dash) return {Rushing,e.tell>0 ? std::clamp(int(3*(1-e.tell/e.tellSpan)),0,2) : 3+int(e.age*14)%5};
     if (e.cast > 0) return {Rushing, std::clamp(int(3 * (1 - e.cast / Run::rushCast)), 0, 2)};
     if (e.charge > 0) return {Rushing, 3 + int(e.age * 14) % 5};
@@ -101,6 +102,10 @@ void Art::summon(const Run &r) {
 }
 
 void Art::lord(const std::string &key, const Run &r, const Enemy &e, Vector2 feet, float zoom, float squash, Color tint) const {
+    if (!e.role && r.sand.tail>0 && !r.sand.diving && has("scarabbody")) {
+        draw("scarabbody",{feet.x,feet.y-89*zoom},206*zoom,int(e.age*12),e.faceLeft,tint);
+        return;
+    }
     if (r.queen.slide>0 && !e.role && has("seaslide")) {
         const float angle=r.queen.angle+r.queen.turn*(1-r.queen.slide/.8f);
         draw("seaslide",{feet.x,feet.y-118},360,int(e.age*15),std::sin(angle)*r.queen.turn>0,tint);
@@ -121,6 +126,24 @@ void Art::lord(const std::string &key, const Run &r, const Enemy &e, Vector2 fee
     const Cell cell = act(r, e);
     const bool filling = !e.role && (r.queen.move==Run::Queen::Jet || r.queen.move==Run::Queen::Bubbles);
     const float w = float(tex.width) / lordCols, h = float(tex.height) / lordRows;
+    if (r.sand.diving && !e.role) {
+        const float age=r.sand.age*r.sand.pace;
+        const float span=r.sand.move==Run::Scorpion::Shift ? 1.5f : r.sand.duration*r.sand.pace;
+        const float amount=std::clamp(std::min(age,span-age)/.4f,0.f,1.f);
+        const float visible=(h-lordSole)*(1-amount);
+        if (visible>1) {
+            Texture2D sheet=tex;
+            float col=float(cell.frame), row=float(cell.row);
+            if (r.sand.tail>0 && has("scarabbody")) {
+                sheet=images.at("scarabbody").tex;
+                row=0;
+            }
+            DrawTexturePro(sheet,{w*col,h*row,e.faceLeft ? -w : w,visible},
+                           {feet.x-w*zoom/2,e.y+52-visible*zoom,w*zoom,visible*zoom},{},0,tint);
+        }
+        draw("scarmound",{e.x,e.y-9},198,int(e.age*15));
+        return;
+    }
     DrawTexturePro(tex, {w * float(cell.frame), h * float(cell.row), e.faceLeft ? -w : w, h},
                    {std::round(feet.x - w * zoom / 2), std::round(feet.y - (h - lordSole) * zoom * squash), w * zoom, h * zoom * squash}, {}, 0, tint);
     if (filling) {

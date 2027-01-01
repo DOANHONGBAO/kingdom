@@ -893,29 +893,8 @@ def pharaoh(c, x, y, glow, jaw, dim):
         c.put(c.limb([(x + 1 + s * 14, y - 17), (x + 1 + s * 36, y - 19), (x + 1 + s * 30, y - 50)], 5, 0.8), "sandblack", 2.6, "metal", bias=0.9)
 
 
-def scorpion(c):
-    q, w, hot, dim = sting_pose(c), c.wound, c.heat, c.tired
-    glow = "a8742c" if dim else ("ffd23c" if w < 2 else "ff5a2c")
-    x, y = q.x, q.y
-    body = (x - 8 + q.lean * 0.4, y - 40)
-
-    def legs(back):
-        for k in range(4):
-            ph = c.p * (1 if c.row != RUSH else 1) + k * pi / 2 + (pi if back else 0)
-            root = (body[0] - 20 + 14 * k, body[1] + 6)
-            s = (-1, -0.45, 0.35, 0.9)[k]
-            moving = c.row == MOVE or c.row == RUSH and c.i > 2
-            step, up = (7 * cos(ph), 6 * max(0, -sin(ph))) if moving else (0, 0)
-            foot = (body[0] - 8 + s * 78 * (1 - 0.3 * q.tuck) + step + (6 if back else 0), (-5 if back else 2) - up)
-            knee = (mix(root[0], foot[0], 0.62), min(root[1], foot[1]) - 31 + (8 if back else 0) + (12 if dim else 0) - 4 * k % 3)
-            sk = dict(bias=-0.6 if back else 0.1)
-            c.put(c.limb([root, (mix(root[0], knee[0], 0.4), knee[1] - 4), knee], 7.4, 5), "sungold", 3, "metal", **sk)
-            c.put(c.limb([knee, (foot[0] + (8 if foot[0] > knee[0] else -8), mix(knee[1], foot[1], 0.45)), foot], 5.6, 0.8), "sandblack", 3, "metal", bias=0.1 if back else 0.7)
-            c.put(c.blob(knee[0], knee[1], 5.6, 5.2), "sungold", 3, "metal", **sk)
-            c.spike(knee, s * 0.4, 11, 2.4, "sandblack", 0, "metal")
-    legs(True)
-    pincer(c, (body[0] + 30, body[1] - 10), (x + q.far[0], y + q.far[1]), q.aim2, q.gape, 0.86, glow, bias=-0.6)
-
+def scorpion_tail(c, q, body, glow):
+    w, hot, dim = c.wound, c.heat, c.tired
     # The tail: beads of gold plate, each with its spine, and a sting like a curved sword.
     root = (body[0] - 36, body[1] - 4)
     pts = arm_of(root, q.tail[0], 148 * q.reach, q.tail[1], 0.07, c.p, 9, 1.25)
@@ -944,6 +923,33 @@ def scorpion(c):
         c.glow(tip[0], tip[1], glow, 5 + 8 * hot, 0.5)
         drop = (c.p / (2 * pi)) % 1
         c.flat(c.blob(tip[0], tip[1] + 3 + 12 * drop, 1.7, 2.3), glow)
+
+
+def scorpion(c, tail=True):
+    q, w, hot, dim = sting_pose(c), c.wound, c.heat, c.tired
+    glow = "a8742c" if dim else ("ffd23c" if w < 2 else "ff5a2c")
+    x, y = q.x, q.y
+    body = (x - 8 + q.lean * 0.4, y - 40)
+
+    def legs(back):
+        for k in range(4):
+            ph = c.p * (1 if c.row != RUSH else 1) + k * pi / 2 + (pi if back else 0)
+            root = (body[0] - 20 + 14 * k, body[1] + 6)
+            s = (-1, -0.45, 0.35, 0.9)[k]
+            moving = c.row == MOVE or c.row == RUSH and c.i > 2
+            step, up = (7 * cos(ph), 6 * max(0, -sin(ph))) if moving else (0, 0)
+            foot = (body[0] - 8 + s * 78 * (1 - 0.3 * q.tuck) + step + (6 if back else 0), (-5 if back else 2) - up)
+            knee = (mix(root[0], foot[0], 0.62), min(root[1], foot[1]) - 31 + (8 if back else 0) + (12 if dim else 0) - 4 * k % 3)
+            sk = dict(bias=-0.6 if back else 0.1)
+            c.put(c.limb([root, (mix(root[0], knee[0], 0.4), knee[1] - 4), knee], 7.4, 5), "sungold", 3, "metal", **sk)
+            c.put(c.limb([knee, (foot[0] + (8 if foot[0] > knee[0] else -8), mix(knee[1], foot[1], 0.45)), foot], 5.6, 0.8), "sandblack", 3, "metal", bias=0.1 if back else 0.7)
+            c.put(c.blob(knee[0], knee[1], 5.6, 5.2), "sungold", 3, "metal", **sk)
+            c.spike(knee, s * 0.4, 11, 2.4, "sandblack", 0, "metal")
+    legs(True)
+    pincer(c, (body[0] + 30, body[1] - 10), (x + q.far[0], y + q.far[1]), q.aim2, q.gape, 0.86, glow, bias=-0.6)
+
+    if tail:
+        scorpion_tail(c, q, body, glow)
 
     # Overlapping plates of the back.
     for k in range(5):

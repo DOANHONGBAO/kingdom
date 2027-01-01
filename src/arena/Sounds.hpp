@@ -18,7 +18,7 @@ class Sounds {
                 ForestStep, Charge, FlameStep, Vanish, StormStep, Swarm, Jet,
                 Scout, Mortar, Guard,
                 SpellFreeze, SpellShatter, SpellFall, SpellHit, SpellStorm, SpellBolt, SpellQuake, SpellPit, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash,
-                Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, ReapFirst, ReapLast=ReapFirst+21, Buckler, Drum, ShellFire, Spear, Axes, Hammer, Count };
+                Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, ReapFirst, ReapLast=ReapFirst+21, SandFirst, SandLast=SandFirst+21, Buckler, Drum, ShellFire, Spear, Axes, Hammer, Count };
     struct Sample {
         Sound sound{}, alias{};
         float gain{}, delay{}, cooldown{};
@@ -47,6 +47,7 @@ class Sounds {
     Sounds(const Sounds &) = delete;
     Sounds &operator=(const Sounds &) = delete;
     void update(const Run &run, float volume, float dt, bool tossing = false);
+    static constexpr std::size_t sampleCount() { return Count; }
     [[nodiscard]] std::size_t loaded() const;
     [[nodiscard]] std::size_t voiced() const; // Of the boss.
     std::function<void(const std::string &file, float volume, float pitch, float pan)> heard; // Told of every sound, for captures.
