@@ -303,7 +303,97 @@ def slide():
     counts['seaslide']=4
 
 
+def fin(d,k,t):
+    spray(d,64,52,t,50)
+    x=51+5*sin(t)
+    y=6+4*cos(t)
+    for j,col in enumerate([ink,plum,rose,pink]):
+        d.polygon([(29+j*5,52),(43+j*4,35),(x+j*3,y+j*4),(72,19+j*3),
+                   (86-j*2,35),(94-j*4,52)],col)
+    for j in range(4):
+        d.line((x+5+j*6,y+8+j*4,44+j*14,49),indigo,3)
+        d.line((x+6+j*6,y+8+j*4,46+j*14,49),blush)
+    d.line((x,y,72,19,86,35,94,51),ink,3)
+    d.line((x+2,y+3,71,21,85,37),sun,2)
+    for j in range(3):
+        d.line((12,49+j*4,66,57+j*2,99,47-j*2,109,37-j*3),[jade,mint,white][j],3)
+    for j in range(19):
+        a=(j*13+4*k)%34
+        oval(d,103-a,44-(j%5)*4+int(6*sin(t+j)),1+j%2,1,light if j%2 else white)
+
+
+def plunge():
+    from draw_lords import Lord, RUSH, QUEEN, abyssqueen
+    for rising in (False,True):
+        page=Image.new('RGBA',(300*4,240))
+        for k in range(4):
+            depth=(3-k if rising else k)/3
+            c=Lord(RUSH,k+2,2,half=180,top=240,low=80)
+            pose=QUEEN.but(lean=12+20*depth,head=(15+29*depth,-102+26*depth),
+                           tilt=(-.25 if rising else .2)*depth,fork=(63,-65+32*depth),
+                           cut=(.16 if rising else .46)+depth*.76,maw=5+9*(1-depth),
+                           hair=(-33 if rising else 24)*depth)
+            abyssqueen(c,pose)
+            tile=Image.new('RGBA',(300,240))
+            d=ImageDraw.Draw(tile)
+            spray(d,150,202,k,102)
+            tile.alpha_composite(c.image(),(-30,-39+int(142*depth**1.35)))
+            d.rectangle((0,203,299,239),fill=(0,0,0,0))
+            for j in range(3):
+                spray(d,83+65*j,202+j%2*8,k+j,47)
+            for j in range(48):
+                x=150+(1 if j%2 else -1)*(42+(j*13+k*9)%77)
+                y=199-int((20+j%7*8)*sin((k+1)*.62+j*.13)**2)
+                d.line((x,y,x+2,y+4+j%6),[mint,white,jade][j%3],2)
+            page.alpha_composite(tile,(300*k,0))
+        key='searise' if rising else 'seadive'
+        page.save(out/(key+'.png'))
+        counts[key]=4
+
+
+def coil(d,k,t):
+    for j,c in enumerate([(231,33,49,72),(255,65,46,152),ink,abyss,jade,light,white]):
+        r=11-j*1.4
+        oval(d,23,13,r,r,c)
+        d.polygon([(2+j*2,13+int(3*sin(t))), (21,13-r),(21,13+r)],c)
+    for j in range(2):
+        a=180*j+k*45
+        d.arc((15,5,31,21),a,a+112,mint,2)
+        d.arc((14,4,32,22),a,a+52,white,1)
+    d.line((6,12+int(3*sin(t)),16,13,25,11),white,2)
+
+
+def column(d,k,t):
+    spray(d,22,37,t,15)
+    for j,c in enumerate([(246,63,48,157),ink,sea,jade,light,white]):
+        w=11-j*1.8
+        pts=[(22+3*sin(t+y*.18)+sign*w*(.65+.3*cos(t+y*.19)),y)
+             for sign in (-1,1) for y in (range(7,39) if sign<0 else range(38,6,-1))]
+        d.polygon(pts,c)
+    for j in range(6):
+        x=22+(1 if j%2 else -1)*(5+j*2)
+        y=7+int(4*cos(t+j))+j
+        d.line((22,17,x,y,x,y+4),mint,3)
+        oval(d,x,y,1,2,white)
+
+
+def lane(d,k,t):
+    for y in (3,51):
+        d.line((0,y,95,y),plum,5)
+        d.line((0,y,95,y),'#ff6137',3)
+        for x in range(-24,96,24):
+            a=x+k*3
+            d.line((a,y,a+11,y),sun,1)
+    for x in (14,46,78):
+        d.line((x,16,x+10,27,x,38),(255,122,50,165),3)
+
+
 if __name__=='__main__':
+    plunge()
+    strip('seafin',128,80,8,fin)
+    strip('seacoil',36,26,8,coil)
+    strip('seacolumn',44,48,8,column)
+    strip('sealane',96,54,8,lane)
     slide()
     strip('seaeel',40,28,6,eel)
     strip('seajet',56,20,8,dart)

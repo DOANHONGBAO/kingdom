@@ -200,7 +200,7 @@ struct Supply {
     bool magnet{};
 };
 enum class Rune { None, Wave, Knife, Bat, Rocket };
-enum class Water { None, Eel, Jet, Bubble, Drop };
+enum class Water { None, Eel, Jet, Bubble, Drop, Coil, Column };
 struct Shot {
     float x{}, y{}, vx{}, vy{}, radius{}, damage{}, life{};
     bool hostile{};
@@ -284,7 +284,7 @@ struct Cue {
     enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc,
                 Dash, Block, Wounded, Roar, Gem, OpenChest, LevelUp, Coin, Heal,
                 Tell, Volley, Wave, Ray, Break, // These five come from bosses with a style.
-                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, ReaperSound, SandSound, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
+                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, SeaSurge, SeaRise, SeaCoil, SeaRain, ReaperSound, SandSound, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
@@ -451,9 +451,17 @@ class Run {
         std::vector<Trace> traces;
     } sand;
     struct Queen : Chain {
-        enum Move { Eels, Jet, Lash, Bubbles, Slide, Both, Idle };
+        enum Move { Eels, Jet, Lash, Bubbles, Slide, Surge, Idle };
         Move move{Idle};
-        bool stunned{}, slow{};
+        bool stunned{};
+        float since{}, distant{}, warning{}, delay{}, travel{}, rise{}, nextDrop{};
+        int passes{}, singles{};
+        Vec start{}, end{};
+        float length() const { return std::hypot(end.x-start.x,end.y-start.y); }
+        Vec fin(float seconds=0) const {
+            float k=std::clamp((travel+seconds-warning)*680/std::max(1.f,length()),0.f,1.f);
+            return {start.x+(end.x-start.x)*k,start.y+(end.y-start.y)*k};
+        }
         Move preview{Idle};
         float angle{}, far{}, rest{}, slide{}, turn{}, startRadius{};
         Vec center{}, ambush{};
@@ -468,8 +476,11 @@ class Run {
     struct Sea {
         Skill skill{Skill::Arms};
         float age{}, span{}, gap{}, edge{}, direction{};
-        Vec origin{}, tip{}, bend{};
-        bool hooked{};
+        Vec origin{}, tip{}, rainCenter{};
+        float opening{}, curl{}, next{}, jet{.9f}, rainAt{}, launch{}, spearAge{}, follow{};
+        int rings{}, throws{}, walls{};
+        float offset{};
+        bool shifting{};
         std::array<Vec, 3> sites{};
         int broken{};
         // A paired cast shares one clock. Arms own the sites and outlast the second attack.
@@ -478,8 +489,12 @@ class Run {
         bool active(Skill s) const {
             return span > 0 && (skill == s || (companionSpan > age && companion == s));
         }
-        static constexpr float gapHalf = 78, speed = 415, island = 98, pulse = 1.55f;
-        float wall(float ahead = 0) const { return edge + direction * speed * std::max(0.f, age + ahead - .72f); }
+        static constexpr float gapHalf = 78, speed = 560, island = 98, pulse = 1.3f;
+        float gate(int i) const { return gap+(i%2)*offset; }
+        float wall(float ahead = 0, int i=0) const {
+            float x=edge+direction*speed*std::max(0.f,age+ahead-.72f-i*.75f);
+            return i%2 ? 2*origin.x-x : x;
+        }
         int sunk() const { return int(age / pulse); }
         float spearDistance(float x, float y) const {
             auto line = [x,y](Vec a, Vec b) {
@@ -487,7 +502,7 @@ class Run {
                 const float t = std::clamp(((x-a.x)*dx+(y-a.y)*dy)/std::max(1.f,dx*dx+dy*dy),0.f,1.f);
                 return std::hypot(x-a.x-t*dx, y-a.y-t*dy);
             };
-            return hooked ? std::min(line(origin,bend),line(bend,tip)) : line(origin,tip);
+            return line(origin,tip);
         }
     } sea;
     std::vector<Haven> havens;
@@ -876,6 +891,9 @@ class Run {
     void runScript(Enemy &enemy);
     void pickCast(Enemy &enemy);
     float drift(Enemy &, Vec &);
+    Vec seaAim(const Enemy &, float speed);
+    void surge(Enemy &, int passes, const Vec *target=nullptr);
+    void volley(Enemy &, Queen::Move);
     float swim(Enemy &, Vec &);
     void spray(Vec, Water, float, int, float, float, float);
     void pop(Shot &);

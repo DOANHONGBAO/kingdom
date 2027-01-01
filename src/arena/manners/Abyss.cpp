@@ -13,6 +13,7 @@ constexpr Rectangle riser{0, 0, 48, 64}, bubble{384, 0, 16, 16}, crown{384, 24, 
 
 Scrap make(Rectangle cell, int frames, float x, float y, float size, float span, float wait = 0) {
     Scrap p;
+    p.ground = true;
     p.style = Style::Abyss, p.cell = cell, p.frames = frames, p.x = x, p.y = y, p.size = size, p.span = span, p.wait = wait;
     return p;
 }
@@ -48,12 +49,14 @@ void tell(Fx &fx, const Cue &c, const Run &) {
 }
 
 void blow(Fx &fx, const Cue &c, const Run &) {
-    const int n = std::max(6, fx.some(9));
-    const float first = fx.roll(0, tau);
+    // Each helper sweeps only its marked fan. The queen herself strikes all around.
+    const bool fan = c.arc > 0 && c.arc < 3;
+    const int n = fan ? 3 : std::max(6, fx.some(9));
+    const float first = fan ? std::atan2(c.dy,c.dx)-c.arc*.65f : fx.roll(0, tau);
     for (int i = 0; i < n; ++i) {
-        const float a = first + tau * float(i) / float(n), d = c.size * .62f;
+        const float a = first + (fan ? c.arc*.65f : tau/n)*i, d = c.size * .62f;
         Scrap p = make(lash, 5, c.x + d * std::cos(a), c.y + d * std::sin(a), c.size * .84f, .36f);
-        p.turn = a * RAD2DEG, p.ground = std::sin(a) < .2f, p.fade = .15f; // Those in front lie over her.
+        p.turn = a * RAD2DEG, p.fade = .15f;
         fx.add(p);
         if (i % 2) puddle(fx, c.x + c.size * .85f * std::cos(a), c.y + c.size * .85f * std::sin(a), fx.roll(70, 100), 1.6f, 200, .12f);
     }

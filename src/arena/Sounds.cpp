@@ -39,6 +39,8 @@ Sounds::Sounds(const std::filesystem::path &folder) {
         {"sea-wake.wav", .65f, .16f},
         {"sea-boil.wav", .65f, .16f},
         {"sea-breach.wav", .65f, .16f},
+        {"sea-surge.wav", .68f, .12f}, {"sea-rise.wav", .66f, .12f},
+        {"sea-coil.wav", .60f, .5f}, {"sea-rain.wav", .65f, .18f},
         {"reap-00.wav", .65f, .12f},
         {"reap-01.wav", .65f, .12f},
         {"reap-02.wav", .65f, .12f},
@@ -253,6 +255,7 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
         case Cue::SeaArms: case Cue::SeaTide: case Cue::SeaPull:
         case Cue::SeaSpear: case Cue::SeaFlood: case Cue::SeaLash:
         case Cue::Fin: case Cue::Splash: case Cue::Inhale: case Cue::Spit: case Cue::Gurgle: case Cue::Pop: case Cue::Skim: case Cue::Wake: case Cue::Boil: case Cue::Breach:
+        case Cue::SeaSurge: case Cue::SeaRise: case Cue::SeaCoil: case Cue::SeaRain:
             return Clip(SeaArms + (cue.type - Cue::SeaArms));
         case Cue::Shock: return Blast;
         case Cue::Shatter: return either(SpellShatter, Impact);
@@ -292,11 +295,11 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
     for (int i=ReapFirst;i<=SandLast;++i)
         if (const Cue *sound=best[i]; sound && playing<12 &&
             play(samples[i],volume,1.f,sound->x-center.x)) ++playing;
-    for (const Clip clip : {Roar, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, Hurt, Block, Level, Chest, Heal, Dice, SpellPit, SpellFreeze, SpellFall, SpellStorm, SpellQuake,
+    for (const Clip clip : {Roar, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, SeaSurge, SeaRise, SeaCoil, SeaRain, Hurt, Block, Level, Chest, Heal, Dice, SpellPit, SpellFreeze, SpellFall, SpellStorm, SpellQuake,
                             SpellShatter, SpellHit, SpellBolt, Dash,
                            Windup, movement, weapon, Blast, Slash, Impact, Magic, Arrow, Gem, Coin, Scout, Mortar, Guard, Buckler, Drum, ShellFire, Spear, Axes, Hammer}) {
         const Cue *cue = best[clip];
-        const bool important = clip == Roar || clip == Hurt || clip == Block || clip == Level || clip == Chest || (clip >= SpellFreeze && clip <= Breach);
+        const bool important = clip == Roar || clip == Hurt || clip == Block || clip == Level || clip == Chest || (clip >= SpellFreeze && clip <= SeaRain);
         if (!cue || playing >= (important ? 12 : clip == weapon || clip == movement ? 10 : 8)) continue;
         auto &sample = samples[clip];
         const float near = important ? 1.f : std::clamp(1.f - distance(*cue) / 880.f, 0.f, 1.f);

@@ -58,7 +58,7 @@ void Fx::erupt(Style s, float x, float y, float radius) {
 void Fx::thrown(const Run &r, float t) const {
     if (!bossSheet.id) return;
     for (const auto &s : r.shots)
-        if (!s.soul && s.style != Style::None && near(r, s.x, s.y, 60)) // Whoever sees red knows that it hurts.
+        if (!s.soul && s.water==Water::None && s.style != Style::None && near(r, s.x, s.y, 60)) // Whoever sees red knows that it hurts.
             DrawCircleGradient(int(s.x), int(s.y), s.radius > 10 ? 48.f : 36.f, {240, 24, 50, 205}, BLANK);
     for (const auto &s : r.shots) {
         if (s.soul || s.water != Water::None || s.style == Style::None || !near(r, s.x, s.y, 60)) continue;

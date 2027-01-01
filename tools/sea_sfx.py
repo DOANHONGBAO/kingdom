@@ -63,6 +63,33 @@ def currents():
         (OUT / f"spell-sea-{name}.wav").replace(OUT / f"sea-{name}.wav")
 
 
+def breakers():
+    for i,(name,span) in enumerate([("surge",.78),("rise",.64),("coil",4.2),("rain",.58)]):
+        wet=Field(span+.2,3811+i)
+        if name=="coil":
+            wet.noise(0,span,.44,320,190,.24,1)
+            for j in range(14):
+                f=340+(j%5 if j//5%2==0 else 4-j%5)*155
+                wet.noise(.28*j,.47,.48,f,f*.64,.12,1.7)
+                wet.bend(.28*j,.45,.16,f*.75,f*1.2,.08,2)
+        elif name=="surge":
+            wet.bend(0,.72,.64,365,57,.025,2)
+            for j in range(5):
+                wet.noise(.09*j,.36,.55,460+j*410,380+j*230,.04,2)
+                wet.fragments(.09*j,.21,11,845,.12)
+        elif name=="rise":
+            wet.bend(0,.4,.8,182,42)
+            wet.noise(0,.6,.9,790,750,.01,2)
+            wet.fragments(.02,.43,45,1340,.21)
+        else:
+            for j in range(9):
+                wet.bend(j*.045,.18,.27,990+j*120,262+j*34,.004,3)
+            wet.noise(.14,.44,.65,1640,1100,.17,1.2)
+        wet.save("sea-"+name,.36,3.5)
+        (OUT / f"spell-sea-{name}.wav").replace(OUT / f"sea-{name}.wav")
+
+
 if __name__ == "__main__":
+    breakers()
     currents()
     sea()

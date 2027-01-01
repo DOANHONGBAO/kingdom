@@ -1571,12 +1571,12 @@ void Run::updateShots() {
                 shot.vx = speed * std::cos(to);
                 shot.vy = speed * std::sin(to);
             }
-            if (intercept(shot)) {
+            if (shot.water!=Water::Jet && intercept(shot)) {
                 if (shot.water==Water::Bubble) pop(shot);
                 return true;
             }
             for (auto &a : allies)
-                if (a.card == 5 && a.evolved() && a.guard == 0 &&
+                if (shot.water!=Water::Jet && a.card == 5 && a.evolved() && a.guard == 0 &&
                     touches(a.x - shot.x, a.y - shot.y, 18 + shot.radius)) {
                     a.guard = 1;
                     effects.push_back({shot.x, shot.y, 14, .18f, .18f, false});
@@ -1625,7 +1625,7 @@ void Run::updateShots() {
     for (const Shot &shot : broken) {
         voice_ = shot.style;
         if (shot.water==Water::Bubble) {
-            spray({shot.x,shot.y},Water::Drop,0,4,1.570796f,240,shot.damage*2);
+            spray({shot.x,shot.y},Water::Drop,0,8,.785398f,260,shot.damage*2);
             continue;
         }
         ring(inside({shot.x, shot.y}, 12), shot.split, std::atan2(shot.vy, shot.vx), hostileSpeed_, shot.damage * .7f);

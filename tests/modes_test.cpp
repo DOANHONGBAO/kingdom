@@ -283,12 +283,15 @@ void trials() {
             pass(trial);
             fell(trial);
         }
-        for (int i = 0; i < 360 && !trial.sea.active(Skill::Arms); ++i) {
+        auto opening = [&] {
+            return trial.sea.active(Skill::Spiral) || trial.sea.active(Skill::Rain) || trial.sea.active(Skill::Trident);
+        };
+        for (int i = 0; i < 480 && !opening(); ++i) {
             trial.player.invulnerable = 1;
             trial.tick();
             settle(trial);
         }
-        rule(trial.progress.stage == 2 && trial.sea.active(Skill::Arms), "Q9 queen calls arms in trials");
+        rule(trial.progress.stage == 2 && opening() && !trial.sea.active(Skill::Arms), "Q9 queen uses first-bar water attacks in trials");
     }
     rush.enter(Mode::Rush, 1);
     int bosses = 0;

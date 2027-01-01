@@ -238,7 +238,7 @@ void Fx::react(const Cue &c, const Run &r) {
         break;
     case Cue::Slash:
         if (c.hostile && c.arc > 0) {
-            strike(c, turn);
+            if (c.style!=Style::Abyss) strike(c, turn); // The queen has her own ground-level sweep.
             break;
         }
         if (c.hostile) { // Of a foe that blinks. Its trail is drawn with the bodies.
@@ -423,6 +423,7 @@ void Fx::ambient(const Run &r, float dt) {
     }
     int trails = 90; // Trailing sparks are the first thing a crowded fight gives up.
     for (auto &s : r.shots) {
+        if (s.water!=Water::None) continue; // Foam is already animated beneath the hero.
         const bool lead = !s.hostile && !s.minor && leads(s.card);
         if ((!lead && !s.hostile) || !visible(r, s.x, s.y, 20)) continue;
         if (--trails < 0) break;

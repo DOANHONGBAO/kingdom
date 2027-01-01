@@ -128,7 +128,6 @@ void Art::mood(const Enemy &e, float y, float h, float t) const {
 }
 
 void Art::bossSky(const Run &r, float t) const {
-    seaSpray(r,t);
     const Vec c = r.cameraCenter();
     if (r.gusty()) {
         const Vec w = r.wind();

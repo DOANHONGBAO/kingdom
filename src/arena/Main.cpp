@@ -1341,6 +1341,8 @@ void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only
     sounds.heard = [&](const std::string &file, float volume, float pitch, float pan) {
         log << float(frame) / 60 << ' ' << file << ' ' << volume << ' ' << pitch << ' ' << pan << '\n';
     };
+    double queenDraw=0;
+    int queenPeak=0;
     const float near = queen && only== -5 ? 520.f : only == -2 || (queen && only==12) ? 120.f : 250.f;
     r.player.damage = preview ? 6 : 0;
     for (int i = 0; i < shots * 4; ++i, ++frame) {
@@ -1374,12 +1376,20 @@ void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only
         else r.tick(-y / far * .7f + x / far * in, x / far * .7f + y / far * in);
         if (lord && !r.boss()) view.bidFarewell(last);
         sounds.update(r, .64f, 1.f / 60);
+        const double start=GetTime();
         draw(view, false);
+        if (queen) {
+            queenDraw+=GetTime()-start;
+            queenPeak=std::max(queenPeak,int(std::count_if(r.shots.begin(),r.shots.end(),
+                [](const Shot &s){ return s.hostile; })));
+        }
         if (i % 4) continue;
         Image img = LoadImageFromScreen();
         check(ExportImage(img, TextFormat("duel%03d.png", i / 4)));
         UnloadImage(img);
     }
+    if (queen && frame)
+        std::printf("Queen draw %.2f ms, peak %d hostile shots\n",queenDraw*1000/frame,queenPeak);
 }
 void march(Run &r, Views &view, int stage) {
     r.progress.stage = stage;

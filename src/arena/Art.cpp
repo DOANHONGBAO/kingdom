@@ -538,6 +538,7 @@ void Art::actors(const Run &r, float t) const {
         draw("sight",{s.to.x,s.to.y},2*s.radius,int(t*8));
         draw("shell",{s.from.x+(s.to.x-s.from.x)*k,s.from.y+(s.to.y-s.from.y)*k-620*k*(1-k)},44,int(t*14));
     }
+    seaSpray(r,t);
     // Soldiers lower on the screen stand in front.
     std::vector<const Ally *> line;
     for (auto &a : r.allies)

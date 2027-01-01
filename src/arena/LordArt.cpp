@@ -28,8 +28,8 @@ Cell act(const Run &r, const Enemy &e) {
     if (e.charge > 0) return {Rushing, 3 + int(e.age * 14) % 5};
     if (e.hop > 0) return {Blow, e.hop < .14f ? 5 : 4}; // Falls with the blow ready.
     if (r.sea.active(Skill::Trident))
-        return {Blow, r.sea.age < .68f ? 4 : r.sea.age < 1.61f ? 6 : 7};
-    if (r.sea.active(Skill::Flood) || r.sea.active(Skill::Maelstrom))
+        return {Blow, r.sea.spearAge < .5f ? 4 : r.sea.spearAge < .85f ? 6 : 7};
+    if (r.sea.active(Skill::Spiral) || r.sea.active(Skill::Flood) || r.sea.active(Skill::Maelstrom))
         return {Call, 3 + int(e.age*8)%2};
     if (e.guard > 0) return {Call, 3 + int(e.age * 6) % 2};
     if (e.tell > 0) { // The wind-up ends when the last sign shows, however long it holds the pose.
@@ -104,6 +104,15 @@ void Art::summon(const Run &r) {
 void Art::lord(const std::string &key, const Run &r, const Enemy &e, Vector2 feet, float zoom, float squash, Color tint) const {
     if (!e.role && r.sand.tail>0 && !r.sand.diving && has("scarabbody")) {
         draw("scarabbody",{feet.x,feet.y-89*zoom},206*zoom,int(e.age*12),e.faceLeft,tint);
+        return;
+    }
+    const auto &q=r.queen;
+    if (!e.role && (q.passes || q.rise>0) && has("seafin")) {
+        if (q.rise>0)
+            draw("searise",{e.x,e.y-90},300,std::clamp(int(4*(1-q.rise/.26f)),0,3),e.faceLeft,tint);
+        else if (q.warning>.19f && (q.passes==2+e.wrath || r.sea.active(Skill::Flood)))
+            draw("seadive",{e.x,e.y-90},300,std::clamp(int((.45f-q.warning)*16),0,3),e.faceLeft,tint);
+        else draw("seafin",{e.x,e.y-18},126,int(e.age*18),q.end.x<q.start.x,tint);
         return;
     }
     if (r.queen.slide>0 && !e.role && has("seaslide")) {

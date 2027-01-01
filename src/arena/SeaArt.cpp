@@ -32,6 +32,35 @@ void Art::seaFloor(const Run &r, float t) const {
         draw("seawake",{q.ambush.x,q.ambush.y},102,int(t*16));
         DrawRing({q.ambush.x,q.ambush.y},66,70,0,360,48,warning);
     }
+    if (q.warning>0 && q.passes && q.delay<=0 && has("sealane")) {
+        const auto tex=images.at("sealane").tex;
+        const float angle=std::atan2(q.end.y-q.start.y,q.end.x-q.start.x);
+        const float length=q.length();
+        DrawLineEx({q.start.x,q.start.y},{q.end.x,q.end.y},110,Fade(warning,.16f));
+        for (float d=0;d<length;d+=192) {
+            float w=std::min(192.f,length-d);
+            DrawTexturePro(tex,{96.f*(int(t*18)%8),0,w/2,54},
+                           {q.start.x+d*std::cos(angle),q.start.y+d*std::sin(angle),w,120},
+                           {0,60},angle*RAD2DEG,WHITE);
+        }
+        float u=1-q.warning/(q.passes==2+r.boss()->wrath || s.active(Skill::Flood) ? .45f : .32f);
+        draw("seafin",{q.start.x+(q.end.x-q.start.x)*u,q.start.y+(q.end.y-q.start.y)*u},
+             68,int(t*20),q.end.x<q.start.x);
+    }
+    if (q.passes && q.travel>0)
+        for (int j=1;j<6;++j) {
+            auto at=q.fin(-.045f*j);
+            draw("seawake",{at.x,at.y},78-j*6,int(t*16)+j,false,Fade(WHITE,1-j*.15f));
+        }
+    if (s.active(Skill::Rain) && s.age<s.launch) {
+        for (int j=0;j<19;++j) {
+            float angle=s.opening+.48f+j*5.323185f/18;
+            Vector2 at{s.rainCenter.x+340*std::cos(angle),s.rainCenter.y+340*std::sin(angle)};
+            if (std::hypot(at.x-a.x,at.y-a.y)>a.radius+8) continue;
+            DrawRing(at,12,15,0,360,16,warning);
+            draw("seacolumn",{at.x,at.y-5},32-26*(s.launch-s.age),beat+j);
+        }
+    }
     if (q.move==Run::Queen::Slide) {
         Vector2 last{};
         for (int j=0;j<=36;++j) {
@@ -49,7 +78,7 @@ void Art::seaFloor(const Run &r, float t) const {
     }
     if (q.move==Run::Queen::Jet && r.boss()) {
         Vector2 start{r.boss()->x,r.boss()->y};
-        Vector2 end{start.x+1200*std::cos(q.angle),start.y+1200*std::sin(q.angle)};
+        Vector2 end{start.x+570*std::cos(q.angle),start.y+570*std::sin(q.angle)};
         DrawLineEx(start,end,24,Fade(surf,.32f));
         DrawLineEx(start,end,4,warning);
         DrawLineEx(start,end,2,foam);
@@ -59,18 +88,16 @@ void Art::seaFloor(const Run &r, float t) const {
             draw("seaspray",{p.x,p.y-10},72,beat);
             DrawRing({p.x,p.y},27,30,0,360,24,warning);
         }
-    if (s.active(Skill::Tide)) {
-        const float x=s.wall(), gate=s.gap;
-        const float from=a.x-a.radius,to=a.x+a.radius;
+    if (s.active(Skill::Tide)) for (int i=0;i<s.walls;++i) {
+        const float x=s.wall(0,i),gate=s.gate(i),dir=i%2 ? -s.direction : s.direction;
+        const float age=s.age-i*.75f;
+        if (age<0 || std::abs(x-a.x)>a.radius) continue;
         for (int sign:{-1,1}) {
             const float y=gate+sign*Run::Sea::gapHalf;
-            dash({from,y},{to,y},2,surf);
-            for (float k=from;k<to;k+=70)
-                DrawTriangle({k,y+sign*16},{k-7*sign,y+sign*28},{k+7*sign,y+sign*28},foam);
-            // Tile outwards from the exact edges of the gate. The crest tracks the hit line.
+            if (age<.72f) dash({x,y},{x+dir*180,y},3,warning);
             const float extent=std::sqrt(std::max(0.f,a.radius*a.radius-(x-a.x)*(x-a.x)));
             for (float dy=64; sign*(y-a.y)+dy-64 < extent; dy+=128)
-                draw("seawave",{x-14*s.direction,y+sign*dy},128,beat,s.direction<0);
+                draw("seawave",{x-14*dir,y+sign*dy},128,beat,dir<0);
         }
     }
     if (s.active(Skill::Maelstrom)) {
@@ -79,15 +106,11 @@ void Art::seaFloor(const Run &r, float t) const {
     }
     if (s.active(Skill::Trident)) {
         Vector2 start{s.origin.x,s.origin.y},end{s.tip.x,s.tip.y};
-        auto cord=[&](Vector2 x,Vector2 y) {
-            DrawLineEx(x,y,50+2*r.player.radius,Fade(warning,.25f));
-            dash(x,y,s.age<1.61f?5:11,s.age<1.16f?warning:foam);
-        };
-        if (s.hooked) {
-            cord(start,{s.bend.x,s.bend.y});
-            cord({s.bend.x,s.bend.y},end);
-        } else cord(start,end);
-        DrawRing(end,58,62,0,360,32,s.age<.68f?warning:surf);
+        if (s.spearAge>=.5f) {
+            if (s.spearAge<.85f) DrawLineEx(start,end,100,Fade(warning,.22f));
+            dash(start,end,5,s.spearAge<.85f ? warning : foam);
+        }
+        if (s.spearAge<.5f) DrawRing(end,58,62,0,360,32,warning);
     }
     if (s.active(Skill::Flood)) {
         const float progress=std::fmod(s.age,Run::Sea::pulse)/Run::Sea::pulse;
@@ -112,6 +135,10 @@ void Art::seaSpray(const Run &r,float t) const {
     const auto &q=r.queen;
     if (q.eruption<=0 && q.eruption>-.36f && q.rest>0)
         draw("seaarm",{q.ambush.x+34,q.ambush.y-56},180,std::min(14,int(-q.eruption*44)));
+    // Lay the halo under the bright core and under the hero, even in dense coils.
+    for (const auto &shot:r.shots)
+        if (shot.water!=Water::None)
+            DrawCircleGradient(int(shot.x),int(shot.y),shot.water==Water::Coil ? 24.f : 31.f,{244,29,52,172},BLANK);
     for (const auto &shot:r.shots) {
         if (shot.water==Water::None) continue;
         const float x=shot.x,y=shot.y;
@@ -121,27 +148,27 @@ void Art::seaSpray(const Run &r,float t) const {
             draw("seabubble",{x+tremor,y},shot.radius*2.2f,frame);
             continue;
         }
+        if (shot.water==Water::Column) {
+            draw("seacolumn",{x,y-8},42,frame);
+            continue;
+        }
+        const bool coil=shot.water==Water::Coil || shot.water==Water::Drop;
         const bool eel=shot.water==Water::Eel;
-        const char *name=eel ? "seaeel" : "seajet";
+        const char *name=coil ? "seacoil" : eel ? "seaeel" : "seajet";
         if (!has(name)) continue;
         const auto [tex,n]=images.at(name);
         const float w=float(tex.width)/n,h=float(tex.height);
         const float turn=std::atan2(shot.vy,shot.vx)+(eel ? std::atan2(Run::flight(shot.style,shot.age).y,std::hypot(shot.vx,shot.vy)) : 0);
-        const float z=shot.water==Water::Drop ? .55f : eel ? 1.4f : 1.f;
+        const float z=shot.water==Water::Drop ? .9f : eel ? 1.4f : 1.f;
         DrawTexturePro(tex,{w*(frame%n),0,w,h},{x,y,w*z,h*z},{w*z/2,h*z/2},turn*RAD2DEG,WHITE);
     }
     if (s.active(Skill::Trident) && has("seaspear")) {
-        const float k=std::clamp(std::min(s.age/.68f,(1.96f-s.age)/.35f),0.f,1.f);
+        const float k=std::min(1.f,s.spearAge/.5f),u=k;
         Vec from=s.origin,to=s.tip;
-        float u=k;
-        if (s.hooked && s.age>1.61f) {
-            if (k>.5f) from=s.bend,u=2*k-1;
-            else to=s.bend,u=2*k;
-        }
         const float dx=to.x-from.x,dy=to.y-from.y;
         const auto tex=images.at("seaspear").tex;
         DrawTexturePro(tex,{96.f*(int(t*12)%8),0,96,44},
-                       {from.x+dx*u,from.y+dy*u-(s.age<.68f ? 200*k*(1-k) : 0),192,88},
+                       {from.x+dx*u,from.y+dy*u-(s.spearAge<.5f ? 200*k*(1-k) : 0),192,88},
                        {188,44},k==1 ? 105.f : RAD2DEG*std::atan2(dy,dx),WHITE);
     }
     for (const auto &fx:r.effects)

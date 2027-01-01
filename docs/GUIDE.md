@@ -43,7 +43,7 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 | Ải | Boss phụ (2 thanh máu) | Boss chính (ải 1–2: 3 thanh máu, ải 3–6: 5 thanh) |
 |---|---|---|
 | 1. Đồng Cỏ Gió | Thụ vương mục rữa: đứng yên ở thanh đầu, thả độc | Lãnh chúa tro tàn: ô cờ nổ, dậm đất, thiên thạch |
-| 2. Nghĩa Địa Sương | Nữ hoàng nhện: giăng lồng, hút máu, gọi nhện con | Nữ vương vực sâu — bơi theo nhịp lươn, tránh vệt tia, phá bong bóng và tìm khe sóng. Xem cách né bên dưới. |
+| 2. Nghĩa Địa Sương | Nữ hoàng nhện: giăng lồng, hút máu, gọi nhện con | Nữ vương vực sâu — né từng lượt Lao sóng, đổi chiều theo vòi rồng và tìm khe mưa. Xem cách né bên dưới. |
 | 3. Khe Nứt Hư Không | Đại tướng hồng giáp: thủ thế rồi phản đòn, lao chém | Tử thần nhật thực — mắt đỏ báo chỗ hiện thân, lưỡi hái có lượt về. |
 | 4. Sa Mạc Hoàng Kim | Cỗ máy cổ ngữ: lưới tia, tia quét, giáo | Bọ cạp hoàng kim: càng kẹp, bọc giáp, hút vào rồi đâm |
 | 5. Băng Nguyên Vĩnh Cửu | Vua slime pha lê: nhảy đè, đạn nảy, vũng băng | Rồng băng vĩnh cửu: bổ nhào, gió đẩy, đạn xoáy |
@@ -51,10 +51,11 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 
 **Nữ vương vực sâu (ải 2)**
 
-- Thanh đầu, bước theo khe giữa ba con lươn, đổi hướng khi thấy vệt nước thẳng và lùi khỏi vòng quật. Đánh gãy cả ba xúc tu để làm choáng 2 giây, chỉ được một lần mỗi thanh. Đi vào khe tường sóng. Tránh cả điểm đinh ba cắm lẫn dây giật về.
-- Thanh hai, đợt lươn sau nhắm vào khe trước. Đánh vỡ bong bóng trước khi nó rung và bắn bốn giọt chéo. Khi xoáy xuất hiện, chạy ra ngay và dành cú lướt cho lúc lực hút mạnh nhất.
-- Thanh cuối, đứng trong lòng cung trượt hoặc ngoài hẳn. Vệt nước làm chậm. Khi ngập, đứng trên gò còn nổi và chuyển gò trước nhịp kế tiếp. Vẫn phải tránh lươn.
-- Đổi thanh có hai vòng lươn xen kẽ. Nếu đứng cách hơn 420 liên tục 3 giây, rời chỗ nước sủi dưới chân trong 0,7 giây.
+- Khi thấy vây trên dải đỏ cam, bước ngang rồi đổi hướng sau mỗi lượt. Nữ vương lao 2, 3 rồi 4 lần theo thanh máu. Đứng xa hơn 360 quá 1,2 giây sẽ dụ cô ấy lao tới. Sau 2 giây, coi chừng nước sủi dưới chân.
+- Thanh đầu, né ngang từng tia xuyên khiên, lách qua các đợt lươn xen khe và lùi khỏi vòng quật. Đinh ba cắm xuống rồi kéo cả Nữ vương theo dây. Tránh đường dây và vòng giọt nước lúc cô ấy tới nơi.
+- Đi cùng chiều vòi rồng, đổi chiều khi đoạn xoắn gãy tới gần. Mưa khép vòng có một khe trống đổi hướng từng đợt. Khi đổi thanh, né tám dải xoắn rồi tránh Lao sóng.
+- Thanh hai, phá bong bóng trước khi nó vỡ thành tám giọt. Phá cả ba xúc tu để làm choáng 2 giây, một lần mỗi thanh. Qua khe tường sóng rồi nhìn sang phía đối diện. Khi bị hút, chạy ra giữa hai con lươn.
+- Thanh cuối, ra ngoài về phía đầu cung trượt để tránh đạn bắn vào tâm. Khi ngập, đổi gò trước mỗi nhịp 1,3 giây và né vây rẽ qua gò. Tranh thủ đánh trong 1,5 giây cô ấy mắc cạn.
 
 **Tử thần nhật thực (ải 3)**
 

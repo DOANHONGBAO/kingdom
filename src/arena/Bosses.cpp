@@ -243,11 +243,10 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
             sea = {};
             queen = {};
             warnings.clear();
-            const float angle = roll(0, 6.283185f);
-            for (int i=0; i<2; ++i)
-                later(.95f+i*.55f, [angle,i](Run &r, Enemy &self) {
-                    r.spray({self.x,self.y}, Water::Eel, angle+i*.392699f, 8, .785398f, 250, r.bossOf(self).damage);
-                });
+            seaCast(Skill::Spiral,e);
+            sea.shifting=true;
+            sea.span=1.5f;
+            bossClock_=0;
             return 0;
         }
         mark(e.x, e.y, 170, 1.5f, b.damage);

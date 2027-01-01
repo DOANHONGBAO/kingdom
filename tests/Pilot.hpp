@@ -109,13 +109,19 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
             if (at>=0 && at<=.8f && std::hypot(x-point.x,y-point.y)<78) cost+=110*k;
         }
         if (q.move==Run::Queen::Jet && lord && t>=lord->tell &&
-            std::hypot(x-lord->x-620*(t-lord->tell)*std::cos(q.angle),
-                       y-lord->y-620*(t-lord->tell)*std::sin(q.angle))<54) cost+=70*k;
-        if (sea.active(Skill::Tide) && std::abs(y-sea.gap) > Run::Sea::gapHalf-12 &&
-            std::abs(x-sea.wall(t)) < 42) cost += 105*k;
+            std::hypot(x-lord->x-740*(t-lord->tell)*std::cos(q.angle),
+                       y-lord->y-740*(t-lord->tell)*std::sin(q.angle))<54) cost+=70*k;
+        if (q.passes && t>=q.warning && q.delay<=0 && (q.travel+t-q.warning)*680<=q.length()+35) {
+            auto at=q.fin(t);
+            if (std::hypot(x-at.x,y-at.y)<83) cost+=120*k;
+        }
+        if (sea.active(Skill::Tide))
+            for (int w=0;w<sea.walls;++w)
+                if (std::abs(y-sea.gate(w))>Run::Sea::gapHalf-12 && std::abs(x-sea.wall(t,w))<42)
+                    cost+=105*k;
         if (sea.active(Skill::Trident)) {
-            if (sea.age+t < .78f && std::hypot(x-sea.tip.x,y-sea.tip.y)<78) cost += 65*k;
-            if (sea.age+t > 1.36f && sea.age < 1.62f && sea.spearDistance(x,y)<50) cost += 80*k;
+            if (sea.spearAge+t < .6f && std::hypot(x-sea.tip.x,y-sea.tip.y)<78) cost += 65*k;
+            if (sea.spearAge+t > .85f && sea.spearDistance(x,y)<74) cost += 80*k;
         }
         if (sea.active(Skill::Maelstrom) && lord) {
             const float gap=std::hypot(x-lord->x,y-lord->y);
@@ -207,7 +213,7 @@ inline Move dodge(const Run &r) {
     float reach = Run::melee(r.hero) ? 105.f : 230.f;
     if (r.boss() && r.bossOf(*r.boss()).style==Style::Abyss && Run::melee(r.hero)) {
         if (r.queen.move==Run::Queen::Lash || r.queen.move==Run::Queen::Eels ||
-            r.queen.move==Run::Queen::Both || r.queen.move==Run::Queen::Jet) reach=235;
+            r.queen.move==Run::Queen::Surge || r.queen.move==Run::Queen::Jet) reach=235;
         else reach=r.hero==3 ? 88.f : r.hero==5 ? 130.f : 110.f;
     }
     if (r.boss() && r.bossOf(*r.boss()).style==Style::Sand && Run::melee(r.hero)) {
@@ -216,6 +222,7 @@ inline Move dodge(const Run &r) {
         else if (r.hero==5) reach=r.sand.diving ? 165.f : 95.f;
         else reach=r.sand.diving ? 160.f : 90.f;
     }
+    if (r.boss() && r.bossOf(*r.boss()).style==Style::Abyss && !Run::melee(r.hero)) reach=r.hero==0 ? 155.f : 185.f;
     Move best;
     const auto flying = tracks(r);
     float least = danger(r, flying, 0, 0, reach);
