@@ -412,9 +412,10 @@ void blades(const Path &data) {
         }
         step(run);
         const bool both = run.enemies[0].hp < 500 && run.enemies[1].hp < 500;
-        check((hero == 1 ? (run.enemies[0].hp < 500) != (run.enemies[1].hp < 500) : both == Run::melee(hero)) && (hero == 6 || run.enemies[2].hp == 500), "Spinning slash hit the wrong enemies");
+        const bool oneSide = hero == 1 || hero == 3;
+        check((oneSide ? (run.enemies[0].hp < 500) != (run.enemies[1].hp < 500) : both == Run::melee(hero)) && (hero == 6 || run.enemies[2].hp == 500), "Spinning slash hit the wrong enemies");
         check(std::any_of(run.cues.begin(), run.cues.end(),
-                          [](auto &c) { return c.type == Cue::Slash; }) == Run::melee(hero),
+                          [hero](auto &c) { return c.type == (hero == 3 ? Cue::Stab : Cue::Slash); }) == Run::melee(hero),
               "Slash effect cue missing");
         for (int n = 0; n < 600; ++n) {
             run.player.hp = run.player.maxHp;
@@ -544,6 +545,128 @@ void traits(const Path &data) {
     }
     check(cuts.size() == 8 && cuts[3] > 1.9f * cuts[0] && cuts[7] > 1.9f * cuts[4] && cuts[1] == cuts[0],
           "Critical cuts are out of rhythm");
+
+    // Assassin: stab line pierces enemies behind, ignores side/back/out-of-range, parries shield, pops bubbles.
+    {
+        Run stabRun = arena(3);
+        stabRun.enemies = {dummy(stabRun, 901, 80, 0), dummy(stabRun, 902, 190, 0),
+                           dummy(stabRun, 903, 80, 40), dummy(stabRun, 904, -120, 0), dummy(stabRun, 905, 250, 0)};
+        step(stabRun);
+        check(stabRun.enemies[0].hp < 1e6f && stabRun.enemies[1].hp < 1e6f, "Stab did not pierce to second enemy behind");
+        check(stabRun.enemies[2].hp == 1e6f && stabRun.enemies[3].hp == 1e6f && stabRun.enemies[4].hp == 1e6f,
+              "Stab hit side, behind, or out-of-range enemy");
+
+        Run shieldRun = arena(3);
+        const auto guardIt = std::find_if(shieldRun.breeds.begin(), shieldRun.breeds.end(),
+                                          [](const Breed &b) { return b.trait == Trait::Guard; });
+        check(guardIt != shieldRun.breeds.end(), "No guard breed for stab parry test");
+        Enemy guard = dummy(shieldRun, 910, 80, 0);
+        guard.breed = int(guardIt - shieldRun.breeds.begin());
+        guard.bulwark = guard.maxBulwark = 500;
+        guard.facing = 3.14159265f;
+        shieldRun.enemies = {guard};
+        step(shieldRun);
+        check(shieldRun.enemies[0].hp == 1e6f && shieldRun.enemies[0].bulwark < 500 &&
+                  std::any_of(shieldRun.cues.begin(), shieldRun.cues.end(), [](const Cue &c) { return c.type == Cue::Block; }),
+              "Front shield did not parry stab");
+        shieldRun.enemies[0].facing = 0;
+        for (int i = 0; i < 30; ++i) {
+            shieldRun.player.hp = shieldRun.player.maxHp;
+            step(shieldRun);
+        }
+        check(shieldRun.enemies[0].hp < 1e6f, "Stab from behind did not bypass shield");
+
+        Run bubbleRun = arena(3);
+        Shot bubble{bubbleRun.player.x + 120, bubbleRun.player.y, 0, 0, 30, 1, .01f, true};
+        bubble.water = Water::Bubble;
+        bubble.style = Style::Abyss;
+        bubble.age = 2.19f;
+        bubbleRun.shots.push_back(bubble);
+        step(bubbleRun);
+        check(std::none_of(bubbleRun.shots.begin(), bubbleRun.shots.end(),
+                           [](const Shot &s) { return s.water == Water::Drop || s.water == Water::Bubble; }) &&
+                  std::any_of(bubbleRun.cues.begin(), bubbleRun.cues.end(), [](const Cue &c) { return c.type == Cue::Pop; }),
+              "Stab did not pop water bubble");
+
+        // Level 30: shadow stab echoes after 0.12s up to 240 reach.
+        Run lv30(data, 4);
+        lv30.progress.heroes = {3, 4, 5, 6};
+        lv30.setHero(3);
+        lv30.journal.level = 30;
+        lv30.start();
+        lv30.enemies = {dummy(lv30, 920, 200, 0), dummy(lv30, 921, 230, 0)};
+        lv30.tick();
+        check(lv30.enemies[0].hp < 1e6f && lv30.enemies[1].hp == 1e6f, "Main stab should not reach 230");
+        for (int i = 0; i < 10; ++i) lv30.tick();
+        check(lv30.enemies[1].hp < 1e6f, "Shadow echo stab did not hit at 230");
+
+        // Level 60: bleed stacks up to 5, ticks via strike without re-triggering Ice chill, expires after 3s.
+        Run lv60(data, 4);
+        lv60.progress.heroes = {3, 4, 5, 6};
+        lv60.setHero(3);
+        lv60.journal.level = 60;
+        lv60.start();
+        lv60.enemies = {dummy(lv60, 930, 80, 0)};
+        lv60.tick();
+        check(lv60.enemies[0].bleed == 1 && lv60.enemies[0].bleedTime > 2.9f, "First stab did not apply 1 bleed stack");
+        for (int i = 0; i < 180; ++i) {
+            lv60.player.hp = lv60.player.maxHp;
+            lv60.enemies.resize(1);
+            lv60.tick();
+        }
+        check(lv60.enemies[0].bleed == 5, "Bleed stacks exceeded or missed cap of 5");
+        lv60.enemies[0].x = lv60.player.x + 500;
+        lv60.enemies[0].chill = lv60.enemies[0].slow = 0;
+        const float hpBeforeBleed = lv60.enemies[0].hp;
+        for (int i = 0; i < 60; ++i) {
+            lv60.enemies.resize(1);
+            lv60.tick();
+        }
+        check(lv60.enemies[0].hp < hpBeforeBleed && lv60.enemies[0].chill == 0,
+              "Bleed did not deal damage via strike or re-triggered Ice chill");
+        for (int i = 0; i < 150; ++i) {
+            lv60.enemies.resize(1);
+            lv60.tick();
+        }
+        check(lv60.enemies[0].bleed == 0, "Bleed did not expire after 3 seconds");
+
+        // Level 90: dash hits each enemy along dash once, no start/end explosions.
+        Run lv90(data, 4);
+        lv90.progress.heroes = {3, 4, 5, 6};
+        lv90.setHero(3);
+        lv90.journal.level = 90;
+        lv90.start();
+        lv90.enemies = {dummy(lv90, 940, -100, 0), dummy(lv90, 941, 80, 0)};
+        lv90.tick(1, 0, true); // tick 1: normal stab hits +80, dash starts (hasn't reached +80 yet).
+        const float afterStab = lv90.enemies[1].hp;
+        for (int i = 0; i < 15; ++i) {
+            lv90.enemies.resize(2);
+            lv90.player.hp = lv90.player.maxHp;
+            lv90.tick(1, 0, false);
+        }
+        const float dashDealt = afterStab - lv90.enemies[1].hp;
+        // During those 15 ticks (0.25s < 0.34s firePeriod), only the 1 dash hit (and 1 echo stab at +0.12s) hit +120.
+        // Verify behind enemy (-60) took 0 damage (no dash explosions) and dash hit was applied only once.
+        check(lv90.enemies[0].hp == 1e6f, "Dash should not explode behind assassin");
+        const float expectedDashAndEcho = lv90.player.damage * 3.6f * (1.5f + 0.4f);
+        check(dashDealt > expectedDashAndEcho * .95f && dashDealt < expectedDashAndEcho * 1.15f,
+              "Dash stab hit enemy more than once or dealt wrong damage");
+
+        // Shadow Demon stone: 3 blades at +/-18 deg (60% side), no attack speed boost.
+        Run stoneRun(data, 4);
+        stoneRun.progress.heroes = {3, 4, 5, 6};
+        stoneRun.setHero(3);
+        stoneRun.start();
+        const float normalPeriod = stoneRun.player.firePeriod;
+        stoneRun.progress.stones[3] = 1;
+        check(stoneRun.useStone() && stoneRun.shifted(), "Assassin could not use evolution stone");
+        stoneRun.enemies = {dummy(stoneRun, 950, 100, 0), dummy(stoneRun, 951, 95, 31)};
+        stoneRun.enemies[1].radius = 10; // Outside center strip (31 > 17 + 10), inside +18 deg strip.
+        stoneRun.tick();
+        const float centerDmg = 1e6f - stoneRun.enemies[0].hp, sideDmg = 1e6f - stoneRun.enemies[1].hp;
+        check(stoneRun.player.firePeriod == normalPeriod && sideDmg > 0 && std::abs(sideDmg / centerDmg - .6f) < .05f,
+              "Shadow Demon stone changed attack speed or missed 18-deg 60% side blade");
+    }
     Run guarded = arena(3, {5});
     guarded.shots.push_back({guarded.player.x, guarded.player.y, 0, 0, 5, 9999, 1, true});
     step(guarded);

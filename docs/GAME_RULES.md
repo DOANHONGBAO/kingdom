@@ -29,8 +29,8 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | X5 | Tối đa cấp 120 trong một chiến dịch. Chiến dịch mới bắt đầu lại từ cấp 1. Ở cấp tối đa không nhận thêm kinh nghiệm hay lượt tung. | Trang |
 | X6 | Hero tiến hóa ở các cấp 30, 60, 90 và 120. Trận đấu dừng lại cho màn biến hình (nhấp chuột hoặc Enter để bỏ qua): hình mới, tên mới và chiêu mới. Sau đó hero hồi đầy máu, bất tử 2,6 giây và tung một vụ nổ quanh mình. | Trang muốn thấy rõ hơn, cách làm là đề xuất |
 | X7 | Lên cấp chỉ tăng sát thương và máu: mỗi cấp cộng 0,6% sát thương, cứ 15 cấp cộng 1 máu tối đa, mỗi lần tiến hóa cộng thêm 15% sát thương. Tốc chạy, hồi lướt và tầm đánh không đổi theo cấp, chỉ đổi theo thẻ, cây kỹ năng, cổ vật và phước lành. Cứ hai lần tiến hóa thì tên của xạ thủ xuyên thêm một quái và thợ máy dựng thêm một ụ súng. | Trang, các con số là đề xuất |
-| X8 | Mỗi lần tiến hóa mở một chiêu và giữ các chiêu trước. Lần 1: mọi đòn đánh kèm đòn phụ riêng của hero. Lần 2: vật hộ vệ bay quanh người. Lần 3: lướt gây nổ ở hai đầu, đòn phụ nhiều hơn. Lần 4: cứ 15 giây nhật thực đánh mọi quái trên màn hình. | Đề xuất |
-| X9 | Bấm **E** trong trận để dùng một đá tiến hóa: hero hóa hình 10 giây, đánh nhanh hơn và có đòn mạnh hơn, rồi trở lại dạng tiến hóa. Viên đá mất ngay khi bấm. | Trang, phím là đề xuất |
+| X8 | Mỗi lần tiến hóa mở một chiêu và giữ các chiêu trước. Theo mẫu chung: lần 1 kèm đòn phụ, lần 2 vật hộ vệ bay quanh người, lần 3 lướt gây nổ ở hai đầu và đòn phụ nhiều hơn, lần 4 cứ 15 giây nhật thực đánh mọi quái trên màn hình. Riêng Sát thủ bóng đêm: lần 1 (Ảnh đâm) bóng đâm lại đúng đường sau 0,12 giây dài 240 với 40% lực; lần 2 (Vết thương hở) mỗi nhát để lại vết chảy máu 3 giây tối đa 5 vết (12% lực đòn/giây, trừ qua sát thương thường để không kích lại Băng), không có vật bay quanh người; lần 3 (Xuyên ảnh) lướt xuyên quái đâm 1,5 lực đòn mỗi con một lần một cú lướt, bỏ nổ hai đầu lướt; lần 4 (Vạn ảnh) cứ 15 giây đánh mọi quái trên màn hình. | Đề xuất |
+| X9 | Bấm **E** trong trận để dùng một đá tiến hóa: hero hóa hình 10 giây, đánh nhanh hơn và có đòn mạnh hơn (riêng Sát thủ bóng đêm ở dạng Ảnh quỷ không tăng tốc đánh, mỗi nhát thành 3 mũi đâm lệch 18°, hai mũi bên 60% lực), rồi trở lại dạng tiến hóa. Viên đá mất ngay khi bấm. | Trang, phím là đề xuất |
 | X10 | Các nguồn tăng tốc đánh cộng vào nhau, không nhân chồng: mười phước lành +10% là gấp đôi. Nhịp đánh gốc là 0,36 giây, nhân với hệ số riêng của từng hero. | Trang muốn đánh chậm lại, con số là đề xuất |
 
 ## 2a. Đá tiến hóa
@@ -98,7 +98,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| A1 | Sát thủ bóng đêm siêu mỏng nhưng sát thương lớn. Máu tính bằng 50% mức chung, kể cả phần máu tăng theo cấp. | Trang, con số là đề xuất |
+| A1 | Sát thủ bóng đêm siêu mỏng nhưng sát thương lớn (máu nền bằng 50% mức chung kể cả phần tăng theo cấp, giáp 3). Đâm thẳng xuyên mọi quái trên đường đâm dài 210, rộng 34 về phía quái gần nhất trong tầm (tính theo bán kính quái, chặn bởi khiên của quái mang khiên và làm vỡ bong bóng nước), cứ nhát thứ tư gây sát thương gấp đôi. | Trang, con số là đề xuất |
 | A2 | Chiến tướng búa sấm làm choáng. Quái choáng đứng yên, không gây sát thương, và có khoảng nghỉ trước lần choáng sau. | Trang, khoảng nghỉ là đề xuất |
 | A3 | Bá tước tự mất máu nhưng dừng ở khoảng một phần ba máu tối đa. | Đề xuất |
 | A4 | Ụ súng chỉ tồn tại trong phòng hiện tại. | Đề xuất |

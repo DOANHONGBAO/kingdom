@@ -214,11 +214,18 @@ Run::Run(const std::filesystem::path &dataDir, std::uint32_t seed) : fate_(seed 
         looks.push_back(std::move(look));
     }
     const auto &t = cfg.at("traits");
-    traits_ = {positive(t, "crit"),       positive(t, "stun"),          positive(t, "stun_rest"),
-               positive(t, "boss_stun"),  positive(t, "boss_stun_rest"), positive(t, "drain"),
-               positive(t, "rage"),       positive(t, "steal"),         positive(t, "turret_damage"),
-               positive(t, "turret_period"), positive(t, "turret_life"), positive(t, "turret_build")};
-    if (traits_.drain > .1f) throw std::runtime_error("Drain too strong");
+    traits_ = {positive(t, "crit"),        positive(t, "stab_width"),    positive(t, "shadow_delay"),
+               positive(t, "shadow_damage"), positive(t, "shadow_reach"), positive(t, "bleed_seconds"),
+               positive(t, "bleed_damage"), positive(t, "dash_stab"),    positive(t, "shadow_angle"),
+               positive(t, "shadow_side"),  integer(t, "bleed_max", 20),
+               positive(t, "stun"),         positive(t, "stun_rest"),     positive(t, "boss_stun"),
+               positive(t, "boss_stun_rest"), positive(t, "drain"),       positive(t, "rage"),
+               positive(t, "steal"),        positive(t, "turret_damage"), positive(t, "turret_period"),
+               positive(t, "turret_life"),  positive(t, "turret_build")};
+    if (traits_.drain > .1f || traits_.stabWidth > 200 || traits_.shadowDelay > 5 || traits_.shadowDamage > 5 ||
+        traits_.shadowReach > 1000 || traits_.bleedSeconds > 30 || traits_.bleedDamage > 2 ||
+        traits_.dashStab > 10 || traits_.shadowAngle > 90 || traits_.shadowSide > 2)
+        throw std::runtime_error("Invalid hero trait");
     for (const auto &row : cfg.at("synergies")) {
         Synergy s{row.at("cards").get<std::array<int, 2>>(), row.at("name"), row.at("description")};
         if (s.cards[0] < 0 || s.cards[0] >= s.cards[1] || s.cards[1] > 24 || s.name.empty() ||
@@ -607,6 +614,8 @@ void Run::beginRoom() {
     beat_ = 0;
     wells.clear();
     bolts.clear();
+    echoStabs_.clear();
+    dashHits_.clear();
     evolveTime = shapeTime = eclipseTime = guardClock_ = lastDash_ = 0;
     eclipseClock_ = 4;
     cuts_ = 0;
@@ -1095,6 +1104,13 @@ void Run::updateEnemies() {
             if ((e.burn -= dt) <= 0) e.burnPower = 0;
             if (e.hp <= 0) continue; // Burnt to death. It leaves the field at the end of the tick.
         }
+        if (e.bleed > 0) {
+            const float flash = e.flash;
+            strike(e, float(e.bleed) * player.damage * blade_[3] * traits_.bleedDamage * dt, heroCard(3));
+            e.flash = flash;
+            if ((e.bleedTime -= dt) <= 0) e.bleed = 0;
+            if (e.hp <= 0) continue;
+        }
         if (e.chill > 0 && (e.chill -= dt) <= 0) e.slow = 0;
         if (e.daze > 0) {
             e.daze -= dt;
@@ -1447,6 +1463,38 @@ int Run::slash(float x, float y, float reach, float power, int card, bool gold, 
     return hit;
 }
 
+int Run::stab(float x, float y, Vec dir, float reach, float width, float power, int card, bool gold, bool minor) {
+    const float half = width * .5f;
+    cue({Cue::Stab, x, y, dir.x, dir.y, reach, card, false, gold, minor});
+    int hit = 0;
+    if (ownerOf(card) >= 0)
+        for (auto &s : shots) {
+            if (s.water != Water::Bubble || s.life <= 0) continue;
+            const float dx = s.x - x, dy = s.y - y;
+            const float front = dir.x * dx + dir.y * dy, side = std::abs(dir.y * dx - dir.x * dy);
+            if (front >= 0 && front <= reach + s.radius && side <= half + s.radius) {
+                pop(s);
+                ++hit;
+            }
+        }
+    for (auto &e : enemies) {
+        if (e.hp <= 0) continue;
+        const float dx = e.x - x, dy = e.y - y;
+        const float front = dir.x * dx + dir.y * dy, side = std::abs(dir.y * dx - dir.x * dy);
+        if (front < 0 || front > reach + e.radius || side > half + e.radius) continue;
+        ++hit;
+        if (e.bulwark > 0 && parry(e, {x, y}, power, card, true)) continue;
+        wound(e, power, card);
+        if (ownerOf(card) == 3 && form() >= 2 && e.hp > 0) {
+            e.bleed = std::min(traits_.bleedMax, e.bleed + 1);
+            e.bleedTime = traits_.bleedSeconds;
+        }
+        const Vec away = unit(dx, dy);
+        cue({Cue::Hit, e.x, e.y, away.x, away.y, e.radius, card, false, false, minor});
+    }
+    return hit;
+}
+
 // The blow of a hero who only fights up close. It is held while nobody is near.
 void Run::cut() {
     const int card = heroCard(hero);
@@ -1459,6 +1507,47 @@ void Run::cut() {
     }
     if (hero == 5) power *= 1 + traits_.rage * (1 - player.hp / player.maxHp);
     const float reach = heroes_[hero].radius * formReach();
+    if (hero == 3) {
+        const Enemy *target = nullptr;
+        float best = 1e9f;
+        for (const auto &e : enemies) {
+            const float d = squared(e.x - player.x, e.y - player.y);
+            if (e.hp > 0 && d < best && touches(e.x - player.x, e.y - player.y, reach)) {
+                best = d;
+                target = &e;
+            }
+        }
+        Enemy bubble{};
+        for (const auto &s : shots) {
+            if (s.water != Water::Bubble || s.life <= 0) continue;
+            const float d = squared(s.x - player.x, s.y - player.y);
+            if (d >= best || d > (reach + s.radius) * (reach + s.radius)) continue;
+            bubble.x = s.x;
+            bubble.y = s.y;
+            target = &bubble;
+            best = d;
+        }
+        if (!target) return;
+        const float dx = target->x - player.x, dy = target->y - player.y, len = std::hypot(dx, dy);
+        const Vec dir = len > .001f ? Vec{dx / len, dy / len}
+                                    : (player.aimX != 0 || player.aimY != 0 ? Vec{player.aimX, player.aimY} : Vec{1, 0});
+        if (player.swing == 0) player.swing = .24f;
+        player.aimX = dir.x;
+        player.aimY = dir.y;
+        stab(player.x, player.y, dir, reach, traits_.stabWidth, power, card, gold, false);
+        if (shifted()) {
+            const float rad = traits_.shadowAngle * circle / 360.f, baseAngle = std::atan2(dir.y, dir.x);
+            for (float sign : {-1.f, 1.f}) {
+                const float a = baseAngle + sign * rad;
+                stab(player.x, player.y, {std::cos(a), std::sin(a)}, reach, traits_.stabWidth,
+                     power * traits_.shadowSide, card, gold, true);
+            }
+        }
+        shotClock_ = player.firePeriod;
+        formStrike();
+        beat_ = gold ? 0 : beat_ + 1;
+        return;
+    }
     const int hit = slash(player.x, player.y, reach, power, card, gold, sweep_[hero]);
     if (!hit) return;
     const bool dragon = hero == 1 && shifted();

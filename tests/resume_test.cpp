@@ -169,6 +169,37 @@ int main(int, char **argv) {
             }
         rule(ok, "Every hero returns in every stage");
     }
+    { // Assassin bleed state survives freeze/thaw, and old saves without bleed fields still open.
+        Run a(argv[1], 19), b(argv[1], 19), old(argv[1], 19);
+        a.progress.heroes = b.progress.heroes = old.progress.heroes = {3, 4, 5, 6};
+        a.setHero(3);
+        b.setHero(3);
+        old.setHero(3);
+        a.journal.level = b.journal.level = old.journal.level = 60;
+        a.start();
+        b.start();
+        old.start();
+        Enemy e{};
+        e.kind = Kind::Walker;
+        e.id = 777;
+        e.breed = 0;
+        e.radius = 17;
+        e.hp = e.maxHp = 5000;
+        e.speed = 80;
+        e.x = a.player.x + 80;
+        e.y = a.player.y;
+        e.bleed = 4;
+        e.bleedTime = 2.3f;
+        a.enemies = {e};
+        const std::string kept = a.freeze();
+        rule(b.thaw(kept) && b.enemies.size() == 1 && b.enemies[0].bleed == 4 && std::abs(b.enemies[0].bleedTime - 2.3f) < .01f,
+             "Assassin bleed state returns after resume");
+        auto j = nlohmann::json::parse(kept);
+        for (auto &foe : j["foes"])
+            while (foe.size() > 14) foe.erase(foe.end() - 1);
+        rule(old.thaw(j.dump()) && old.enemies.size() == 1 && old.enemies[0].bleed == 0 && old.enemies[0].bleedTime == 0,
+             "Old frozen fights without bleed fields still open");
+    }
     {
         store(run, save);
         std::ifstream in(file);

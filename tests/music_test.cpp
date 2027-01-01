@@ -34,7 +34,7 @@ bool rejects(const fs::path &file, const std::string &content) {
 int main(int argc, char **argv) try {
     const fs::path root = argc > 1 ? argv[1] : ".";
     for (int h = 0; h < Run::heroCount; ++h) {
-        Cue event{Run::melee(h) ? Cue::Slash : Cue::Shot};
+        Cue event{h == 3 ? Cue::Stab : Run::melee(h) ? Cue::Slash : Cue::Shot};
         event.card = Run::heroCard(h);
         check(heroStrike(event,h) && soldierStrike(event) == -1, "Missing signature");
         check(!heroStrike(event,(h+1)%Run::heroCount), "Wrong hero");

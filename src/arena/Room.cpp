@@ -42,7 +42,7 @@ std::string Run::freeze() const {
         if (e.hp <= 0 || e.kind == Kind::Boss || e.role != Enemy::Plain) continue;
         // By the name of its sprite, because the order of the breeds may change.
         foes.push_back({e.breed < 0 ? "" : breeds[e.breed].sprite, int(e.kind), int(e.affix), tenth(e.x), tenth(e.y), e.hp, e.maxHp,
-                        e.speed, e.radius, e.power, e.wrath, e.small, e.sentinel, e.bulwark});
+                        e.speed, e.radius, e.power, e.wrath, e.small, e.sentinel, e.bulwark, e.bleed, e.bleedTime});
     }
     for (const Drop &d : drops)
         loot.push_back({tenth(d.x), tenth(d.y), tenth(d.age), d.chest});
@@ -131,6 +131,12 @@ bool Run::thaw(const std::string &kept) try {
         if (escort(e) == Trait::Guard) {
             e.maxBulwark = e.maxHp * escorts_.shield;
             e.bulwark = f.size() > 13 ? number(f.at(13), 0, e.maxBulwark) : e.maxBulwark; // Absent in older saves.
+        }
+        e.bleed = f.size() > 14 ? whole(f.at(14), 0, traits_.bleedMax) : 0;
+        e.bleedTime = f.size() > 15 ? number(f.at(15), 0, traits_.bleedSeconds) : 0;
+        if (e.bleed <= 0 || e.bleedTime <= 0) {
+            e.bleed = 0;
+            e.bleedTime = 0;
         }
         e.cooldown = 1 + .3f * float(foes.size() % 8); // Not all at once.
         foes.push_back(e);

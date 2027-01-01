@@ -81,7 +81,7 @@ void thunder(const Sweep &s, float half, float t) {
 } // namespace
 
 void meleeFlair(const Cue &c, float age, const Run &r) {
-    if (age < 0 || age >= .32f || c.type != Cue::Slash) return;
+    if (age < 0 || age >= .32f || (c.type != Cue::Slash && c.type != Cue::Stab)) return;
     const float t = age / .32f;
     const float half = c.arc > 0 ? c.arc : PI;
     const Sweep swing{{r.player.x, r.player.y}, std::atan2(c.dy, c.dx), c.size};

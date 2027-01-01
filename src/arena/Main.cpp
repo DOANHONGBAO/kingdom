@@ -486,7 +486,7 @@ void smoke(Run &r, Views &view, Art &art, Save &save, bool capture) {
             }
             check(scene != 1 || r.eclipseTime > 0);
             check(scene != 2 || r.shifted());
-            check(r.guards().size() == (scene == 1 ? 4u : scene ? 2u : 0u));
+            check(r.guards().size() == (hero == 3 ? 0u : scene == 1 ? 4u : scene ? 2u : 0u));
             screenshot(TextFormat("power%d%d.png", hero, scene));
         }
     }

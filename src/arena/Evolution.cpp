@@ -90,9 +90,9 @@ void Run::foxfire(Shot shot, int most) {
 void Run::formStrike() {
     const int now = form(), card = heroCard(hero);
     const float blow = player.damage * blade_[hero];
-    if (shifted()) {
+    if (shifted() && hero != 3) {
         shotClock_ *= .65f;
-        if (hero >= 3 && hero <= 5) { // Ahead of the hero, who stays in sight.
+        if (hero >= 4 && hero <= 5) { // Ahead of the hero, who stays in sight.
             const float a = std::atan2(player.aimY, player.aimX);
             explode(player.x + 100 * std::cos(a), player.y + 100 * std::sin(a), 105, blow * .6f, false, card);
         }
@@ -138,10 +138,7 @@ void Run::formStrike() {
         shot.blast = heroes_[2].radius * .7f;
         foxfire(shot, 3 + more);
     } else if (hero == 3) {
-        shot.rune = Rune::Knife;
-        shot.pierce = 2;
-        shot.damage *= .6f;
-        fan(2 + 2 * more, .22f, 640, .5f);
+        echoStabs_.push_back({{player.x, player.y}, {player.aimX, player.aimY}, traits_.shadowReach, blow * traits_.shadowDamage, traits_.shadowDelay, false});
     } else if (hero == 4) {
         std::vector<Vec> marks; // The blasts may change the enemies, so remember the places first.
         for (const Enemy *e : nearest(std::size_t(3 + 2 * more), 330))
@@ -166,6 +163,7 @@ void Run::formStrike() {
 // The second form: guards that cut whatever comes close.
 std::vector<Vec> Run::guards() const {
     std::vector<Vec> out;
+    if (hero == 3) return out;
     const int n = form() < 2 ? 0 : form();
     for (int i = 0; i < n; ++i) {
         const float a = elapsed * 2.6f + 6.2831853f * float(i) / float(n);
@@ -175,7 +173,7 @@ std::vector<Vec> Run::guards() const {
 }
 
 void Run::circleGuards() {
-    if (form() < 2 || (guardClock_ -= dt) > 0) return;
+    if (hero == 3 || form() < 2 || (guardClock_ -= dt) > 0) return;
     guardClock_ = .2f;
     const auto around = guards();
     for (auto &e : enemies)
@@ -234,9 +232,38 @@ void Run::tickEvolution() {
     evolveTime = std::max(0.f, evolveTime - dt);
     shapeTime = std::max(0.f, shapeTime - dt);
     std::erase_if(bolts, [](Bolt &b) { return (b.remaining -= dt) <= 0; });
-    // The third form: a blast where a dash begins and another where it ends.
-    if (form() >= 3 && (player.dash > lastDash_ || (lastDash_ > 0 && player.dash <= 0)))
+    for (std::size_t i = 0; i < echoStabs_.size();) {
+        if ((echoStabs_[i].delay -= dt) > 0) {
+            ++i;
+            continue;
+        }
+        const EchoStab s = echoStabs_[i];
+        echoStabs_.erase(echoStabs_.begin() + std::ptrdiff_t(i));
+        stab(s.origin.x, s.origin.y, s.dir, s.reach, traits_.stabWidth, s.power, heroCard(3), s.gold, true);
+    }
+    if (hero == 3) {
+        if (player.dash > lastDash_) dashHits_.clear();
+        if (form() >= 3 && player.dash > 0) {
+            for (auto &s : shots)
+                if (s.water == Water::Bubble && s.life > 0 && std::hypot(s.x - player.x, s.y - player.y) <= player.radius + s.radius)
+                    pop(s);
+            const float dashPower = player.damage * blade_[3] * traits_.dashStab;
+            for (auto &e : enemies) {
+                if (e.hp <= 0 || std::hypot(e.x - player.x, e.y - player.y) > player.radius + e.radius) continue;
+                if (std::find(dashHits_.begin(), dashHits_.end(), e.id) != dashHits_.end()) continue;
+                dashHits_.push_back(e.id);
+                if (e.bulwark > 0 && parry(e, {player.x, player.y}, dashPower, heroCard(3), true)) continue;
+                wound(e, dashPower, heroCard(3));
+                const float dx = e.x - player.x, dy = e.y - player.y, len = std::hypot(dx, dy);
+                const Vec away = len > .001f ? Vec{dx / len, dy / len} : Vec{player.aimX, player.aimY};
+                cue({Cue::Hit, e.x, e.y, away.x, away.y, e.radius, heroCard(3)});
+            }
+        }
+        if (player.dash <= 0) dashHits_.clear();
+    } else if (form() >= 3 && (player.dash > lastDash_ || (lastDash_ > 0 && player.dash <= 0))) {
+        // The third form: a blast where a dash begins and another where it ends.
         explode(player.x, player.y, 120, player.damage * blade_[hero] * .8f, false, heroCard(hero), false, true);
+    }
     lastDash_ = player.dash;
     circleGuards();
     eclipse();

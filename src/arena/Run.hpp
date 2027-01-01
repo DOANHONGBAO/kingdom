@@ -136,6 +136,8 @@ struct Enemy {
     float x{}, y{}, radius{}, hp{}, maxHp{}, speed{}, cooldown{}, flash{}, age{};
     float burn{}, burnPower{}; // Seconds left and damage per second.
     int burnCard{-1};
+    int bleed{};
+    float bleedTime{};
     float daze{}, steady{}; // Seconds of stun left, and seconds until it can be stunned again.
     float chill{}, slow{}; // Seconds left and share of speed lost.
     float ice{};           // Seconds left inside a block of ice. It wounds as it bursts.
@@ -283,7 +285,7 @@ struct Cue {
     enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc,
                 Dash, Block, Wounded, Roar, Gem, OpenChest, LevelUp, Coin, Heal,
                 Tell, Volley, Wave, Ray, Break, // These five come from bosses with a style.
-                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, ReaperSound, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
+                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, ReaperSound, RecruitAction, Stab } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
@@ -698,7 +700,10 @@ class Run {
     std::array<float, heroCount> firstCrowd_{}; // The same in the first stage of a campaign.
     std::array<float, heroCount> firstDamage_{}; // Factor on all of his damage there.
     struct Traits {
-        float crit{}, stun{}, rest{}, bossStun{}, bossRest{}, drain{}, rage{}, steal{}, turret{},
+        float crit{}, stabWidth{}, shadowDelay{}, shadowDamage{}, shadowReach{},
+            bleedSeconds{}, bleedDamage{}, dashStab{}, shadowAngle{}, shadowSide{};
+        int bleedMax{};
+        float stun{}, rest{}, bossStun{}, bossRest{}, drain{}, rage{}, steal{}, turret{},
             turretPeriod{}, turretLife{}, build{};
     } traits_;
     float knack_{};     // Strength of the special trait of heroes 3..6, from copies of their card.
@@ -723,8 +728,15 @@ class Run {
     struct Evolution {
         float damage{}, burst{}, blow{}, eclipse{};
     } evolution_;
+    struct EchoStab {
+        Vec origin{}, dir{};
+        float reach{}, power{}, delay{};
+        bool gold{};
+    };
     int firstShape_{}, cuts_{};
     float guardClock_{}, eclipseClock_{}, lastDash_{};
+    std::vector<EchoStab> echoStabs_;
+    std::vector<int> dashHits_;
     struct Trial {
         float hp{}, damage{}, rushHeal{}, nightHeal{}, waveHp{}, waveDamage{};
         int level{}, levelStep{}, rolls{}, rollsNext{}, seconds{}, nightRolls{}, bossRolls{}, startRolls{};
@@ -982,6 +994,7 @@ class Run {
     float chance(float min, float max);
     int pick(int n);
     int slash(float x, float y, float reach, float power, int card, bool gold, float arc = 0);
+    int stab(float x, float y, Vec dir, float reach, float width, float power, int card, bool gold, bool minor = false);
     // Whether a body stands within reach and within half an angle of where the hero looks.
     [[nodiscard]] bool faced(const Enemy &enemy, float reach, float half) const;
     void cue(const Cue &c);

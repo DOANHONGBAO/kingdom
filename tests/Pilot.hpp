@@ -198,11 +198,11 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
 }
 
 inline Move dodge(const Run &r) {
-    float reach = Run::melee(r.hero) ? 105.f : 230.f;
+    float reach = r.hero == 3 ? 170.f : Run::melee(r.hero) ? 105.f : 230.f;
     if (r.boss() && r.bossOf(*r.boss()).style==Style::Abyss && Run::melee(r.hero)) {
         if (r.queen.move==Run::Queen::Lash || r.queen.move==Run::Queen::Eels ||
             r.queen.move==Run::Queen::Both || r.queen.move==Run::Queen::Jet) reach=235;
-        else reach=r.hero==3 ? 88.f : r.hero==5 ? 130.f : 110.f;
+        else reach=r.hero==3 ? 170.f : r.hero==5 ? 130.f : 110.f;
     }
     Move best;
     const auto flying = tracks(r);

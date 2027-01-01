@@ -253,7 +253,7 @@
         "Mặt trời đen: định kỳ thiêu mọi quái trên màn hình."],
       "shape": { "name": "Ma vương hắc ám", "item": "Cổ thư Bóng Đêm",
         "text": "Cầu bóng tối nổ rồi hút quái lại một chỗ." } },
-    { "cost": 8, "hp": 3, "shield": 3, "speed": 1.15, "damage": 1.3, "period": 0.95, "slash": 95, "pressure": 1.9, "pressers": 6, "crowd": 0.4, "first_crowd": 1.0, "blade": 3.6, "element": "ice",
+    { "cost": 8, "hp": 3, "shield": 3, "speed": 1.15, "damage": 1.3, "period": 0.95, "slash": 210, "pressure": 1.9, "pressers": 6, "crowd": 0.7, "first_crowd": 1.0, "blade": 3.6, "element": "ice",
       "forms": ["Nhẫn giả bóng đêm", "Thích khách nguyệt ảnh", "Tử vũ song đao", "Tử thần Nhật Thực"],
       "powers": ["Phi đao: mỗi nhát chém ném thêm phi đao xuyên quái.",
         "Song nguyệt đao: hai lưỡi đao bay quanh người.",
@@ -287,7 +287,10 @@
         "text": "Mỗi lần bắn phóng thêm ba tên lửa." } }
   ],
   "traits": {
-    "crit": 2.0, "stun": 0.7, "stun_rest": 1.1, "boss_stun": 0.4, "boss_stun_rest": 3.0,
+    "crit": 2.0, "stab_width": 34, "shadow_delay": 0.12, "shadow_damage": 0.4, "shadow_reach": 240,
+    "bleed_seconds": 3, "bleed_max": 5, "bleed_damage": 0.12, "dash_stab": 1.5,
+    "shadow_angle": 18, "shadow_side": 0.6,
+    "stun": 0.7, "stun_rest": 1.1, "boss_stun": 0.4, "boss_stun_rest": 3.0,
     "drain": 0.012, "rage": 1.0, "steal": 2,
     "turret_damage": 0.8, "turret_period": 0.45, "turret_life": 16, "turret_build": 5
   },

@@ -1522,8 +1522,10 @@ void evolution() {
             return lost / r.player.damage;
         };
         strikes = strikes && harm(30, 90, 240, false, 5) > harm(29, 90, 240, false, 5) * 1.1f;
-        circles = circles && fight(59).guards().empty() && fight(60).guards().size() == 2 && fight(120).guards().size() == 4;
-        dashes = dashes && harm(90, -60, 30, true) > harm(89, -60, 30, true) + .3f;
+        circles = circles && (hero == 3 ? fight(60).guards().empty() && fight(120).guards().empty()
+                                        : fight(59).guards().empty() && fight(60).guards().size() == 2 && fight(120).guards().size() == 4);
+        const float dashDx = hero == 3 ? 20.f : -60.f;
+        dashes = dashes && harm(90, dashDx, 30, true) > harm(89, dashDx, 30, true) + .3f;
         Run last = fight(120);
         bool dark = false;
         for (int i = 0; i < 400; ++i) {

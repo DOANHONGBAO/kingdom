@@ -205,6 +205,7 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
         const int soldier = soldierStrike(cue);
         if (soldier >= 0 && available(Clip(Scout + soldier))) return Clip(Scout + soldier);
         switch (cue.type) {
+        case Cue::Stab: return cue.minor ? Count : Slash;
         case Cue::Slash: return Slash;
         case Cue::Hit: return cue.minor ? Count : Impact;
         case Cue::Shot: return cue.minor ? Count : cue.burning || cue.card == Run::heroCard(2) ? Magic : Arrow;

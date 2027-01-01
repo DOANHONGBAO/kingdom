@@ -6,7 +6,7 @@ namespace arena {
 // The engineer's turrets are minor shots but still have a muzzle and a report.
 inline bool heroStrike(const Cue &c, int hero) {
     return !c.hostile && c.card == Run::heroCard(hero) && (!c.minor || hero == 6) &&
-           c.type == (Run::melee(hero) ? Cue::Slash : Cue::Shot);
+           c.type == (hero == 3 ? Cue::Stab : Run::melee(hero) ? Cue::Slash : Cue::Shot);
 }
 
 inline int soldierStrike(const Cue &c) {

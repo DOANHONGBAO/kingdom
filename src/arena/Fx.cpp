@@ -236,6 +236,7 @@ void Fx::react(const Cue &c, const Run &r) {
             trauma = std::max(trauma, lead ? .32f : .18f);
         }
         break;
+    case Cue::Stab:
     case Cue::Slash:
         if (c.hostile && c.arc > 0) {
             strike(c, turn);
