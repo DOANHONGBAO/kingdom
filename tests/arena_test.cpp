@@ -874,7 +874,8 @@ void campaign(const Path &data) {
         const int purse = run.progress.points;
         while (ticks < roomTicks && run.phase == Phase::Playing) {
             orbit(run, ticks++);
-            telegraph |= !run.warnings.empty();
+            // The queen of stage 2 shows most attacks by her own windup, with no circle on the ground.
+            telegraph |= !run.warnings.empty() || !run.swings.empty() || (run.boss() && run.boss()->tell > 0);
             // Walking in circles ignores the wards, so the fight is helped along. balance_test plays it for real.
             for (auto &e : run.enemies)
                 if (e.kind == Kind::Boss && ticks > 1200) e.hp -= e.maxHp / 3600;

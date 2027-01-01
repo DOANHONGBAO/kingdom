@@ -320,9 +320,9 @@
     ["Pháp sư lửa", "Tăng {%}% sát thương.",
      "Đại pháp sư hỏa ngục", "Tăng {%}% sát thương. Cầu lửa nổ rộng thêm 50% và thiêu cháy quái.", 0.25, 0.5],
     ["Xạ thủ", "Một xạ thủ bắn nhanh, sát thương ×{}.",
-     "Nỏ thủ tinh nhuệ", "Một nỏ thủ bắn rất nhanh, tên xuyên quái, sát thương ×{}.", 1.25, 0.92],
+     "Nỏ thủ tinh nhuệ", "Một nỏ thủ bắn rất nhanh, tên xuyên quái, sát thương ×{}.", 1.68, 0.92],
     ["Lính pháo", "Một khẩu pháo bắn chậm, đạn nổ, sát thương ×{}.",
-     "Pháo rồng", "Một khẩu pháo rồng, đạn nổ rất rộng, sát thương ×{}.", 1.25, 0.92],
+     "Pháo rồng", "Một khẩu pháo rồng, đạn nổ rất rộng, sát thương ×{}.", 1.38, 0.92],
     ["Vệ binh", "Một lính cận chiến, sát thương ×{}. Tăng 10% tốc chạy.",
      "Vệ binh hoàng gia", "Một vệ binh sát thương ×{}, chặn 1 viên đạn mỗi giây.", 1.25, 0.92],
     ["Động đất", "Ba cơn chấn động làm bị thương, choáng và chậm mọi quái trên màn hình."],
@@ -371,11 +371,11 @@
     ["Gài mìn", "Mỗi lần lướt thả một quả mìn nổ trong bán kính 110, sát thương ×{}.",
      "Bãi mìn", "Mỗi lần lướt thả ba quả mìn nổ trong bán kính 110, sát thương ×{}.", 3, 0.5],
     ["Bão điện", "Sét đánh liên hồi xuống quái trên màn hình trong 4 giây, làm choáng quái trúng đòn."],
-    ["Khiên binh", "Đỡ đạn chính diện và đẩy lùi nhóm quái trước khiên.", "Hộ vệ băng thành", "Khiên bền hơn, hồi nhanh hơn và đẩy xa hơn.", 1, 1],
+    ["Khiên binh", "Đỡ đạn chính diện, đẩy lùi quái. Quái đông thì hút 5 con về phía mình, trừ boss.", "Hộ vệ băng thành", "Khiên bền hơn, giữ 5 quái bị hút lâu hơn và đẩy xa hơn. Không hút boss.", 1, 1],
     ["Trống trận", "Tăng sát thương của tướng và lính trong vòng sáng. Chỉ lấy trống mạnh nhất.", "Trống lửa", "Tăng sát thương mạnh hơn trên vùng rộng hơn. Không cộng dồn.", 1, 1],
-    ["Pháo thủ súng cối", "Bắn cầu vồng vào cụm quái cách ít nhất 160. Sát thương ×{}.", "Pháo thủ công thành", "Đạn nổ rộng hơn, sát thương ×{}. Cự ly tối thiểu 160.", 2.4, 1],
+    ["Pháo thủ súng cối", "Bắn cầu vồng vào cụm quái cách ít nhất 160. Sát thương ×{}.", "Pháo thủ công thành", "Đạn nổ rộng hơn, sát thương ×{}. Cự ly tối thiểu 160.", 1.85, 1.07],
     ["Thương binh", "Đâm xuyên một hàng quái, sát thương ×{}.", "Thương sấm", "Đâm xa và nhanh hơn, sát thương ×{}.", 0.74, 1],
-    ["Man tộc", "Xoay hai rìu gây ×{} sát thương. Hạ quái để đánh nhanh hơn.", "Cuồng chiến", "Xoáy rìu gây ×{} sát thương. Cuồng nộ lâu hơn khi hạ quái.", 0.86, 1],
-    ["Người lùn", "Nện búa gây ×{} sát thương, choáng quái quanh mình trừ boss.", "Thợ rèn sét", "Nện búa trên vùng rộng hơn, gây ×{} sát thương và choáng quái trừ boss.", 1.4, 1]
+    ["Man tộc", "Xoay hai rìu gây ×{} sát thương. Hạ quái để đánh nhanh hơn.", "Cuồng chiến", "Xoáy rìu gây ×{} sát thương. Cuồng nộ lâu hơn khi hạ quái.", 0.64, 1],
+    ["Người lùn", "Nện búa gây ×{} sát thương, choáng quái quanh mình trừ boss.", "Thợ rèn sét", "Nện búa trên vùng rộng hơn, gây ×{} sát thương và choáng quái trừ boss.", 1.33, 1]
   ]
 }

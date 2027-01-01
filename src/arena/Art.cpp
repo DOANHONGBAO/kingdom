@@ -488,6 +488,13 @@ void Art::actors(const Run &r, float t) const {
             for (int k = 0; k < 2; ++k)
                 DrawRing({e.x, y}, h * .56f + 5 * k, h * .56f + 3 + 5 * k, t * 90 * (k ? -1 : 1), t * 90 * (k ? -1 : 1) + 290, 48,
                          Fade(e.shift > 0 ? rgb(0xffe07a) : rgb(0xe58aff), .85f));
+        if (e.lure > 0) { // A small shield over those a shield bearer drew.
+            const int x = int(e.x), top = int(y - h * .56f) - 12;
+            DrawRectangle(x - 6, top - 1, 12, 9, rgb(0x17162b));
+            DrawRectangle(x - 4, top + 8, 8, 3, rgb(0x17162b));
+            DrawRectangle(x - 4, top + 1, 8, 6, rgb(0x76ecff));
+            DrawRectangle(x - 2, top + 7, 4, 2, rgb(0x76ecff));
+        }
         if (e.daze > 0 || (!big && e.tired > 0)) // Stars circle over a stunned head.
             for (int k = 0; k < 3; ++k) {
                 const float turn = t * 6 + k * 2 * PI / 3;
@@ -514,8 +521,15 @@ void Art::actors(const Run &r, float t) const {
     }
     for (const auto &a : r.allies)
         if (a.card==Drummer) {
-            float diameter = 2*Ally::drumRange(a.star);
-            draw("beat", {a.x,a.y},diameter,int(t*6));
+            // Only a breath of light: it is always there, so it must not draw the eye.
+            const float reach = Ally::drumRange(a.star);
+            DrawRing({a.x,a.y},reach-2,reach,0,360,72,Fade(rgb(0xffb266),.13f+.03f*std::sin(t*2)));
+        }
+    for (const auto &a : r.allies)
+        if (a.taunt>0) { // The call runs inward once, then only the foes it holds are marked.
+            const float k = std::min(1.f,(2.6f+.4f*a.star-a.taunt)/.45f);
+            if (k<1) DrawRing({a.x,a.y},std::max(0.f,Ally::callRange*(1-k)),Ally::callRange*(1-k)+4,0,360,64,Fade(rgb(0x76ecff),.45f*(1-k*.5f)));
+            DrawRing({a.x,a.y},30,32,0,360,36,Fade(rgb(0x76ecff),.4f));
         }
     for (const auto &s : r.shells) {
         float k=std::clamp(s.age/.76f,0.f,1.f);

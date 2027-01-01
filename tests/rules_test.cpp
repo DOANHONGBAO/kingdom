@@ -1587,6 +1587,55 @@ void recruits(const std::filesystem::path &root) {
     }
 }
 
+void calls(const std::filesystem::path &root) {
+    Run r(root, 5);
+    r.setHero(0);
+    rule(r.resume({{Shieldman, 1}}, 1) && r.allies.size() == 1, "L8a shield bearer in the field");
+    r.player.damage = 0;
+    auto &a = r.allies.front();
+    auto crowd = [&](int n, Kind kind = Kind::Walker) {
+        r.enemies.clear();
+        for (int i = 0; i < n; ++i) {
+            Enemy e{};
+            e.kind = kind;
+            e.id = 500 + i;
+            e.radius = 14;
+            e.hp = e.maxHp = 10000;
+            e.speed = 60;
+            e.x = a.x + 120 + 12 * float(i);
+            e.y = a.y + 20 * float(i % 3);
+            r.enemies.push_back(e);
+        }
+    };
+    auto drawn = [&] { return std::count_if(r.enemies.begin(), r.enemies.end(), [](auto &e) { return e.lure > 0; }); };
+    crowd(4);
+    r.tick();
+    rule(drawn() == 0, "L8a no call without a crowd");
+    crowd(8);
+    r.enemies.front().kind = Kind::Boss;
+    r.enemies.front().radius = 40;
+    r.tick();
+    rule(drawn() == 5 && r.enemies.front().lure == 0, "L8a draws five and never a boss");
+    const Vec post{a.x, a.y};
+    for (int i = 0; i < 90; ++i) r.tick();
+    int close = 0;
+    for (const auto &e : r.enemies)
+        if (e.lure > 0) close += std::hypot(e.x - a.x, e.y - a.y) < 60;
+    rule(close == 5 && a.x == post.x && a.y == post.y, "L8a drawn foes stand at the planted shield");
+    const auto &held = *std::find_if(r.enemies.begin(), r.enemies.end(), [](auto &e) { return e.lure > 0; });
+    r.player.x = held.x;
+    r.player.y = held.y;
+    r.player.invulnerable = 0;
+    std::erase_if(r.enemies, [](const Enemy &e) { return e.lure <= 0; });
+    r.shots.clear();
+    const float hp = r.player.hp, shield = r.player.shield;
+    for (int i = 0; i < 20; ++i) r.tick();
+    rule(r.player.hp == hp && r.player.shield >= shield, "L8a drawn foes do not hurt the hero");
+    r.player.damage = 6;
+    for (int i = 0; i < 120 && a.taunt > 0; ++i) r.tick();
+    rule(a.taunt == 0 && a.rest > 7 && r.journal.damage.at(Shieldman + 1) > 0 && drawn() == 0, "L8a ends with a slam and rests");
+}
+
 void foes(const std::filesystem::path &data) {
     {
         Run q(data, 71);
@@ -1844,6 +1893,7 @@ int main(int argc, char **argv) try {
     crowd();
     evolution();
     recruits(data);
+    calls(data);
     foes(data);
     Progress old; // A campaign won while there were only three stages.
     old.stage = 3;
