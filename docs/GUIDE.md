@@ -94,7 +94,7 @@ Chỉ ghi tiến độ khi thắng phòng. Bạn giữ tiến độ qua các chi
 |---|---|---|
 | 1 | Da nứt, nhận thêm 20% sát thương từ địch | Một lính Vàng cùng hệ với anh hùng |
 | 2 | Chân chì, tốc chạy giảm 12% | Cổ vật vĩnh viễn chưa sở hữu, hoặc một lính Vàng nếu đã đủ bộ |
-| 3 | Dư ảnh, hồi lướt lâu hơn 30% | Một lính Bạch kim |
+| 3 | Dư ảnh, hồi lướt lâu hơn 30% | Một lính Vàng cùng hệ với anh hùng |
 
 ## Cấp độ Nhật thực và các thử thách
 
@@ -207,7 +207,7 @@ Vượt một phòng thì chọn thêm một lính sao Bạc, không cần tung 
   | Hỏa | Pháp sư lửa, Bá tước máu, Lính pháo | Đốt cháy 3 giây, mỗi giây 12% sát thương của đòn |
   | Băng | Kỵ sĩ bình minh, Sát thủ bóng đêm, Vệ binh | Làm chậm 25% trong 1,5 giây, boss chỉ chịu 40% mức đó |
   | Lôi | Nữ xạ thủ, Chiến tướng búa sấm, Thợ máy, Xạ thủ | Sét lan sang một quái gần nhất trong 140 điểm ảnh, gây 30% sát thương của đòn |
-- **Giữ thẻ:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thẻ lính đang giữ chờ tới lần tung xúc xắc kế tiếp.
+- **Giữ thẻ:** thẻ được giữ có mặt ở lượt sau với số sao cũ, kể cả khi tung lại. Thưởng hạ boss phụ tối đa 2 sao, nên thẻ giữ từ 3 sao chờ tới lần tung xúc xắc kế tiếp.
 
 Boss rơi xu và một rương cổ vật. Chọn một trong ba cổ vật, giữ được đến khi bỏ cuộc. Chọn cổ vật đã có sẽ đổi thành 2 xu.
 

@@ -918,8 +918,9 @@ void pacts() {
         const int bit = 1 << (stage - 1);
         rule(r.openChest(true) && r.progress.curses == bit && r.phase == Phase::Cards &&
              r.choices == skip.choices && !r.openChest(true) && r.count(reward.card) == 1 &&
-             (stage == 2 ? reward.card == 11 : r.star(reward.card) == reward.star && reward.star >= 3),
+             (stage == 2 ? reward.card == 11 : r.star(reward.card) == reward.star && reward.star == 3),
              "C2 only the previewed bonus is added once, without changing the ordinary offer");
+        rule(r.stars == std::array{2, 2, 2} && skip.stars == r.stars, "P1 a boss pays two stars, with or without the pact");
         Save save;
         save.file = folder / "save.json";
         Run fresh(data, 47);
@@ -949,6 +950,22 @@ void pacts() {
     for (int stage : {4, 5, 6}) {
         Run r = chest(stage);
         rule(r.pactReward().card < 0 && !r.openChest(true) && r.openChest(), "C1 the last three stages offer no pact");
+    }
+    for (int star : {2, 3, 4}) { // A held card above silver waits for the next roll.
+        Run r = chest(1);
+        r.locked = 4;
+        r.lockedStar = star;
+        const bool opened = r.openChest();
+        const bool shown = std::count(r.choices.begin(), r.choices.end(), 4) == 1;
+        const auto paid = r.stars;
+        r.choose(star == 2 ? slotOf(r, 4) : 0);
+        rule(opened && shown == (star == 2) && paid == std::array{2, 2, 2} && r.cards.size() == 1 &&
+             (star == 2 ? r.locked == -1 : r.locked == 4 && r.lockedStar == star),
+             "L7 a boss never pays out a held card above two stars, nor takes it away");
+        r.journal.rolls = 1;
+        r.tick();
+        if (star > 2)
+            rule(r.phase == Phase::Cards && slotOf(r, 4) < 3 && r.stars[slotOf(r, 4)] == star, "L7 it comes back with the next roll");
     }
     auto full = chest(2);
     full.progress.artifacts = {9, 10, 11, 12, 13, 14};

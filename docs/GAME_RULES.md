@@ -52,7 +52,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | L4 | Chỉ có một hero và tối đa 10 lính ra trận. Lính nhiều sao ra trước. Lính dư vẫn được giữ để ghép. | Đề xuất, Trang đã được báo |
 | L5 | Ghép sao không bao giờ làm đội yếu đi. | Đề xuất |
 | L6 | Thẻ hero và thẻ phép trong bản lưu cũ được đổi khi mở: mỗi bản thẻ phép thành một lần dùng (Suối bất tử cũ thành Đóng băng), mỗi thẻ hero thành một lính cùng số sao, chia lần lượt Xạ thủ, Lính pháo, Vệ binh. | Đề xuất |
-| L7 | Giữ được một thẻ lính, kèm số sao của nó. Thẻ này luôn trở lại khi tung lại hoặc nhận lượt thưởng sau, cho tới khi chọn hoặc bỏ giữ. | Đề xuất |
+| L7 | Giữ được một thẻ lính, kèm số sao của nó. Thẻ này luôn trở lại khi tung lại hoặc nhận lượt thưởng sau, cho tới khi chọn hoặc bỏ giữ. Thẻ giữ trên 2 sao không ra ở thưởng hạ boss phụ mà chờ lần tung xúc xắc kế tiếp. | Trang (thưởng boss tối đa 2 sao), phần còn lại là đề xuất |
 | L8 | Khiên binh Băng hướng về nguy hiểm gần nhất, chặn đạn từ phía trước, không chặn tia, sóng, nổ hay cận chiến. Bốn bậc chặn 3, 10, 32, 99 viên rồi nghỉ 3,85 đến 2,2 giây. Đẩy lùi quái phía trước, tinh anh chỉ bị đẩy nửa quãng, boss không bị đẩy. | Đề xuất |
 | L9 | Trống trận Hỏa không tự đánh. Trống mạnh nhất trong tầm tăng 16/22/28/34% sát thương đòn đánh cho tướng và lính, bán kính 150/178/206/234. Phép không hưởng. | Đề xuất |
 | L10 | Pháo thủ súng cối Hỏa nhắm cụm đông ở khoảng 160–610, đạn bay 0,76 giây rồi nổ. Thương binh Lôi xuyên hàng, tầm tăng từ 151 đến 217. Man tộc Băng xoay rìu, hạ quái được cuồng nộ 1,8–3,9 giây. Người lùn Lôi nện búa choáng quái thường và tinh anh. Bán kính nổ và nện tăng từ 90 đến 132. | Đề xuất |
@@ -151,7 +151,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 
 | Mã | Quy định | Nguồn |
 |---|---|---|
-| P1 | Vượt một phòng thì được chọn một lính sao Bạc, không tung xúc xắc và không tung lại. | Trang muốn chỉ ra lính, sao Bạc là đề xuất |
+| P1 | Vượt một phòng thì được chọn một lính sao Bạc, không tung xúc xắc và không tung lại. Thưởng thường của boss không bao giờ quá 2 sao. | Trang |
 | P2 | Hạ boss chính được xu, một lượt nâng cây kỹ năng và một rương cổ vật. Hạ boss phụ cũng được một lượt nâng. Boss ải 6 cho thêm một đá tiến hóa. | Trang |
 | P3 | Mỗi lần thắng boss phụ hoặc boss chính được nâng một nút của cây kỹ năng, không tốn xu. Lượt được trả một lần, ngay khi boss chết. Số lượt ở `tree.sub_boss_steps` và `tree.boss_steps`. Lượt chưa dùng được để dành. Xu chỉ để mở khóa anh hùng, và không mất khi thua, bỏ cuộc hay bắt đầu chiến dịch mới. Đổi `tree.pay_with` thành `coins` trong `data/arena.json` để mua bằng xu như trước. | Trang |
 | P4 | Xu của boss trả đúng một lần cho mỗi lần hạ, ngay khi boss chết. Thoát ở màn cổ vật rồi vào lại không được trả lần nữa. | Đề xuất |
@@ -174,7 +174,7 @@ Cột **Nguồn**: *Trang* là yêu cầu trực tiếp. *Đang có* là cách g
 | Mã | Quy định | Nguồn |
 |---|---|---|
 | C1 | Sau khi hạ boss phụ của ải 1, 2 và 3, xem rõ bất lợi, quà và thời hạn rồi nhận bằng Y hoặc từ chối bằng Esc. Cả hai cách đều cho đủ phần thưởng vượt phòng. | Trang |
-| C2 | Ải 1 cho một lính Vàng cùng hệ với hero, ải 2 cho một cổ vật chưa sở hữu hoặc một lính Vàng nếu đủ bộ, ải 3 cho một lính Bạch kim. Mỗi giao ước chỉ nhận một lần trong chiến dịch. | Đề xuất |
+| C2 | Ải 1 cho một lính Vàng cùng hệ với hero, ải 2 cho một cổ vật chưa sở hữu hoặc một lính Vàng nếu đủ bộ, ải 3 cho một lính Vàng cùng hệ với hero. Lính của giao ước tối đa 3 sao. Mỗi giao ước chỉ nhận một lần trong chiến dịch. | Trang (mức tối đa), loại quà là đề xuất |
 | C3 | Theo thứ tự ải, nhận thêm 20% sát thương từ địch, chạy chậm 12%, hồi lướt lâu hơn 30%. Lời nguyền đã nhận đi qua các phòng và ải, giữ nguyên khi thử lại và tải lại. | Trang, mức phạt đề xuất |
 | C4 | Bắt đầu chiến dịch mới xóa lời nguyền cùng thẻ trong lượt cũ. Cổ vật theo luật S10. | Đề xuất |
 

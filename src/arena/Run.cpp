@@ -705,10 +705,13 @@ void Run::deal(bool artifacts, bool fresh) {
     // Soldiers only, always one of each kind. A cleared room gives silver without any roll.
     for (int &d : dice)
         d = rolled ? std::uniform_int_distribution<int>(1, 6)(rng_) : 0;
-    auto pool = troopIds;
+    std::vector<int> pool(troopIds.begin(), troopIds.end());
     std::shuffle(pool.begin(),pool.end(),rng_);
     int slots = 0;
-    if (troop(locked)) choices[slots++] = locked;
+    // A boss pays two stars at most, so a better held card waits for the next roll.
+    const bool waits = !rolled && room > 1 && troop(locked) && lockedStar > 2;
+    if (waits) std::erase(pool, locked);
+    if (troop(locked) && !waits) choices[slots++] = locked;
     auto mergeable = [&](int id) {
         const auto n = stock(id);
         return n[0]+n[1]+n[2]>0;
@@ -749,7 +752,7 @@ Pick Run::pactReward() const {
             if (!count(id)) return {id};
     if (cards.size() + journal.rolls + 2 > maxPicks) return {-1};
     for (int c : troopIds) // The soldier of the hero's own element.
-        if (catalog[c].element == catalog[heroCard(hero)].element) return {c, stage == 3 ? 4 : 3};
+        if (catalog[c].element == catalog[heroCard(hero)].element) return {c, 3};
     return {-1};
 }
 
