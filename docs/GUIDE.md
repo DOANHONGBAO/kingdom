@@ -59,11 +59,12 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 
 **Tử thần nhật thực (ải 3)**
 
-- Đứng trong lòng đường cong và chờ lưỡi hái quay về. Từ thanh ba có hai lưỡi đi ngược chiều. Trong ba bóng, mắt đỏ báo vị trí thật trước 0,3 giây. Vòng ra sau lưng bóng đó.
-- Nhớ hướng ba hồn ma khi chúng mờ đi. Né ngang cú lướt rồi đợi bóng tím qua mới quay lại. Đi vòng đầu trăng khuyết hoặc lướt xuyên qua. Khiên chỉ chặn được đạn.
-- Giữa hai lưỡi xoay có lối đi. Tránh cả vạch thu lưỡi về. Khi lưỡi hái tự bay, cứ 1,6 giây nó lại lao theo vạch. Lúc này Tử thần dịch chuyển mà không chém.
-- Đánh bản có bóng dưới chân để phá nghi lễ. Khi sân tối, nhìn mắt và đường lưỡi hái. Gặp Án tử, vào vòng sáng trong 2,6 giây.
-- Mỗi lần đổi thanh, ra ngoài vòng quét bán kính 260 hoặc lướt đúng lúc. Thanh cuối có thể gặp sân tối cùng lưỡi hái quay về, hoặc lưỡi xoay cùng trăng khuyết.
+- Khi thấy ba đám khói, tìm đôi mắt đỏ rồi bước ngang khỏi góc chém. Tử thần đổi hướng sau mỗi nhát. Đếm 2, 2, 3, 3 rồi 4 nhát theo từng thanh. Nhát cuối chậm hơn và tung quạt hồn. Áp sát phía sau để đánh trong nửa giây boss đứng lại.
+- Chạy xa quá 340 trong 1,2 giây sẽ bị truy đuổi. Hai lưỡi hái luôn quay về chỗ Tử thần đang đứng. Từ thanh ba, chờ thêm lưỡi thứ ba ném trễ rồi mới đổi hướng.
+- Quạt năm hồn mở cách boss 105, có thể bước vào trong để né. Đợt sau nhắm lại vào khe cũ. Lướt song hồn có hai lượt, thanh cuối có ba. Tránh cả bóng lặp đường lướt và hồn bắn ngang. Đi giữa chữ V của hai vầng trăng hoặc vòng qua hai đầu. Khiên chỉ chặn được đạn.
+- Đi theo khe giữa hai lưỡi xoay, để ý hồn bắn mỗi giây và vạch thu lưỡi. Đánh bản có bóng dưới chân để phá nghi lễ trước khi các bản sao bắn nối tiếp. Lưỡi tự bay lao mỗi 1,1 giây, trong lúc đó thân thật vẫn có thể chém.
+- Trong Sân tối, nhìn đường đỏ và mắt sáng để né đòn. Gặp Án tử, né hai đợt hồn trên đường vào vòng sáng trong 2,6 giây. Thanh cuối thường ghép hai chiêu, kể cả Sân tối với lưỡi tự bay.
+- Khi đổi thanh, ra ngoài vòng quét bán kính 260 hoặc lướt đúng lúc. Lách qua hai lớp hồn lệch nhau rồi chuẩn bị né chuỗi dịch chuyển.
 
 **Bọ cạp hoàng kim · ải 4, phòng 3**
 

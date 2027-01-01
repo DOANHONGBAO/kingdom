@@ -234,6 +234,9 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
             reaper = {};
             dark = 0;
             warnings.clear();
+            reaper.shiftBlink=true;
+            for (int i=0;i<2;++i)
+                reaper.fans.push_back({{e.x,e.y},i*.392699f,.785398f,260,1.f+i*.32f,8});
             reapSound(e,Reaper::Shift,false);
             swings.push_back({e.x,e.y,0,3.15f,260,.9f,.9f,b.damage,b.style});
             later(.9f,[](Run &r, Enemy &self){ r.reapSound(self,Reaper::Shift,true); });

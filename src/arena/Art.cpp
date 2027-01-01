@@ -577,7 +577,10 @@ void Art::actors(const Run &r, float t) const {
     DrawCircleGradient(int(p.x), int(p.y), 45, Fade(GOLD, .36f), BLANK);
     if (r.hero == 5) // The count glows as his power grows.
         DrawCircleGradient(int(p.x), int(p.y), 58, Fade(rgb(0xff2447), .6f * (1 - p.hp / p.maxHp)), BLANK);
+    const auto *lord=r.boss();
+    const bool scythe=lord && r.bossOf(*lord).style==Style::Scythe;
     DrawEllipse(int(p.x), int(p.y + 18), 21, 7, rgb(0xf6c859));
+    if (scythe) bossSky(r,t);
     DrawEllipse(int(p.x), int(p.y + 18), 18, 5, rgb(0x624737));
     const bool blink = p.invulnerable > 0 && r.evolveTime <= 0 && int(t * 14) % 2;
     const int row = p.swing > 0 ? 2 : p.moving ? 1 : 0;
@@ -629,7 +632,7 @@ void Art::actors(const Run &r, float t) const {
             draw("impact", {e.x, e.y}, e.radius * 2, int((1 - a) * 6), false, Fade(WHITE, a));
     }
     fx.air(r);
-    bossSky(r, t);
+    if (!scythe) bossSky(r, t);
     numbers();
 }
 } // namespace arena

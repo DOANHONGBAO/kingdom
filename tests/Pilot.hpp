@@ -76,6 +76,18 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
         const float room = std::hypot(x + u * t, y + v * t) - s.radius - p.radius;
         if (room < 9) cost += (room < 2 ? 190.f : 60.f) * (1.2f - t);
     }
+    // The orange fan marks the launch point and heading before the souls appear.
+    for (const auto &f:r.reaper.fans) if (f.wait<=.55f) {
+        for (int i=0;i<f.count;++i) {
+            const float a=f.angle+(i-(f.count-1)*.5f)*f.step;
+            const float offset=f.count==5 ? 105.f : 0.f;
+            const float x=f.origin.x+offset*std::cos(a)-p.x-vx*f.wait;
+            const float y=f.origin.y+offset*std::sin(a)-p.y-vy*f.wait;
+            const float u=f.speed*std::cos(a)-vx,v=f.speed*std::sin(a)-vy;
+            const float t=std::clamp(-(x*u+y*v)/std::max(1.f,u*u+v*v),0.f,.85f-f.wait);
+            if (std::hypot(x+t*u,y+t*v)<p.radius+17) cost+=85*(1-f.wait-t);
+        }
+    }
     for (const auto &s : flying) {
         float room = 1e9f, when = 0;
         for (int i = 0; i < 8; ++i) {
@@ -154,7 +166,7 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
         for (const auto &e : r.enemies) {
             if (e.role==Enemy::Stinger || (e.kind==Kind::Boss && r.sand.diving) || e.ward || e.veil > 0 || e.hop > 0 || e.tired > 0) continue;
             const float gap = std::hypot(e.x - x, e.y - y) - e.radius - p.radius;
-            if (gap < 14) cost += 40 * k;
+            if (gap < 14 && !(e.kind==Kind::Boss && r.reaper.recovery>t)) cost += 40 * k;
             if (e.slash > 0 && e.slash < t + .12f) { // The marked line of a foe that blinked.
                 const float ex = x - e.x, ey = y - e.y;
                 const float along = ex * e.heading.x + ey * e.heading.y, off = std::abs(ey * e.heading.x - ex * e.heading.y);
@@ -188,8 +200,9 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
                 ty = e.y;
             }
         if (near > 1e8f && lord) {
-            tx = lord->x;
-            ty = lord->y;
+            const bool eyes=r.reaper.move==Run::Reaper::Blink && lord->veil<=.3f;
+            tx = eyes ? lord->goal.x : lord->x;
+            ty = eyes ? lord->goal.y : lord->y;
         }
         Vec goal;
         if (looting && !lord && !r.bossRoom() && prize(r, goal)) {
@@ -216,6 +229,8 @@ inline Move dodge(const Run &r) {
             r.queen.move==Run::Queen::Surge || r.queen.move==Run::Queen::Jet) reach=235;
         else reach=r.hero==3 ? 88.f : r.hero==5 ? 130.f : 110.f;
     }
+    // Follow the red eyes and use the half-second opening after the last cut.
+    if (r.reaper.recovery>0 && Run::melee(r.hero)) reach=75;
     if (r.boss() && r.bossOf(*r.boss()).style==Style::Sand && Run::melee(r.hero)) {
         // Stay inside the volley threshold, then leave enough room to sidestep the mound.
         if (r.hero==1) reach=r.sand.diving ? 140.f : 105.f;

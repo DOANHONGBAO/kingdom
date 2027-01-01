@@ -421,13 +421,22 @@ class Run {
         enum Move { Throw, Blink, Souls, Dash, Moon, Spin, Copies, Hunt, Night, Doom, Shift, Idle };
         Move preview{Idle}, move{Idle}, skill{Idle};
         float age{}, span{}, pace{1}, angle{}, next{};
-        int body{};
+        int body{}, remaining{}, wave{};
+        float chase{}, distant{}, bearing{}, volley{}, huntClock{}, recovery{};
+        bool hunting{}, chained{}, shiftBlink{};
+        struct Fan {
+            Vec origin;
+            float angle, step, speed, wait;
+            int count;
+        };
+        std::vector<Fan> fans;
         bool judged{}, lead{};
         Vec blade{}, shades[3]{};
         struct Path {
             enum Kind { Loop, Rush, Echo, Crescent, Mill, Recall, Chase } kind;
             Vec start, dir;
             float age, duration, length, radius, damage;
+            Vec home{};
             Vec at(float time) const;
             bool covers(float x, float y, float margin, float time) const;
         };

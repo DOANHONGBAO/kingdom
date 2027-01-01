@@ -36,14 +36,18 @@ void Art::reaperSky(const Run &r,float t) const {
                 }
         }
     }
-    if (q.move==R::Souls && e->tell>0)
-        for (int i=-1;i<=1;++i) {
-            const float a=q.angle+i*.349066f;
-            ray({e->x,e->y},{e->x+246*std::cos(a),e->y+246*std::sin(a)},10);
+    for (const auto &f:q.fans) if (f.wait<=.56f)
+        for (int i=0;i<f.count;++i) {
+            const float a=f.angle+(i-(f.count-1)*.5f)*f.step;
+            const float offset=f.count==5 ? 105.f : 0.f;
+            Vector2 from{f.origin.x+offset*std::cos(a),f.origin.y+offset*std::sin(a)};
+            const float len=f.count==8 ? 115 : 150;
+            DrawCircleV(from,4,bone);
+            DrawLineEx(from,{from.x+len*std::cos(a),from.y+len*std::sin(a)},3,Fade(ember,.82f));
         }
     for (const auto &s:r.shots) if (s.soul) {
         const float fade=std::clamp((std::abs(s.age-.97f)-.3f)/.13f,0.f,1.f);
-        draw("deathsoul",{s.x,s.y},58,frame,s.vx<0,Fade(WHITE,.15f+.85f*fade));
+        draw("deathsoul",{s.x,s.y},58,frame,s.vx<0,Fade(WHITE,r.dark>0 ? 1.f : .28f+.72f*fade));
     }
     if (q.skill==R::Night) draw("deathnight",{e->x,e->y-68},82,frame,false,Fade(WHITE,.8f));
     if (q.skill==R::Copies && e->veil<=0)
@@ -59,14 +63,14 @@ void Art::reaperSky(const Run &r,float t) const {
         }
         draw(full ? "deathsweep" : "deathcut",{s.x,s.y},full ? 2*s.reach : 95,frame,false,Fade(WHITE,.7f));
     }
-    if (q.skill==R::Hunt && std::none_of(q.paths.begin(),q.paths.end(),[](auto &p){return p.kind==P::Chase;}))
+    if (q.hunting && std::none_of(q.paths.begin(),q.paths.end(),[](auto &p){return p.kind==P::Chase;}))
         draw("deathhunt",{q.blade.x,q.blade.y},94,frame);
     for (const auto &p:q.paths) {
         auto pos=[&](float age) { const auto a=p.at(age); return Vector2{a.x,a.y}; };
         const Vector2 a=pos(0), b=pos(p.duration), at=pos(p.age);
         const bool warn=p.age<0;
         if (p.kind==P::Loop) {
-            for (int i=0;i<60;++i) {
+            for (int i=std::max(0,int(60*p.age/p.duration));i<60;++i) {
                 const auto u=pos(p.duration*i/60),v=pos(p.duration*(i+1)/60);
                 DrawLineEx(u,v,6,Fade(night,warn ? .64f : .34f));
                 DrawLineEx(u,v,2,Fade(ember,warn ? .95f : .47f));
@@ -89,7 +93,7 @@ void Art::reaperSky(const Run &r,float t) const {
             DrawTexturePro(tex,{w*(frame%n),0,w,float(tex.height)},{at.x,at.y,256,256},{128,128},
                            RAD2DEG*std::atan2(p.dir.y,p.dir.x),Fade(WHITE,warn ? .6f : 1.f));
         } else {
-            if (warn && p.kind!=P::Echo) ray(a,b,2*p.radius);
+            if (warn && (p.kind!=P::Echo || p.age>-.42f)) ray(a,b,2*p.radius);
             if (p.kind==P::Chase || p.kind==P::Recall) draw("deathhunt",at,96,frame);
             else if (p.kind==P::Echo || !warn)
                 draw("deathecho",{at.x,at.y-52},162,frame,p.dir.x<0,Fade(WHITE,warn ? .44f : .86f));

@@ -1200,7 +1200,7 @@ void Run::updateEnemies() {
             e.x = at.x;
             e.y = at.y;
         }
-        if (!(e.kind==Kind::Boss && (sand.diving || e.veil>0 || reaper.move==Reaper::Dash)) && e.tired <= 0 && e.age > .4f && touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
+        if (!(e.kind==Kind::Boss && (sand.diving || e.veil>0 || reaper.move==Reaper::Dash || reaper.move==Reaper::Blink || reaper.recovery>0)) && e.tired <= 0 && e.age > .4f && touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
     }
     voice_ = Style::None;
 }

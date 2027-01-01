@@ -1694,14 +1694,15 @@ void foes(const std::filesystem::path &data) {
         const auto &b=q.bossOf(*q.boss());
         rule(b.hp==500000 && b.damage==3 && b.phases.size()==5 &&
              b.phases.back()==std::vector<Cast>{{Skill::Reap},{Skill::Ritual},{Skill::Hunt},{Skill::Dark},{Skill::Doom},
-                 {Skill::Dark,Skill::Return},{Skill::Reap,Skill::Crescent}}, "Q10 health and allowed pairs");
+                 {Skill::Dark,Skill::Return},{Skill::Reap,Skill::Crescent},{Skill::Reap,Skill::Volley},
+                 {Skill::Hunt,Skill::Crescent},{Skill::Dark,Skill::Hunt}}, "Q10 health and allowed pairs");
         q.reaper.preview=R::Throw;
         for (int i=0;i<125;++i) q.tick();
-        rule(q.reaper.paths.size()==1,"Q10a single blade");
+        rule(q.reaper.paths.size()==2 && q.reaper.paths[0].length==-q.reaper.paths[1].length,"Q10a mirrored blades");
         if (!q.reaper.paths.empty()) {
             const auto &p=q.reaper.paths.front();
             const auto tip=p.at(.9f),home=p.at(1.7f);
-            rule(p.radius==34 && p.damage==1 && std::abs(std::hypot(tip.x-home.x,tip.y-home.y)-520)<.01f &&
+            rule(p.radius==25 && p.damage==1 && std::abs(std::hypot(tip.x-home.x,tip.y-home.y)-520)<.01f &&
                  p.covers(home.x,home.y,0,1.7f) && !p.covers(home.x,home.y,0,-.01f),"Q10a loop and warning");
         }
         for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.hp=e.maxHp*.79f;
@@ -1709,7 +1710,7 @@ void foes(const std::filesystem::path &data) {
         rule(q.reaper.paths.empty() && q.boss()->shift>1.4f && q.swings.size()==1 &&
              q.swings[0].reach==260 && q.swings[0].duration==.9f,"Q10a sweep replaces loop");
         for (int i=0;i<93;++i) q.tick();
-        rule(std::none_of(q.shots.begin(),q.shots.end(),[](auto &s){return s.hostile;}),"Q10a no generic ring");
+        rule(std::count_if(q.shots.begin(),q.shots.end(),[](auto &s){return s.soul;})==16 && q.reaper.move==R::Blink,"Q10a two rings then blink");
     }
     for (auto move:{R::Dash,R::Moon,R::Blink}) {
         Run q(data,54);
@@ -1720,18 +1721,38 @@ void foes(const std::filesystem::path &data) {
         if (move==R::Dash)
             rule(paths.size()==2 && paths[0].length==440 && paths[0].radius==30 && paths[0].damage==3 &&
                  paths[1].damage==1 && std::abs(paths[0].age-paths[1].age-.6f)<.001f,"Q10a echo on same lane");
-        if (move==R::Moon) rule(paths.size()==1,"Q10a crescent cast");
+        if (move==R::Moon) rule(paths.size()==2,"Q10a crescent pair");
         if (move==R::Moon && !paths.empty()) {
             const auto &p=paths.front();
             const Vec tip=p.at(p.duration);
             rule(std::abs(std::hypot(tip.x-q.arena.x,tip.y-q.arena.y)-q.arena.radius)<.01f &&
-                 std::abs(p.length/p.duration-130)<.01f,"Q10a crescent ends at arena edge");
+                 std::abs(p.length/p.duration-190)<.01f,"Q10a crescent ends at arena edge");
         }
         if (move==R::Blink) {
             rule(q.boss()->veil>.6f && q.warnings.empty(),"Q10a harmless shadows");
             for (int i=0;i<48;++i) q.tick();
             rule(q.swings.size()==1 && q.swings[0].reach==225 && q.swings[0].damage==3,"Q10a heavy slash");
         }
+    }
+    for (int bar=0;bar<5;++bar) {
+        Run q(data,54);
+        setup(q);
+        for (auto &m:q.enemies) if (m.kind==Kind::Boss) {
+            m.wrath=bar;
+            m.hp=m.maxHp*(1-.2f*bar);
+        }
+        q.reaper.preview=R::Blink;
+        int cuts=0;
+        bool finished=false, warned=true;
+        for (int i=0;i<460 && !finished;++i) {
+            q.cues.clear();
+            q.tick();
+            for (const auto &c:q.cues)
+                if (c.type==Cue::ReaperSound && c.card==2*R::Blink+1) ++cuts;
+            for (const auto &w:q.swings) warned &= w.duration>=.3f;
+            finished=cuts>0 && !q.reaper.chained && q.reaper.move==R::Idle && q.reaper.recovery>.4f && q.swings.empty();
+        }
+        rule(warned && finished && cuts==2+(bar>=2)+(bar==4),"Q10a blink count and melee opening");
     }
     for (Skill skill:{Skill::Reap,Skill::Ritual,Skill::Hunt,Skill::Dark,Skill::Doom}) {
         Run q(data,93);
@@ -1757,9 +1778,9 @@ void foes(const std::filesystem::path &data) {
                 cut|=!q.swings.empty();
                 for (const auto &s:q.shots) ghost|=s.soul && s.sway==0 && s.damage==1;
             }
-            rule(charges==5,"Q10b five passes");
+            rule(charges==7,"Q10b seven passes");
             rule(ghost,"Q10b straight souls");
-            rule(!cut,"Q10b no slash");
+            rule(cut,"Q10b slash during hunt");
         }
     }
     {
