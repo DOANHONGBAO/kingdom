@@ -6,7 +6,7 @@ namespace arena {
 namespace { constexpr float dt = 1.f/60; }
 // The queen keeps her distance. Danger comes from the water, not contact pursuit.
 float Run::drift(Enemy &e, Vec &toward) {
-    if (sea.span > 0 && !sea.active(Skill::Tide) && !sea.active(Skill::Arms)) return 0;
+    if (sea.active(Skill::Trident) || sea.active(Skill::Maelstrom) || sea.active(Skill::Flood)) return 0;
     const float gap = std::hypot(player.x-e.x, player.y-e.y);
     const float radial = std::clamp((gap-285)/130, -.62f, .76f);
     const float side = .55f*std::cos(e.age*.68f);
@@ -15,6 +15,8 @@ float Run::drift(Enemy &e, Vec &toward) {
 }
 
 float Run::seaCast(Skill skill, Enemy &e) {
+    const bool pair = sea.active(Skill::Arms) && sea.age == 0 && (skill == Skill::Tide || skill == Skill::Trident);
+    const auto arms = sea;
     const float lash = sea.lash;
     sea = {};
     sea.lash = lash;
@@ -62,6 +64,25 @@ float Run::seaCast(Skill skill, Enemy &e) {
     }
     default: break;
     }
+    if (pair) {
+        sea.companion = skill;
+        sea.companionSpan = sea.span;
+        sea.skill = Skill::Arms;
+        sea.span = arms.span;
+        sea.sites = arms.sites;
+        if (skill == Skill::Tide) {
+            // The three fans cannot reach into the gap, even at the arena rim.
+            const float side = sea.gap > arena.y ? -1.f : 1.f;
+            for (int i=0;i<3;++i) {
+                const float sign = i == 1 ? side : -side;
+                const float y = sea.gap + 320*sign;
+                const float x = player.x + (i-1)*162;
+                sea.sites[i] = inside({x,y}, 38);
+                if (std::abs(sea.sites[i].y-sea.gap) < 310)
+                    sea.sites[i] = {arena.x+(i-1)*172,sea.gap+320*side};
+            }
+        }
+    }
     return sea.span;
 }
 
@@ -96,7 +117,7 @@ void Run::seaTick(Enemy &e) {
         if (crosses(.68f)) {
             for (const auto &site : sea.sites) {
                 helper(Enemy::Tentacle,site,.0025f,26);
-                stones_.back().cooldown = .32f;
+                stones_.back().cooldown = sea.active(Skill::Trident) ? 1.12f : .32f;
             }
         }
         if (sea.broken == 3) {
@@ -105,7 +126,8 @@ void Run::seaTick(Enemy &e) {
             sea.span = bossClock_ = 0;
             announce("Ba xúc tu đã gãy! Nữ vương choáng!");
         }
-    } else if (sea.active(Skill::Tide)) {
+    }
+    if (sea.active(Skill::Tide)) {
         if (t >= .72f && std::abs(p.x-sea.wall()) < 19+p.radius &&
             std::abs(p.y-sea.gap) > Sea::gapHalf && p.dash <= 0) hurt(dmg);
     } else if (sea.active(Skill::Maelstrom)) {

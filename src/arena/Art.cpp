@@ -56,6 +56,7 @@ Art::Art(const fs::path &dir, const fs::path &maps) {
         for (auto &file : fs::directory_iterator(forms))
             if (file.path().extension() == ".png") load(file.path(), 1);
     load(maps.parent_path() / "fx/orb.png", 1);
+    loadSet(maps.parent_path() / "fx/sea");
     load(dir.parent_path() / "tiny/soldier.png", 1);
     paintOriginals();
     auto fonts = fs::path(std::getenv("WINDIR") ? std::getenv("WINDIR") : "C:/Windows") / "Fonts";

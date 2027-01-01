@@ -1524,6 +1524,30 @@ void evolution() {
 
 // Q: foes, chiefs and the phases of a boss.
 void foes(const std::filesystem::path &data) {
+    for (Skill other : {Skill::Tide, Skill::Trident}) {
+        Run q(data, 11);
+        q.progress.stage = 2;
+        q.progress.bestRoom = 2;
+        auto &moves = q.bosses.at(1).phases;
+        rule(moves.front().size() == 3 && std::find(moves.front().begin(), moves.front().end(), Cast{Skill::Trident}) != moves.front().end(),
+             "Q9 trident available from the first bar");
+        const Cast pair{Skill::Arms, other};
+        rule(std::find(moves.back().begin(), moves.back().end(), pair) != moves.back().end(), "Q9 paired attacks on last bar");
+        moves.front() = {pair};
+        q.resume({}, 3);
+        q.player.damage = 0;
+        for (int i = 0; i < 360 && !q.sea.active(other); ++i) q.tick();
+        rule(q.sea.active(other) && q.sea.active(Skill::Arms), "Q9 both attacks coexist");
+        if (other == Skill::Tide)
+            for (auto site : q.sea.sites)
+                rule(std::abs(site.y-q.sea.gap) > Run::Sea::gapHalf+204+q.player.radius, "Q9 fans leave passage free");
+        for (int i = 0; i < 230; ++i) {
+            q.player.invulnerable = 1;
+            q.tick();
+            if (i == 95 && other == Skill::Trident) rule(q.swings.empty(), "Q9 wait for spear recall");
+        }
+        rule(!q.sea.active(other) && q.sea.active(Skill::Arms), "Q9 shorter attack expires first");
+    }
     for (auto skill : {Skill::Arms, Skill::Tide, Skill::Maelstrom, Skill::Trident, Skill::Flood}) {
         Run r(data, 5);
         r.progress.stage = 2;

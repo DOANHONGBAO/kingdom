@@ -1588,7 +1588,7 @@ void Run::tick(float dx, float dy, bool dash) {
         if (e.role == Enemy::Tentacle) {
             ++sea.broken;
             std::erase_if(swings, [&](const Swing &s){ return s.x == e.x && s.y == e.y; });
-            effects.push_back({e.x, e.y, 35, .23f, .23f, false});
+            effects.push_back({e.x, e.y, 35, .36f, .36f, false, Style::Abyss});
             return true;
         }
         ++kills;

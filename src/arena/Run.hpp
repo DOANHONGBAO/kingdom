@@ -402,7 +402,12 @@ class Run {
         Vec origin{}, tip{};
         std::array<Vec, 3> sites{};
         int broken{};
-        bool active(Skill s) const { return span > 0 && skill == s; }
+        // A paired cast shares one clock. Arms own the sites and outlast the second attack.
+        Skill companion{};
+        float companionSpan{};
+        bool active(Skill s) const {
+            return span > 0 && (skill == s || (companionSpan > age && companion == s));
+        }
         static constexpr float gapHalf = 78, speed = 415, island = 98, pulse = 1.55f;
         float wall(float ahead = 0) const { return edge + direction * speed * std::max(0.f, age + ahead - .72f); }
         int sunk() const { return int(age / pulse); }

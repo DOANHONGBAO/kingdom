@@ -1,6 +1,5 @@
 // What bosses put on the field, drawn by code: the closed arena, pools, waves, landing marks, helpers and the dark.
 #include "arena/Art.hpp"
-#include "SeaArt.hpp"
 
 #include <algorithm>
 #include <cmath>
