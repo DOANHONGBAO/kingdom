@@ -197,13 +197,23 @@ inline Move dodge(const Run &r) {
     return best;
 }
 
-// Worth of each card to the pilot.
+// Worth of each card below 33 to the pilot, for picking between two skills.
 constexpr int preference[] = {4, 0, 3, 3, 5, 1, 8, 7, 6, 5, 2, 6, 1, 4, 3, 4, 0, 4, 0, 4, 0,
                               4, 4, 4, 4, 5, 4, 5, 4, 5, 4, 5, 4};
 inline int favorite(const Run &r) {
+    // The kind closest to a merge at the star on offer, then the stronger kind.
+    auto worth = [&](int i) {
+        const int id = r.choices[i], star = r.stars[i];
+        int same = 0, any = 0;
+        for (const auto &p : r.cards)
+            if (p.card == id) { ++any; same += p.star == star; }
+        constexpr std::array kinds{3, 4, 5, 43, 44, 45, 46, 42, 41};
+        const auto rank = std::find(kinds.begin(), kinds.end(), id) - kinds.begin();
+        return 100 * std::min(same, 2) + 20 * std::min(any, 3) - int(rank);
+    };
     int slot = 0;
     for (int i = 1; i < 3; ++i)
-        if (preference[r.choices[i]] > preference[r.choices[slot]]) slot = i;
+        if (worth(i) > worth(slot)) slot = i;
     return slot;
 }
 
