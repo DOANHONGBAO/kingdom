@@ -54,7 +54,7 @@ Chọn một anh hùng, dẫn theo tối đa mười lính, sống sót qua từ
 <td width="25%" align="center" valign="top"><img src="docs/media/hero-bua-sam.webp" alt="Chiến tướng búa sấm"><br><b>Chiến tướng búa sấm</b><br>Búa nặng, choáng cả bầy quái.</td>
 <td width="25%" align="center" valign="top"><img src="docs/media/hero-ba-tuoc.webp" alt="Bá tước máu"><br><b>Bá tước máu</b><br>Càng ít máu càng mạnh, chém để hút lại.</td>
 <td width="25%" align="center" valign="top"><img src="docs/media/hero-tho-may.webp" alt="Thợ máy"><br><b>Thợ máy</b><br>Dựng ụ súng tự bắn khắp trận địa.</td>
-<td width="25%" align="center" valign="top"><img src="docs/media/hero-doi-linh.webp" alt="Đội lính"><br><b>Đội lính</b><br>Xạ thủ, vệ binh và lính pháo theo chân anh hùng.</td>
+<td width="25%" align="center" valign="top"><img src="docs/media/hero-doi-linh.webp" alt="Đội lính"><br><b>Đội lính</b><br>Chín loại lính, từ xạ thủ, khiên binh đến trống trận, theo chân anh hùng.</td>
 </tr>
 </table>
 

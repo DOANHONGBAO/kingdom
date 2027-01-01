@@ -177,7 +177,7 @@ Nhấn B hoặc nút hình túi để xem anh hùng, lính, phép, cổ vật v�
 
 ## Thẻ, cổ vật và điểm kỹ năng
 
-Cứ 5 cấp, trận đấu dừng lại để tung ba xúc xắc rồi chọn một trong ba lính: Xạ thủ, Lính pháo, Vệ binh. Anh hùng không nhận thẻ, chỉ mạnh lên theo cấp và tiến hóa ở cấp 30, 60, 90, 120. Tổ hợp quyết định số sao của cả ba thẻ. Mỗi lượt được tung lại một lần. Nhấp chuột hoặc nhấn Enter để bỏ qua hoạt ảnh lắc.
+Cứ 5 cấp, trận đấu dừng lại để tung ba xúc xắc rồi chọn một trong ba loại lính khác nhau, rút từ chín loại. Nếu đội còn lính ghép tiếp được, ít nhất một ô là loại đó. Anh hùng không nhận thẻ, chỉ mạnh lên theo cấp và tiến hóa ở cấp 30, 60, 90, 120. Tổ hợp quyết định số sao của cả ba thẻ. Mỗi lượt được tung lại một lần. Nhấp chuột hoặc nhấn Enter để bỏ qua hoạt ảnh lắc.
 
 | Tổ hợp | Sao | Tỷ lệ |
 |---|---|---|
@@ -192,6 +192,12 @@ Vượt một phòng thì chọn thêm một lính sao Bạc, không cần tung 
 - **Ghép sao:** ba bản giống nhau, cùng số sao tự ghép thành một bản cao hơn một sao, tối đa Bạch kim. Mỗi thẻ lính gọi đúng một lính.
 - **Anh hùng và lính:** người chơi điều khiển một trong bảy anh hùng, chọn ở đại sảnh. Tối đa 10 lính đi theo, ưu tiên lính nhiều sao. Lính còn lại chờ ghép.
 - **Lính di chuyển:** lính tự chạy theo anh hùng rồi đứng vào chỗ. Xạ thủ và pháo chỉ bắn khi đứng, vệ binh chạy ra chém quái tới gần rồi quay về.
+- **Khiên binh (Băng):** chặn đạn bay tới từ phía trước và đẩy lùi quái. Khiên chịu đủ số đạn thì phải nghỉ vài giây. Không chặn được tia, sóng, vụ nổ và không đẩy được boss.
+- **Trống trận (Hỏa):** không tự đánh, tăng 16% đến 34% sát thương cho tướng và lính đứng trong vòng sáng. Nhiều trống không cộng dồn, phép không được tăng.
+- **Pháo thủ súng cối (Hỏa):** bắn cầu vồng vào cụm quái đông ở xa, không bắn được quái đứng sát.
+- **Thương binh (Lôi):** đâm xuyên cả hàng quái.
+- **Man tộc (Băng):** xoay rìu quanh mình, hạ được quái thì đánh nhanh hơn trong vài giây.
+- **Người lùn (Lôi):** nện búa làm choáng quái xung quanh, trừ boss.
 - **Thẻ sao Vàng:** thẻ từ sao Vàng trở lên đổi tên, đổi hình và có thêm hiệu ứng.
 - **Cộng hưởng:** 8 cặp thẻ và cổ vật mở hiệu ứng riêng, liệt kê trong màn tạm dừng và `synergies` của cấu hình.
 - **Hệ:** mỗi anh hùng và loại lính thuộc một hệ. Lính cùng hệ với anh hùng, và chính đòn của anh hùng có hiệu ứng mạnh hơn 50%. Chỉ số ở mục `elements` của cấu hình.
