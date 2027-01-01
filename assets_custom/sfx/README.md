@@ -56,3 +56,7 @@ Chạy `python tools/sea_sfx.py` với NumPy để tạo 16 WAV mono 24 kHz. Nhi
 ### Sáu lính hỗ trợ
 
 Chạy `python tools/draw_recruits.py` với Pillow và NumPy để dựng sáu tiếng buckler, drum, howitzer, lance, axes và hammer (mono 24 kHz). Dùng nhiễu lọc, dao động trượt tần và cộng hưởng tổng hợp. Lính pháo cũ vẫn dùng mortar.wav.
+
+### Tử thần nhật thực
+
+Chạy `python tools/reaper_sfx.py` với NumPy để tổng hợp 22 WAV mono 24 kHz từ nhiễu lọc và dao động trượt tần. Các cặp `reap-00`–`reap-21` theo thứ tự `Reaper::Move` gồm ném, dịch chuyển, hồn ma, lướt, trăng khuyết, lưỡi xoay, bản sao, lưỡi tự bay, sân tối, Án tử và đổi thanh. Số chẵn là lúc báo, số lẻ là lúc ra đòn.

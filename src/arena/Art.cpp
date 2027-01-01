@@ -57,6 +57,7 @@ Art::Art(const fs::path &dir, const fs::path &maps) {
             if (file.path().extension() == ".png") load(file.path(), 1);
     load(maps.parent_path() / "fx/orb.png", 1);
     loadSet(maps.parent_path() / "fx/boss/abyss");
+    loadSet(maps.parent_path() / "fx/boss/scythe");
     load(dir.parent_path() / "tiny/soldier.png", 1);
     paintOriginals();
     auto fonts = fs::path(std::getenv("WINDIR") ? std::getenv("WINDIR") : "C:/Windows") / "Fonts";
@@ -577,7 +578,7 @@ void Art::actors(const Run &r, float t) const {
     fx.blades(r);
     fx.beams(r);
     for (auto &s : r.shots) {
-        if (shapeShot(r, s, t)) continue;
+        if (s.soul || shapeShot(r, s, t)) continue;
         if (!s.hostile && s.card >= 0) {
             Shot look = s;
             if (look.card >= 14) look.card = Run::ownerOf(s.card) == 6 ? s.card : Run::heroCard(r.hero); // The mirror and hero skills copy the hero's weapon.

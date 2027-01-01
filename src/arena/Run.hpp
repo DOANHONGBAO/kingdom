@@ -71,7 +71,7 @@ enum class Skill {
     Eclipse, // One safe circle, and it walks.
     Dark,    // The light goes out for a while.
     Barrels, // Armor, and powder kegs around it. One that goes off beside the boss breaks the armor.
-    Arms, Tide, Maelstrom, Trident, Flood
+    Arms, Tide, Maelstrom, Trident, Flood, Reap, Hunt, Return, Crescent
 };
 using Cast = std::vector<Skill>; // Skills used together.
 // The manner of a boss: how its shots fly, and what all its blows are made of. Rows of assets_custom/fx/bossfx.png.
@@ -217,6 +217,7 @@ struct Shot {
     Style style{};        // Of the boss who cast it. The speed above is only the mean, see Run::flight.
     float sway{1}, age{}; // Side to which it swings first, and seconds in the air.
     Water water{};
+    bool soul{};
 };
 struct Warning {
     float x{}, y{}, radius{}, remaining{}, duration{}, damage{};
@@ -277,7 +278,7 @@ struct Cue {
     enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc,
                 Dash, Block, Wounded, Roar, Gem, OpenChest, LevelUp, Coin, Heal,
                 Tell, Volley, Wave, Ray, Break, // These five come from bosses with a style.
-                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
+                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, ReaperSound, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
@@ -406,11 +407,30 @@ class Run {
     std::vector<Warning> warnings;
     std::vector<Beam> beams;
     std::vector<Swing> swings;
-    struct Queen {
+    struct Chain {
+        int left{}, repeats{}, last{-1};
+        bool special{};
+    };
+    struct Reaper : Chain {
+        enum Move { Throw, Blink, Souls, Dash, Moon, Spin, Copies, Hunt, Night, Doom, Shift, Idle };
+        Move preview{Idle}, move{Idle}, skill{Idle};
+        float age{}, span{}, pace{1}, angle{}, next{};
+        int body{};
+        bool judged{}, lead{};
+        Vec blade{}, shades[3]{};
+        struct Path {
+            enum Kind { Loop, Rush, Echo, Crescent, Mill, Recall, Chase } kind;
+            Vec start, dir;
+            float age, duration, length, radius, damage;
+            Vec at(float time) const;
+            bool covers(float x, float y, float margin, float time) const;
+        };
+        std::vector<Path> paths;
+    } reaper;
+    struct Queen : Chain {
         enum Move { Eels, Jet, Lash, Bubbles, Slide, Both, Idle };
-        Move move{Idle}, last{Idle};
-        int left{}, repeats{};
-        bool special{}, stunned{}, slow{};
+        Move move{Idle};
+        bool stunned{}, slow{};
         Move preview{Idle};
         float angle{}, far{}, rest{}, slide{}, turn{}, startRadius{};
         Vec center{}, ambush{};
@@ -852,6 +872,12 @@ class Run {
     void driveFoe(Enemy &enemy, float gap, float power, float &forward, float &strafe, float &look);
     int busy_{}; // Foes attacking right now. The rest wait for their turn.
     [[nodiscard]] int crowd() const { return 4 + progress.stage / 2 + climb().attackers + (hunted() ? firstAttackers_ : pressed() ? pressers_[hero] : 0); }
+    int basic(Chain &, std::vector<float> weights, int preview = -1);
+    const Cast &special(Chain &, const Enemy &, bool randomFirst = false, std::optional<Skill> skip = {});
+    float reap(Enemy &, Vec &);
+    void reapTick(Enemy &);
+    void reapMove(Enemy &, Reaper::Move);
+    void reapSound(const Enemy &, Reaper::Move, bool release);
     float driveBoss(Enemy &enemy, Vec &toward, float &look); // Forward speed.
     bool driveCharge(Enemy &enemy, Vec &toward, float &forward, float &look);
     void readFoes(const std::filesystem::path &dataDir);

@@ -89,34 +89,19 @@ float Run::swim(Enemy &e, Vec &toward) {
     if (q.special || moves.size()==1) {
         // Finish an already marked eruption before the water can cover the floor.
         if (q.eruption>0) return drift(e,toward);
-        q.special=false;
-        std::vector<int> options;
-        for (int i=0;i<int(moves.size());++i) {
-            bool repeat=false;
-            if (cast_>=0)
-                for (auto skill:moves[i])
-                    repeat |= std::find(moves[cast_].begin(),moves[cast_].end(),skill)!=moves[cast_].end();
-            if (!repeat) options.push_back(i);
-        }
-        cast_=fresh_ || options.empty() ? 0 : options[std::uniform_int_distribution<int>(0,int(options.size())-1)(brawl_)];
-        fresh_=false;
+        const auto &chosen=special(q,e);
         e.bodily=false;
-        for (auto skill:moves[cast_]) seaCast(skill,e);
+        for (auto skill:chosen) seaCast(skill,e);
         e.strike=e.strikeSpan=sea.span;
         return 0;
     }
-    if (!q.left) q.left=std::uniform_int_distribution<int>(1,3)(brawl_);
-    q.special=--q.left==0;
     const float gap=std::hypot(player.x-e.x,player.y-e.y);
     std::vector<float> weights;
     for (int i=0;i<(e.wrath==2 ? 6 : 3+e.wrath);++i) {
         const bool near=i==Queen::Lash;
-        weights.push_back(i==q.last && q.repeats>=2 ? 0 : (near ? gap<200 : gap>330) ? 2 : 1);
+        weights.push_back((near ? gap<200 : gap>330) ? 2 : 1);
     }
-    q.move=Queen::Move(std::discrete_distribution<int>(weights.begin(),weights.end())(brawl_));
-    if (q.preview!=Queen::Idle) q.move=q.preview;
-    q.repeats=q.last==q.move ? q.repeats+1 : 1;
-    q.last=q.move;
+    q.move=Queen::Move(basic(q,weights,q.preview==Queen::Idle ? -1 : int(q.preview)));
     q.slow=roll(0,1)<.5f;
     const auto aim=q.move==Queen::Jet || roll(0,1)<.5f ? ahead(.5f) : Vec{player.x,player.y};
     q.angle=std::atan2(aim.y-e.y,aim.x-e.x);

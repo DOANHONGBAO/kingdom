@@ -44,7 +44,7 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 |---|---|---|
 | 1. Đồng Cỏ Gió | Thụ vương mục rữa: đứng yên ở thanh đầu, thả độc | Lãnh chúa tro tàn: ô cờ nổ, dậm đất, thiên thạch |
 | 2. Nghĩa Địa Sương | Nữ hoàng nhện: giăng lồng, hút máu, gọi nhện con | Nữ vương vực sâu — bơi theo nhịp lươn, tránh vệt tia, phá bong bóng và tìm khe sóng. Xem cách né bên dưới. |
-| 3. Khe Nứt Hư Không | Đại tướng hồng giáp: thủ thế rồi phản đòn, lao chém | Tử thần nhật thực: dịch chuyển, phân thân làm nghi lễ |
+| 3. Khe Nứt Hư Không | Đại tướng hồng giáp: thủ thế rồi phản đòn, lao chém | Tử thần nhật thực — mắt đỏ báo chỗ hiện thân, lưỡi hái có lượt về. |
 | 4. Sa Mạc Hoàng Kim | Cỗ máy cổ ngữ: lưới tia, tia quét, giáo | Bọ cạp hoàng kim: càng kẹp, bọc giáp, hút vào rồi đâm |
 | 5. Băng Nguyên Vĩnh Cửu | Vua slime pha lê: nhảy đè, đạn nảy, vũng băng | Rồng băng vĩnh cửu: bổ nhào, gió đẩy, đạn xoáy |
 | 6. Cung Nhật Thực | Song thiên cẩu: hai con cùng đánh | Mặt trời đen: lưới tia, vòng sáng di chuyển, tụ lực |
@@ -55,6 +55,14 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 - Thanh hai, đợt lươn sau nhắm vào khe trước. Đánh vỡ bong bóng trước khi nó rung và bắn bốn giọt chéo. Khi xoáy xuất hiện, chạy ra ngay và dành cú lướt cho lúc lực hút mạnh nhất.
 - Thanh cuối, đứng trong lòng cung trượt hoặc ngoài hẳn. Vệt nước làm chậm. Khi ngập, đứng trên gò còn nổi và chuyển gò trước nhịp kế tiếp. Vẫn phải tránh lươn.
 - Đổi thanh có hai vòng lươn xen kẽ. Nếu đứng cách hơn 420 liên tục 3 giây, rời chỗ nước sủi dưới chân trong 0,7 giây.
+
+**Tử thần nhật thực (ải 3)**
+
+- Đứng trong lòng đường cong và chờ lưỡi hái quay về. Từ thanh ba có hai lưỡi đi ngược chiều. Trong ba bóng, mắt đỏ báo vị trí thật trước 0,3 giây. Vòng ra sau lưng bóng đó.
+- Nhớ hướng ba hồn ma khi chúng mờ đi. Né ngang cú lướt rồi đợi bóng tím qua mới quay lại. Đi vòng đầu trăng khuyết hoặc lướt xuyên qua. Khiên chỉ chặn được đạn.
+- Giữa hai lưỡi xoay có lối đi. Tránh cả vạch thu lưỡi về. Khi lưỡi hái tự bay, cứ 1,6 giây nó lại lao theo vạch. Lúc này Tử thần dịch chuyển mà không chém.
+- Đánh bản có bóng dưới chân để phá nghi lễ. Khi sân tối, nhìn mắt và đường lưỡi hái. Gặp Án tử, vào vòng sáng trong 2,6 giây.
+- Mỗi lần đổi thanh, ra ngoài vòng quét bán kính 260 hoặc lướt đúng lúc. Thanh cuối có thể gặp sân tối cùng lưỡi hái quay về, hoặc lưỡi xoay cùng trăng khuyết.
 
 Boss rất khó. Mất một thanh máu, boss miễn sát thương 1,5 giây rồi đổi sang bộ chiêu mới và mạnh hơn. Thứ tự chiêu là ngẫu nhiên, có đòn nhử. Trận đấu diễn ra trong một vòng lửa, vòng này hẹp lại ở thanh cuối của boss chính. Mọi đòn mạnh đều có dấu hiệu báo trước:
 

@@ -1588,6 +1588,88 @@ void recruits(const std::filesystem::path &root) {
 }
 
 void foes(const std::filesystem::path &data) {
+    using R=Run::Reaper;
+    auto setup=[](Run &q) {
+        q.progress.stage=3;
+        q.progress.bestRoom=2;
+        rule(q.resume({},3) && q.boss(),"Q10 reaper setup");
+        q.player.damage=0;
+        q.player.invulnerable=30;
+    };
+    {
+        Run q(data,71);
+        setup(q);
+        const auto &b=q.bossOf(*q.boss());
+        rule(b.hp==500000 && b.damage==3 && b.phases.size()==5 &&
+             b.phases.back()==std::vector<Cast>{{Skill::Reap},{Skill::Ritual},{Skill::Hunt},{Skill::Dark},{Skill::Doom},
+                 {Skill::Dark,Skill::Return},{Skill::Reap,Skill::Crescent}}, "Q10 health and allowed pairs");
+        q.reaper.preview=R::Throw;
+        for (int i=0;i<125;++i) q.tick();
+        rule(q.reaper.paths.size()==1,"Q10a single blade");
+        if (!q.reaper.paths.empty()) {
+            const auto &p=q.reaper.paths.front();
+            const auto tip=p.at(.9f),home=p.at(1.7f);
+            rule(p.radius==34 && p.damage==1 && std::abs(std::hypot(tip.x-home.x,tip.y-home.y)-520)<.01f &&
+                 p.covers(home.x,home.y,0,1.7f) && !p.covers(home.x,home.y,0,-.01f),"Q10a loop and warning");
+        }
+        for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.hp=e.maxHp*.79f;
+        q.tick();
+        rule(q.reaper.paths.empty() && q.boss()->shift>1.4f && q.swings.size()==1 &&
+             q.swings[0].reach==260 && q.swings[0].duration==.9f,"Q10a sweep replaces loop");
+        for (int i=0;i<93;++i) q.tick();
+        rule(std::none_of(q.shots.begin(),q.shots.end(),[](auto &s){return s.hostile;}),"Q10a no generic ring");
+    }
+    for (auto move:{R::Dash,R::Moon,R::Blink}) {
+        Run q(data,54);
+        setup(q);
+        q.reaper.preview=move;
+        for (int i=0;i<124;++i) q.tick();
+        const auto &paths=q.reaper.paths;
+        if (move==R::Dash)
+            rule(paths.size()==2 && paths[0].length==440 && paths[0].radius==30 && paths[0].damage==3 &&
+                 paths[1].damage==1 && std::abs(paths[0].age-paths[1].age-.6f)<.001f,"Q10a echo on same lane");
+        if (move==R::Moon) rule(paths.size()==1,"Q10a crescent cast");
+        if (move==R::Moon && !paths.empty()) {
+            const auto &p=paths.front();
+            const Vec tip=p.at(p.duration);
+            rule(std::abs(std::hypot(tip.x-q.arena.x,tip.y-q.arena.y)-q.arena.radius)<.01f &&
+                 std::abs(p.length/p.duration-130)<.01f,"Q10a crescent ends at arena edge");
+        }
+        if (move==R::Blink) {
+            rule(q.boss()->veil>.6f && q.warnings.empty(),"Q10a harmless shadows");
+            for (int i=0;i<48;++i) q.tick();
+            rule(q.swings.size()==1 && q.swings[0].reach==225 && q.swings[0].damage==3,"Q10a heavy slash");
+        }
+    }
+    for (Skill skill:{Skill::Reap,Skill::Ritual,Skill::Hunt,Skill::Dark,Skill::Doom}) {
+        Run q(data,93);
+        setup(q);
+        q.bosses.at(2).phases[0]={{skill}};
+        for (int i=0;i<126;++i) q.tick();
+        const auto &paths=q.reaper.paths;
+        if (skill==Skill::Reap)
+            rule(paths.size()==2 && paths[0].kind==R::Path::Mill && paths[0].radius==150 &&
+                 std::hypot(paths[0].start.x-paths[1].start.x,paths[0].start.y-paths[1].start.y)>439,
+                 "Q10b open lane");
+        if (skill==Skill::Ritual)
+            rule(std::count_if(q.enemies.begin(),q.enemies.end(),[](auto &e){return e.role==Enemy::Decoy;})==3,"Q10b three copies");
+        if (skill==Skill::Dark) rule(q.dark>6.8f && q.dark<=7,"Q10b seven seconds");
+        if (skill==Skill::Doom) rule(q.reaper.judged && !q.havens.empty() && q.havens.front().duration==2.6f,"Q10b haven");
+        if (skill==Skill::Hunt) {
+            int charges=0;
+            bool cut=false,ghost=false;
+            for (int i=0;i<478;++i) {
+                q.cues.clear();
+                q.tick();
+                for (auto &c:q.cues) if (c.type==Cue::ReaperSound && c.card==2*R::Hunt+1) ++charges;
+                cut|=!q.swings.empty();
+                for (const auto &s:q.shots) ghost|=s.soul && s.sway==0 && s.damage==1;
+            }
+            rule(charges==5,"Q10b five passes");
+            rule(ghost,"Q10b straight souls");
+            rule(!cut,"Q10b no slash");
+        }
+    }
     {
         Run q(data, 71);
         q.progress.stage=2;

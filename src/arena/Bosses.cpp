@@ -44,7 +44,7 @@ Shot *Run::cast(Vec from, float angle, float speed, float damage, float radius) 
     shots.push_back({from.x, from.y, std::cos(angle) * speed, std::sin(angle) * speed, radius, damage, 6, true});
     shots.back().style = voice_;
     shots.back().sway = sway_;
-    if (voice_ != Style::None && voice_ != Style::Abyss && ticks_ - volley_ >= 6) { // One for all that leave together.
+    if (voice_ != Style::None && voice_ != Style::Abyss && reaper.move!=Reaper::Souls && ticks_ - volley_ >= 6) { // One for all that leave together.
         volley_ = ticks_;
         cue({Cue::Volley, from.x, from.y, std::cos(angle), std::sin(angle), radius, -1, true});
     }
@@ -147,6 +147,7 @@ float Run::strikeClose(Enemy &e) {
 // The hero and the boss are locked in, so walls count, and running away for good does not.
 void Run::beginArena() {
     queen = {};
+    reaper = {};
     sea = {};
     arena = {};
     if (bossRoom()) arena = {player.x, player.y - 130, 620};
@@ -162,6 +163,32 @@ void Run::runScript(Enemy &e) {
     });
     for (auto &s : due)
         s.act(*this, e);
+}
+
+int Run::basic(Chain &q, std::vector<float> weights, int preview) {
+    if (!q.left) q.left=std::uniform_int_distribution<int>(1,3)(brawl_);
+    q.special=--q.left==0;
+    if (q.repeats>=2 && q.last>=0 && q.last<int(weights.size())) weights[q.last]=0;
+    int move=std::discrete_distribution<int>(weights.begin(),weights.end())(brawl_);
+    if (preview>=0) move=preview;
+    q.repeats=q.last==move ? q.repeats+1 : 1;
+    return q.last=move;
+}
+
+const Cast &Run::special(Chain &q, const Enemy &e, bool randomFirst, std::optional<Skill> skip) {
+    const auto &moves=bossOf(e).phases.at(e.wrath);
+    q.special=false;
+    std::vector<int> options;
+    for (int i=0;i<int(moves.size());++i) {
+        bool repeat=skip && std::find(moves[i].begin(),moves[i].end(),*skip)!=moves[i].end();
+        if (cast_>=0 && cast_<int(moves.size()))
+            for (auto skill:moves[i])
+                repeat |= std::find(moves[cast_].begin(),moves[cast_].end(),skill)!=moves[cast_].end();
+        if (!repeat) options.push_back(i);
+    }
+    cast_=(!randomFirst && fresh_) || options.empty() ? 0 : options[std::uniform_int_distribution<int>(0,int(options.size())-1)(brawl_)];
+    fresh_=false;
+    return moves[cast_];
 }
 
 float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
@@ -194,6 +221,15 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         announce(b.name + (e.wrath + 1 < phases ? " nổi giận!" : " cuồng nộ tột cùng!"));
         cue({voice_ == Style::None ? Cue::Cast : Cue::Break, e.x, e.y, 1, 0, e.radius, -1, true});
         if (!chief(e)) cue({Cue::Roar, e.x, e.y});
+        if (b.style == Style::Scythe) {
+            reaper = {};
+            dark = 0;
+            warnings.clear();
+            reapSound(e,Reaper::Shift,false);
+            swings.push_back({e.x,e.y,0,3.15f,260,.9f,.9f,b.damage,b.style});
+            later(.9f,[](Run &r, Enemy &self){ r.reapSound(self,Reaper::Shift,true); });
+            return 0;
+        }
         if (b.style == Style::Abyss) {
             sea = {};
             queen = {};
@@ -225,6 +261,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         hold_ -= dt;
         return 0;
     }
+    if (b.style == Style::Scythe) return reap(e,toward);
     if (b.style == Style::Abyss) return swim(e,toward);
     if (e.tell > 0 && close_) { // Closes in, then strikes.
         const float gap = std::hypot(player.x - e.x, player.y - e.y), want = reachOf(e) * .6f;
@@ -341,6 +378,7 @@ float Run::perform(Skill skill, Enemy &e) {
     const Vec d{dx / gap, dy / gap}, me{e.x, e.y};
     auto warn = [&](float x, float y, float r, float delay = 0) { mark(x, y, r, warningTime_ + delay, hit); };
     switch (skill) {
+    case Skill::Reap: case Skill::Hunt: case Skill::Return: case Skill::Crescent: return 0; // Handled by reap.
     case Skill::Arms: case Skill::Tide: case Skill::Maelstrom: case Skill::Trident: case Skill::Flood:
         return seaCast(skill, e);
     case Skill::Fissure:
@@ -692,7 +730,7 @@ float Run::perform(Skill skill, Enemy &e) {
         announce("Bắn chết đỉa trước khi chúng hồi máu cho boss!");
         return .7f;
     case Skill::Ritual: {
-        const int n = 3 + wrath, real = std::uniform_int_distribution<int>(0, n - 1)(brawl_);
+        const int n = b.style==Style::Scythe ? 4 : 3 + wrath, real = std::uniform_int_distribution<int>(0, n - 1)(brawl_);
         const float ox = arena.radius > 0 ? arena.x : e.x, oy = arena.radius > 0 ? arena.y : e.y;
         for (int i = 0; i < n; ++i) {
             const Vec to{ox + 300 * std::cos(turn + circle * float(i) / float(n)), oy + 300 * std::sin(turn + circle * float(i) / float(n))};
@@ -898,6 +936,7 @@ void Run::tickHazards() {
         std::erase_if(beams, [](auto &b) { return !b.pinned; });
         sea = {};
         queen = {};
+        reaper = {};
         havens.clear();
         waves.clear();
         swings.clear();
@@ -915,6 +954,7 @@ void Run::tickHazards() {
         Enemy *lord = nullptr;
         for (auto &e : enemies)
             if (e.id == source->id) lord = &e;
+        if (bossOf(*lord).style == Style::Scythe) reapTick(*lord);
         if (bossOf(*lord).style == Style::Abyss) seaTick(*lord);
         const auto left = std::count_if(enemies.begin(), enemies.end(), [](auto &e) { return e.role == Enemy::Block && e.hp > 0; });
         if (frosted_ && left == 0) {

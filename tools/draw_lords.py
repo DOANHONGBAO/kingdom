@@ -655,7 +655,7 @@ def death_skull(c, x, y, glow, jaw, dim):
         c.crack((x + 6, y - 18), (x + 3, y - 11), (x + 7, y - 7), color=glow, core="ffffff", wide=0.8)
 
 
-def reaper(c):
+def reaper(c, armed=True):
     q, w, hot, dim = death_pose(c), c.wound, c.heat, c.tired
     glow = "7a4a9a" if dim else "d68cff"
     x, y = q.x, q.y
@@ -746,7 +746,8 @@ def reaper(c):
     c.put(sleeve, "shroudlight", 4, "fold")
     with c.around(gx, gy + 8, 1.2, q.tilt):
         death_skull(c, gx, gy, glow, q.jaw, dim)
-    scythe(c, h, q.cut, glow, hot)
+    if armed:
+        scythe(c, h, q.cut, glow, hot)
     bony(c, mix(s, e, 0.6), e, h, 3.4)
     finger(c, h, q.cut + pi / 2, 0.5, 9)
     if q.free[0] >= 20:

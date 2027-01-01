@@ -91,6 +91,10 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
         const float t = .1f * float(i), k = 1.2f - t * .8f;
         const float x = std::clamp(p.x + vx * t, r.left + p.radius, r.right - p.radius);
         const float y = std::clamp(p.y + vy * t, r.top + p.radius, r.bottom - p.radius);
+        if (lord && r.reaper.move==Run::Reaper::Blink && lord->veil<=.3f && t>=lord->veil &&
+            std::hypot(x-lord->goal.x,y-lord->goal.y)<lord->radius+p.radius+10) cost+=45*k;
+        for (const auto &path:r.reaper.paths)
+            if (path.covers(x,y,p.radius+5,path.age+t)) cost+=105*k;
         const auto &sea = r.sea;
         const auto &q=r.queen;
         if (q.slide>0 || q.move==Run::Queen::Slide) {

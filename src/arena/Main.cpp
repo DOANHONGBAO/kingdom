@@ -894,7 +894,7 @@ void hear(Run &r, const fs::path &list, const fs::path &tracks, const fs::path &
     }
     SetMasterVolume(0);
     Sounds sounds(effects);
-    check(sounds.loaded() == 63);
+    check(sounds.loaded() == 85);
     const Score score(list);
     for (const auto &[key, track] : score.tracks())
         check(box.opens(key));
@@ -1068,7 +1068,7 @@ void blows(Run &r, Views &view, int look, int hero) {
 void captureBossVideo(const fs::path &data, const fs::path &sheet,
                       const fs::path &pack, const fs::path &output, bool allPhases) {
     struct Clip { int phase; Skill skill; };
-    constexpr Clip clips[] = {{0, Skill::Slam}, {3, Skill::Cage}, {0, Skill::Blink},
+    constexpr Clip clips[] = {{0, Skill::Slam}, {3, Skill::Cage}, {0, Skill::Reap},
                               {0, Skill::Pincer}, {0, Skill::Spiral}, {1, Skill::Lattice}};
     const int fps = allPhases ? 12 : 24;
     const int frames = allPhases ? 54 : fps * 8;
@@ -1322,10 +1322,12 @@ void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only
     for (auto &e : r.enemies)
         if (e.kind == Kind::Boss) e.hp = e.maxHp * (1 - (float(bar) + .01f) / float(bars)), e.wrath = std::max(0, bar - 1);
     const bool queen = r.bossOf(*r.boss()).style==Style::Abyss;
-    if (queen && only>=0)
+    const bool reaper = r.bossOf(*r.boss()).style==Style::Scythe;
+    if ((queen || reaper) && only>=0)
         for (auto &e:r.enemies)
             if (e.kind==Kind::Boss) e.wrath=bar;
-    if (queen && only>=10 && only<=15) r.queen.preview=Run::Queen::Move(only-10);
+    if (reaper && only>=10 && only<=14) r.reaper.preview=Run::Reaper::Move(only-10);
+    else if (queen && only>=10 && only<=15) r.queen.preview=Run::Queen::Move(only-10);
     else if (only >= 0)
         for (auto &b : r.bosses)
             if (&b == &r.bossOf(*r.boss())) b.phases.at(bar) = {b.phases.at(bar).at(only)};

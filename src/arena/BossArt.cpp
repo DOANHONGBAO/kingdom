@@ -53,7 +53,7 @@ void Art::bossGround(const Run &r, float t) const {
         DrawRing({w.x, w.y}, w.radius - 3, w.radius + 3, from, to, 72, Fade(hex(0xfff0c8), fade));
     }
     for (const auto &e : r.enemies)
-        if (e.hop > 0 || e.veil > 0) { // Where it comes down or comes back.
+        if (e.hop > 0 || (e.veil > 0 && r.reaper.move!=Run::Reaper::Blink)) { // Where it comes down or comes back.
             const float k = e.hop > 0 ? 1 - e.hop / e.hopSpan : .7f;
             DrawEllipse(int(e.goal.x), int(e.goal.y + e.radius * .5f), e.radius * (.5f + .7f * k), e.radius * (.2f + .28f * k), Fade(BLACK, .3f + .3f * k));
         }
@@ -139,13 +139,12 @@ void Art::bossSky(const Run &r, float t) const {
         const Vector2 at{r.player.x, r.player.y};
         DrawRing(at, 330, 1500, 0, 360, 64, Fade(hex(0x05030d), .9f * k));
         for (int i = 0; i < 8; ++i)
-            DrawRing(at, 170 + 20 * float(i), 330, 0, 360, 64, Fade(hex(0x05030d), .16f * k));
+            DrawRing(at, 190 + 17 * float(i), 330, 0, 360, 64, Fade(hex(0x05030d), .16f * k));
         for (const auto &s : r.shots)
-            if (s.hostile && std::hypot(s.x - at.x, s.y - at.y) > 260) DrawCircleV({s.x, s.y}, s.radius * .8f, hex(0xff7a5a));
+            if (s.hostile && !s.soul && std::hypot(s.x - at.x, s.y - at.y) > 260) DrawCircleV({s.x, s.y}, s.radius * .8f, hex(0xff7a5a));
         for (const auto &w : r.warnings) DrawRing({w.x, w.y}, w.radius - 3, w.radius, 0, 360, 40, Fade(hex(0xff6650), .8f * k));
-        if (const Enemy *lord = r.boss(); lord && lord->veil <= 0)
-            for (int side : {-1, 1})
-                DrawEllipse(int(lord->x + float(side) * 13), int(lord->y - 24), 7, 4, hex(0xff3048));
+        if (const Enemy *lord=r.boss(); lord && lord->veil<=0) reaperEyes(r,*lord);
     }
+    reaperSky(r,t);
 }
 } // namespace arena

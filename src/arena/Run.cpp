@@ -1160,7 +1160,7 @@ void Run::updateEnemies() {
         float strafe = 0, look = dx; // Horizontal direction the body faces.
         if (e.kind == Kind::Boss) {
             forward = driveBoss(e, d, look);
-            if (bossOf(e).style != Style::Abyss && e.cast <= 0 && e.charge <= 0) strafe = std::sin(e.age * 1.7f) * 42;
+            if (bossOf(e).style != Style::Abyss && bossOf(e).style != Style::Scythe && e.cast <= 0 && e.charge <= 0) strafe = std::sin(e.age * 1.7f) * 42;
         } else if (e.affix != Affix::None) {
             forward = driveElite(e, d);
             if (e.charge > 0) {
@@ -1185,7 +1185,7 @@ void Run::updateEnemies() {
             e.x = at.x;
             e.y = at.y;
         }
-        if (e.tired <= 0 && e.age > .4f && touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
+        if (!(e.kind==Kind::Boss && (e.veil>0 || reaper.move==Reaper::Dash)) && e.tired <= 0 && e.age > .4f && touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
     }
     voice_ = Style::None;
 }

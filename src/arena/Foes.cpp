@@ -36,7 +36,7 @@ void Run::readFoes(const std::filesystem::path &dataDir) {
                                        "rain",    "rush", "pincer", "summon", "vortex", "homing", "beam",   "ward",   "doom",
                                        "slam", "blink", "volley", "blades", "lances", "swirl", "bubbles", "hover", "shatter", "bounce",
                                        "cage", "curtain", "meteors", "quake", "pull", "sweep", "guard", "moons", "storm",
-                                       "checker", "inout", "leech", "ritual", "twin", "armor", "frost", "gale", "dive", "lattice", "spears", "eclipse", "dark", "barrels", "arms", "tide", "maelstrom", "trident", "flood"};
+                                       "checker", "inout", "leech", "ritual", "twin", "armor", "frost", "gale", "dive", "lattice", "spears", "eclipse", "dark", "barrels", "arms", "tide", "maelstrom", "trident", "flood", "reap", "hunt", "return", "crescent"};
     static constexpr std::array pools{"none", "fire", "poison", "ice"};
     std::ifstream file(dataDir / "arena.json");
     const auto cfg = Json::parse(file);

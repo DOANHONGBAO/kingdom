@@ -39,6 +39,28 @@ Sounds::Sounds(const std::filesystem::path &folder) {
         {"sea-wake.wav", .65f, .16f},
         {"sea-boil.wav", .65f, .16f},
         {"sea-breach.wav", .65f, .16f},
+        {"reap-00.wav", .65f, .12f},
+        {"reap-01.wav", .65f, .12f},
+        {"reap-02.wav", .65f, .12f},
+        {"reap-03.wav", .65f, .12f},
+        {"reap-04.wav", .65f, .12f},
+        {"reap-05.wav", .65f, .12f},
+        {"reap-06.wav", .65f, .12f},
+        {"reap-07.wav", .65f, .12f},
+        {"reap-08.wav", .65f, .12f},
+        {"reap-09.wav", .65f, .12f},
+        {"reap-10.wav", .65f, .12f},
+        {"reap-11.wav", .65f, .12f},
+        {"reap-12.wav", .65f, .12f},
+        {"reap-13.wav", .65f, .12f},
+        {"reap-14.wav", .65f, .12f},
+        {"reap-15.wav", .65f, .12f},
+        {"reap-16.wav", .65f, .12f},
+        {"reap-17.wav", .65f, .12f},
+        {"reap-18.wav", .65f, .12f},
+        {"reap-19.wav", .65f, .12f},
+        {"reap-20.wav", .65f, .12f},
+        {"reap-21.wav", .65f, .12f},
         {"buckler.wav", .49f, .22f}, {"drum.wav", .42f, .46f}, {"howitzer.wav", .47f, .45f},
         {"lance.wav", .45f, .23f}, {"axes.wav", .42f, .22f}, {"hammer.wav", .5f, .38f},
     }};
@@ -203,6 +225,7 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
             return either(cue.card == Run::spellCard(Spell::Freeze) ? SpellFreeze : cue.card == Run::spellCard(Spell::Meteor) ? SpellFall
                           : cue.card == Run::spellCard(Spell::Storm) ? SpellStorm : SpellQuake, Magic);
         case Cue::Lightning: return either(SpellBolt, Blast);
+        case Cue::ReaperSound: return Clip(ReapFirst+cue.card);
         case Cue::RecruitAction: return Clip(Buckler + cue.card - Shieldman);
         case Cue::SeaArms: case Cue::SeaTide: case Cue::SeaPull:
         case Cue::SeaSpear: case Cue::SeaFlood: case Cue::SeaLash:
@@ -243,6 +266,9 @@ void Sounds::update(const Run &run, float volume, float dt, bool tossing) {
     constexpr std::array roarPitch{.89f, 1.03f, .95f, .84f, 1.09f, .78f};
     const Clip weapon = Clip(Bow + run.hero);
     const Clip movement = Clip(ForestStep + run.hero);
+    for (int i=ReapFirst;i<=ReapLast;++i)
+        if (const Cue *sound=best[i]; sound && playing<12 &&
+            play(samples[i],volume,1.f,sound->x-center.x)) ++playing;
     for (const Clip clip : {Roar, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, Hurt, Block, Level, Chest, Heal, Dice, SpellPit, SpellFreeze, SpellFall, SpellStorm, SpellQuake,
                             SpellShatter, SpellHit, SpellBolt, Dash,
                            Windup, movement, weapon, Blast, Slash, Impact, Magic, Arrow, Gem, Coin, Scout, Mortar, Guard, Buckler, Drum, ShellFire, Spear, Axes, Hammer}) {

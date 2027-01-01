@@ -22,6 +22,7 @@ Cell act(const Run &r, const Enemy &e) {
                : e.charge > 0 ? Cell{Rushing, 3 + int(e.age * 14) % 5} : Cell{Move, int(e.age * 8) % 8};
     if (e.shift > 0) return {Rest, 4 + int(e.age * 12) % 4};
     if (e.tired > 0 || e.daze > 0) return {Rest, int(e.age * 5) % 4};
+    if (r.reaper.move==Run::Reaper::Dash) return {Rushing,e.tell>0 ? std::clamp(int(3*(1-e.tell/e.tellSpan)),0,2) : 3+int(e.age*14)%5};
     if (e.cast > 0) return {Rushing, std::clamp(int(3 * (1 - e.cast / Run::rushCast)), 0, 2)};
     if (e.charge > 0) return {Rushing, 3 + int(e.age * 14) % 5};
     if (e.hop > 0) return {Blow, e.hop < .14f ? 5 : 4}; // Falls with the blow ready.
@@ -44,6 +45,27 @@ Cell act(const Run &r, const Enemy &e) {
     return {Move, int(e.age * pace) % 8};
 }
 } // namespace
+
+// Eye sockets relative to the sole, sampled from death_pose in draw_lords.py.
+// Night permits only movement and the throw. Follow its backswing and follow-through.
+void Art::reaperEyes(const Run &r,const Enemy &e) const {
+    struct Eyes { Vec left, right; };
+    constexpr Eyes sockets[][8]{
+        {{{3,-126},{17,-125}},{{4,-123},{18,-122}},{{4,-122},{18,-121}},{{4,-125},{18,-124}},
+         {{3,-129},{17,-128}},{{3,-132},{17,-131}},{{2,-132},{16,-131}},{{3,-130},{17,-129}}},
+        {{{0,-129},{14,-129}},{{-9,-136},{5,-137}},{{-14,-140},{0,-141}},{{-15,-140},{-1,-142}},
+         {{-15,-140},{-1,-142}},{{43,-105},{57,-101}},{{39,-107},{53,-104}},{{21,-117},{35,-115}}}
+    };
+    const Cell pose=act(r,e);
+    const auto &eyes=sockets[pose.row==Blow][pose.frame];
+    const float foot=e.y+std::min(84.f,foeHeight(r,e)*.36f);
+    for (Vec eye:{eyes.left,eyes.right}) {
+        const int x=int(e.x+(e.faceLeft ? -2 : 2)*eye.x), y=int(foot+2*eye.y);
+        DrawCircleGradient(x,y,14,Fade(rgb(0xef425b),.7f),BLANK);
+        DrawEllipse(x,y,6,4,rgb(0xff4055));
+        DrawEllipse(x,y,3,2,rgb(0xffeee2));
+    }
+}
 
 void Art::summon(const Run &r) {
     std::set<std::string> here;
@@ -82,6 +104,13 @@ void Art::lord(const std::string &key, const Run &r, const Enemy &e, Vector2 fee
     if (r.queen.slide>0 && !e.role && has("seaslide")) {
         const float angle=r.queen.angle+r.queen.turn*(1-r.queen.slide/.8f);
         draw("seaslide",{feet.x,feet.y-118},360,int(e.age*15),std::sin(angle)*r.queen.turn>0,tint);
+        return;
+    }
+    if (!e.role && r.reaper.skill==Run::Reaper::Hunt && has("deathfree")) {
+        const bool casting=e.tell>0 || e.strike>0;
+        const int frame=e.tell>0 ? int(5*(1-e.tell/e.tellSpan)) :
+                        e.strike>0 ? 5+int(3*(1-e.strike/e.strikeSpan)) : int(e.age*8);
+        draw(casting ? "deathcall" : "deathfree",{feet.x,feet.y-104*zoom},232*zoom,frame,e.faceLeft,tint);
         return;
     }
     const auto &sheets = lords.at(key);
