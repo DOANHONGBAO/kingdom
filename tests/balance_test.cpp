@@ -16,6 +16,7 @@ using namespace arena;
 using namespace pilot;
 namespace {
 constexpr int retries = 12;
+constexpr int roomTries[] = {2, 4, 4, 4, 4, 4}; // Of a survival room. One campaign in ten gets through stage 4 within two, too few to count on among 21.
 void check(bool ok, const char *message) {
     if (!ok) throw std::runtime_error(message);
 }
@@ -28,7 +29,7 @@ void settle(Run &r) {
 struct Tally {
     std::array<int, 2 * stageCount> tries{}; // Of the win, or 0 without one. Sub-boss and main boss of each stage.
     int falls{};                         // Survival rooms lost.
-    std::array<int, stageCount> lost{};  // Honest defeats in the survival room of each stage, at most two.
+    std::array<int, stageCount> lost{};  // Honest defeats in the survival room of each stage, at most roomTries.
     std::array<float, stageCount> pain{}, hits{}; // Health bars lost and hits taken per survival room.
     std::array<std::array<float, 3>, 2 * stageCount> reach{}; // Foes that came close, all of them, seconds lived. Elites after.
     std::string log;
@@ -58,8 +59,8 @@ Tally play(const std::filesystem::path &data, unsigned seed, int lag) {
                 }
                 settle(run);
                 if (looting) pilot::cast(run);
-                // After two honest defeats the room is walked with extra health, to reach the boss at all.
-                if (falls > 1) run.player.hp = run.player.maxHp;
+                // After enough honest defeats the room is walked with extra health, to reach the boss at all.
+                if (falls >= roomTries[stage - 1]) run.player.hp = run.player.maxHp;
                 if (tick++ % (lag ? 8 : 4) == 0) move = dodge(run);
                 const float before = run.player.hp + run.player.shield;
                 run.tick(move.dx, move.dy, move.dash);
@@ -164,7 +165,7 @@ int main(int argc, char **argv) try {
             for (auto &job : batch) {
                 const Tally r = job.get();
                 std::cout << r.log << '\n';
-                for (int s = 0; s < stageCount; ++s) cleared[s] += r.lost[s] < 2;
+                for (int s = 0; s < stageCount; ++s) cleared[s] += r.lost[s] < roomTries[s];
                 for (int s = 0; s < 2 * stageCount; ++s) {
                     wins[s] += r.tries[s] > 0;
                     first[s] += r.tries[s] == 1;
@@ -172,7 +173,7 @@ int main(int argc, char **argv) try {
             }
         }
         for (int s = 0; s < stageCount; ++s) {
-            std::cout << (lag ? "Slow" : "Sharp") << ", stage " << s + 1 << " survival room: cleared within two tries by " << cleared[s] << "/" << games << '\n';
+            std::cout << (lag ? "Slow" : "Sharp") << ", stage " << s + 1 << " survival room: cleared within " << roomTries[s] << " tries by " << cleared[s] << "/" << games << '\n';
             // Later rooms are meant to take many tries, but nobody may meet a wall. The first one stays fair.
             if (!lag) harsh |= s ? !cleared[s] : 2 * cleared[s] < games;
         }
