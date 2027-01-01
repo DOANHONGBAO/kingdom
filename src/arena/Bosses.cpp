@@ -44,7 +44,7 @@ Shot *Run::cast(Vec from, float angle, float speed, float damage, float radius) 
     shots.push_back({from.x, from.y, std::cos(angle) * speed, std::sin(angle) * speed, radius, damage, 6, true});
     shots.back().style = voice_;
     shots.back().sway = sway_;
-    if (voice_ != Style::None && ticks_ - volley_ >= 6) { // One for all that leave together.
+    if (voice_ != Style::None && voice_ != Style::Abyss && ticks_ - volley_ >= 6) { // One for all that leave together.
         volley_ = ticks_;
         cue({Cue::Volley, from.x, from.y, std::cos(angle), std::sin(angle), radius, -1, true});
     }
@@ -57,7 +57,7 @@ Vec Run::flight(Style style, float age) {
     auto swing = [&](float wide, float rate) { return wide * rate * std::cos(rate * age); };
     switch (style) {
     case Style::Ember: return {.6f + .65f * std::min(1.f, age / .8f), 0}; // Catches fire and speeds up.
-    case Style::Abyss: return {1, swing(20, 5.2f)};                        // Swims like an eel.
+    case Style::Abyss: return {1, 42*6.981317f*std::cos(age*6.981317f)};                        // Swims like an eel.
     case Style::Scythe: return {1, swing(44, 2.6f)};                      // Swings out wide and comes back.
     case Style::Sand: return {1 - .4f * std::sin(9 * age), swing(13, 9)};  // Drills through the air.
     case Style::Frost: return {age < .4f ? 1.7f - 2.75f * age : age < .6f ? .15f : 1.15f, 0}; // Freezes in the air, then goes on.
@@ -146,6 +146,7 @@ float Run::strikeClose(Enemy &e) {
 
 // The hero and the boss are locked in, so walls count, and running away for good does not.
 void Run::beginArena() {
+    queen = {};
     sea = {};
     arena = {};
     if (bossRoom()) arena = {player.x, player.y - 130, 620};
@@ -193,11 +194,18 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         announce(b.name + (e.wrath + 1 < phases ? " nổi giận!" : " cuồng nộ tột cùng!"));
         cue({voice_ == Style::None ? Cue::Cast : Cue::Break, e.x, e.y, 1, 0, e.radius, -1, true});
         if (!chief(e)) cue({Cue::Roar, e.x, e.y});
-        mark(e.x, e.y, 170, 1.5f, b.damage);
         if (b.style == Style::Abyss) {
             sea = {};
+            queen = {};
+            warnings.clear();
+            const float angle = roll(0, 6.283185f);
+            for (int i=0; i<2; ++i)
+                later(.95f+i*.55f, [angle,i](Run &r, Enemy &self) {
+                    r.spray({self.x,self.y}, Water::Eel, angle+i*.392699f, 8, .785398f, 250, r.bossOf(self).damage);
+                });
             return 0;
         }
+        mark(e.x, e.y, 170, 1.5f, b.damage);
         if (chief(e)) return 0;
         later(1.5f, [](Run &r, Enemy &self) { r.ring({self.x, self.y}, 22, r.roll(0, 1), 250, std::max(1.f, std::floor(r.bossOf(self).damage / 2))); });
         return 0;
@@ -217,6 +225,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         hold_ -= dt;
         return 0;
     }
+    if (b.style == Style::Abyss) return swim(e,toward);
     if (e.tell > 0 && close_) { // Closes in, then strikes.
         const float gap = std::hypot(player.x - e.x, player.y - e.y), want = reachOf(e) * .6f;
         if ((e.tell -= dt) <= 0 || gap < want) {
@@ -244,7 +253,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
             const float haste = b.period / 2.7f * (1 - .12f * float(rage(e))) / climb().tempo;
             bossClock_ = time + roll(.25f, .75f) * haste;
         }
-        return b.style == Style::Abyss ? 0.f : e.speed * .35f;
+        return e.speed * .35f;
     }
     if (e.cast > 0 || e.charge > 0) {
         const bool rushing = e.cast <= 0;
@@ -265,7 +274,6 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
     }
     if (std::any_of(beams.begin(), beams.end(), [](auto &ray) { return !ray.pinned; })) return 0; // Its rays turn around it.
     if (rite_ <= 0 && (bossClock_ -= dt) <= 0) pickCast(e);
-    if (b.style == Style::Abyss) return drift(e, toward);
     if (b.rooted && e.wrath == 0) return 0;
     if (rite_ > 0) return 0;
     // Close a long gap continuously so dashing still buys a short respite.
@@ -298,7 +306,7 @@ void Run::pickCast(Enemy &e) {
     // Whoever comes near is met with steel, and now and then it comes near by itself.
     const float space = std::hypot(player.x - e.x, player.y - e.y);
     const bool stuck = b.rooted && e.wrath == 0;
-    if (b.style != Style::None && b.style != Style::Abyss && !fresh_ && space < reachOf(e) + (stuck ? 0.f : 150.f) && roll(0, 1) < (space < reachOf(e) ? .5f : .3f)) {
+    if (b.style != Style::None && !fresh_ && space < reachOf(e) + (stuck ? 0.f : 150.f) && roll(0, 1) < (space < reachOf(e) ? .5f : .3f)) {
         close_ = e.bodily = true;
         e.tell = e.tellSpan = .5f;
         cue({Cue::Tell, e.x, e.y, 1, 0, e.radius, -1, true, false, true});
@@ -889,6 +897,7 @@ void Run::tickHazards() {
     if (!source) { // Nothing outlives the one who cast it, but for what already lies on the ground.
         std::erase_if(beams, [](auto &b) { return !b.pinned; });
         sea = {};
+        queen = {};
         havens.clear();
         waves.clear();
         swings.clear();

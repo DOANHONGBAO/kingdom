@@ -67,7 +67,7 @@ endif()
 # A local launch can use the sibling assets_local directory. Never bundle extracted images.
 if(EMSCRIPTEN)
     file(GLOB item_assets CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets_custom/items/*" "${CMAKE_SOURCE_DIR}/assets_custom/spells/*")
-    file(GLOB sound_assets CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets_custom/sfx/*" "${CMAKE_SOURCE_DIR}/assets_custom/sfx/boss/*" "${CMAKE_SOURCE_DIR}/assets_custom/fx/*" "${CMAKE_SOURCE_DIR}/assets_custom/fx/boss/*" "${CMAKE_SOURCE_DIR}/assets_custom/fx/sea/*")
+    file(GLOB sound_assets CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets_custom/sfx/*" "${CMAKE_SOURCE_DIR}/assets_custom/sfx/boss/*" "${CMAKE_SOURCE_DIR}/assets_custom/fx/*" "${CMAKE_SOURCE_DIR}/assets_custom/fx/boss/*" "${CMAKE_SOURCE_DIR}/assets_custom/fx/boss/abyss/*")
     set_target_properties(Kingdom PROPERTIES OUTPUT_NAME index SUFFIX .html
         LINK_DEPENDS "${CMAKE_SOURCE_DIR}/web/shell.html;${CMAKE_SOURCE_DIR}/data/arena.json;${CMAKE_SOURCE_DIR}/data/music.json;${item_assets};${sound_assets}")
     target_link_options(Kingdom PRIVATE -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=64MB -sSTACK_SIZE=1MB

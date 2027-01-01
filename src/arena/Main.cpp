@@ -894,7 +894,7 @@ void hear(Run &r, const fs::path &list, const fs::path &tracks, const fs::path &
     }
     SetMasterVolume(0);
     Sounds sounds(effects);
-    check(sounds.loaded() == 53);
+    check(sounds.loaded() == 63);
     const Score score(list);
     for (const auto &[key, track] : score.tracks())
         check(box.opens(key));
@@ -1321,7 +1321,12 @@ void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only
     const int bars = int(r.bossOf(*r.boss()).phases.size());
     for (auto &e : r.enemies)
         if (e.kind == Kind::Boss) e.hp = e.maxHp * (1 - (float(bar) + .01f) / float(bars)), e.wrath = std::max(0, bar - 1);
-    if (only >= 0)
+    const bool queen = r.bossOf(*r.boss()).style==Style::Abyss;
+    if (queen && only>=0)
+        for (auto &e:r.enemies)
+            if (e.kind==Kind::Boss) e.wrath=bar;
+    if (queen && only>=10 && only<=15) r.queen.preview=Run::Queen::Move(only-10);
+    else if (only >= 0)
         for (auto &b : r.bosses)
             if (&b == &r.bossOf(*r.boss())) b.phases.at(bar) = {b.phases.at(bar).at(only)};
     InitAudioDevice();
@@ -1331,7 +1336,7 @@ void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only
     sounds.heard = [&](const std::string &file, float volume, float pitch, float pan) {
         log << float(frame) / 60 << ' ' << file << ' ' << volume << ' ' << pitch << ' ' << pan << '\n';
     };
-    const float near = only == -2 ? 120.f : 250.f;
+    const float near = queen && only== -5 ? 520.f : only == -2 || (queen && only==12) ? 120.f : 250.f;
     r.player.damage = preview ? 6 : 0;
     for (int i = 0; i < shots * 4; ++i, ++frame) {
         r.player.hp = r.player.maxHp = 1000;
@@ -1360,7 +1365,8 @@ void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only
                 r.shots.push_back({a.x+100,a.y,-260,0,9,1,1,true});
             }
             r.tick();
-        } else r.tick(-y / far * .7f + x / far * in, x / far * .7f + y / far * in);
+        } else if (queen && only==-5) r.tick(-x/far,-y/far);
+        else r.tick(-y / far * .7f + x / far * in, x / far * .7f + y / far * in);
         if (lord && !r.boss()) view.bidFarewell(last);
         sounds.update(r, .64f, 1.f / 60);
         draw(view, false);

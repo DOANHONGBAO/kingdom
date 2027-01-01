@@ -48,7 +48,7 @@ inline std::vector<Track> tracks(const Run &r) {
     for (const auto &s : r.shots) {
         if (!s.hostile || s.style == Style::None) continue;
         Track &t = all.emplace_back();
-        t.radius = s.radius;
+        t.radius = s.water==Water::Bubble ? std::min(30.f,s.radius+8) : s.radius;
         t.at[0] = {s.x, s.y};
         const float len = std::max(.001f, std::hypot(s.vx, s.vy));
         const bool hangs = s.wait > 0 || len < 30;
@@ -92,13 +92,26 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
         const float x = std::clamp(p.x + vx * t, r.left + p.radius, r.right - p.radius);
         const float y = std::clamp(p.y + vy * t, r.top + p.radius, r.bottom - p.radius);
         const auto &sea = r.sea;
+        const auto &q=r.queen;
+        if (q.slide>0 || q.move==Run::Queen::Slide) {
+            const float at=q.slide>0 ? .8f-q.slide+t : t-(lord ? lord->tell : 0);
+            const auto point=q.onArc(at);
+            if (at>=0 && at<=.8f && std::hypot(x-point.x,y-point.y)<78) cost+=110*k;
+        }
+        if (q.move==Run::Queen::Jet && lord && t>=lord->tell &&
+            std::hypot(x-lord->x-620*(t-lord->tell)*std::cos(q.angle),
+                       y-lord->y-620*(t-lord->tell)*std::sin(q.angle))<54) cost+=70*k;
         if (sea.active(Skill::Tide) && std::abs(y-sea.gap) > Run::Sea::gapHalf-12 &&
             std::abs(x-sea.wall(t)) < 42) cost += 105*k;
         if (sea.active(Skill::Trident)) {
             if (sea.age+t < .78f && std::hypot(x-sea.tip.x,y-sea.tip.y)<78) cost += 65*k;
             if (sea.age+t > 1.36f && sea.age < 1.62f && sea.spearDistance(x,y)<50) cost += 80*k;
         }
-        if (sea.active(Skill::Maelstrom) && lord && std::hypot(x-lord->x,y-lord->y)<148) cost += 85*k;
+        if (sea.active(Skill::Maelstrom) && lord) {
+            const float gap=std::hypot(x-lord->x,y-lord->y);
+            if (gap<148) cost+=85*k;
+            if (gap<285) cost+=(285-gap)*.05f*k;
+        }
         for (const auto &w : r.warnings) {
             const float in = w.radius + p.radius + 8 - std::hypot(x - w.x, y - w.y);
             if (in > 0 && std::abs(w.remaining - t) < .06f) cost += 100 * k;
@@ -181,7 +194,12 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
 }
 
 inline Move dodge(const Run &r) {
-    const float reach = Run::melee(r.hero) ? 105.f : 230.f;
+    float reach = Run::melee(r.hero) ? 105.f : 230.f;
+    if (r.boss() && r.bossOf(*r.boss()).style==Style::Abyss && Run::melee(r.hero)) {
+        if (r.queen.move==Run::Queen::Lash || r.queen.move==Run::Queen::Eels ||
+            r.queen.move==Run::Queen::Both || r.queen.move==Run::Queen::Jet) reach=235;
+        else reach=r.hero==3 ? 88.f : r.hero==5 ? 130.f : 110.f;
+    }
     Move best;
     const auto flying = tracks(r);
     float least = danger(r, flying, 0, 0, reach);

@@ -1055,6 +1055,9 @@ int Run::explode(float x, float y, float radius, float power, bool hostile, int 
     if (hostile) {
         if (touches(x - player.x, y - player.y, radius + player.radius)) hurt(power);
     } else {
+        if (ownerOf(card)>=0)
+            for (auto &s:shots)
+                if (s.water==Water::Bubble && s.life>0 && touches(x-s.x,y-s.y,radius+s.radius)) pop(s);
         for (auto &e : enemies)
             if (e.hp > 0 && touches(x - e.x, y - e.y, radius + e.radius)) {
                 ++hit;
@@ -1380,6 +1383,17 @@ int Run::slash(float x, float y, float reach, float power, int card, bool gold, 
             target = &e;
         }
     }
+    Enemy bubble{};
+    if (owner>=0)
+        for (const auto &s:shots) {
+            if (s.water!=Water::Bubble || s.life<=0) continue;
+            const float d=squared(s.x-x,s.y-y);
+            if (d>=best || d>(reach+s.radius)*(reach+s.radius)) continue;
+            bubble.x=s.x;
+            bubble.y=s.y;
+            target=&bubble;
+            best=d;
+        }
     if (!target) return 0;
     const Vec dir = unit(target->x - x, target->y - y);
     if (owner >= 0) {
@@ -1393,6 +1407,15 @@ int Run::slash(float x, float y, float reach, float power, int card, bool gold, 
     Cue shown{Cue::Slash, x, y, dir.x, dir.y, reach, card, false, gold};
     shown.arc = arc;
     cue(shown);
+    if (owner>=0)
+        for (auto &s : shots) {
+            if (s.water!=Water::Bubble || s.life<=0) continue;
+            bubble.x=s.x; bubble.y=s.y; bubble.radius=s.radius; bubble.hp=1;
+            if (arc>0 ? faced(bubble,reach,arc) : touches(s.x-x,s.y-y,reach+s.radius)) {
+                pop(s);
+                ++hit;
+            }
+        }
     for (auto &e : enemies)
         if (e.hp > 0 && (arc > 0 ? faced(e, reach, arc) : touches(e.x - x, e.y - y, reach + e.radius))) {
             ++hit;
@@ -1458,7 +1481,20 @@ void Run::shoot() {
 
 void Run::updateShots() {
     std::vector<Shot> broken;
+    for (auto &bubble:shots) {
+        if (bubble.water!=Water::Bubble || bubble.life<=0) continue;
+        bubble.radius=std::min(30.f,12+10*bubble.age);
+        if (bubble.age>=1.8f) bubble.vx=bubble.vy=0;
+        for (auto &s:shots)
+            if (!s.hostile && s.life>0 && touches(s.x-bubble.x,s.y-bubble.y,s.radius+bubble.radius)) {
+                pop(bubble);
+                if (s.pierce--<=0) s.life=0;
+                break;
+            }
+    }
     std::erase_if(shots, [&](Shot &shot) {
+        if (shot.life<=0) return true;
+        if (shot.water==Water::Bubble && shot.age>=1.8f) shot.age+=dt;
         if (shot.style == Style::None || shot.wait > 0 || shot.vx * shot.vx + shot.vy * shot.vy < 900) { // One that hangs has no flight yet.
             shot.x += shot.vx * dt;
             shot.y += shot.vy * dt;
@@ -1484,6 +1520,11 @@ void Run::updateShots() {
                 shot.vx = vx * c - shot.vy * s;
                 shot.vy = vx * s + shot.vy * c;
             }
+            if (shot.water==Water::Bubble && shot.life<=0) {
+                pop(shot);
+                broken.push_back(shot);
+                return true;
+            }
             if (arena.radius > 0) {
                 const float ax = shot.x - arena.x, ay = shot.y - arena.y, far = std::hypot(ax, ay);
                 const float out = far > 0 ? (shot.vx * ax + shot.vy * ay) / far : 0;
@@ -1508,7 +1549,10 @@ void Run::updateShots() {
                 shot.vx = speed * std::cos(to);
                 shot.vy = speed * std::sin(to);
             }
-            if (intercept(shot)) return true;
+            if (intercept(shot)) {
+                if (shot.water==Water::Bubble) pop(shot);
+                return true;
+            }
             for (auto &a : allies)
                 if (a.card == 5 && a.evolved() && a.guard == 0 &&
                     touches(a.x - shot.x, a.y - shot.y, 18 + shot.radius)) {
@@ -1518,6 +1562,7 @@ void Run::updateShots() {
                 }
             if (!touches(player.x - shot.x, player.y - shot.y, player.radius + shot.radius))
                 return false;
+            if (shot.water==Water::Bubble) pop(shot);
             hurt(shot.damage, unit(shot.vx, shot.vy));
             return true;
         }
@@ -1553,6 +1598,10 @@ void Run::updateShots() {
     });
     for (const Shot &shot : broken) {
         voice_ = shot.style;
+        if (shot.water==Water::Bubble) {
+            spray({shot.x,shot.y},Water::Drop,0,4,1.570796f,240,shot.damage*2);
+            continue;
+        }
         ring(inside({shot.x, shot.y}, 12), shot.split, std::atan2(shot.vy, shot.vx), hostileSpeed_, shot.damage * .7f);
     }
     voice_ = Style::None;

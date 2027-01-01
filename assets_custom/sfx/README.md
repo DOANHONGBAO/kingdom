@@ -51,7 +51,7 @@ Chạy `python tools/spell_sfx.py` từ gốc dự án để tái tạo tám WAV
 
 ### Nữ vương vực sâu
 
-Chạy `python tools/sea_sfx.py` với NumPy để tạo sáu WAV mono 24 kHz. Nhiễu lọc và dao động trượt tần tạo bọt nước (`sea-arms`), sóng (`sea-tide`), xoáy (`sea-pull`), đinh ba (`sea-spear`), ngập sân (`sea-flood`) và quật gần (`sea-lash`). Không dùng mẫu thu sẵn.
+Chạy `python tools/sea_sfx.py` với NumPy để tạo 16 WAV mono 24 kHz. Nhiễu lọc và dao động trượt tần tạo bọt nước (`sea-arms`), sóng (`sea-tide`), xoáy (`sea-pull`), đinh ba (`sea-spear`), ngập sân (`sea-flood`) và quật gần (`sea-lash`). Năm cặp lấy đà và ra đòn cho lươn, tia, bong bóng, trượt và xúc tu dưới chân lần lượt là `fin/splash`, `inhale/spit`, `gurgle/pop`, `skim/wake` và `boil/breach`, cùng tiền tố `sea-`. Không dùng mẫu thu sẵn.
 
 ### Sáu lính hỗ trợ
 

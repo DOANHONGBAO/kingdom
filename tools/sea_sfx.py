@@ -39,5 +39,30 @@ def sea():
         (OUT / f"spell-sea-{name}.wav").replace(OUT / f"sea-{name}.wav")
 
 
+def currents():
+    # Duration, resonant sweep, spray band and onset for each movement.
+    for i,(name,span,start,end,band,rise) in enumerate([
+        ("fin",.44,124,377,670,.12), ("splash",.55,320,72,1420,.01),
+        ("inhale",.49,152,650,890,.16), ("spit",.26,870,125,2680,.003),
+        ("gurgle",.44,162,481,455,.04), ("pop",.33,932,84,1840,.002),
+        ("skim",.54,92,306,425,.18), ("wake",.94,227,62,1210,.08),
+        ("boil",.69,118,360,344,.12), ("breach",.63,260,45,935,.01)]):
+        wet=Field(span+.22,1253+i)
+        wet.noise(0,span,.52,band,band*.69,rise,1.45)
+        wet.bend(0,span,.65,start,end,rise,2,4)
+        if name in ("fin","splash","wake","breach"):
+            for j in range(3):
+                wet.noise(j*span*.21,span*.54,.45,band*(1+.4*j),band*.6,.024)
+                wet.fragments(j*span*.21,span*.24,11,962,.16)
+        elif name in ("boil","gurgle","pop"):
+            for j in range(5):
+                wet.bend(span*j*.15,.13,.38,start+j*67,end+j*108,.004,2)
+        else:
+            wet.noise(.02,span*.87,.46,band*1.8,band*.35,rise,1)
+        wet.save("sea-"+name,.36,3.5)
+        (OUT / f"spell-sea-{name}.wav").replace(OUT / f"sea-{name}.wav")
+
+
 if __name__ == "__main__":
+    currents()
     sea()

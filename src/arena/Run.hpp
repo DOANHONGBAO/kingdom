@@ -198,6 +198,7 @@ struct Supply {
     bool magnet{};
 };
 enum class Rune { None, Wave, Knife, Bat, Rocket };
+enum class Water { None, Eel, Jet, Bubble, Drop };
 struct Shot {
     float x{}, y{}, vx{}, vy{}, radius{}, damage{}, life{};
     bool hostile{};
@@ -215,6 +216,7 @@ struct Shot {
     float turn{};         // Curve of its path, in radians per second.
     Style style{};        // Of the boss who cast it. The speed above is only the mean, see Run::flight.
     float sway{1}, age{}; // Side to which it swings first, and seconds in the air.
+    Water water{};
 };
 struct Warning {
     float x{}, y{}, radius{}, remaining{}, duration{}, damage{};
@@ -275,7 +277,7 @@ struct Cue {
     enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc,
                 Dash, Block, Wounded, Roar, Gem, OpenChest, LevelUp, Coin, Heal,
                 Tell, Volley, Wave, Ray, Break, // These five come from bosses with a style.
-                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
+                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
@@ -404,10 +406,27 @@ class Run {
     std::vector<Warning> warnings;
     std::vector<Beam> beams;
     std::vector<Swing> swings;
+    struct Queen {
+        enum Move { Eels, Jet, Lash, Bubbles, Slide, Both, Idle };
+        Move move{Idle}, last{Idle};
+        int left{}, repeats{};
+        bool special{}, stunned{}, slow{};
+        Move preview{Idle};
+        float angle{}, far{}, rest{}, slide{}, turn{}, startRadius{};
+        Vec center{}, ambush{};
+        float eruption{};
+        struct Wake { Vec at; float life; };
+        std::vector<Wake> wake;
+        Vec onArc(float time) const {
+            const float a = angle + turn * std::clamp(time/.8f,0.f,1.f);
+            return {center.x+230*std::cos(a),center.y+230*std::sin(a)};
+        }
+    } queen;
     struct Sea {
         Skill skill{Skill::Arms};
-        float age{}, span{}, lash{}, gap{}, edge{}, direction{};
-        Vec origin{}, tip{};
+        float age{}, span{}, gap{}, edge{}, direction{};
+        Vec origin{}, tip{}, bend{};
+        bool hooked{};
         std::array<Vec, 3> sites{};
         int broken{};
         // A paired cast shares one clock. Arms own the sites and outlast the second attack.
@@ -420,9 +439,12 @@ class Run {
         float wall(float ahead = 0) const { return edge + direction * speed * std::max(0.f, age + ahead - .72f); }
         int sunk() const { return int(age / pulse); }
         float spearDistance(float x, float y) const {
-            const float dx = tip.x-origin.x, dy = tip.y-origin.y;
-            const float t = std::clamp(((x-origin.x)*dx+(y-origin.y)*dy)/std::max(1.f,dx*dx+dy*dy),0.f,1.f);
-            return std::hypot(x-origin.x-t*dx, y-origin.y-t*dy);
+            auto line = [x,y](Vec a, Vec b) {
+                const float dx = b.x-a.x, dy = b.y-a.y;
+                const float t = std::clamp(((x-a.x)*dx+(y-a.y)*dy)/std::max(1.f,dx*dx+dy*dy),0.f,1.f);
+                return std::hypot(x-a.x-t*dx, y-a.y-t*dy);
+            };
+            return hooked ? std::min(line(origin,bend),line(bend,tip)) : line(origin,tip);
         }
     } sea;
     std::vector<Haven> havens;
@@ -809,6 +831,9 @@ class Run {
     void runScript(Enemy &enemy);
     void pickCast(Enemy &enemy);
     float drift(Enemy &, Vec &);
+    float swim(Enemy &, Vec &);
+    void spray(Vec, Water, float, int, float, float, float);
+    void pop(Shot &);
     float seaCast(Skill, Enemy &);
     void seaTick(Enemy &);
     void armTick(Enemy &);

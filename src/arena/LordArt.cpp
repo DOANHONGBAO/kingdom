@@ -79,14 +79,29 @@ void Art::summon(const Run &r) {
 }
 
 void Art::lord(const std::string &key, const Run &r, const Enemy &e, Vector2 feet, float zoom, float squash, Color tint) const {
+    if (r.queen.slide>0 && !e.role && has("seaslide")) {
+        const float angle=r.queen.angle+r.queen.turn*(1-r.queen.slide/.8f);
+        draw("seaslide",{feet.x,feet.y-118},360,int(e.age*15),std::sin(angle)*r.queen.turn>0,tint);
+        return;
+    }
     const auto &sheets = lords.at(key);
     // Each health bar lost shows. Copies and the second body look like their lord.
     const Enemy *self = e.role ? r.boss() : &e;
     const int bars = self ? int(r.bossOf(*self).phases.size()) : 1, worn = self ? self->wrath * int(sheets.size()) / std::max(1, bars) : 0;
     const Texture2D &tex = sheets[std::size_t(std::clamp(worn, 0, int(sheets.size()) - 1))];
     const Cell cell = act(r, e);
+    const bool filling = !e.role && (r.queen.move==Run::Queen::Jet || r.queen.move==Run::Queen::Bubbles);
     const float w = float(tex.width) / lordCols, h = float(tex.height) / lordRows;
     DrawTexturePro(tex, {w * float(cell.frame), h * float(cell.row), e.faceLeft ? -w : w, h},
                    {std::round(feet.x - w * zoom / 2), std::round(feet.y - (h - lordSole) * zoom * squash), w * zoom, h * zoom * squash}, {}, 0, tint);
+    if (filling) {
+        const float k=std::clamp(1-e.tell/e.tellSpan,0.f,1.f);
+        for (int side:{-1,1}) {
+            const int x=int(feet.x+(e.faceLeft ? -1 : 1)*(10-6*k)+side*29);
+            const int y=int(feet.y-213-40*k);
+            DrawCircleGradient(x,y,24,Fade(Color{127,255,241,255},.65f+.35f*k),BLANK);
+            DrawCircle(x,y,5+5*k,Color{205,255,253,255});
+        }
+    }
 }
 } // namespace arena

@@ -5,7 +5,7 @@ import random
 import json
 from PIL import Image, ImageDraw
 
-out = Path(__file__).resolve().parents[1] / 'assets_custom/fx/sea'
+out = Path(__file__).resolve().parents[1] / 'assets_custom/fx/boss/abyss'
 out.mkdir(exist_ok=True)
 counts = {}
 ink, indigo, abyss, sea, jade, mint, light, white = (
@@ -29,8 +29,18 @@ def oval(d,x,y,w,h,c):
 
 
 def spray(d,x,y,t,r):
-    for j in range(3):
-        oval(d,x,y,r-2*j,(r-2*j)*.31,(ink,jade,abyss)[j])
+    for j in range(6):
+        pts=[]
+        for i in range(92):
+            a=i*tau/91
+            q=r*(1-.115*j)+2*cos(5*a+t)+2*sin(8*a-t)
+            pts.append((x+q*cos(a),y+q*sin(a)*.31))
+        d.polygon(pts,[(9,20,46,160),sea,jade,abyss,(25,93,131,150),(36,117,142,95)][j])
+    for i in range(26):
+        a=i*2.4+t
+        px=x+r*.71*cos(a)
+        py=y+r*.2*sin(a)
+        d.line((px,py,px+3+i%7,py),[sea,mint,jade][i%3])
     for i in range(59):
         a = i*2.4+t
         q = r + 3*sin(8*a+t) + i%4
@@ -125,7 +135,19 @@ def wave(d,k,t):
 
 def vortex(d,k,t):
     # Start with a circular undertow, then curl broad ribbons around the maw.
-    oval(d,120,120,108,108,'#14234970')
+    for j in range(48):
+        a=j*tau/48-t/6
+        for i in range(86):
+            r=20+i+6*sin(6*a+t)
+            b=a+.032*i
+            x,y=120+r*cos(b),120+r*sin(b)
+            if i>55 and (i+j)%7<2: continue
+            col=[(12,32,65,197),(14,51,80,184),(19,92,109,166),(37,152,152,132)][j%4]
+            oval(d,x,y,2+i//19,2+i//19,col[:3]+(int(col[3]*(1-i/93)),))
+    for j in range(110):
+        r=34+(j*17-4*k)%79
+        a=2.4*j+.032*r-t/6
+        oval(d,120+r*cos(a),120+r*sin(a),1+j%2,1,[mint,light,white][j%3])
     for j in range(6):
         for c,w,offset in [(ink,9,0),(abyss,7,0),(jade,5,1),(mint,3,2),(white,1,3)]:
             pts=[]
@@ -179,6 +201,14 @@ def island(d,k,t):
 
 
 def spear(d,k,t):
+    for j in range(3):
+        y=12+10*j
+        pts=[(i,round(y+3*sin(t+.19*i+j))) for i in range(3,51-6*j)]
+        d.line(pts,abyss,3)
+        d.line(pts[3:],light if j%2 else mint)
+        for i in range(4):
+            x=5+(i*17-5*k+j*7)%39
+            oval(d,x,y-6+2*sin(t+i),1+i%2,1,white)
     for w,c in [(8,ink),(5,sea),(2,mint)]:
         d.line((7,22,69,22),c,w)
     for j in range(10,60,9):
@@ -196,11 +226,94 @@ def spear(d,k,t):
         oval(d,59,22,r,r,c)
 
 
+def eel(d,k,t):
+    def spine(i):
+        return (4+i, round(14+(8-i*.21)*sin(t+i*.25)))
+    for j in range(5):
+        x,y=spine(j*2)
+        oval(d,x-2,y-4-j%3,1,1,light)
+    for dy,c,r in [(0,ink,3),(0,abyss,2),(-1,jade,1),(-2,light,0),(1,mint,0)]:
+        for i in range(29):
+            x,y=spine(i)
+            w=max(0,r+i//11-2)
+            oval(d,x,y+dy,w,w,c)
+    for i in range(6,28):
+        x,y=spine(i)
+        d.point((x,y-1),mint)
+        if i%4==0: d.line((x,y,x-1,y+1),jade)
+    x,y=spine(28)
+    d.polygon([(x-5,y),(x-8,y-8),(x+1,y-4),(x+6,y),(x,y+4),(x-5,y+4)],jade,ink)
+    d.line((x-3,y+2,x+4,y+1),light,2)
+    oval(d,x,y-1,2,2,ink)
+    oval(d,x+1,y-1,1,1,sun)
+    d.line((x-4,y,x-8,y+5,x-3,y+3),mint)
+
+
+def dart(d,k,t):
+    for j in range(8):
+        x=2+(j*11-k*3)%29
+        y=10+int((3+j%6)*sin(t+j))
+        d.line((x,y,x+4,y),[light,mint,jade][j%3])
+    for j,c in enumerate([ink,sea,mint,white]):
+        w=6-j*1.6
+        d.polygon([(5+j,10),(30,10-w),(54-j,10),(30,10+w)],c)
+    d.line((14,10,32,8,46,10),white)
+    x=8+5*k
+    d.line((x-3,10,x+3,10),white,2)
+    d.line((x,6,x,14),light)
+    for sign in (-1,1):
+        d.line([(i,round(10+sign*(4+2*sin(i*.25+t)))) for i in range(5,31)],mint)
+
+
+def bubble(d,k,t):
+    for r,c in [(19,ink),(17,jade),(16,light),(15,'#17578098')]:
+        oval(d,21,21,r,r,c)
+    for j in range(3):
+        r=14-j
+        d.arc((21-r,21-r,21+r,21+r),22+j*9,155-13*j,[sea,jade,mint][j],2)
+    d.arc((7,7,35,35),179+16*sin(t),274+14*sin(t),white,3)
+    for j in range(6):
+        a=t+j*2.4
+        r=5+j*1.4
+        oval(d,21+r*cos(a),21+r*sin(a),1,1,light)
+    x,y=29+2*cos(t),14+2*sin(t)
+    d.polygon([(x-4,y),(x,y-5),(x+3,y),(x,y+5)],white)
+
+
+def slide():
+    from draw_lords import Lord, RUSH, QUEEN, abyssqueen
+    page=Image.new("RGBA",(320*4,180))
+    for i in range(4):
+        c=Lord(RUSH,i+3,2,half=180,top=200,low=70)
+        t=i*pi/2
+        pose=QUEEN.but(x=-21,y=3,lean=34,head=(53,-93),tilt=-.38,
+                       fork=(65,-62+6*sin(t)),cut=1.08+.12*cos(t),
+                       orb=(50,-103+9*cos(t)),sweep=-1.65,maw=8+4*sin(t),hair=-36+9*cos(t))
+        with c.around(0,-60,a=.64+.055*sin(t)):
+            abyssqueen(c,pose)
+        tile=c.image()
+        box=tile.getbbox()
+        assert box[0]>0 and box[2]<tile.width and box[3]<tile.height,box
+        # Water line cuts across trailing arms at the same height on every beat.
+        page.alpha_composite(tile.crop((20,55,340,215)),(320*i,0))
+        d=ImageDraw.Draw(page)
+        for j in range(3):
+            spray(d,320*i+92+j*57,137+j*6,t+j,48-j*6)
+    page.save(out/'seaslide.png')
+    counts['seaslide']=4
+
+
 if __name__=='__main__':
+    slide()
+    strip('seaeel',40,28,6,eel)
+    strip('seajet',56,20,8,dart)
+    strip('seabubble',42,42,8,bubble)
+    strip('seawake',80,50,8,lambda d,k,t:spray(d,40,30,t,31))
     strip('seaarm',120,90,20,arm)
+    strip('sealash',120,90,8,lambda d,k,t:arm(d,[0,1,2,3,10,11,12,13][k],t))
     strip('seawave',76,64,8,wave)
     strip('seamaelstrom',240,240,8,vortex)
-    strip('searock',120,120,9,island)
-    strip('seaspear',96,44,4,spear)
+    strip('searock',120,120,8,island)
+    strip('seaspear',96,44,8,spear)
     strip('seaspray',64,36,6,lambda d,k,t:spray(d,32,23,t,23))
     (out/'frames.json').write_text(json.dumps(counts,indent=2)+'\n')

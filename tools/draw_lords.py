@@ -419,8 +419,8 @@ def queen_head(c, x, y, glow, jaw, dim, hair):
     c.orb(tip[0], tip[1], 4.4 if not dim else 2.4, ("0c4858", glow, "f4fffa"))
 
 
-def abyssqueen(c):
-    q, w, hot, dim = queen_pose(c), c.wound, c.heat, c.tired
+def abyssqueen(c, pose=None):
+    q, w, hot, dim = pose or queen_pose(c), c.wound, c.heat, c.tired
     glow = "4a8a90" if dim else ("7affdc" if w < 2 else "ff6ab0")
     x, y = q.x, q.y
     hip, chest = (x + q.lean * 0.2, y - 46), (x + q.lean, y - 84)
