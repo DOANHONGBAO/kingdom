@@ -47,21 +47,21 @@ void Run::slimeMove(Enemy &e,S::Move move) {
     q.move=move;
     q.age=0;
     const Vec p{player.x,player.y}, c{arena.x,arena.y}, from{e.x,e.y};
-    const float a=aim(from,roll(0,1)<.75f ? ahead(.20f) : p);
     const bool heavy=move==S::Slide || move==S::Stretch || move==S::Press;
-    const float tell=(move>=S::Ring ? .8f : heavy ? (rushes_ ? .25f : .7f) : .55f)+(e.wrath ? 0 : .1f);
+    const float a=aim(from,roll(0,1)<.75f ? ahead(heavy ? .7f : .5f) : p);
+        const float tell=(move>=S::Ring ? .7f : heavy ? (rushes_ ? .4f : .5f) : .5f)+(e.wrath ? 0 : .1f);
     q.tell=e.tell=e.tellSpan=tell;
     e.bodily=heavy;
     auto &z=q.zones;
     float span=.15f;
     switch (move) {
     case S::Gem:
-        span=3;
-        for (int i:{-1,1}) z.push_back({move,from,a+i*24*deg,18,tell,3,900});
+        span=.6f;
+        for (int i=-1;i<=1;++i) z.push_back({move,from,a+i*20*deg,18,tell,3,1140});
         break;
     case S::Slide: case S::Stretch: {
         const bool slide=move==S::Slide;
-        const float speed=slide ? 1240 : 1050, radius=slide ? 195 : 115;
+        const float speed=slide ? 1900 : 1500, radius=slide ? 115 : 75;
         const auto hit=slimeTrace(*this,from,a,e.radius);
         const float first=std::min(slide ? 800.f : 380.f,hit.length);
         z.push_back({move,from,a,radius,tell,first/speed,first});
@@ -74,19 +74,23 @@ void Run::slimeMove(Enemy &e,S::Move move) {
         }
         break;
     }
-    case S::Press: case S::Shift:
-        z.push_back({move,from,0,move==S::Shift ? 200.f : 242.f,tell,span});
+    case S::Press: // It leaps and lands where the hero is running to.
+        q.joint=inside(roll(0,1)<.75f ? ahead(.6f) : p,e.radius);
+        z.push_back({move,q.joint,0,185,tell,span});
+        break;
+    case S::Shift:
+        z.push_back({move,from,0,200,tell,span});
         break;
     case S::Drop:
-        span=6*.55f+.15f;
-        for (int i=-1;i<=1;++i) for (int j=1;j<=6;++j) {
+        span=6*.4f+.15f;
+        for (int i=-2;i<=2;++i) for (int j=1;j<=6;++j) {
             const float b=a+i*20*deg;
             const Vec at=along(from,b,120.f*j);
-            if (dist(at,c)<=arena.radius+34) z.push_back({move,at,b,34,tell+.55f*j,.15f});
+            if (dist(at,c)<=arena.radius+34) z.push_back({move,at,b,34,tell+.4f*j,.15f});
         }
         break;
     case S::Ring:
-        span=1.9f;
+        span=1.5f;
         z.push_back({move,p,aim(p,c),18,tell,span});
         q.joint=along(p,dist(p,c)>205 ? aim(p,c) : aim(p,from),395);
         break;
@@ -123,15 +127,15 @@ float Run::crawl(Enemy &e,Vec &toward) {
         if (q.age<q.span) return (q.move==S::Gem || q.move==S::Drop) && q.age>q.tell ? circle() : 0;
         const auto done=q.move;
         // One basic contains three consecutive passes. Only the current pass is armed.
-        if (done==S::Slide && q.mirrors<=0 && rushes_<2) {
+        if ((done==S::Slide || done==S::Press) && q.mirrors<=0 && rushes_<2) {
             ++rushes_;
-            slimeMove(e,S::Slide);
+            slimeMove(e,done);
             return 0;
         }
         q.move=S::Idle;
         rushes_=0;
         q.previous=done;
-        bossClock_=.2f;
+        bossClock_=.1f;
         if (done==S::Mirrors) q.mirrors=7;
         else if (done>=S::Ring || done==S::Stretch) {
             if (done==S::Split) {
@@ -154,7 +158,7 @@ float Run::crawl(Enemy &e,Vec &toward) {
         const bool chase=q.far>1.6f && q.chase<=0;
         if (chase) q.chase=5;
         const int preview=q.preview!=S::Idle ? int(q.preview) : chase ? int(S::Slide) : -1;
-        slimeMove(e,S::Move(basic(q,{1,9,gap<220 ? 10.f : 0.f,e.wrath ? 1.f : 0.f,e.wrath && gap<360 ? 4.f : 0.f},preview)));
+        slimeMove(e,S::Move(basic(q,{3,5,gap<420 ? 9.f : 0.f,e.wrath ? 4.f : 0.f,e.wrath && gap<400 ? 5.f : 0.f},preview)));
     }
     return 0;
 }
@@ -175,7 +179,7 @@ void Run::slimeTick(Enemy &e) {
         sound(17,{e.x,e.y});
         return;
     }
-    if (q.move==S::Ring && q.age-dt<q.tell) {
+    if ((q.move==S::Ring || (q.move==S::Press && q.tell-q.age<.3f)) && q.age-dt<q.tell) {
         const float f=dt/std::max(dt,q.tell-q.age+dt);
         e.x+=(q.joint.x-e.x)*f; e.y+=(q.joint.y-e.y)*f;
     }
@@ -219,20 +223,20 @@ void Run::slimeTick(Enemy &e) {
         if (v.kind==S::Gem) {
             const Vec at=v.point(-dt);
             const auto hit=slimeTrace(*this,at,v.angle,v.radius);
-            if (hit.length<=300*dt && v.depth<2) {
+            if (hit.length<=380.f*dt && v.depth<2) {
                 const Vec bend=along(at,v.angle,hit.length);
                 const float remaining=v.duration+v.wait;
                 if (remaining>dt) for (int i:{-1,1})
-                    add.push_back({S::Gem,bend,hit.angle+i*18*deg,v.depth ? 9.f : 13.f,0,remaining,300*remaining,v.depth+1});
+                    add.push_back({S::Gem,bend,hit.angle+i*18*deg,v.depth ? 9.f : 13.f,0,remaining,380*remaining,v.depth+1});
                 sound(19+v.depth,bend);
                 v.duration=0;
-            } else if (hit.length<=300*dt) v.duration=0;
+            } else if (hit.length<=380.f*dt) v.duration=0;
         }
     }
     std::erase_if(q.zones,[](const auto &v){return v.wait+v.duration<=0;});
     if (ticks_%9==0 && e.tired<=0 && (q.move==S::Idle || q.move==S::Slide || q.move==S::Gem || q.move==S::Drop))
         add.push_back({S::Trail,{e.x,e.y},0,38,0,1.2f});
     q.zones.insert(q.zones.end(),add.begin(),add.end());
-    if (q.move==S::Gem && std::none_of(q.zones.begin(),q.zones.end(),[](auto &v){return v.kind==S::Gem;})) q.span=q.age;
+
 }
 }

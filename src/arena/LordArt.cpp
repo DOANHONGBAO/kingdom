@@ -114,7 +114,8 @@ void Art::lord(const std::string &key, const Run &r, const Enemy &e, Vector2 fee
         }
         if (s.move==S::Slide || s.move==S::Press || s.move==S::Stretch) {
             const int frame=std::clamp(int(4*s.age/s.tell),0,3);
-            draw(s.move==S::Stretch ? "jellylong" : "jellyflat",{e.x,e.y},432,frame,e.faceLeft,tint);
+            const float rise=s.move==S::Press ? std::max(0.f,std::sin(PI*(s.tell-s.age)/.3f))*(s.tell-s.age<.3f ? 120 : 0) : 0;
+            draw(s.move==S::Stretch ? "jellylong" : "jellyflat",{e.x,e.y-rise},432,frame,e.faceLeft,tint);
             return;
         }
         if (s.previous==S::Stretch && e.tired>0) feet.x+=std::sin(e.age*63)*8*e.tired;

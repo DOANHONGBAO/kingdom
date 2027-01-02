@@ -78,7 +78,7 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 
 **Vua slime pha lê · ải 5, phòng 2**
 
-- Tránh vệt nhớt trơn. Khi vua dẹp xuống, ra khỏi vòng Ép thân hoặc lướt ngang vạch Trượt bi-a. Vạch gãy ở điểm dội. Còn hai lượt trượt đổi hướng rất nhanh sau lượt đầu.
+- Tránh vệt nhớt trơn. Khi vua dẹp xuống, lướt ngang vạch Trượt bi-a, vạch gãy ở điểm dội. Vua nhảy đè vào chỗ bạn đang chạy tới, nên đổi hướng khi vòng đỏ hiện. Trượt và nhảy đều có ba lượt liền.
 - Pha lê nảy tách đôi ở chỗ lóe. Đi qua cửa xanh hướng vào sân khi Vòng gai khép lại. Khi vua Tách đôi, đứng lệch đường chuyền và đánh nửa nào cũng được.
 - Thanh hai thêm Giọt tưng, Dây thun và Trụ gương. Né bóng giọt sắp rơi, bước ngang lúc vua dãn rồi đánh khi nó rung. Ba đòn phá được một trụ. Trong bảy giây có trụ, vua luân phiên bắn và trượt một lượt.
 - Lùi xa khi đổi thanh. Áp sát lúc vua nằm nghỉ sau mỗi chiêu.

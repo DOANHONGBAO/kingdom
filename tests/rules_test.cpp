@@ -1657,7 +1657,7 @@ void foes(const std::filesystem::path &data) {
         for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.hp=e.maxHp*.5f;
         q.tick();
         rule(q.slime.move==Jelly::Shift && q.slime.zones.size()==1 &&
-             q.slime.zones.front().radius==200 && q.slime.tell==.8f,"Q13 break");
+             q.slime.zones.front().radius==200 && q.slime.tell==.7f,"Q13 break");
         for (int i=0;i<65;++i) q.tick();
         rule(q.boss()->tired>0 && q.slime.zones.empty(),"Q13 clear recovery");
         Jelly::Zone ring{Jelly::Ring,{0,0},0,18,0,1.9f};
