@@ -61,11 +61,11 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 **Tử thần nhật thực (ải 3)**
 
 - Khi thấy ba đám khói, tìm đôi mắt đỏ rồi bước ngang khỏi góc chém. Đếm 1, 1, 2, 2 rồi 3 nhát theo từng thanh. Nhát cuối tung quạt hồn. Vòng ra sau để đánh trả trong nửa giây Tử thần đứng lại.
-- Ở xa hơn 420 trong hơn 2,5 giây mới bị truy đuổi. Hai lưỡi hái quay về đúng chỗ ném. Từ thanh ba, chờ thêm lưỡi thứ ba ném trễ rồi mới đổi hướng.
+- Ở xa hơn 420 trong hơn 1,6 giây mới bị truy đuổi. Hai lưỡi hái quay về đúng chỗ ném. Từ thanh ba, chờ thêm lưỡi thứ ba ném trễ rồi mới đổi hướng.
 - Quạt năm hồn mở cách boss 105, có thể bước vào trong để né. Lướt song hồn có hai lượt từ thanh ba và ba lượt ở thanh cuối. Tránh cả bóng lặp đường lướt và hồn bắn ngang. Đi giữa chữ V của hai vầng trăng hoặc vòng qua hai đầu. Khiên chỉ chặn được đạn.
-- Đi theo khe giữa hai lưỡi xoay rồi tránh vạch thu lưỡi. Đánh bản có bóng dưới chân để phá nghi lễ. Ba bản sao thay nhau bắn mỗi giây. Khi lưỡi hái tự bay, bước ngang khỏi đường báo mỗi 1,5 giây và tranh thủ đánh thân thật.
+- Đi theo khe giữa hai lưỡi xoay rồi tránh vạch thu lưỡi. Đánh bản có bóng dưới chân để phá nghi lễ. Ba bản sao thay nhau bắn mỗi 0,8 giây. Khi lưỡi hái tự bay, bước ngang khỏi đường báo mỗi 1,3 giây và tranh thủ đánh thân thật.
 - Trong Sân tối, mỗi lần dịch chuyển chỉ có một nhát chém. Thanh cuối có thể mở Sân tối cùng lúc ném lưỡi hái. Gặp Án tử, chạy vào vòng sáng trong 2,6 giây.
-- Khi đổi thanh, ra ngoài vòng quét bán kính 260 rồi lách qua hai lớp hồn. Tử thần nghỉ 0,8 giây sau đó. Khi đạn biến mất và Tử thần kiệt sức, bạn có 0,75 giây để áp sát đánh trả, riêng sau Án tử là 1,1 giây.
+- Khi đổi thanh, ra ngoài vòng quét bán kính 260 rồi lách qua hai lớp hồn. Tử thần nghỉ 0,75 giây sau đó. Khi đạn biến mất và Tử thần kiệt sức, bạn có 0,75 giây để áp sát đánh trả, riêng sau Án tử là 1,1 giây.
 
 **Bọ cạp hoàng kim · ải 4, phòng 3**
 

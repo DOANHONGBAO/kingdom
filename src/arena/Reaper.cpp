@@ -46,7 +46,7 @@ void Run::reapSound(const Enemy &e,R::Move move,bool release) {
 void Run::reapMove(Enemy &e,R::Move m) {
     auto &r=reaper;
     const Vec p{e.x,e.y};
-    r.lead=roll(0,1)<.6f;
+    r.lead=roll(0,1)<.75f;
     const float gap=std::hypot(player.x-e.x,player.y-e.y);
     const auto aim=ahead(r.lead ? std::min(1.2f,.35f+gap/600) : 0);
     r.angle=std::atan2(aim.y-e.y,aim.x-e.x);
@@ -60,7 +60,7 @@ void Run::reapMove(Enemy &e,R::Move m) {
         if (!r.remaining) {
             r.remaining=r.skill==R::Night ? 1 : 1+int(e.wrath>=2)+int(e.wrath==4);
             r.bearing=std::atan2(direction_.y,direction_.x)+roll(-.7f,.7f);
-            e.veil=.9f+(e.wrath==0 ? .15f : 0);
+            e.veil=.8f+(e.wrath==0 ? .15f : 0);
         } else {
             r.bearing+=roll(1.7f,3.8f);
             e.veil=.55f;
@@ -74,8 +74,8 @@ void Run::reapMove(Enemy &e,R::Move m) {
         e.goal=r.shades[0];
         return;
     }
-    const float wind=m==R::Dash && r.remaining ? .6f :
-        (m==R::Souls ? .6f : m==R::Throw && !r.paired ? .7f : .8f)
+    const float wind=m==R::Dash && r.remaining ? .55f :
+        (m==R::Souls ? .55f : m==R::Throw && !r.paired ? .6f : .7f)
         +(e.wrath==0 ? .15f : 0)+(r.paired && !r.body ? .3f : 0);
     e.tell=e.tellSpan=wind;
     if (m==R::Throw) {
@@ -109,7 +109,7 @@ float Run::reap(Enemy &e,Vec &toward) {
     r.pace=e.wrath==4 ? 1.12f : 1;
     const float gap=std::hypot(player.x-e.x,player.y-e.y);
     auto drift=[&] {
-        const float radial=std::clamp((gap-275)/70,-.9f,.9f);
+        const float radial=std::clamp((gap-310)/70,-.9f,.9f);
         const float side=std::sqrt(1-radial*radial);
         toward={radial*toward.x-side*toward.y,radial*toward.y+side*toward.x};
         return e.speed*(gap<180 ? 1.3f : 1.8f);
@@ -139,9 +139,9 @@ float Run::reap(Enemy &e,Vec &toward) {
         if (e.tell>0) return 0;
         reapSound(e,r.move,true);
         e.strike=e.strikeSpan=.32f;
-        bossClock_=r.skill==R::Night ? 1.f : roll(.4f,.6f);
+        bossClock_=r.skill==R::Night ? .75f : roll(.3f,.5f);
         if (r.move==R::Souls && --r.remaining) {
-            const auto aim=ahead(roll(0,1)<.6f ? .7f : 0);
+            const auto aim=ahead(roll(0,1)<.75f ? .7f : 0);
             r.angle=std::atan2(aim.y-e.y,aim.x-e.x)+(++r.wave%2)*.139626f;
             e.tell=e.tellSpan=.55f;
             r.fans.push_back({{e.x,e.y},r.angle,.279253f,280,.55f,5});
@@ -154,7 +154,7 @@ float Run::reap(Enemy &e,Vec &toward) {
     if (r.move==R::Dash || !r.paths.empty() || !r.fans.empty()) return 0;
     if (r.skill!=R::Idle && r.skill!=R::Night) return drift();
     if ((bossClock_-=dt)>0) return drift();
-    const bool chase=r.distant>2.5f && r.chase>=7;
+    const bool chase=r.distant>1.6f && r.chase>=5;
     if (r.skill==R::Night) {
         if (r.age>=r.span) return 0;
         const R::Move night[]={R::Dash,R::Moon,R::Throw};
@@ -175,7 +175,7 @@ float Run::reap(Enemy &e,Vec &toward) {
         r.skill=s==Skill::Reap ? R::Spin : s==Skill::Ritual ? R::Copies : s==Skill::Hunt ? R::Hunt :
                 s==Skill::Dark ? R::Night : R::Doom;
         if (r.skill==R::Hunt) r.blade={e.x,e.y};
-        const float wind=.9f+(e.wrath==0 ? .15f : 0);
+        const float wind=.8f+(e.wrath==0 ? .15f : 0);
         reapSound(e,r.skill,false);
         e.bodily=false;
         if (s==Skill::Reap) {
@@ -197,11 +197,9 @@ float Run::reap(Enemy &e,Vec &toward) {
         return 0;
     }
     const float far=gap>210 ? 4 : 1;
-    std::vector<float> weights{1,gap<=180 ? 2.f : 0.f,far,far,1};
+    std::vector<float> weights{1,2,far,far,1};
     weights.resize(std::min(5,2+e.wrath));
-    // Before Souls unlocks, Throw is the only regular attack in reach.
-    if (!e.wrath && gap>180) r.repeats=0;
-    if (!r.left) r.left=roll(0,1)<.8f ? 1 : 2;
+    if (!r.left) r.left=roll(0,1)<.5f ? 1 : 2;
     reapMove(e,R::Move(basic(r,weights,r.preview!=R::Idle ? int(r.preview) : chase ? int(R::Blink) : -1)));
     return 0;
 }
@@ -213,7 +211,7 @@ void Run::reapTick(Enemy &e) {
     if (!r.chained && r.move!=R::Blink && r.recovery<=0) r.chase+=dt;
     r.distant=std::hypot(player.x-e.x,player.y-e.y)>420 ? r.distant+dt : 0;
     auto fan=[&](Vec p,int n) {
-        const auto aim=ahead(roll(0,1)<.6f ? .75f : 0);
+        const auto aim=ahead(roll(0,1)<.75f ? .75f : 0);
         r.fans.push_back({p,std::atan2(aim.y-p.y,aim.x-p.x),.279253f,280,.55f,n});
     };
     if (r.skill!=R::Idle) {
@@ -222,23 +220,23 @@ void Run::reapTick(Enemy &e) {
             const float when=r.skill==R::Copies ? (e.wrath ? .9f : 1.05f) : r.skill==R::Doom ? 2.6f : .45f;
             if (r.age>=when && r.age-dt<when) reapSound(e,r.skill,true);
         }
-        if (r.skill==R::Copies && r.age>=.55f+r.body && rite_>0) {
+        if (r.skill==R::Copies && r.age>=.55f+.8f*r.body && rite_>0) {
             int index=0;
             for (const auto &m:enemies) if (m.role==Enemy::Decoy && m.hp>0 && index++%3==r.body%3)
                 fan({m.x,m.y},3);
             ++r.body;
         }
         if (r.skill==R::Hunt && r.age>=r.huntClock && r.huntClock+.7f<r.span) {
-            const auto aim=ahead(roll(0,1)<.6f ? .75f : 0);
+            const auto aim=ahead(roll(0,1)<.75f ? .75f : 0);
             const Vec d=heading(std::atan2(aim.y-r.blade.y,aim.x-r.blade.x));
-            r.paths.push_back({Path::Chase,r.blade,d,r.huntClock>0 ? -.7f : -.9f,.5f/r.pace,700,25,1});
+            r.paths.push_back({Path::Chase,r.blade,d,r.huntClock>0 ? -.6f : -.8f,.5f/r.pace,700,25,1});
             r.blade=along(r.blade,d,700);
             if (r.huntClock>0) reapSound(e,R::Hunt,false);
-            r.huntClock+=1.5f;
+            r.huntClock+=1.3f;
         }
         if (r.age>=r.span && r.move==R::Idle && !r.chained && hold_<=0 && r.recovery<=0 &&
             r.paths.empty() && script_.empty() && e.shift<=0) {
-            e.tired=r.skill==R::Shift ? .8f : r.skill==R::Doom ? 1.1f : .75f;
+            e.tired=r.skill==R::Shift ? .75f : r.skill==R::Doom ? 1.1f : .75f;
             r.skill=R::Idle;
             r.paired=false;
             r.fans.clear();

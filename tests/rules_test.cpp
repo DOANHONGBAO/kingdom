@@ -1692,7 +1692,7 @@ void foes(const std::filesystem::path &data) {
         Run q(data,71);
         setup(q);
         const auto &b=q.bossOf(*q.boss());
-        rule(b.hp==575000 && b.damage==3.45f && b.phases.size()==5 &&
+        rule(b.hp==500000 && b.damage==3 && b.phases.size()==5 &&
              b.phases.back()==std::vector<Cast>{{Skill::Reap},{Skill::Ritual},{Skill::Hunt},{Skill::Dark},{Skill::Doom},
                  {Skill::Dark,Skill::Return}}, "Q10 health and allowed pairs");
         for (int i=0;i<4;++i)
@@ -1723,7 +1723,7 @@ void foes(const std::filesystem::path &data) {
         for (int i=0;i<124;++i) q.tick();
         const auto &paths=q.reaper.paths;
         if (move==R::Dash)
-            rule(paths.size()==2 && paths[0].length==440 && paths[0].radius==30 && paths[0].damage==3.45f &&
+            rule(paths.size()==2 && paths[0].length==440 && paths[0].radius==30 && paths[0].damage==3 &&
                  paths[1].damage==1 && std::abs(paths[0].age-paths[1].age-.6f)<.001f,"Q10a echo on same lane");
         if (move==R::Moon) rule(paths.size()==2,"Q10a crescent pair");
         if (move==R::Moon && !paths.empty()) {
@@ -1733,9 +1733,9 @@ void foes(const std::filesystem::path &data) {
                  std::abs(p.length/p.duration-190)<.01f,"Q10a crescent ends at arena edge");
         }
         if (move==R::Blink) {
-            rule(q.boss()->veil>.9f && q.warnings.empty(),"Q10a harmless shadows");
+            rule(q.boss()->veil>.8f && q.warnings.empty(),"Q10a harmless shadows");
             for (int i=0;i<65;++i) q.tick();
-            rule(q.swings.size()==1 && q.swings[0].reach==225 && q.swings[0].damage==3.45f,"Q10a heavy slash");
+            rule(q.swings.size()==1 && q.swings[0].reach==225 && q.swings[0].damage==3,"Q10a heavy slash");
         }
     }
     for (int bar=0;bar<5;++bar) {
@@ -1780,14 +1780,14 @@ void foes(const std::filesystem::path &data) {
                 q.cues.clear();
                 q.tick();
                 for (auto &c:q.cues) if (c.type==Cue::ReaperSound && c.card==2*R::Hunt+1) {
-                    if (charges>=2) rule(std::abs(i-previous-90)<=1,"Q10b hunt cadence");
+                    if (charges>=2) rule(std::abs(i-previous-78)<=1,"Q10b hunt cadence");
                     previous=i;
                     ++charges;
                 }
                 cut|=!q.swings.empty();
                 for (const auto &s:q.shots) ghost|=s.soul && s.sway==0 && s.damage==1;
             }
-            rule(charges==5,"Q10b five passes");
+            rule(charges==6,"Q10b six passes");
             rule(!ghost && !cut,"Q10b no souls or slash during hunt");
         }
     }
