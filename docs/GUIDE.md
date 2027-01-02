@@ -69,10 +69,10 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 
 **Bọ cạp hoàng kim · ải 4, phòng 3**
 
-- Khi Bọ cạp bắn kim, đứng chéo giữa các vạch chữ thập. Ngoài 330 điểm có năm kim, gần hơn có ba. Vạch mờ trong nửa giây đầu rồi đỏ rực nửa giây trước khi nổ. Lúc đổi thanh, tránh tâm sân rồi tìm khe chéo giữa tám kim.
+- Bọ cạp bắn kim hai loạt liền, từ thanh ba là ba loạt. Đứng chéo giữa các vạch chữ thập. Ngoài 330 điểm có năm kim, gần hơn có ba. Vạch mờ trong nửa giây đầu rồi đỏ rực nửa giây trước khi nổ. Lúc đổi thanh, tránh tâm sân rồi tìm khe chéo giữa tám kim.
 - Nếu bạn ở xa lâu, Bọ cạp có thể lặn xuống đuổi theo. Khi gò cát dừng, bạn có ít nhất 0,7 giây để đi ra khỏi vòng đỏ. Từ thanh thứ ba, coi chừng lần trồi thứ hai. Đợi nó hụt hơi rồi đánh trả.
 - Trong tầm 280, né ngang từng nhát chích. Khi Bọ cạp chạy cua, tránh đoạn đầu rồi đổi hướng trong lúc nó khựng lại. Rẽ ngang để né ba cầu cát. Cát đọng làm chậm 30% trong ba giây.
-- Đi giữa hai hàng nổ khi càng khép. Ở thanh cuối, xem cả chỗ cầu cát rơi. Khi có giáp, Bọ cạp chỉ tiến tới và chích từng nhát. Phá giáp để nó choáng 1,8 giây.
+- Đi giữa hai hàng nổ khi càng khép. Ở thanh cuối, xem cả chỗ cầu cát rơi. Chạm vào thân nó không mất máu, trừ lúc nó chạy cua. Khi có giáp, Bọ cạp chỉ tiến tới và chích từng nhát. Phá giáp để nó choáng 1,8 giây.
 - Tìm khe giữa các cột đá hoặc đánh ba lần để phá một cột. Khi cát lún hút vào tâm, chạy ra ngoài và né hai vệt cát. Khi đuôi tách ra, chỉ đuôi tấn công. Đánh đuôi cũng làm thân mất máu.
 - Sau mỗi chiêu hoặc khi tám kim đổi thanh nổ hết, bạn có 0,75 giây áp sát an toàn. Sau Đuôi rời, khoảng nghỉ dài 1,1 giây.
 

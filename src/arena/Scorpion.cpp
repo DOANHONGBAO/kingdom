@@ -15,8 +15,8 @@ float dist(Vec a,Vec b) { return std::hypot(a.x-b.x,a.y-b.y); }
 
 Vec Run::Scorpion::crabAt(float time) const {
     time=(time-crabTell)*pace;
-    return time<.45f+.4f*pace ? along(start,elbow,std::clamp(time/.45f,0.f,1.f))
-                     : along(elbow,end,std::clamp((time-.45f-.4f*pace)/.45f,0.f,1.f));
+    return time<.45f+.3f*pace ? along(start,elbow,std::clamp(time/.45f,0.f,1.f))
+                     : along(elbow,end,std::clamp((time-.45f-.3f*pace)/.45f,0.f,1.f));
 }
 
 bool Run::Scorpion::Trace::covers(float x,float y,float margin,float future) const {
@@ -65,7 +65,7 @@ void Run::sandMove(Enemy &e,S::Move m) {
     auto &q=sand;
     const Vec at{e.x,e.y}, p{player.x,player.y}, center{arena.x,arena.y};
     const float pace=q.pace;
-    const float extra=(e.wrath==0 ? .15f : 0.f)+(q.paired ? .3f : 0.f);
+    const float extra=(e.wrath==0 ? .1f : 0.f)+(q.paired ? .3f : 0.f);
     sandSound(at,m,false);
     auto trace=[&](S::Move kind,Vec a,Vec b,float delay,float radius) {
         q.traces.push_back({kind,a,b,delay,delay,radius});
@@ -73,8 +73,12 @@ void Run::sandMove(Enemy &e,S::Move m) {
     float span=0;
     switch (m) {
     case S::Needles:
-        span=.55f+extra;
-        later(span,[](Run &r,Enemy &self){r.sandVolley({self.x,self.y});});
+        span=.45f+extra;
+        // The tail keeps the rhythm of its volleys, as one attack.
+        for (int i=e.wrath>=2 ? 3 : 2;;span+=.6f) {
+            later(span,[](Run &r,Enemy &self){r.sandVolley({self.x,self.y});});
+            if (!--i) break;
+        }
         break;
     case S::Shift:
         e.armor=0;
@@ -87,12 +91,12 @@ void Run::sandMove(Enemy &e,S::Move m) {
         span=2.f+.7f+extra; // Keep the full escape window even on the last bar.
         break;
     case S::Sting:
-        sandSting(at,.65f+extra);
-        span=.65f+extra;
+        sandSting(at,.5f+extra);
+        span=.5f+extra;
         if (e.armor<=0) {
-            later(span,[](Run &r,Enemy &self){r.sandSting({self.x,self.y},.55f);});
-            later(span+.55f,[](Run &r,Enemy &self){r.sandSting({self.x,self.y},.7f);});
-            span+=1.25f;
+            later(span,[](Run &r,Enemy &self){r.sandSting({self.x,self.y},.4f);});
+            later(span+.4f,[](Run &r,Enemy &self){r.sandSting({self.x,self.y},.5f);});
+            span+=.9f;
         }
         break;
     case S::Crab: {
@@ -103,8 +107,8 @@ void Run::sandMove(Enemy &e,S::Move m) {
         Vec a=offset(at,angle+bend,360), b=offset(at,angle-bend,360);
         q.elbow=dist(a,center)<dist(b,center) ? a : b;
         q.end=offset(q.elbow,angleTo(q.elbow,target),360);
-        q.crabTell=.7f+extra;
-        span=q.crabTell+.9f/pace+.4f;
+        q.crabTell=.55f+extra;
+        span=q.crabTell+.9f/pace+.3f;
         later(q.crabTell,[](Run &r,Enemy &self){r.sandSound({self.x,self.y},S::Crab,true);});
         break;
     }
@@ -123,7 +127,7 @@ void Run::sandMove(Enemy &e,S::Move m) {
         if (warnings.size()>=first+10) {
             for (int i=0;i<10;++i) {
                 auto &w=warnings[first+i];
-                w.duration=w.remaining=1.f+extra+.1f*(i%5);
+                w.duration=w.remaining=.85f+extra+.08f*(i%5);
             }
             const auto &a=warnings[first+2], &b=warnings[first+7];
             trace(m,{a.x,a.y},{b.x,b.y},a.remaining,0);
@@ -142,17 +146,17 @@ void Run::sandMove(Enemy &e,S::Move m) {
             gap=std::clamp(gap+roll(-160,160),-280.f,280.f);
             for (int side:{-1,1}) for (int i=0;i<17;++i) {
                 Vec v{center.x+gap+side*(85+60.f*i),center.y+150*(j-1.5f)};
-                if (dist(v,center)<=arena.radius) trace(m,v,{},.8f+.45f*j,30);
+                if (dist(v,center)<=arena.radius) trace(m,v,{},.7f+.35f*j,30);
             }
         }
-        span=2.15f;
+        span=1.75f;
         break;
     }
     case S::Sink:
-        trace(S::Sink,offset(center,angleTo(center,p),arena.radius),center,.8f,45);
+        trace(S::Sink,offset(center,angleTo(center,p),arena.radius),center,.7f,45);
         later(1.3f,[center](Run &r,Enemy &){
             Vec edge=offset(center,angleTo(center,{r.player.x,r.player.y}),r.arena.radius);
-            r.sand.traces.push_back({S::Sink,edge,center,.8f,.8f,45});
+            r.sand.traces.push_back({S::Sink,edge,center,.7f,.7f,45});
         });
         trace(S::Sink,center,center,3,130);
         span=3;
@@ -179,12 +183,12 @@ void Run::sandMove(Enemy &e,S::Move m) {
 float Run::scuttle(Enemy &e,Vec &toward) {
     auto &q=sand;
     const float gap=std::hypot(player.x-e.x,player.y-e.y);
-    q.pace=e.wrath==4 ? 1.1f : 1.f;
+    q.pace=e.wrath==4 ? 1.3f : 1.2f;
     auto circle=[&] {
         const float side=std::sin(e.age*1.25f)>0 ? .4f : -.4f;
         const float radial=std::clamp((gap-230)/105,-1.f,1.f);
         toward={toward.x*radial-toward.y*side,toward.y*radial+toward.x*side};
-        return player.speed*1.1f*q.pace;
+        return player.speed*1.15f;
     };
     if (q.duration>0) {
         e.tell=std::max(0.f,e.tell-dt);
@@ -198,7 +202,8 @@ float Run::scuttle(Enemy &e,Vec &toward) {
         // Wait for the last planted cross, including the eight from a bar change.
         if (!script_.empty() || !warnings.empty() ||
             std::any_of(shots.begin(),shots.end(),[](const Shot &s){return s.needle;}) ||
-            std::any_of(q.traces.begin(),q.traces.end(),[](const S::Trace &v){return v.wait>0;}))
+            // The last crosses are already bright when he moves on.
+            std::any_of(q.traces.begin(),q.traces.end(),[&](const S::Trace &v){return v.wait>(q.move==S::Needles && !q.special ? .8f : 0.f);}))
             return q.move==S::Shift ? 0 : circle();
         const auto done=q.move;
         q.move=S::Idle;
@@ -210,7 +215,7 @@ float Run::scuttle(Enemy &e,Vec &toward) {
             std::erase_if(shots,[](const Shot &s){return s.hostile;});
             return 0;
         }
-        bossClock_=.44f/q.pace;
+        bossClock_=.25f/q.pace;
     }
     bossClock_-=dt;
     if (e.armor>0) {
@@ -232,10 +237,10 @@ float Run::scuttle(Enemy &e,Vec &toward) {
             sandMove(e,m);
         }
     } else {
-        if (!q.left) q.left=roll(0,1)<.65f ? 2 : 1;
+        if (!q.left) q.left=3;
         const bool chase=q.distant>1.6f && q.sinceChase>=5;
         const bool near=gap<=280;
-        std::vector<float> weights{near ? 2.f : 6.f,0,near ? 6.f : 0.f,gap<=720 ? 2.f : 0.f,2.f};
+        std::vector<float> weights{4,!near ? 2.f : e.wrath ? 0.f : 1.5f,near ? 9.f : 0.f,gap<=720 ? 4.f : 0.f,3.f};
         weights.resize(std::min(5,2+e.wrath));
         // Early bars can have only one legal attack at this distance.
         if (e.wrath==0 || (!near && (e.wrath==1 || (e.wrath==2 && gap>720)))) q.repeats=0;
@@ -262,7 +267,7 @@ void Run::sandTick(Enemy &e) {
         const float t=q.age;
         if (t>=.4f && t<2) {
             Vec pos{e.x,e.y};
-            constexpr float speed=420;
+            constexpr float speed=500;
             const Vec target=q.lead ? ahead(std::min(1.2f,dist(pos,here)/speed+.2f)) : here;
             Vec next=inside(along(pos,target,std::min(1.f,speed*dt/std::max(1.f,dist(pos,target)))),e.radius);
             e.x=next.x;
@@ -296,13 +301,13 @@ void Run::sandTick(Enemy &e) {
         if (q.tail<=0) m.hp=0;
         else if (q.tail<=q.next) {
             Vec at{m.x,m.y};
-            q.next-=2;
+            q.next-=1.5f;
             if (dist(at,here)<270 && roll(0,1)<.65f) {
                 sandSound(at,S::Sting,false);
-                sandSting(at,.65f);
+                sandSting(at,.5f);
             } else {
                 sandSound(at,S::Needles,false);
-                later(.55f,[at](Run &r,Enemy &){r.sandVolley(at);});
+                later(.45f,[at](Run &r,Enemy &){r.sandVolley(at);});
             }
         }
     }

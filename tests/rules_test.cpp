@@ -1685,13 +1685,26 @@ void foes(const std::filesystem::path &data) {
              "Q11b tail ends with a clean opening");
     }
     {
+        Run q(data,50);
+        scorpion(q);
+        q.player.invulnerable=0;
+        for (auto &e:q.enemies) if (e.kind==Kind::Boss) {
+            e.age=1;
+            e.x=q.player.x;
+            e.y=q.player.y;
+        }
+        const float hp=q.player.hp;
+        q.tick();
+        rule(q.sand.move==S::Idle && q.player.hp==hp,"Q11 circling body does not hurt");
+    }
+    {
         Run q(data,49);
         scorpion(q);
         for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.wrath=1;
         for (auto &b:q.bosses) if (&b==&q.bossOf(*q.boss())) b.phases[1]={{Skill::Pillars}};
         q.sand.special=true;
         for (int i=0;i<240 && q.sand.move!=S::Forest;++i) q.tick();
-        rule(q.sand.move==S::Forest && std::abs(q.sand.duration-2.15f)<.001f,"Q11b four rows at .45 s");
+        rule(q.sand.move==S::Forest && std::abs(q.sand.duration-1.75f)<.001f,"Q11b four rows at .35 s");
         for (int i=0;i<150 && q.boss()->tired<=0;++i) {
             q.tick();
             rule(std::none_of(q.shots.begin(),q.shots.end(),[](auto &s){return s.needle;}),
