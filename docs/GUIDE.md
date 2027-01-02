@@ -56,16 +56,16 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 - Né ngang tia nước, lách giữa các đợt lươn và bước ra khỏi vòng quật. Đinh ba luôn ngắm trước hướng đang chạy, nên đổi hướng khi thấy vòng đỏ. Khi đinh ba cắm xuống, tránh đường dây và vòng giọt nước lúc Nữ vương tới nơi.
 - Đi cùng chiều vòi rồng và đổi hướng theo đoạn xoắn. Tìm khe mưa mới ở mỗi vòng. Khi đổi thanh, né tám dải xoắn rồi tranh thủ 0,8 giây đánh trả.
 - Từ thanh hai, phá bong bóng trước khi nó vỡ thành tám giọt. Ba xúc tu quật lần lượt, phá hết để kết thúc chiêu sớm. Qua khe tường sóng rồi nhìn sang phía đối diện. Khi bị hút, chạy ra giữa hai con lươn.
-- Thanh cuối, tránh tâm cung trượt. Tường sóng hoặc đinh ba đôi khi đi cùng lươn. Khi ngập, chuyển sang gò còn nổi trước mỗi nhịp 1,7 giây. Nước rút, bạn có 1,5 giây đánh trả.
+- Thanh cuối, tránh tâm cung trượt. Tường sóng hoặc đinh ba đôi khi đi cùng lươn. Khi ngập, chuyển sang gò còn nổi trước mỗi nhịp 1,7 giây. Nước rút, bạn có 1,1 giây đánh trả.
 
 **Tử thần nhật thực (ải 3)**
 
-- Khi thấy ba đám khói, tìm đôi mắt đỏ rồi bước ngang khỏi góc chém. Tử thần đổi hướng sau mỗi nhát. Đếm 2, 2, 3, 3 rồi 4 nhát theo từng thanh. Nhát cuối chậm hơn và tung quạt hồn. Áp sát phía sau để đánh trong nửa giây boss đứng lại.
-- Chạy xa quá 340 trong 1,2 giây sẽ bị truy đuổi. Hai lưỡi hái luôn quay về chỗ Tử thần đang đứng. Từ thanh ba, chờ thêm lưỡi thứ ba ném trễ rồi mới đổi hướng.
-- Quạt năm hồn mở cách boss 105, có thể bước vào trong để né. Đợt sau nhắm lại vào khe cũ. Lướt song hồn có hai lượt, thanh cuối có ba. Tránh cả bóng lặp đường lướt và hồn bắn ngang. Đi giữa chữ V của hai vầng trăng hoặc vòng qua hai đầu. Khiên chỉ chặn được đạn.
-- Đi theo khe giữa hai lưỡi xoay, để ý hồn bắn mỗi giây và vạch thu lưỡi. Đánh bản có bóng dưới chân để phá nghi lễ trước khi các bản sao bắn nối tiếp. Lưỡi tự bay lao mỗi 1,1 giây, trong lúc đó thân thật vẫn có thể chém.
-- Trong Sân tối, nhìn đường đỏ và mắt sáng để né đòn. Gặp Án tử, né hai đợt hồn trên đường vào vòng sáng trong 2,6 giây. Thanh cuối thường ghép hai chiêu, kể cả Sân tối với lưỡi tự bay.
-- Khi đổi thanh, ra ngoài vòng quét bán kính 260 hoặc lướt đúng lúc. Lách qua hai lớp hồn lệch nhau rồi chuẩn bị né chuỗi dịch chuyển.
+- Khi thấy ba đám khói, tìm đôi mắt đỏ rồi bước ngang khỏi góc chém. Đếm 1, 1, 2, 2 rồi 3 nhát theo từng thanh. Nhát cuối tung quạt hồn. Vòng ra sau để đánh trả trong nửa giây Tử thần đứng lại.
+- Ở xa hơn 420 trong hơn 1,6 giây mới bị truy đuổi. Hai lưỡi hái quay về đúng chỗ ném. Từ thanh ba, chờ thêm lưỡi thứ ba ném trễ rồi mới đổi hướng.
+- Quạt năm hồn mở cách boss 105, có thể bước vào trong để né. Lướt song hồn có hai lượt từ thanh ba và ba lượt ở thanh cuối. Tránh cả bóng lặp đường lướt và hồn bắn ngang. Đi giữa chữ V của hai vầng trăng hoặc vòng qua hai đầu. Khiên chỉ chặn được đạn.
+- Đi theo khe giữa hai lưỡi xoay rồi tránh vạch thu lưỡi. Đánh bản có bóng dưới chân để phá nghi lễ. Ba bản sao thay nhau bắn mỗi 0,8 giây. Khi lưỡi hái tự bay, bước ngang khỏi đường báo mỗi 1,3 giây và tranh thủ đánh thân thật.
+- Trong Sân tối, mỗi lần dịch chuyển chỉ có một nhát chém. Thanh cuối có thể mở Sân tối cùng lúc ném lưỡi hái. Gặp Án tử, chạy vào vòng sáng trong 2,6 giây.
+- Khi đổi thanh, ra ngoài vòng quét bán kính 260 rồi lách qua hai lớp hồn. Tử thần nghỉ 0,75 giây sau đó. Khi đạn biến mất và Tử thần kiệt sức, bạn có 0,75 giây để áp sát đánh trả, riêng sau Án tử là 1,1 giây.
 
 **Bọ cạp hoàng kim · ải 4, phòng 3**
 

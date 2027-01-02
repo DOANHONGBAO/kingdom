@@ -1694,8 +1694,9 @@ void foes(const std::filesystem::path &data) {
         const auto &b=q.bossOf(*q.boss());
         rule(b.hp==500000 && b.damage==3 && b.phases.size()==5 &&
              b.phases.back()==std::vector<Cast>{{Skill::Reap},{Skill::Ritual},{Skill::Hunt},{Skill::Dark},{Skill::Doom},
-                 {Skill::Dark,Skill::Return},{Skill::Reap,Skill::Crescent},{Skill::Reap,Skill::Volley},
-                 {Skill::Hunt,Skill::Crescent},{Skill::Dark,Skill::Hunt}}, "Q10 health and allowed pairs");
+                 {Skill::Dark,Skill::Return}}, "Q10 health and allowed pairs");
+        for (int i=0;i<4;++i)
+            for (const auto &cast:b.phases[i]) rule(cast.size()==1,"Q10 no early pairs");
         q.reaper.preview=R::Throw;
         for (int i=0;i<125;++i) q.tick();
         rule(q.reaper.paths.size()==2 && q.reaper.paths[0].length==-q.reaper.paths[1].length,"Q10a mirrored blades");
@@ -1709,8 +1710,11 @@ void foes(const std::filesystem::path &data) {
         q.tick();
         rule(q.reaper.paths.empty() && q.boss()->shift>1.4f && q.swings.size()==1 &&
              q.swings[0].reach==260 && q.swings[0].duration==.9f,"Q10a sweep replaces loop");
-        for (int i=0;i<93;++i) q.tick();
-        rule(std::count_if(q.shots.begin(),q.shots.end(),[](auto &s){return s.soul;})==16 && q.reaper.move==R::Blink,"Q10a two rings then blink");
+        for (int i=0;i<84;++i) q.tick();
+        rule(std::count_if(q.shots.begin(),q.shots.end(),[](auto &s){return s.soul;})==16 && q.reaper.move==R::Idle,"Q10a two rings");
+        for (int i=0;i<70;++i) q.tick();
+        rule(q.boss()->tired>.7f && q.boss()->veil<=0 &&
+             std::none_of(q.shots.begin(),q.shots.end(),[](auto &s){return s.hostile;}),"Q10a safe shift rest");
     }
     for (auto move:{R::Dash,R::Moon,R::Blink}) {
         Run q(data,54);
@@ -1729,8 +1733,8 @@ void foes(const std::filesystem::path &data) {
                  std::abs(p.length/p.duration-190)<.01f,"Q10a crescent ends at arena edge");
         }
         if (move==R::Blink) {
-            rule(q.boss()->veil>.6f && q.warnings.empty(),"Q10a harmless shadows");
-            for (int i=0;i<48;++i) q.tick();
+            rule(q.boss()->veil>.8f && q.warnings.empty(),"Q10a harmless shadows");
+            for (int i=0;i<65;++i) q.tick();
             rule(q.swings.size()==1 && q.swings[0].reach==225 && q.swings[0].damage==3,"Q10a heavy slash");
         }
     }
@@ -1749,10 +1753,10 @@ void foes(const std::filesystem::path &data) {
             q.tick();
             for (const auto &c:q.cues)
                 if (c.type==Cue::ReaperSound && c.card==2*R::Blink+1) ++cuts;
-            for (const auto &w:q.swings) warned &= w.duration>=.3f;
+            for (const auto &w:q.swings) warned &= w.duration>=.55f;
             finished=cuts>0 && !q.reaper.chained && q.reaper.move==R::Idle && q.reaper.recovery>.4f && q.swings.empty();
         }
-        rule(warned && finished && cuts==2+(bar>=2)+(bar==4),"Q10a blink count and melee opening");
+        rule(warned && finished && cuts==1+(bar>=2)+(bar==4),"Q10a blink count and melee opening");
     }
     for (Skill skill:{Skill::Reap,Skill::Ritual,Skill::Hunt,Skill::Dark,Skill::Doom}) {
         Run q(data,93);
@@ -1771,16 +1775,20 @@ void foes(const std::filesystem::path &data) {
         if (skill==Skill::Hunt) {
             int charges=0;
             bool cut=false,ghost=false;
+            int previous=-1;
             for (int i=0;i<478;++i) {
                 q.cues.clear();
                 q.tick();
-                for (auto &c:q.cues) if (c.type==Cue::ReaperSound && c.card==2*R::Hunt+1) ++charges;
+                for (auto &c:q.cues) if (c.type==Cue::ReaperSound && c.card==2*R::Hunt+1) {
+                    if (charges>=2) rule(std::abs(i-previous-78)<=1,"Q10b hunt cadence");
+                    previous=i;
+                    ++charges;
+                }
                 cut|=!q.swings.empty();
                 for (const auto &s:q.shots) ghost|=s.soul && s.sway==0 && s.damage==1;
             }
-            rule(charges==7,"Q10b seven passes");
-            rule(ghost,"Q10b straight souls");
-            rule(cut,"Q10b slash during hunt");
+            rule(charges==6,"Q10b six passes");
+            rule(!ghost && !cut,"Q10b no souls or slash during hunt");
         }
     }
     {

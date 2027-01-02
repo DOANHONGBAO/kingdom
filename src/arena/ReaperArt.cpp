@@ -27,7 +27,7 @@ void Art::reaperSky(const Run &r,float t) const {
             const Vec p=q.shades[i];
             draw("deathmist",{p.x,p.y-63},177,frame,false,Fade(WHITE,.86f));
             DrawEllipseLines(int(p.x),int(p.y+12),46,12,ember);
-            if (!i && e->veil<=.3f)
+            if (!i && e->veil<=.45f)
                 for (int side:{-1,1}) {
                     const int x=int(p.x)+side*12,y=int(p.y-80);
                     DrawCircleGradient(x,y,22,RED,BLANK);
@@ -36,7 +36,7 @@ void Art::reaperSky(const Run &r,float t) const {
                 }
         }
     }
-    for (const auto &f:q.fans) if (f.wait<=.56f)
+    for (const auto &f:q.fans) if (f.count!=8 || f.wait<=.56f)
         for (int i=0;i<f.count;++i) {
             const float a=f.angle+(i-(f.count-1)*.5f)*f.step;
             const float offset=f.count==5 ? 105.f : 0.f;
@@ -63,7 +63,7 @@ void Art::reaperSky(const Run &r,float t) const {
         }
         draw(full ? "deathsweep" : "deathcut",{s.x,s.y},full ? 2*s.reach : 95,frame,false,Fade(WHITE,.7f));
     }
-    if (q.hunting && std::none_of(q.paths.begin(),q.paths.end(),[](auto &p){return p.kind==P::Chase;}))
+    if (q.skill==R::Hunt && std::none_of(q.paths.begin(),q.paths.end(),[](auto &p){return p.kind==P::Chase;}))
         draw("deathhunt",{q.blade.x,q.blade.y},94,frame);
     for (const auto &p:q.paths) {
         auto pos=[&](float age) { const auto a=p.at(age); return Vector2{a.x,a.y}; };
@@ -93,7 +93,7 @@ void Art::reaperSky(const Run &r,float t) const {
             DrawTexturePro(tex,{w*(frame%n),0,w,float(tex.height)},{at.x,at.y,256,256},{128,128},
                            RAD2DEG*std::atan2(p.dir.y,p.dir.x),Fade(WHITE,warn ? .6f : 1.f));
         } else {
-            if (warn && (p.kind!=P::Echo || p.age>-.42f)) ray(a,b,2*p.radius);
+            if (warn && (p.kind!=P::Echo || p.age>=-.6f)) ray(a,b,2*p.radius);
             if (p.kind==P::Chase || p.kind==P::Recall) draw("deathhunt",at,96,frame);
             else if (p.kind==P::Echo || !warn)
                 draw("deathecho",{at.x,at.y-52},162,frame,p.dir.x<0,Fade(WHITE,warn ? .44f : .86f));
