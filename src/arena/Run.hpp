@@ -147,7 +147,7 @@ struct Enemy {
     int chief{-1}; // Index into Run::bosses, or -1 for the boss of the stage.
     bool small{};  // Half of a split foe or a ward. Leaves nothing behind.
     // A helper of the boss: crawls to it, waits to burst, only looks like it, or fights beside it.
-    enum Role { Plain, Leech, Block, Decoy, Second, Barrel, Tentacle, Pillar, Stinger, IceWall, Snowball, ShadowDragon } role{};
+    enum Role { Plain, Leech, Block, Decoy, Second, Barrel, Tentacle, Pillar, Stinger, IceWall, Snowball, ShadowDragon, Mirror, Half } role{};
     float armor{}, maxArmor{}; // Takes the blows first.
     bool ward{};   // A standing stone. Its boss takes a tenth of all damage while one stands.
     int wrath{};   // Phase of a boss.
@@ -284,7 +284,7 @@ struct Cue {
     enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc,
                 Dash, Block, Wounded, Roar, Gem, OpenChest, LevelUp, Coin, Heal,
                 Tell, Volley, Wave, Ray, Break, // These five come from bosses with a style.
-                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, SeaSurge, SeaRise, SeaCoil, SeaRain, ReaperSound, SandSound, DragonSound, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
+                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, SeaSurge, SeaRise, SeaCoil, SeaRain, ReaperSound, SandSound, DragonSound, SlimeSound, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
@@ -445,6 +445,22 @@ class Run {
         };
         std::vector<Path> paths;
     } reaper;
+    struct Slime : Chain {
+        enum Move { Gem, Slide, Press, Drop, Stretch, Ring, Split, Mirrors, Shift, Idle, Pass, Trail };
+        struct Zone {
+            Move kind;
+            Vec at;
+            float angle, radius, wait, duration, length{};
+            int depth{};
+            Vec point(float future=0) const;
+            bool covers(float x,float y,float margin,float future=0) const;
+        };
+        std::vector<Zone> zones;
+        Move move{Idle}, preview{Idle}, previous{Idle};
+        float age{}, tell{}, span{}, far{}, chase{}, mirrors{};
+        Vec joint{}, drift{};
+        bool slipping{};
+    } slime;
     struct Dragon : Chain {
         enum Move { Hover, Dive, Spikes, Snow, Tail, Fly, Breath, Blocks, Gale, Twin, Shift, Idle, Blast, Ice };
         Move move{Idle}, preview{Idle}, skill{Idle};
@@ -967,6 +983,9 @@ class Run {
     const Cast &special(Chain &, const Enemy &, bool randomFirst = false, std::optional<Skill> skip = {});
     float reap(Enemy &, Vec &);
     float scuttle(Enemy &, Vec &);
+    void slimeMove(Enemy &,Slime::Move);
+    void slimeTick(Enemy &);
+    float crawl(Enemy &,Vec &);
     void dragonTick(Enemy &);
     void dragonMove(Enemy &,Dragon::Move,int count=0);
     float soar(Enemy &,Vec &);

@@ -934,6 +934,9 @@ void Run::move(float dx, float dy, bool dash) {
     const auto dir = p.dash > 0 ? direction_ : movement;
     Vec step = terrainMotion(dir, ground, p.dash > 0);
     if (p.snare > 0 && p.dash <= 0) step = {step.x * .6f, step.y * .6f}; // Poison and ice of a boss.
+    if (slime.slipping && p.dash<=0)
+        step={.78f*step.x+.22f*slime.drift.x,.78f*step.y+.22f*slime.drift.y};
+    if (p.dash<=0 && bossRoom()) slime.drift=step;
     if (dragon.slipping && p.dash<=0)
         step={.78f*step.x+.22f*dragon.drift.x,.78f*step.y+.22f*dragon.drift.y};
     if (p.dash<=0) dragon.drift=step;
@@ -1199,7 +1202,7 @@ void Run::updateEnemies() {
         float strafe = 0, look = dx; // Horizontal direction the body faces.
         if (e.kind == Kind::Boss) {
             forward = driveBoss(e, d, look);
-            if (bossOf(e).style != Style::Abyss && bossOf(e).style != Style::Scythe && bossOf(e).style != Style::Sand && bossOf(e).style != Style::Frost && e.cast <= 0 && e.charge <= 0) strafe = std::sin(e.age * 1.7f) * 42;
+            if (bossOf(e).style != Style::Abyss && bossOf(e).style != Style::Scythe && bossOf(e).style != Style::Sand && bossOf(e).style != Style::Crystal && bossOf(e).style != Style::Frost && e.cast <= 0 && e.charge <= 0) strafe = std::sin(e.age * 1.7f) * 42;
         } else if (e.affix != Affix::None) {
             forward = driveElite(e, d);
             if (e.charge > 0) {
@@ -1224,7 +1227,7 @@ void Run::updateEnemies() {
             e.x = at.x;
             e.y = at.y;
         }
-        if (!(e.kind==Kind::Boss && (bossOf(e).style==Style::Frost || sand.diving || (bossOf(e).style==Style::Sand && (sand.move!=Scorpion::Crab || e.tell>0)) || e.veil>0 || reaper.move==Reaper::Dash || reaper.move==Reaper::Blink || reaper.recovery>0 || reaper.skill!=Reaper::Idle || (bossOf(e).style==Style::Scythe && e.tell>0))) && e.tired <= 0 && e.age > .4f && touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
+        if (!(e.kind==Kind::Boss && (bossOf(e).style==Style::Crystal || bossOf(e).style==Style::Frost || sand.diving || (bossOf(e).style==Style::Sand && (sand.move!=Scorpion::Crab || e.tell>0)) || e.veil>0 || reaper.move==Reaper::Dash || reaper.move==Reaper::Blink || reaper.recovery>0 || reaper.skill!=Reaper::Idle || (bossOf(e).style==Style::Scythe && e.tell>0))) && e.tired <= 0 && e.age > .4f && touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
     }
     voice_ = Style::None;
 }

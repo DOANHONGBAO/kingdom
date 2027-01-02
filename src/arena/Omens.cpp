@@ -145,10 +145,10 @@ float Run::driveElite(Enemy &e, Vec toward) {
 
 float Run::strike(Enemy &e, float power, int card, bool viaTail) {
     if (dragon.outside && e.kind==Kind::Boss) return 0;
-    if (e.role==Enemy::Pillar || e.role==Enemy::Snowball) power=power>0 ? 1.f : 0.f;
+    if (e.role==Enemy::Pillar || e.role==Enemy::Snowball || e.role==Enemy::Mirror) power=power>0 ? 1.f : 0.f;
     if (sand.diving && e.kind==Kind::Boss && !viaTail) return 0;
     if (e.veil > 0) power = 0;
-    if (e.role == Enemy::Second || e.role==Enemy::ShadowDragon || e.role==Enemy::Stinger) { // One life in two bodies.
+    if (e.role == Enemy::Second || e.role==Enemy::Half || e.role==Enemy::ShadowDragon || e.role==Enemy::Stinger) { // One life in two bodies.
         e.flash = .1f;
         for (auto &lord : enemies)
             if (lord.kind == Kind::Boss && lord.hp > 0) return strike(lord, power, card, e.role==Enemy::Stinger);

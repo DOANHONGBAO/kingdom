@@ -149,7 +149,7 @@ void Run::beginArena() {
     queen = {};
     reaper = {};
     sand = {};
-    dragon = {};
+    slime = {}; dragon = {};
     sea = {};
     arena = {};
     if (bossRoom()) arena = {player.x, player.y - 130, 620};
@@ -223,6 +223,15 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         announce(b.name + (e.wrath + 1 < phases ? " nổi giận!" : " cuồng nộ tột cùng!"));
         cue({voice_ == Style::None ? Cue::Cast : Cue::Break, e.x, e.y, 1, 0, e.radius, -1, true});
         if (!chief(e)) cue({Cue::Roar, e.x, e.y});
+        if (b.style==Style::Crystal) {
+            slime={};
+            e.radius=b.radius;
+            e.shift=.8f;
+            for (auto &m:enemies) if (m.role==Enemy::Mirror || m.role==Enemy::Half) m.hp=0;
+            stones_.clear();
+            slimeMove(e,Slime::Shift);
+            return 0;
+        }
         if (b.style==Style::Frost) {
             const int singles=dragon.singles;
             dragon={};
@@ -285,6 +294,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         hold_ -= dt;
         return 0;
     }
+    if (b.style==Style::Crystal) return crawl(e,toward);
     if (b.style==Style::Frost) return soar(e,toward);
     if (b.style==Style::Sand) return scuttle(e,toward);
     if (b.style == Style::Scythe) return reap(e,toward);
@@ -884,7 +894,7 @@ void Run::driveHelper(Enemy &e) {
         if (std::abs(x) > 4) e.faceLeft = x < 0;
     };
     switch (e.role) {
-    case Enemy::Snowball: case Enemy::IceWall: case Enemy::ShadowDragon: case Enemy::Pillar: case Enemy::Stinger: break;
+    case Enemy::Mirror: case Enemy::Half: case Enemy::Snowball: case Enemy::IceWall: case Enemy::ShadowDragon: case Enemy::Pillar: case Enemy::Stinger: break;
     case Enemy::Tentacle: armTick(e); break;
     case Enemy::Leech: {
         const float x = lord->x - e.x, y = lord->y - e.y;
@@ -966,7 +976,7 @@ void Run::tickHazards() {
         queen = {};
         reaper = {};
         sand = {};
-        dragon = {};
+        slime = {}; dragon = {};
         havens.clear();
         waves.clear();
         swings.clear();
@@ -984,6 +994,7 @@ void Run::tickHazards() {
         Enemy *lord = nullptr;
         for (auto &e : enemies)
             if (e.id == source->id) lord = &e;
+        if (bossOf(*lord).style==Style::Crystal) slimeTick(*lord);
         if (bossOf(*lord).style==Style::Frost) dragonTick(*lord);
         if (bossOf(*lord).style==Style::Sand) sandTick(*lord);
         if (bossOf(*lord).style == Style::Scythe) reapTick(*lord);

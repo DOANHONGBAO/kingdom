@@ -1353,16 +1353,19 @@ void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only
     const bool reaper = r.bossOf(*r.boss()).style==Style::Scythe;
     const bool sand=r.bossOf(*r.boss()).style==Style::Sand;
     const bool frost=r.bossOf(*r.boss()).style==Style::Frost;
-    if ((queen || reaper || sand || frost) && only>=0)
+    const bool jelly=r.bossOf(*r.boss()).style==Style::Crystal;
+    if ((queen || reaper || sand || frost || jelly) && only>=0)
         for (auto &e:r.enemies)
             if (e.kind==Kind::Boss) e.wrath=bar;
-    if (frost && only>=10 && only<=14) r.dragon.preview=Run::Dragon::Move(only-10);
+    if (jelly && only>=10 && only<=14) r.slime.preview=Run::Slime::Move(only-10);
+    else if (frost && only>=10 && only<=14) r.dragon.preview=Run::Dragon::Move(only-10);
     else if (sand && only>=10 && only<=14) r.sand.preview=Run::Scorpion::Move(only-10);
     else if (reaper && only>=10 && only<=14) r.reaper.preview=Run::Reaper::Move(only-10);
     else if (queen && only>=10 && only<=15) r.queen.preview=Run::Queen::Move(only-10);
     else if (only >= 0)
         for (auto &b : r.bosses)
             if (&b == &r.bossOf(*r.boss())) b.phases.at(bar) = {b.phases.at(bar).at(only)};
+    if (jelly && only>=0 && only<10) r.slime.special=true;
     if (frost && only>=0 && only<10) r.dragon.special=true;
     if (sand && only>=0 && only<10) r.sand.special=true;
     InitAudioDevice();
@@ -1374,7 +1377,7 @@ void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only
     };
     double queenDraw=0;
     int queenPeak=0;
-    const float near = queen && only== -5 ? 520.f : only == -2 || (queen && only==12) ? 120.f : 250.f;
+    const float near = queen && only== -5 ? 520.f : only == -2 || ((queen || jelly) && only==12) ? 120.f : 250.f;
     r.player.damage = preview ? 6 : 0;
     for (int i = 0; i < shots * 4; ++i, ++frame) {
         r.player.hp = r.player.maxHp = 1000;
