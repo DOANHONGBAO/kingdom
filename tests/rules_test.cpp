@@ -1637,6 +1637,57 @@ void calls(const std::filesystem::path &root) {
 }
 
 void foes(const std::filesystem::path &data) {
+    using Jelly=Run::Slime;
+    auto slimeKing=[](Run &q,int bar) {
+        q.progress.stage=5;
+        q.progress.bestRoom=1;
+        rule(q.resume({},2) && q.boss(),"Q13 setup");
+        q.player.damage=0;
+        q.player.invulnerable=40;
+        for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.wrath=bar;
+    };
+    {
+        Run q(data,520);
+        slimeKing(q,0);
+        const auto &b=q.bossOf(*q.boss());
+        rule(b.hp==330000 && b.damage==3 && b.phases.size()==2 &&
+             b.phases.front()==std::vector<Cast>{{Skill::Cage},{Skill::Twin}} &&
+             b.phases.back()==std::vector<Cast>{{Skill::Cage},{Skill::Twin},{Skill::Pillars}},
+             "Q13 single specials and unlocks");
+        for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.hp=e.maxHp*.5f;
+        q.tick();
+        rule(q.slime.move==Jelly::Shift && q.slime.zones.size()==1 &&
+             q.slime.zones.front().radius==200 && q.slime.tell==.8f,"Q13 break");
+        for (int i=0;i<65;++i) q.tick();
+        rule(q.boss()->tired>0 && q.slime.zones.empty(),"Q13 clear recovery");
+        Jelly::Zone ring{Jelly::Ring,{0,0},0,18,0,1.9f};
+        rule(!ring.covers(200,0,15,.95f) && ring.covers(-200,0,15,.95f) &&
+             !ring.covers(-330,0,15,.95f),"Q13 fixed opening");
+        Jelly::Zone drop{Jelly::Drop,{120,0},0,34,.55f,.15f};
+        rule(!drop.covers(120,0,1,.5f) && drop.covers(120,0,1,.6f) &&
+             !drop.covers(120,0,1,.75f),"Q13 only the landing hurts");
+    }
+    for (const auto skill:{Skill::Twin,Skill::Pillars}) {
+        Run q(data,521);
+        slimeKing(q,1);
+        for (auto &b:q.bosses) if (&b==&q.bossOf(*q.boss())) b.phases[1]={{skill}};
+        q.slime.special=true;
+        const bool split=skill==Skill::Twin;
+        bool active=false, valid=true;
+        for (int i=0;i<710 && q.boss()->tired<=0;++i) {
+            q.tick();
+            int helpers=0;
+            for (const auto &m:q.enemies) if (m.role==(split ? Enemy::Half : Enemy::Mirror)) {
+                ++helpers;
+                if (!split) valid&=m.maxHp==3;
+                else valid&=std::abs(std::hypot(m.x-q.boss()->x,m.y-q.boss()->y)-400)<1;
+            }
+            active|=helpers==(split ? 1 : 4);
+            if (helpers && split) valid&=q.slime.move==Jelly::Split;
+        }
+        rule(valid,split ? "Q13 split spacing and no slides" : "Q13 three hits per mirror");
+        rule(active && q.boss()->tired>0 && q.slime.zones.empty(),"Q13 end of special");
+    }
     using D=Run::Dragon;
     auto dragon=[](Run &q,int bar=0) {
         q.progress.stage=5;

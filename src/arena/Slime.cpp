@@ -1,4 +1,4 @@
-#include "arena/Run.hpp"
+#include "arena/Slime.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -12,8 +12,8 @@ float aim(Vec a,Vec b) { return std::atan2(b.y-a.y,b.x-a.x); }
 Vec along(Vec a,float angle,float r) { return {a.x+r*std::cos(angle),a.y+r*std::sin(angle)}; }
 
 // Intersect the inner edge of the arena and the outer edges of live mirrors.
-struct Impact { float length, angle; };
-Impact trace(const Run &r,Vec p,float a,float radius) {
+}
+SlimeImpact slimeTrace(const Run &r,Vec p,float a,float radius) {
     float best=1e5f, turn=a;
     auto test=[&](Vec c,float size,bool wall) {
         const float x=c.x-p.x,y=c.y-p.y;
@@ -29,7 +29,6 @@ Impact trace(const Run &r,Vec p,float a,float radius) {
     for (const auto &m:r.enemies) if (m.role==Enemy::Mirror && m.hp>0)
         test({m.x,m.y},m.radius+radius,false);
     return {best,turn};
-}
 }
 
 Vec Run::Slime::Zone::point(float future) const {
@@ -48,9 +47,9 @@ void Run::slimeMove(Enemy &e,S::Move move) {
     q.move=move;
     q.age=0;
     const Vec p{player.x,player.y}, c{arena.x,arena.y}, from{e.x,e.y};
-    const float a=aim(from,roll(0,1)<.65f ? ahead(.65f) : p);
+    const float a=aim(from,roll(0,1)<.75f ? ahead(.20f) : p);
     const bool heavy=move==S::Slide || move==S::Stretch || move==S::Press;
-    const float tell=(move>=S::Ring ? .8f : heavy ? .7f : .55f)+(e.wrath ? 0 : .1f);
+    const float tell=(move>=S::Ring ? .8f : heavy ? (rushes_ ? .25f : .7f) : .55f)+(e.wrath ? 0 : .1f);
     q.tell=e.tell=e.tellSpan=tell;
     e.bodily=heavy;
     auto &z=q.zones;
@@ -62,21 +61,21 @@ void Run::slimeMove(Enemy &e,S::Move move) {
         break;
     case S::Slide: case S::Stretch: {
         const bool slide=move==S::Slide;
-        const float speed=slide ? 560 : 700, radius=slide ? 55 : 45;
-        const auto hit=trace(*this,from,a,e.radius);
+        const float speed=slide ? 1240 : 1050, radius=slide ? 195 : 115;
+        const auto hit=slimeTrace(*this,from,a,e.radius);
         const float first=std::min(slide ? 800.f : 380.f,hit.length);
         z.push_back({move,from,a,radius,tell,first/speed,first});
         span=first/speed;
         if (slide && first<800) {
             const Vec bend=along(from,a,first);
-            const float next=std::min(800-first,trace(*this,bend,hit.angle,e.radius).length);
+            const float next=std::min(800-first,slimeTrace(*this,bend,hit.angle,e.radius).length);
             z.push_back({move,bend,hit.angle,radius,tell+span,next/speed,next,1});
             span+=next/speed;
         }
         break;
     }
     case S::Press: case S::Shift:
-        z.push_back({move,from,0,move==S::Shift ? 200.f : 190.f,tell,span});
+        z.push_back({move,from,0,move==S::Shift ? 200.f : 242.f,tell,span});
         break;
     case S::Drop:
         span=6*.55f+.15f;
@@ -97,7 +96,7 @@ void Run::slimeMove(Enemy &e,S::Move move) {
         q.joint=inside(p,255);
         const float b=aim(q.joint,from);
         for (int i=0;i<5;++i)
-            z.push_back({S::Pass,along(q.joint,b,i%2 ? -200 : 200),b+(i%2)*pi,22,
+            z.push_back({S::Pass,along(q.joint,b,i%2 ? -200 : 200),b+((i+1)%2)*pi,22,
                          tell+.55f+1.6f*i+(e.wrath ? 0 : .1f),.8f,400});
         break;
     }
@@ -117,13 +116,20 @@ float Run::crawl(Enemy &e,Vec &toward) {
     q.far=gap>420 ? q.far+dt : 0;
     q.chase-=dt;
     auto circle=[&] {
-        toward=along({},aim({},toward)+std::acos(std::clamp((gap-145)/90,-1.f,1.f)),1);
+        toward=along({},aim({},toward)+std::acos(std::clamp((gap-110)/90,-1.f,1.f)),1);
         return player.speed*1.15f;
     };
     if (q.move!=S::Idle) {
         if (q.age<q.span) return (q.move==S::Gem || q.move==S::Drop) && q.age>q.tell ? circle() : 0;
         const auto done=q.move;
+        // One basic contains three consecutive passes. Only the current pass is armed.
+        if (done==S::Slide && q.mirrors<=0 && rushes_<2) {
+            ++rushes_;
+            slimeMove(e,S::Slide);
+            return 0;
+        }
         q.move=S::Idle;
+        rushes_=0;
         q.previous=done;
         bossClock_=.2f;
         if (done==S::Mirrors) q.mirrors=7;
@@ -148,7 +154,7 @@ float Run::crawl(Enemy &e,Vec &toward) {
         const bool chase=q.far>1.6f && q.chase<=0;
         if (chase) q.chase=5;
         const int preview=q.preview!=S::Idle ? int(q.preview) : chase ? int(S::Slide) : -1;
-        slimeMove(e,S::Move(basic(q,{3,4,gap<220 ? 7.f : 0.f,e.wrath ? 3.f : 0.f,e.wrath ? 5.f : 0.f},preview)));
+        slimeMove(e,S::Move(basic(q,{1,9,gap<220 ? 10.f : 0.f,e.wrath ? 1.f : 0.f,e.wrath && gap<360 ? 4.f : 0.f},preview)));
     }
     return 0;
 }
@@ -169,7 +175,7 @@ void Run::slimeTick(Enemy &e) {
         sound(17,{e.x,e.y});
         return;
     }
-    if (q.move==S::Ring && q.age<=q.tell) {
+    if (q.move==S::Ring && q.age-dt<q.tell) {
         const float f=dt/std::max(dt,q.tell-q.age+dt);
         e.x+=(q.joint.x-e.x)*f; e.y+=(q.joint.y-e.y)*f;
     }
@@ -211,8 +217,8 @@ void Run::slimeTick(Enemy &e) {
             hurt(bossOf(e).damage*(light ? .5f : 1.f));
         }
         if (v.kind==S::Gem) {
-            const Vec at=v.point();
-            const auto hit=trace(*this,at,v.angle,v.radius);
+            const Vec at=v.point(-dt);
+            const auto hit=slimeTrace(*this,at,v.angle,v.radius);
             if (hit.length<=300*dt && v.depth<2) {
                 const Vec bend=along(at,v.angle,hit.length);
                 const float remaining=v.duration+v.wait;

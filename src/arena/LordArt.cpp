@@ -105,6 +105,20 @@ void Art::summon(const Run &r) {
 }
 
 void Art::lord(const std::string &key, const Run &r, const Enemy &e, Vector2 feet, float zoom, float squash, Color tint) const {
+    if (key=="boss8") {
+        using S=Run::Slime;
+        const auto &s=r.slime;
+        if (s.move==S::Split && s.age>=s.tell) {
+            draw("jellyleft",{e.x,e.y},302,int(e.age*9),e.faceLeft,tint);
+            return;
+        }
+        if (s.move==S::Slide || s.move==S::Press || s.move==S::Stretch) {
+            const int frame=std::clamp(int(4*s.age/s.tell),0,3);
+            draw(s.move==S::Stretch ? "jellylong" : "jellyflat",{e.x,e.y},432,frame,e.faceLeft,tint);
+            return;
+        }
+        if (s.previous==S::Stretch && e.tired>0) feet.x+=std::sin(e.age*63)*8*e.tired;
+    }
     if (!e.role && r.sand.tail>0 && !r.sand.diving && has("scarabbody")) {
         draw("scarabbody",{feet.x,feet.y-89*zoom},206*zoom,int(e.age*12),e.faceLeft,tint);
         return;

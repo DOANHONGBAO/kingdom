@@ -46,7 +46,7 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 | 2. Nghĩa Địa Sương | Nữ hoàng nhện: giăng lồng, hút máu, gọi nhện con | Nữ vương vực sâu — né từng lượt Lao sóng, đổi chiều theo vòi rồng và tìm khe mưa. Xem cách né bên dưới. |
 | 3. Khe Nứt Hư Không | Đại tướng hồng giáp: thủ thế rồi phản đòn, lao chém | Tử thần nhật thực — mắt đỏ báo chỗ hiện thân, lưỡi hái có lượt về. |
 | 4. Sa Mạc Hoàng Kim | Cỗ máy cổ ngữ: lưới tia, tia quét, giáo | Bọ cạp hoàng kim: càng kẹp, bọc giáp, hút vào rồi đâm |
-| 5. Băng Nguyên Vĩnh Cửu | Vua slime pha lê: nhảy đè, đạn nảy, vũng băng | Rồng băng vĩnh cửu: bổ nhào, hơi thở băng, bóng rồng |
+| 5. Băng Nguyên Vĩnh Cửu | Vua slime pha lê: trượt bi-a, tách đôi, trụ gương | Rồng băng vĩnh cửu: bổ nhào, hơi thở băng, bóng rồng |
 | 6. Cung Nhật Thực | Song thiên cẩu: hai con cùng đánh | Mặt trời đen: lưới tia, vòng sáng di chuyển, tụ lực |
 
 **Nữ vương vực sâu (ải 2)**
@@ -75,6 +75,13 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 - Đi giữa hai hàng nổ khi càng khép. Ở thanh cuối, xem cả chỗ cầu cát rơi. Chạm vào thân nó không mất máu, trừ lúc nó chạy cua. Khi có giáp, Bọ cạp chỉ tiến tới và chích từng nhát. Phá giáp để nó choáng 1,8 giây.
 - Tìm khe giữa các cột đá hoặc đánh ba lần để phá một cột. Khi cát lún hút vào tâm, chạy ra ngoài và né hai vệt cát. Khi đuôi tách ra, chỉ đuôi tấn công. Đánh đuôi cũng làm thân mất máu.
 - Sau mỗi chiêu hoặc khi tám kim đổi thanh nổ hết, bạn có 0,75 giây áp sát an toàn. Sau Đuôi rời, khoảng nghỉ dài 1,1 giây.
+
+**Vua slime pha lê · ải 5, phòng 2**
+
+- Tránh vệt nhớt trơn. Khi vua dẹp xuống, ra khỏi vòng Ép thân hoặc lướt ngang vạch Trượt bi-a. Vạch gãy ở điểm dội. Còn hai lượt trượt đổi hướng rất nhanh sau lượt đầu.
+- Pha lê nảy tách đôi ở chỗ lóe. Đi qua cửa xanh hướng vào sân khi Vòng gai khép lại. Khi vua Tách đôi, đứng lệch đường chuyền và đánh nửa nào cũng được.
+- Thanh hai thêm Giọt tưng, Dây thun và Trụ gương. Né bóng giọt sắp rơi, bước ngang lúc vua dãn rồi đánh khi nó rung. Ba đòn phá được một trụ. Trong bảy giây có trụ, vua luân phiên bắn và trượt một lượt.
+- Lùi xa khi đổi thanh. Áp sát lúc vua nằm nghỉ sau mỗi chiêu.
 
 **Rồng băng vĩnh cửu · ải 5, phòng 3**
 

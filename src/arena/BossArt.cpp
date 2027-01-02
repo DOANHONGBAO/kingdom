@@ -61,7 +61,11 @@ void Art::bossGround(const Run &r, float t) const {
 
 // Helpers without a sprite. True if this one is done.
 bool Art::helper(const Run &r, const Enemy &e, float t) const {
-    if (e.role==Enemy::IceWall)
+    if (e.role==Enemy::Mirror)
+        draw("jellymirror",{e.x,e.y-32},98,int(t*12),false,e.flash>0 ? PINK : WHITE);
+    else if (e.role==Enemy::Half)
+        draw("jellyright",{e.x,e.y},302,int(t*9),r.player.x<e.x);
+    else if (e.role==Enemy::IceWall)
         draw("wyrmwall",{e.x,e.y-28},96,3*std::clamp(e.wrath,0,2));
     else if (e.role==Enemy::Snowball)
         draw("wyrmball",{e.x,e.y},e.radius*2,int(t*15));

@@ -60,6 +60,7 @@ Art::Art(const fs::path &dir, const fs::path &maps) {
     loadSet(maps.parent_path() / "fx/boss/scythe");
     loadSet(maps.parent_path() / "fx/boss/sand");
     loadSet(maps.parent_path() / "fx/boss/dragon");
+    loadSet(maps.parent_path() / "fx/boss/slime");
     load(dir.parent_path() / "tiny/soldier.png", 1);
     paintOriginals();
     auto fonts = fs::path(std::getenv("WINDIR") ? std::getenv("WINDIR") : "C:/Windows") / "Fonts";
@@ -574,6 +575,7 @@ void Art::actors(const Run &r, float t) const {
         if (a.card == 5 && evo && a.guard > .75f)
             DrawRing({a.x, a.y}, 18, 21, 0, 360, 24, Fade(SKYBLUE, (a.guard - .75f) * 4));
     }
+    slimeSky(r,t,false);
     dragonSky(r,t);
     scorpionSky(r,t); // Keep the hero above sand, claws, needles and warning lines.
     DrawCircleGradient(int(p.x), int(p.y), 45, Fade(GOLD, .36f), BLANK);
@@ -634,6 +636,7 @@ void Art::actors(const Run &r, float t) const {
             draw("impact", {e.x, e.y}, e.radius * 2, int((1 - a) * 6), false, Fade(WHITE, a));
     }
     fx.air(r);
+    slimeSky(r,t,true);
     if (!scythe) bossSky(r, t);
     numbers();
 }
