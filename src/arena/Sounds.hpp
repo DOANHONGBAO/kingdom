@@ -18,7 +18,7 @@ class Sounds {
                 ForestStep, Charge, FlameStep, Vanish, StormStep, Swarm, Jet,
                 Scout, Mortar, Guard,
                 SpellFreeze, SpellShatter, SpellFall, SpellHit, SpellStorm, SpellBolt, SpellQuake, SpellPit, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash,
-                Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, SeaSurge, SeaRise, SeaCoil, SeaRain, ReapFirst, ReapLast=ReapFirst+21, SandFirst, SandLast=SandFirst+21, DragonFirst, DragonLast=DragonFirst+21, SlimeFirst, SlimeLast=SlimeFirst+20, Buckler, Drum, ShellFire, Spear, Axes, Hammer, Count };
+                Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, SeaSurge, SeaRise, SeaCoil, SeaRain, ReapFirst, ReapLast=ReapFirst+21, SandFirst, SandLast=SandFirst+21, DragonFirst, DragonLast=DragonFirst+21, SlimeFirst, SlimeLast=SlimeFirst+20, SunFirst, SunLast=SunFirst+21, Buckler, Drum, ShellFire, Spear, Axes, Hammer, Count };
     struct Sample {
         Sound sound{}, alias{};
         float gain{}, delay{}, cooldown{};

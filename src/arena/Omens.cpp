@@ -148,7 +148,8 @@ float Run::strike(Enemy &e, float power, int card, bool viaTail) {
     if (e.role==Enemy::Pillar || e.role==Enemy::Snowball || e.role==Enemy::Mirror) power=power>0 ? 1.f : 0.f;
     if (sand.diving && e.kind==Kind::Boss && !viaTail) return 0;
     if (e.veil > 0) power = 0;
-    if (e.role == Enemy::Second || e.role==Enemy::Half || e.role==Enemy::ShadowDragon || e.role==Enemy::Stinger) { // One life in two bodies.
+    if (e.role==Enemy::Satellite) power*=.5f;
+    if (e.role==Enemy::Satellite || e.role == Enemy::Second || e.role==Enemy::Half || e.role==Enemy::ShadowDragon || e.role==Enemy::Stinger) { // One life in two bodies.
         e.flash = .1f;
         for (auto &lord : enemies)
             if (lord.kind == Kind::Boss && lord.hp > 0) return strike(lord, power, card, e.role==Enemy::Stinger);
@@ -173,7 +174,7 @@ float Run::strike(Enemy &e, float power, int card, bool viaTail) {
     }
     if (e.kind == Kind::Boss && e.hp > 0) {
         if (e.guard > 0) power *= .1f;
-        if (e.tired > 0) power *= 1.5f;
+        if (e.tired > 0) power *= sun.exposed ? 2.f : 1.5f;
         if (bossOf(e).pool == Pool::Poison && std::any_of(pools.begin(), pools.end(), [&](auto &p) { return within(p.x - e.x, p.y - e.y, p.radius); }))
             power *= .4f; // At home in its own venom.
         if (e.shift > 0) power = 0;

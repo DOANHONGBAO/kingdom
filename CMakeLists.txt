@@ -36,7 +36,7 @@ else()
 endif()
 set_property(TARGET raylib PROPERTY COMPILE_DEFINITIONS "${raylib_defs}")
 
-add_library(arena_sim src/arena/Hazards.cpp src/arena/Terrain.cpp src/arena/HeroTrees.cpp src/arena/Goals.cpp src/arena/Weapons.cpp src/arena/Exploration.cpp src/arena/Run.cpp src/arena/Spells.cpp src/arena/Foes.cpp src/arena/Escorts.cpp src/arena/Bosses.cpp src/arena/Sea.cpp src/arena/Reaper.cpp src/arena/Scorpion.cpp src/arena/Dragon.cpp src/arena/Slime.cpp src/arena/Recruits.cpp src/arena/Omens.cpp
+add_library(arena_sim src/arena/Hazards.cpp src/arena/Terrain.cpp src/arena/HeroTrees.cpp src/arena/Goals.cpp src/arena/Weapons.cpp src/arena/Exploration.cpp src/arena/Run.cpp src/arena/Spells.cpp src/arena/Foes.cpp src/arena/Escorts.cpp src/arena/Bosses.cpp src/arena/Sea.cpp src/arena/Reaper.cpp src/arena/Scorpion.cpp src/arena/Dragon.cpp src/arena/Slime.cpp src/arena/BlackSun.cpp src/arena/Recruits.cpp src/arena/Omens.cpp
     src/arena/Levels.cpp src/arena/Evolution.cpp src/arena/Records.cpp src/arena/Room.cpp src/arena/History.cpp src/arena/Score.cpp src/arena/Modes.cpp src/arena/Web.cpp)
 target_include_directories(arena_sim PUBLIC src)
 target_link_libraries(arena_sim PUBLIC nlohmann_json::nlohmann_json)
@@ -51,7 +51,7 @@ endif()
 file(GLOB manners CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/arena/manners/*.cpp")
 add_executable(Kingdom src/arena/GoalBoard.cpp src/arena/Pacts.cpp src/arena/WeaponArt.cpp src/arena/Armory.cpp src/arena/ExplorationArt.cpp src/arena/Main.cpp src/arena/Art.cpp src/arena/Sprites.cpp
     src/arena/Fx.cpp src/arena/BossFx.cpp src/arena/RangerMagic.cpp src/arena/MeleeFlair.cpp src/arena/BloodTech.cpp ${manners} src/arena/Views.cpp src/arena/Title.cpp src/arena/Tree.cpp src/arena/Bag.cpp src/arena/Squad.cpp src/arena/Save.cpp
-    src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/BossArt.cpp src/arena/SeaArt.cpp src/arena/ReaperArt.cpp src/arena/ScorpionArt.cpp src/arena/DragonArt.cpp src/arena/SlimeArt.cpp src/arena/LordArt.cpp src/arena/EscortArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/Morph.cpp src/arena/OmenViews.cpp
+    src/arena/Dice.cpp src/arena/OmenArt.cpp src/arena/BossArt.cpp src/arena/SeaArt.cpp src/arena/ReaperArt.cpp src/arena/ScorpionArt.cpp src/arena/DragonArt.cpp src/arena/SlimeArt.cpp src/arena/BlackSunArt.cpp src/arena/LordArt.cpp src/arena/EscortArt.cpp src/arena/LevelArt.cpp src/arena/FormArt.cpp src/arena/Morph.cpp src/arena/OmenViews.cpp
     src/arena/ModeViews.cpp src/arena/HistoryViews.cpp src/arena/RankViews.cpp src/arena/Jukebox.cpp src/arena/Sounds.cpp src/arena/SpellArt.cpp)
 target_link_libraries(Kingdom PRIVATE arena_sim raylib)
 if(NOT MSVC) # A fix for raylib 5.5, explained in Batch.cpp.

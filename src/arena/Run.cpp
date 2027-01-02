@@ -1045,7 +1045,7 @@ void Run::stun(Enemy &e, float scale) {
 
 void Run::wound(Enemy &e, float power, int card) {
     // Heroes who fight from afar thin out a pack faster. Bosses take the plain blow.
-    if (e.kind != Kind::Boss && card >= 0 && card == heroCard(hero)) power *= foeFactor();
+    if (e.kind != Kind::Boss && e.role!=Enemy::Satellite && card >= 0 && card == heroCard(hero)) power *= foeFactor();
     if (ownerOf(card) == hero) power *= drum(player.x,player.y);
     strike(e, power, card);
     const float lift = kindred(card) ? elements_.kindred : 1;
@@ -1202,7 +1202,7 @@ void Run::updateEnemies() {
         float strafe = 0, look = dx; // Horizontal direction the body faces.
         if (e.kind == Kind::Boss) {
             forward = driveBoss(e, d, look);
-            if (bossOf(e).style != Style::Abyss && bossOf(e).style != Style::Scythe && bossOf(e).style != Style::Sand && bossOf(e).style != Style::Crystal && bossOf(e).style != Style::Frost && e.cast <= 0 && e.charge <= 0) strafe = std::sin(e.age * 1.7f) * 42;
+            if (bossOf(e).style != Style::Abyss && bossOf(e).style != Style::Scythe && bossOf(e).style != Style::Sand && bossOf(e).style != Style::Sun && bossOf(e).style != Style::Crystal && bossOf(e).style != Style::Frost && e.cast <= 0 && e.charge <= 0) strafe = std::sin(e.age * 1.7f) * 42;
         } else if (e.affix != Affix::None) {
             forward = driveElite(e, d);
             if (e.charge > 0) {
@@ -1227,7 +1227,7 @@ void Run::updateEnemies() {
             e.x = at.x;
             e.y = at.y;
         }
-        if (!(e.kind==Kind::Boss && (bossOf(e).style==Style::Crystal || bossOf(e).style==Style::Frost || sand.diving || (bossOf(e).style==Style::Sand && (sand.move!=Scorpion::Crab || e.tell>0)) || e.veil>0 || reaper.move==Reaper::Dash || reaper.move==Reaper::Blink || reaper.recovery>0 || reaper.skill!=Reaper::Idle || (bossOf(e).style==Style::Scythe && e.tell>0))) && e.tired <= 0 && e.age > .4f && touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
+        if (!(e.kind==Kind::Boss && (bossOf(e).style==Style::Sun || bossOf(e).style==Style::Crystal || bossOf(e).style==Style::Frost || sand.diving || (bossOf(e).style==Style::Sand && (sand.move!=Scorpion::Crab || e.tell>0)) || e.veil>0 || reaper.move==Reaper::Dash || reaper.move==Reaper::Blink || reaper.recovery>0 || reaper.skill!=Reaper::Idle || (bossOf(e).style==Style::Scythe && e.tell>0))) && e.tired <= 0 && e.age > .4f && touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
     }
     voice_ = Style::None;
 }

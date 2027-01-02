@@ -47,7 +47,7 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 | 3. Khe Nứt Hư Không | Đại tướng hồng giáp: thủ thế rồi phản đòn, lao chém | Tử thần nhật thực — mắt đỏ báo chỗ hiện thân, lưỡi hái có lượt về. |
 | 4. Sa Mạc Hoàng Kim | Cỗ máy cổ ngữ: lưới tia, tia quét, giáo | Bọ cạp hoàng kim: càng kẹp, bọc giáp, hút vào rồi đâm |
 | 5. Băng Nguyên Vĩnh Cửu | Vua slime pha lê: trượt bi-a, tách đôi, trụ gương | Rồng băng vĩnh cửu: bổ nhào, hơi thở băng, bóng rồng |
-| 6. Cung Nhật Thực | Song thiên cẩu: hai con cùng đánh | Mặt trời đen: lưới tia, vòng sáng di chuyển, tụ lực |
+| 6. Cung Nhật Thực | Song thiên cẩu: hai con cùng đánh | Mặt trời đen: ba vệ tinh, hai vòng ngược chiều, lõi hút đẩy |
 
 **Nữ vương vực sâu (ải 2)**
 
@@ -92,7 +92,15 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 - Gió đổi chiều sau ba giây. Khi bóng rồng xuất hiện, nhìn dải báo của con sắp bổ. Đánh con nào cũng trừ cùng thanh máu.
 - Sau ba đòn cơ bản và một chiêu, áp sát trong lúc rồng nghỉ. Sau chiêu hai rồng, bạn có 1,1 giây để phản công.
 
-Boss rất khó. Mất một thanh máu, boss miễn sát thương 1,5 giây rồi đổi sang bộ chiêu mới và mạnh hơn. Thứ tự chiêu là ngẫu nhiên, có đòn nhử. Trận đấu diễn ra trong một vòng lửa, vòng này hẹp lại ở thanh cuối của boss chính. Mọi đòn mạnh đều có dấu hiệu báo trước:
+**Mặt trời đen · ải 6, phòng 3**
+
+- Đi xuyên thân và vệ tinh khi chúng đang trôi. Đánh vào vệ tinh gây một nửa sát thương cho boss. Khi một vệ tinh nháy trắng, bước ngang khỏi dải đỏ và nhớ tránh đường về. Thanh cuối có tới ba cú liên tiếp.
+- Đi cùng chiều sáu cầu lửa, luồn qua khe khi vòng thu lại. Với hai vòng quay ngược nhau, tìm một trong hai cửa đối diện của từng vòng. Ở thanh cuối, để mắt tới vệ tinh lao xuyên qua khe.
+- Khi ở gần, lùi qua cả hai nhịp thở. Mỗi lần mất thanh máu, sân tối đi rồi boss phóng một quầng lửa duy nhất. Lướt ngang roi lửa và chờ cú quất ngược. Khi boss trượt dọc vành sân, tránh tám đốm than bằng cách chạy vào trong.
+- Đổi hướng sau mỗi bốn mũi thương. Trong Nhật thực, theo vòng sáng và nhìn mũi tên trước khi vòng rẽ. Nhớ thứ tự năm điểm sáng của Ngôi sao vỡ, rồi rời tâm sao trước tiếng nổ cuối.
+- Khi lõi hút, đi ngược lực kéo. Sau khoảng lặng, lần lượt qua ba khe lệch nhau 35°. Áp sát ngay sau vòng cuối để gây gấp đôi sát thương trong hai giây.
+
+Boss rất khó. Mất một thanh máu, boss thường miễn sát thương 1,5 giây rồi đổi sang bộ chiêu mới và mạnh hơn. Thứ tự chiêu là ngẫu nhiên, có đòn nhử. Trận đấu diễn ra trong một vòng lửa, vòng này hẹp lại ở thanh cuối của boss chính. Mọi đòn mạnh đều có dấu hiệu báo trước:
 
 - **Tia quét:** vạch đỏ hiện trước, sau đó tia sáng quay quanh boss. Đi vòng cùng chiều hoặc lướt xuyên qua.
 - **Vùng an toàn:** màn hình đỏ dần. Chạy vào vòng sáng xanh trước khi vòng khép lại, mũi tên chỉ hướng.

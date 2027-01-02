@@ -153,6 +153,12 @@ void Art::lord(const std::string &key, const Run &r, const Enemy &e, Vector2 fee
     const Cell cell = act(r, e);
     const bool filling = !e.role && (r.queen.move==Run::Queen::Jet || r.queen.move==Run::Queen::Bubbles);
     const float w = float(tex.width) / lordCols, h = float(tex.height) / lordRows;
+    if (key=="boss5" && r.sun.move==Run::BlackSun::Glide && e.strike>0) {
+        DrawTexturePro(tex,{w*cell.frame,h*cell.row,e.faceLeft ? -w : w,h},
+                       {feet.x,feet.y,w*zoom,h*zoom*squash},{w*zoom/2,(h-lordSole)*zoom*squash},
+                       r.sun.zones.front().turn>0 ? 19.f : -19.f,tint);
+        return;
+    }
     if (r.sand.diving && !e.role) {
         const float age=r.sand.age*r.sand.pace;
         const float span=r.sand.move==Run::Scorpion::Shift ? 1.5f : r.sand.duration*r.sand.pace;

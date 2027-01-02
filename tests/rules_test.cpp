@@ -1637,6 +1637,56 @@ void calls(const std::filesystem::path &root) {
 }
 
 void foes(const std::filesystem::path &data) {
+    using Sun=Run::BlackSun;
+    auto blackSun=[](Run &q,int bar) {
+        q.progress.stage=6;
+        q.progress.bestRoom=2;
+        rule(q.resume({},3) && q.boss(),"Q14 setup");
+        q.player.damage=0;
+        q.player.invulnerable=60;
+        for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.wrath=bar;
+    };
+    {
+        Run q(data,630);
+        blackSun(q,0);
+        const auto &b=q.bossOf(*q.boss());
+        rule(b.hp==1250000 && b.damage==5 && b.phases.size()==5 &&
+             b.phases.front()==std::vector<Cast>{{Skill::Swirl},{Skill::Spears}} &&
+             b.phases.back().back()==Cast{Skill::Swirl,Skill::Moons},"Q14 sun phases");
+        for (int i=0;i<5;++i) q.tick();
+        rule(std::count_if(q.enemies.begin(),q.enemies.end(),[](const Enemy &e){
+            return e.role==Enemy::Satellite;
+        })==3,"Q14 three orbiting targets");
+        for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.hp=e.maxHp*.8f;
+        q.tick();
+        rule(q.sun.move==Sun::Shift && q.sun.tell==.9f && q.sun.zones.size()==1 &&
+             q.sun.zones.front().radius==300 && q.dark>0,"Q14 one flash per break");
+        Sun::Zone ring{Sun::Rings,{},0,17,.8f,5,230};
+        const Vec bead=ring.point(.8f,0);
+        rule(!ring.covers(bead.x,bead.y,1,.79f) && ring.covers(bead.x,bead.y,1,.8f) &&
+             !ring.covers(230,0,15,.8f) && !ring.covers(-230,0,15,.8f) &&
+             !ring.covers(bead.x,bead.y,1,5.9f),"Q14 opposite gaps and timing");
+    }
+    for (int singles:{2,3,4}) {
+        Run q(data,631);
+        blackSun(q,4);
+        q.sun.special=true;
+        q.sun.singles=singles;
+        for (auto &b:q.bosses) if (b.style==Style::Sun)
+            b.phases.back()=singles==4 ? std::vector<Cast>{{Skill::Pull}} :
+                                         std::vector<Cast>{{Skill::Swirl,Skill::Moons}};
+        int dives=0;
+        for (int i=0;i<540 && q.boss()->tired<=0;++i) {
+            q.tick();
+            if (q.sun.move==Sun::Idle) continue;
+            rule(q.sun.pair==(singles==3),"Q14 only after three solo casts");
+            dives=std::max(dives,int(std::count_if(q.sun.zones.begin(),q.sun.zones.end(),
+                [](const auto &v){return v.kind==Sun::Dive;})));
+        }
+        rule(dives==(singles==3 ? 3 : 0) && q.sun.zones.empty() &&
+             q.boss()->tired>(singles==4 ? 1.95f : 1.f) && q.sun.exposed==(singles==4),
+             "Q14 clean recovery and exposed core");
+    }
     using Jelly=Run::Slime;
     auto slimeKing=[](Run &q,int bar) {
         q.progress.stage=5;

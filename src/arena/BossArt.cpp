@@ -61,6 +61,7 @@ void Art::bossGround(const Run &r, float t) const {
 
 // Helpers without a sprite. True if this one is done.
 bool Art::helper(const Run &r, const Enemy &e, float t) const {
+    if (e.role==Enemy::Satellite) return true; // Draw all three together with their trails.
     if (e.role==Enemy::Mirror)
         draw("jellymirror",{e.x,e.y-32},98,int(t*12),false,e.flash>0 ? PINK : WHITE);
     else if (e.role==Enemy::Half)
