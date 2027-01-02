@@ -56,7 +56,7 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 - Né ngang tia nước, lách giữa các đợt lươn và bước ra khỏi vòng quật. Đinh ba luôn ngắm trước hướng đang chạy, nên đổi hướng khi thấy vòng đỏ. Khi đinh ba cắm xuống, tránh đường dây và vòng giọt nước lúc Nữ vương tới nơi.
 - Đi cùng chiều vòi rồng và đổi hướng theo đoạn xoắn. Tìm khe mưa mới ở mỗi vòng. Khi đổi thanh, né tám dải xoắn rồi tranh thủ 0,8 giây đánh trả.
 - Từ thanh hai, phá bong bóng trước khi nó vỡ thành tám giọt. Ba xúc tu quật lần lượt, phá hết để kết thúc chiêu sớm. Qua khe tường sóng rồi nhìn sang phía đối diện. Khi bị hút, chạy ra giữa hai con lươn.
-- Thanh cuối, tránh tâm cung trượt. Tường sóng hoặc đinh ba đôi khi đi cùng lươn. Khi ngập, chuyển sang gò còn nổi trước mỗi nhịp 1,7 giây. Nước rút, bạn có 1,5 giây đánh trả.
+- Thanh cuối, tránh tâm cung trượt. Tường sóng hoặc đinh ba đôi khi đi cùng lươn. Khi ngập, chuyển sang gò còn nổi trước mỗi nhịp 1,7 giây. Nước rút, bạn có 1,1 giây đánh trả.
 
 **Tử thần nhật thực (ải 3)**
 
