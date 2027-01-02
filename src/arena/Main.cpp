@@ -1332,8 +1332,8 @@ void escorts(Run &r, Views &view, int stage, int hero) {
 // sides and saves every fifth frame. It fails when a body that comes closer looks away.
 // A real fight with a boss at one of its health bars, as one picture every four ticks.
 // With ONLY the boss keeps to that cast of the bar, counted from 0. With -2 the hero stays near, to be struck at close range.
-// With -3 the boss loses the bar after a second, and with -4 it dies.
-void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only) {
+// With -3 the boss loses the bar after a second, and with -4 it dies. FALL is the tick at which it dies whatever it is doing.
+void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only, int fall) {
     r.progress.stage = stage;
     r.progress.bestRoom = room - 1;
     check(r.resume({}, room) && r.boss());
@@ -1386,6 +1386,8 @@ void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only
         r.player.hp = r.player.maxHp = 1000;
         const Enemy *lord = r.boss();
         const Enemy last = lord ? *lord : Enemy{};
+        if (i == fall)
+            for (auto &e : r.enemies) if (e.kind == Kind::Boss) e.hp = 0;
         if (i == 60 && only <= -3 && !preview)
             for (auto &e : r.enemies)
                 if (e.kind == Kind::Boss) e.hp = only == -4 ? 0.f : e.maxHp * (1 - float(e.wrath + 1) / float(bars));
@@ -1605,7 +1607,7 @@ int main(int argc, char **argv) try {
     if (dueling) {
         art.fx.steady = true;
         duel(r, view, std::clamp(std::atoi(argv[2]), 1, stageCount), std::clamp(std::atoi(argv[3]), 2, int(Run::lastRoom)), std::max(0, std::atoi(argv[4])),
-             argc > 5 ? std::atoi(argv[5]) : 90, argc > 6 ? std::atoi(argv[6]) : -1);
+             argc > 5 ? std::atoi(argv[5]) : 90, argc > 6 ? std::atoi(argv[6]) : -1, argc > 7 ? std::atoi(argv[7]) : -1);
         return 0;
     }
     if (escorted) {

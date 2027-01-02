@@ -80,7 +80,7 @@ void Run::sunMove(Enemy &e,S::Move m) {
     const float a=bearing(b,roll(0,1)<.75f ? ahead(.65f) : p);
     const float sign=roll(0,1)<.5f ? 1.f : -1.f;
     const float w=q.tell=e.tell=e.tellSpan=m==S::Shift ? .9f : m==S::Dive ? .55f :
-        (m==S::Orbit ? .5f : m==S::Pulse ? .65f : m<S::Rings ? .6f : .7f)+(e.wrath ? 0 : .1f)+(q.pair ? .3f : 0);
+        (m==S::Orbit ? .5f : m==S::Pulse ? .6f : m<S::Rings ? .55f : .7f)+(e.wrath ? 0 : .1f)+(q.pair ? .3f : 0);
     auto &z=q.zones;
     e.bodily=m==S::Glide || m==S::Whip || m==S::Pulse;
     switch (m) {
@@ -91,7 +91,7 @@ void Run::sunMove(Enemy &e,S::Move m) {
     case S::Dive: sunDive(e,w); break;
     case S::Pulse: case S::Shift:
         if (m==S::Pulse) z.push_back({m,b,0,210,w,.13f});
-        q.span=w+(m==S::Pulse ? 1.2f : 0);
+        q.span=w+(m==S::Pulse ? .75f : 0);
         z.push_back({m,b,0,300,q.span,.14f});
         q.span+=.14f;
         break;
@@ -188,8 +188,8 @@ float Run::driftSun(Enemy &e,Vec &toward) {
         const bool chase=q.far>1.6f && q.chase<=0;
         if (chase) q.chase=5;
         const int preview=q.preview!=S::Idle ? int(q.preview) : chase ? int(S::Dive) : -1;
-        sunMove(e,S::Move(basic(q,{gap>=210 ? 2.f : 0.f,(gap<175 ? 18.f : 36.f),gap<260 ? 4.f : 0.f,
-                                   e.wrath>=2 && gap>=210 ? 4.f : 0.f,e.wrath>=3 && gap>=210 ? 2.f : 0.f},preview)));
+        sunMove(e,S::Move(basic(q,{gap>=210 ? 3.f : 0.f,8.f,gap<260 ? 6.f : 0.f,
+                                   e.wrath>=2 && gap<480 ? 5.f : 0.f,e.wrath>=3 && gap>=210 ? 4.f : 0.f},preview)));
     }
     return 0;
 }
