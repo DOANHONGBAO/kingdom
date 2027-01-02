@@ -1797,7 +1797,7 @@ void foes(const std::filesystem::path &data) {
         rule(q.boss()->shift>1.4f && std::none_of(q.shots.begin(),q.shots.end(),
              [](auto &s){return s.hostile;}), "Q9 clears old volley");
         std::vector<float> turns;
-        for (int i=0;i<94;++i) {
+        for (int i=0;i<118;++i) {
             q.tick();
             for (const auto &s:q.shots)
                 if (s.water==Water::Coil && s.age<.02f) {
@@ -1805,8 +1805,8 @@ void foes(const std::filesystem::path &data) {
                     rule(s.damage==1 && std::abs(std::hypot(s.vx,s.vy)-210)<.01f,"Q9 light spiral");
                 }
         }
-        rule(turns.size()==80 && q.queen.passes==3 && q.queen.warning>0,
-             "Q9 ten rotating volleys then three passes");
+        rule(turns.size()==80 && !q.queen.passes && q.boss()->tired>.7f && q.boss()->tired<=.8f,
+             "Q9 shift ends in a clean rest without pursuit");
     }
     for (bool early:{false,true}) {
         Run q(data, 91);
@@ -1825,25 +1825,30 @@ void foes(const std::filesystem::path &data) {
             return s.water==Water::Drop && std::abs(std::hypot(s.vx,s.vy)-260)<.01f;
         })==(early ? 0 : 8),"Q9 only natural rupture throws eight drops");
     }
-    for (auto other : {Skill::Rain, Skill::Spiral}) {
+    for (auto other : {Skill::Trident, Skill::Tide}) {
         Run q(data, 11);
         q.progress.stage=2;
         q.progress.bestRoom=2;
         auto &moves=q.bosses.at(1).phases;
-        const Cast pair{Skill::Arms,other};
-        rule(std::find(moves.back().begin(),moves.back().end(),pair)!=moves.back().end(),"Q9 arms pair");
+        const Cast pair{other,Skill::Fan};
+        for (int bar=0;bar<2;++bar)
+            rule(std::all_of(moves[bar].begin(),moves[bar].end(),[](auto &c){return c.size()==1;}),"Q9 solo opening");
+        rule(std::find(moves.back().begin(),moves.back().end(),pair)!=moves.back().end(),"Q9 final pair");
+        rule(std::count_if(moves.back().begin(),moves.back().end(),[](auto &c){return c.size()>1;})==2,"Q9 only two pairs");
         moves.front()={pair};
         q.resume({},3);
         q.player.damage=0;
         q.player.invulnerable=15;
         for (int i=0;i<360 && !q.sea.active(other);++i) q.tick();
-        rule(q.sea.active(other) && q.sea.active(Skill::Arms),"Q9 simultaneous attacks");
-        for (int i=0;i<60;++i) q.tick();
-        rule(std::any_of(q.shots.begin(),q.shots.end(),[&](auto &s){
-            return s.water==(other==Skill::Rain ? Water::Column : Water::Coil);
-        }),"Q9 water reaches the arena");
-        for (int i=0;i<205;++i) q.tick();
-        rule(!q.sea.active(other) && q.sea.active(Skill::Arms),"Q9 shorter attack expires first");
+        rule(q.sea.active(other) && q.sea.active(Skill::Fan) && q.sea.wind>1.34f,"Q9 longer paired tell");
+        for (int i=0;i<70;++i) q.tick();
+        auto eel=[](const Shot &s){return s.water==Water::Eel;};
+        rule(std::none_of(q.shots.begin(),q.shots.end(),eel),"Q9 no early eels");
+        for (int i=0;i<20;++i) q.tick();
+        rule(std::count_if(q.shots.begin(),q.shots.end(),eel)==7,"Q9 paired fan");
+        for (int i=0;i<360 && q.sea.active(other);++i) q.tick();
+        rule(q.boss()->tired>1.05f && q.boss()->tired<=1.1f && std::none_of(q.shots.begin(),q.shots.end(),
+             [](auto &s){return s.hostile;}),"Q9 clean rest");
     }
     for (auto skill : {Skill::Arms, Skill::Tide, Skill::Maelstrom, Skill::Trident, Skill::Flood}) {
         Run r(data, 5);
@@ -1863,26 +1868,14 @@ void foes(const std::filesystem::path &data) {
             p.shield = p.invulnerable = 0;
         };
         if (skill == Skill::Arms) {
-            for (int i = 0; i < 55; ++i) r.tick();
-            int arms = 0;
-            for (auto &e : r.enemies)
-                if (e.role == Enemy::Tentacle) {
-                    ++arms;
-                    e.hp = 0;
-                }
-            r.tick();
-            r.tick();
-            rule(arms == 3 && r.boss() && r.boss()->tired > 1 && r.swings.empty(), "Q9 break three arms to stun");
             p.invulnerable=10;
-            for (int i=0;i<200 && !r.sea.active(skill);++i) r.tick();
-            for (int i=0;i<55;++i) r.tick();
-            // Restore the normal rotation so another forced Arms cannot reset the counter immediately.
-            r.bosses.at(1).phases[0].push_back({Skill::Tide});
+            for (int i=0;i<78;++i) r.tick();
+            int arms=0;
             for (auto &arm:r.enemies)
-                if (arm.role==Enemy::Tentacle) arm.hp=0;
+                if (arm.role==Enemy::Tentacle) { ++arms; arm.hp=0; }
             r.tick();
             r.tick();
-            rule(r.sea.broken==3 && !r.sea.active(Skill::Arms) && r.boss()->tired<=0,"Q9 stun only once per bar");
+            rule(arms==3 && r.sea.broken==3 && r.boss()->tired>1.05f && r.boss()->tired<=1.1f && r.swings.empty(),"Q9 break arms for immediate rest");
         } else if (skill == Skill::Tide) {
             for (int frame = 0; frame < 90 && r.sea.age < 1.4f; ++frame) r.tick();
             place(r.sea.wall(), r.sea.gap);
@@ -1894,17 +1887,17 @@ void foes(const std::filesystem::path &data) {
         } else if (skill == Skill::Flood) {
             for (int i = 0; i < 3; ++i) {
                 const auto site = r.sea.sites[0];
-                // Isolate each pulse from other hits during the preceding 1.3 seconds.
-                for (int frame = 0; frame < 96 && r.sea.active(skill) && r.sea.sunk() <= i; ++frame) {
+                // Isolate each pulse from other hits during the preceding 1.7 seconds.
+                for (int frame = 0; frame < 120 && r.sea.active(skill) && r.sea.sunk() <= i; ++frame) {
                     place(site.x, site.y);
                     r.tick();
                 }
                 rule((p.hp == p.maxHp) == (i == 0), "Q9 sunken island no longer protects");
             }
-            rule(r.boss() && r.boss()->tired >= 1.4f, "Q9 queen stranded");
+            rule(r.boss() && r.boss()->tired >= 1.45f, "Q9 queen stranded");
         } else if (skill == Skill::Trident) {
             place(r.sea.tip.x, r.sea.tip.y);
-            for (int i = 0; i < 43; ++i) r.tick();
+            for (int i = 0; i < 66; ++i) r.tick();
             rule(p.hp < p.maxHp, "Q9 spear lands");
             place((r.sea.origin.x+r.sea.tip.x)/2, (r.sea.origin.y+r.sea.tip.y)/2);
             for (int i = 0; i < 56; ++i) r.tick();
@@ -1912,7 +1905,7 @@ void foes(const std::filesystem::path &data) {
         } else {
             const auto o = r.sea.origin;
             place(o.x + 200, o.y);
-            for (int i = 0; i < 65; ++i) r.tick();
+            for (int i = 0; i < 82; ++i) r.tick();
             rule(std::hypot(p.x-o.x,p.y-o.y) < 165 && p.y != o.y, "Q9 spiral pulls inwards");
         }
     }

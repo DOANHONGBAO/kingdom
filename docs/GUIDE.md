@@ -51,11 +51,12 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 
 **Nữ vương vực sâu (ải 2)**
 
-- Khi thấy vây trên dải đỏ cam, bước ngang rồi đổi hướng sau mỗi lượt. Nữ vương lao 2, 3 rồi 4 lần theo thanh máu. Đứng xa hơn 360 quá 1,2 giây sẽ dụ cô ấy lao tới. Sau 2 giây, coi chừng nước sủi dưới chân.
-- Thanh đầu, né ngang từng tia xuyên khiên, lách qua các đợt lươn xen khe và lùi khỏi vòng quật. Đinh ba cắm xuống rồi kéo cả Nữ vương theo dây. Tránh đường dây và vòng giọt nước lúc cô ấy tới nơi.
-- Đi cùng chiều vòi rồng, đổi chiều khi đoạn xoắn gãy tới gần. Mưa khép vòng có một khe trống đổi hướng từng đợt. Khi đổi thanh, né tám dải xoắn rồi tránh Lao sóng.
-- Thanh hai, phá bong bóng trước khi nó vỡ thành tám giọt. Phá cả ba xúc tu để làm choáng 2 giây, một lần mỗi thanh. Qua khe tường sóng rồi nhìn sang phía đối diện. Khi bị hút, chạy ra giữa hai con lươn.
-- Thanh cuối, ra ngoài về phía đầu cung trượt để tránh đạn bắn vào tâm. Khi ngập, đổi gò trước mỗi nhịp 1,3 giây và né vây rẽ qua gò. Tranh thủ đánh trong 1,5 giây cô ấy mắc cạn.
+- Sau một hoặc hai đòn thường, Nữ vương dùng một chiêu rồi đứng im. Khi đạn tan, áp sát đánh trả. Khoảng nghỉ theo từng thanh là 1,1 / 1,0 / 0,9 giây.
+- Đứng xa hơn 420 quá 2,5 giây có thể khiến Nữ vương lao tới. Thấy vây trên dải đỏ cam thì bước ngang. Cô ấy lao 1 / 2 / 3 lượt theo thanh máu rồi hụt hơi 0,7 giây.
+- Né ngang tia nước, lách giữa các đợt lươn và bước ra khỏi vòng quật. Khi đinh ba cắm xuống, tránh đường dây và vòng giọt nước lúc Nữ vương tới nơi.
+- Đi cùng chiều vòi rồng và đổi hướng theo đoạn xoắn. Tìm khe mưa mới ở mỗi vòng. Khi đổi thanh, né tám dải xoắn rồi tranh thủ 0,8 giây đánh trả.
+- Từ thanh hai, phá bong bóng trước khi nó vỡ thành tám giọt. Ba xúc tu quật lần lượt, phá hết để kết thúc chiêu sớm. Qua khe tường sóng rồi nhìn sang phía đối diện. Khi bị hút, chạy ra giữa hai con lươn.
+- Thanh cuối, tránh tâm cung trượt. Tường sóng hoặc đinh ba đôi khi đi cùng lươn. Khi ngập, chuyển sang gò còn nổi trước mỗi nhịp 1,7 giây. Nước rút, bạn có 1,5 giây đánh trả.
 
 **Tử thần nhật thực (ải 3)**
 

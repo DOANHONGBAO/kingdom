@@ -465,7 +465,7 @@ class Run {
         enum Move { Eels, Jet, Lash, Bubbles, Slide, Surge, Idle };
         Move move{Idle};
         bool stunned{};
-        float since{}, distant{}, warning{}, delay{}, travel{}, rise{}, nextDrop{};
+        float since{}, distant{}, warning{}, wind{}, delay{}, travel{}, rise{}, nextDrop{};
         int passes{}, singles{};
         Vec start{}, end{};
         float length() const { return std::hypot(end.x-start.x,end.y-start.y); }
@@ -474,9 +474,8 @@ class Run {
             return {start.x+(end.x-start.x)*k,start.y+(end.y-start.y)*k};
         }
         Move preview{Idle};
-        float angle{}, far{}, rest{}, slide{}, turn{}, startRadius{};
-        Vec center{}, ambush{};
-        float eruption{};
+        float angle{}, slide{}, turn{}, startRadius{};
+        Vec center{};
         struct Wake { Vec at; float life; };
         std::vector<Wake> wake;
         Vec onArc(float time) const {
@@ -488,22 +487,24 @@ class Run {
         Skill skill{Skill::Arms};
         float age{}, span{}, gap{}, edge{}, direction{};
         Vec origin{}, tip{}, rainCenter{};
-        float opening{}, curl{}, next{}, jet{.9f}, rainAt{}, launch{}, spearAge{}, follow{};
+        float opening{}, curl{}, next{}, wind{.9f}, rainAt{}, launch{}, spearAge{};
         int rings{}, throws{}, walls{};
         float offset{};
         bool shifting{};
         std::array<Vec, 3> sites{};
         int broken{};
-        // A paired cast shares one clock. Arms own the sites and outlast the second attack.
+        static constexpr int columns=19;
+        float column(int i) const { return opening+.48f+i*5.323185f/(columns-1); }
+        float tether() const { return wind+.55f; }
         Skill companion{};
         float companionSpan{};
         bool active(Skill s) const {
             return span > 0 && (skill == s || (companionSpan > age && companion == s));
         }
-        static constexpr float gapHalf = 78, speed = 560, island = 98, pulse = 1.3f;
+        static constexpr float gapHalf = 78, speed = 560, island = 98, pulse = 1.7f, interval = 1.3f;
         float gate(int i) const { return gap+(i%2)*offset; }
         float wall(float ahead = 0, int i=0) const {
-            float x=edge+direction*speed*std::max(0.f,age+ahead-.72f-i*.75f);
+            float x=edge+direction*speed*std::max(0.f,age+ahead-wind-i*interval);
             return i%2 ? 2*origin.x-x : x;
         }
         int sunk() const { return int(age / pulse); }

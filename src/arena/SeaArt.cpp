@@ -28,10 +28,6 @@ void Art::seaFloor(const Run &r, float t) const {
     const Color warning{255,83,39,255};
     for (const auto &w:q.wake)
         draw("seawake",{w.at.x,w.at.y},62,int(t*12),false,Fade(WHITE,std::min(.82f,w.life*2)));
-    if (q.eruption>0) {
-        draw("seawake",{q.ambush.x,q.ambush.y},102,int(t*16));
-        DrawRing({q.ambush.x,q.ambush.y},66,70,0,360,48,warning);
-    }
     if (q.warning>0 && q.passes && q.delay<=0 && has("sealane")) {
         const auto tex=images.at("sealane").tex;
         const float angle=std::atan2(q.end.y-q.start.y,q.end.x-q.start.x);
@@ -43,7 +39,7 @@ void Art::seaFloor(const Run &r, float t) const {
                            {q.start.x+d*std::cos(angle),q.start.y+d*std::sin(angle),w,120},
                            {0,60},angle*RAD2DEG,WHITE);
         }
-        float u=1-q.warning/(q.passes==2+r.boss()->wrath || s.active(Skill::Flood) ? .45f : .32f);
+        float u=1-q.warning/q.wind;
         draw("seafin",{q.start.x+(q.end.x-q.start.x)*u,q.start.y+(q.end.y-q.start.y)*u},
              68,int(t*20),q.end.x<q.start.x);
     }
@@ -52,13 +48,20 @@ void Art::seaFloor(const Run &r, float t) const {
             auto at=q.fin(-.045f*j);
             draw("seawake",{at.x,at.y},78-j*6,int(t*16)+j,false,Fade(WHITE,1-j*.15f));
         }
+    if (s.active(Skill::Spiral) && s.age<s.wind) {
+        const int rays=s.shifting ? 8 : r.boss() && r.boss()->wrath==2 ? 6 : 5;
+        for (int i=0;i<rays;++i) {
+            float angle=s.curl+i*6.283185f/rays;
+            dash({s.origin.x,s.origin.y},{s.origin.x+330*std::cos(angle),s.origin.y+330*std::sin(angle)},4,warning);
+        }
+    }
     if (s.active(Skill::Rain) && s.age<s.launch) {
-        for (int j=0;j<19;++j) {
-            float angle=s.opening+.48f+j*5.323185f/18;
+        for (int j=0;j<Run::Sea::columns;++j) {
+            float angle=s.column(j);
             Vector2 at{s.rainCenter.x+340*std::cos(angle),s.rainCenter.y+340*std::sin(angle)};
             if (std::hypot(at.x-a.x,at.y-a.y)>a.radius+8) continue;
             DrawRing(at,12,15,0,360,16,warning);
-            draw("seacolumn",{at.x,at.y-5},32-26*(s.launch-s.age),beat+j);
+            draw("seacolumn",{at.x,at.y-5},32-14*(s.launch-s.age),beat+j);
         }
     }
     if (q.move==Run::Queen::Slide) {
@@ -78,23 +81,23 @@ void Art::seaFloor(const Run &r, float t) const {
     }
     if (q.move==Run::Queen::Jet && r.boss()) {
         Vector2 start{r.boss()->x,r.boss()->y};
-        Vector2 end{start.x+570*std::cos(q.angle),start.y+570*std::sin(q.angle)};
+        Vector2 end{start.x+(2*a.radius)*std::cos(q.angle),start.y+(2*a.radius)*std::sin(q.angle)};
         DrawLineEx(start,end,24,Fade(surf,.32f));
         DrawLineEx(start,end,4,warning);
         DrawLineEx(start,end,2,foam);
     }
-    if (s.active(Skill::Arms) && s.age<.72f)
+    if (s.active(Skill::Arms) && s.age<s.wind)
         for (auto p:s.sites) {
             draw("seaspray",{p.x,p.y-10},72,beat);
             DrawRing({p.x,p.y},27,30,0,360,24,warning);
         }
     if (s.active(Skill::Tide)) for (int i=0;i<s.walls;++i) {
         const float x=s.wall(0,i),gate=s.gate(i),dir=i%2 ? -s.direction : s.direction;
-        const float age=s.age-i*.75f;
+        const float age=s.age-i*Run::Sea::interval;
         if (age<0 || std::abs(x-a.x)>a.radius) continue;
         for (int sign:{-1,1}) {
             const float y=gate+sign*Run::Sea::gapHalf;
-            if (age<.72f) dash({x,y},{x+dir*180,y},3,warning);
+            if (age<s.wind) dash({x,y},{x+dir*180,y},3,warning);
             const float extent=std::sqrt(std::max(0.f,a.radius*a.radius-(x-a.x)*(x-a.x)));
             for (float dy=64; sign*(y-a.y)+dy-64 < extent; dy+=128)
                 draw("seawave",{x-14*dir,y+sign*dy},128,beat,dir<0);
@@ -102,15 +105,15 @@ void Art::seaFloor(const Run &r, float t) const {
     }
     if (s.active(Skill::Maelstrom)) {
         draw("seamaelstrom",{s.origin.x,s.origin.y},720,beat);
-        DrawRing({s.origin.x,s.origin.y},87,90,0,360,64,s.age<.65f?warning:foam);
+        DrawRing({s.origin.x,s.origin.y},87,90,0,360,64,s.age<s.wind?warning:foam);
     }
     if (s.active(Skill::Trident)) {
         Vector2 start{s.origin.x,s.origin.y},end{s.tip.x,s.tip.y};
-        if (s.spearAge>=.5f) {
-            if (s.spearAge<.85f) DrawLineEx(start,end,100,Fade(warning,.22f));
-            dash(start,end,5,s.spearAge<.85f ? warning : foam);
+        if (s.spearAge>=s.wind) {
+            if (s.spearAge<s.tether()) DrawLineEx(start,end,100,Fade(warning,.22f));
+            dash(start,end,5,s.spearAge<s.tether() ? warning : foam);
         }
-        if (s.spearAge<.5f) DrawRing(end,58,62,0,360,32,warning);
+        if (s.spearAge<s.wind) DrawRing(end,58,62,0,360,32,warning);
     }
     if (s.active(Skill::Flood)) {
         const float progress=std::fmod(s.age,Run::Sea::pulse)/Run::Sea::pulse;
@@ -133,8 +136,6 @@ void Art::seaFloor(const Run &r, float t) const {
 void Art::seaSpray(const Run &r,float t) const {
     const auto &s=r.sea;
     const auto &q=r.queen;
-    if (q.eruption<=0 && q.eruption>-.36f && q.rest>0)
-        draw("seaarm",{q.ambush.x+34,q.ambush.y-56},180,std::min(14,int(-q.eruption*44)));
     // Lay the halo under the bright core and under the hero, even in dense coils.
     for (const auto &shot:r.shots)
         if (shot.water!=Water::None)
@@ -163,12 +164,12 @@ void Art::seaSpray(const Run &r,float t) const {
         DrawTexturePro(tex,{w*(frame%n),0,w,h},{x,y,w*z,h*z},{w*z/2,h*z/2},turn*RAD2DEG,WHITE);
     }
     if (s.active(Skill::Trident) && has("seaspear")) {
-        const float k=std::min(1.f,s.spearAge/.5f),u=k;
+        const float k=std::min(1.f,s.spearAge/s.wind),u=k;
         Vec from=s.origin,to=s.tip;
         const float dx=to.x-from.x,dy=to.y-from.y;
         const auto tex=images.at("seaspear").tex;
         DrawTexturePro(tex,{96.f*(int(t*12)%8),0,96,44},
-                       {from.x+dx*u,from.y+dy*u-(s.spearAge<.5f ? 200*k*(1-k) : 0),192,88},
+                       {from.x+dx*u,from.y+dy*u-(s.spearAge<s.wind ? 200*k*(1-k) : 0),192,88},
                        {188,44},k==1 ? 105.f : RAD2DEG*std::atan2(dy,dx),WHITE);
     }
     for (const auto &fx:r.effects)

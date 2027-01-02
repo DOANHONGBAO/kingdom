@@ -11,7 +11,7 @@ float Run::drift(Enemy &e, Vec &toward) {
     const float radial = std::clamp((gap-210)/130, -.62f, .76f);
     const float side = .55f*std::cos(e.age*.68f);
     toward = {radial*toward.x-side*toward.y, radial*toward.y+side*toward.x};
-    return e.speed*1.3f;
+    return e.speed*.8f;
 }
 
 void Run::spray(Vec at, Water kind, float angle, int count, float spread, float speed, float damage) {
@@ -35,12 +35,12 @@ void Run::pop(Shot &s) {
 
 Vec Run::seaAim(const Enemy &e,float speed) {
     float time=std::hypot(player.x-e.x,player.y-e.y)/speed;
-    return roll(0,1)<.65f ? ahead(std::min(1.2f,time)) : Vec{player.x,player.y};
+    return roll(0,1)<.30f ? ahead(std::min(1.2f,time)) : Vec{player.x,player.y};
 }
 
 void Run::surge(Enemy &e,int passes,const Vec *target) {
     auto &q=queen;
-    q.warning=q.delay>0 ? .32f : .45f;
+    q.warning=q.wind=q.delay>0 ? .6f : e.wrath ? .9f : 1.05f;
     q.passes=passes;
     q.delay=q.travel=q.since=q.distant=0;
     q.nextDrop=.5f/3;
@@ -59,6 +59,7 @@ void Run::volley(Enemy &e,Queen::Move move) {
             later(.3f*i,[i,hit](Run &r,Enemy &b){
                 r.spray({b.x,b.y},Water::Drop,i*.261799f,12,.523599f,230,hit);
             });
+        bossClock_+=.3f;
         return;
     }
     const bool jet=move==Queen::Jet, bubble=move==Queen::Bubbles;
@@ -72,15 +73,15 @@ void Run::volley(Enemy &e,Queen::Move move) {
             else if (bubble) r.spray({b.x,b.y},Water::Bubble,a,4,.43f,150,hit);
             else r.spray({b.x,b.y},Water::Eel,a+(i%2)*.10472f,b.wrath ? 4+b.wrath : 7,.20944f,340,hit);
         });
-    bossClock_+=(waves-1)*step;
+    if (!sea.span) bossClock_+=(waves-1)*step;
 }
 
 float Run::swim(Enemy &e, Vec &toward) {
     auto &q=queen;
     const auto &moves=bossOf(e).phases.at(e.wrath);
     const float hit=bossOf(e).damage;
-    if (q.passes) return 0;
-    if (sea.span>0) return sea.active(Skill::Spiral) ? 0 : drift(e,toward);
+    if (q.passes || q.rise>0) return 0;
+    if (sea.span>0) return 0;
     if (q.slide>0) {
         q.slide=std::max(0.f,q.slide-dt);
         const auto at=inside(q.onArc(.8f-q.slide),e.radius);
@@ -102,7 +103,7 @@ float Run::swim(Enemy &e, Vec &toward) {
         }
         if (e.tell>0) return 0;
         e.strike=e.strikeSpan=.32f;
-        bossClock_=roll(.1f,.2f);
+        bossClock_=roll(.65f,.85f);
         if (q.move==Queen::Slide) {
             q.slide=.8f;
             q.nextDrop=0;
@@ -111,27 +112,17 @@ float Run::swim(Enemy &e, Vec &toward) {
         q.move=Queen::Idle;
         return 0;
     }
-    if ((bossClock_-=dt)>0) return drift(e,toward);
-    if (moves.size()!=1 && q.preview==Queen::Idle && (q.since>=5-e.wrath || q.distant>=1.2f)) {
-        surge(e,2+e.wrath);
-        bossClock_=roll(.1f,.2f);
+    if ((bossClock_-=dt)>0) return script_.empty() ? drift(e,toward) : 0;
+    if (moves.size()!=1 && q.preview==Queen::Idle && q.since>=7 && q.distant>2.5f) {
+        surge(e,1+e.wrath);
         return 0;
     }
     if (q.special || moves.size()==1) {
-        const int previous=cast_;
-        const auto *chosen=&special(q,e,true);
-        if (e.wrath==2 && moves.size()>1 && chosen->size()==1 && q.singles<3) {
-            std::vector<int> pairs;
-            for (int i=0;i<int(moves.size());++i)
-                if (moves[i].size()==2 && i!=previous) pairs.push_back(i);
-            if (!pairs.empty()) {
-                cast_=pairs[std::uniform_int_distribution<int>(0,int(pairs.size())-1)(brawl_)];
-                chosen=&moves[cast_];
-            }
-        }
-        q.singles=chosen->size()==1 ? 0 : q.singles+1;
+        const auto *chosen=&special(q,e,true,q.singles<3 ? std::optional{Skill::Fan} : std::nullopt);
+        q.singles=chosen->size()==1 ? q.singles+1 : 0;
         e.bodily=false;
         sea={};
+        sea.wind=(e.wrath ? .9f : 1.05f)+(chosen->size()>1 ? .3f : 0);
         for (auto skill:*chosen) seaCast(skill,e);
         e.strike=e.strikeSpan=sea.span;
         return 0;
@@ -139,28 +130,28 @@ float Run::swim(Enemy &e, Vec &toward) {
     const float gap=std::hypot(player.x-e.x,player.y-e.y);
     std::vector<float> weights;
     for (int i=0;i<3+e.wrath;++i)
-        weights.push_back((i==Queen::Lash ? gap<200 : gap>330) ? 2 : 1);
-    if (!q.left) q.left=std::uniform_int_distribution<int>(1,2)(brawl_);
+        weights.push_back((i==Queen::Lash ? gap<260 : gap>330) ? 5 : 1);
+    if (!q.left) q.left=roll(0,1)<.4f ? 1 : 2;
     q.move=Queen::Move(basic(q,weights,q.preview==Queen::Idle ? -1 : int(q.preview)));
     if (q.move==Queen::Surge) {
         q.move=Queen::Idle;
-        surge(e,2+e.wrath);
+        surge(e,1+e.wrath);
         return 0;
     }
     const auto aim=seaAim(e,q.move==Queen::Jet ? 740 : 340);
     q.angle=std::atan2(aim.y-e.y,aim.x-e.x);
     e.bodily=q.move==Queen::Lash || q.move==Queen::Eels;
-    float wind=.45f;
+    float wind=.7f+(e.wrath ? 0 : .15f);
     Cue::Type sound=Cue::Fin;
-    if (q.move==Queen::Jet) wind=.4f,sound=Cue::Inhale;
-    if (q.move==Queen::Bubbles) wind=.5f,sound=Cue::Gurgle;
+    if (q.move==Queen::Jet) sound=Cue::Inhale;
+    if (q.move==Queen::Bubbles) sound=Cue::Gurgle;
     if (q.move==Queen::Lash) {
-        wind=.55f;
+        wind=e.wrath ? .9f : 1.05f;
         sound=Cue::SeaLash;
-        swings.push_back({e.x,e.y,0,3.15f,182,wind,wind,hit,Style::Abyss});
+        swings.push_back({e.x,e.y,0,3.15f,std::min(390.f,gap+170.f),wind,wind,hit,Style::Abyss});
     }
     if (q.move==Queen::Slide) {
-        wind=.55f;
+        wind=e.wrath ? .9f : 1.05f;
         sound=Cue::Skim;
         q.center={player.x,player.y};
         q.startRadius=gap;
@@ -185,19 +176,14 @@ float Run::seaCast(Skill skill, Enemy &e) {
     switch (skill) {
     case Skill::Spiral:
         sea.curl=roll(0,6.283185f);
-        sea.span=std::max(sea.span,4.2f);
-        sea.companionSpan=4.2f;
+        sea.span=sea.wind+4.2f;
         break;
     case Skill::Rain:
         sea.rings=e.wrath==2 ? 6 : 4;
         sea.opening=roll(0,6.283185f);
-        sea.span=std::max(sea.span,.6f*sea.rings);
-        sea.companionSpan=.6f*sea.rings;
+        sea.span=sea.wind+.6f*(sea.rings-1)+1.7f;
         break;
-    case Skill::Rush: surge(e,2+e.wrath); break;
-    case Skill::Fan: volley(e,Queen::Eels); break;
-    case Skill::Beam: volley(e,Queen::Jet); break;
-    case Skill::Bubbles: volley(e,Queen::Bubbles); break;
+    case Skill::Fan: break; // Fired with the primary attack after the shared tell.
     case Skill::Arms: {
         sound(Cue::SeaArms);
         const Vec center = inside(sea.tip, 135);
@@ -207,7 +193,7 @@ float Run::seaCast(Skill skill, Enemy &e) {
             sea.sites[i] = {center.x+100*std::cos(turn),center.y+100*std::sin(turn)};
         }
         sea.sites[0] = inside({player.x+150*std::cos(a),player.y+150*std::sin(a)},26);
-        sea.span = 4.8f;
+        sea.span = sea.wind+2.6f;
         break;
     }
     case Skill::Tide:
@@ -216,18 +202,18 @@ float Run::seaCast(Skill skill, Enemy &e) {
         sea.edge = arena.x - sea.direction * arena.radius;
         sea.gap = std::clamp(player.y+roll(-154,154),arena.y-arena.radius*.65f,arena.y+arena.radius*.65f);
         sea.origin.x=arena.x;
-        sea.walls=e.wrath==2 ? 3 : 2;
+        sea.walls=e.wrath ? 2 : 1;
         sea.offset=roll(150,190)*(sea.gap>arena.y ? -1 : 1);
-        sea.span=.72f+.75f*(sea.walls-1)+2*arena.radius/Sea::speed;
+        sea.span=sea.wind+Sea::interval*(sea.walls-1)+2*arena.radius/Sea::speed;
         break;
     case Skill::Maelstrom:
         sound(Cue::SeaPull);
-        sea.span = 3.3f;
+        sea.span = sea.wind+2.65f;
         break;
     case Skill::Trident:
         sound(Cue::SeaSpear);
         sea.tip=inside(seaAim(e,800),e.radius);
-        sea.throws=e.wrath ? 3 : 2;
+        sea.throws=e.wrath ? 2 : 1;
         sea.span=10; // Ends on the final impact.
         break;
     case Skill::Flood: {
@@ -248,12 +234,12 @@ float Run::seaCast(Skill skill, Enemy &e) {
 void Run::armTick(Enemy &e) {
     if (!sea.active(Skill::Arms)) return;
     const auto *lord = boss();
-    if (e.age > 4.21f) return;
+    if (e.cooldown<0) return;
     if ((e.cooldown -= dt) <= 0) {
         const float angle = std::atan2(player.y-e.y,player.x-e.x);
         swings.push_back({e.x,e.y,angle,1.05f,204,.61f,.61f,bossOf(*lord).damage,Style::Abyss});
         e.heading = {std::cos(angle),std::sin(angle)};
-        e.cooldown = .95f;
+        e.cooldown = -1;
     }
 }
 
@@ -266,21 +252,15 @@ void Run::seaTick(Enemy &e) {
         if (std::hypot(p.x-w.at.x,p.y-w.at.y)<32+p.radius) p.snare = std::max(p.snare,2*dt);
         return (w.life-=dt)<=0;
     });
-    q.rest -= dt;
-    q.eruption -= dt;
-    if (q.eruption>0 && q.eruption<=dt) cue({Cue::Breach,q.ambush.x,q.ambush.y});
-    if (gap<=360 || e.shift>0) q.far=0;
-    else if ((q.far+=dt)>=2 && q.rest<=0) {
-        q.far=0;
-        q.rest=3.7f;
-        q.eruption=.7f;
-        q.ambush={p.x,p.y};
-        cue({Cue::Boil,p.x,p.y});
-        mark(p.x,p.y,70,.7f,dmg);
-    }
+    auto rest=[&](float duration) {
+        e.tired=duration;
+        bossClock_=e.strike=0;
+        q.wake.clear();
+        std::erase_if(shots, [](const Shot &s){return s.hostile && s.style==Style::Abyss;});
+    };
     q.rise=std::max(0.f,q.rise-dt);
     q.since+=dt;
-    q.distant=gap>360 ? q.distant+dt : 0;
+    q.distant=gap>420 ? q.distant+dt : 0;
     if (q.passes) {
         q.since=q.distant=0;
         if (q.delay>0) {
@@ -302,19 +282,21 @@ void Run::seaTick(Enemy &e) {
             if (q.travel*680>=q.length()) {
                 if (--q.passes) q.delay=.15f;
                 else {
-                    q.rise=.26f;
                     cue({Cue::SeaRise,e.x,e.y});
                     spray(at,Water::Drop,0,12,6.283185f/12,260,dmg);
+                    q.rise=.35f;
                 }
             }
         }
     }
+    if (q.rise>0 && q.rise<=dt) rest(.7f);
     if (sea.span <= 0) return;
     const float old = sea.age;
     const float t = sea.age += dt;
     auto crosses = [&](float at){return old < at && t >= at;};
+    if (sea.active(Skill::Fan) && crosses(sea.wind)) volley(e,Queen::Eels);
     if (sea.active(Skill::Spiral)) {
-        const float start=sea.shifting ? .48f : 0;
+        const float start=sea.wind;
         if (t>=start+sea.next && sea.next<(sea.shifting ? .99f : 4.19f)) {
             if (sea.next==0) cue({sea.shifting ? Cue::Wake : Cue::SeaCoil,e.x,e.y});
             const float u=sea.next;
@@ -322,11 +304,6 @@ void Run::seaTick(Enemy &e) {
             const int n=sea.shifting ? 8 : e.wrath==2 ? 6 : 5;
             spray(sea.origin,Water::Coil,sea.curl+.75f*turn,n,6.283185f/n,210,dmg);
             sea.next+=sea.shifting ? .1f : .12f;
-        }
-        if (!sea.shifting && t>=sea.jet) {
-            const auto aim=seaAim(e,740);
-            spray(sea.origin,Water::Jet,std::atan2(aim.y-e.y,aim.x-e.x),1,0,740,dmg);
-            sea.jet+=.9f;
         }
     }
     if (sea.active(Skill::Rain)) {
@@ -341,37 +318,33 @@ void Run::seaTick(Enemy &e) {
             sea.opening+=turn;
             if (!fits(sea.opening)) sea.opening-=2*turn;
             if (!fits(sea.opening)) sea.opening=inward;
-            sea.launch=t+.5f;
-            sea.rainAt+=.6f;
+            sea.launch=sea.rainAt>0 ? sea.rainAt+.55f : sea.wind;
+            sea.rainAt=sea.launch+.05f;
             --sea.rings;
         }
         if (crosses(sea.launch)) {
-            for (int i=0;i<19;++i) {
-                const float a=sea.opening+.48f+i*5.323185f/(19-1);
+            for (int i=0;i<Sea::columns;++i) {
+                const float a=sea.column(i);
                 Vec at{sea.rainCenter.x+340*std::cos(a),sea.rainCenter.y+340*std::sin(a)};
                 spray(at,Water::Column,a+3.141593f,1,0,200,dmg);
             }
         }
     }
-    if ((sea.active(Skill::Arms) || sea.active(Skill::Tide)) && !sea.active(Skill::Spiral)
-        && t>=sea.follow && sea.span-t>1.15f) {
-        if (sea.follow>0 || sea.companionSpan==0)
-            volley(e,roll(0,1)<.5f ? Queen::Jet : Queen::Eels);
-        sea.follow+=1.8f;
-    }
     if (sea.active(Skill::Arms)) {
-        if (crosses(.68f)) {
+        if (crosses(sea.wind)) {
+            float delay=.1f;
             for (const auto &site : sea.sites) {
                 helper(Enemy::Tentacle,site,.0025f,26);
-                stones_.back().cooldown = .16f;
+                stones_.back().cooldown = delay;
+                delay+=.9f;
             }
         }
         if (sea.broken == 3) {
             swings.clear();
             sea.span = bossClock_ = e.strike = 0;
+            rest(1.1f-.1f*e.wrath);
             if (!q.stunned) {
                 q.stunned = true;
-                e.tired = 2;
                 announce("Ba xúc tu đã gãy! Nữ vương choáng!");
             }
             return;
@@ -379,10 +352,10 @@ void Run::seaTick(Enemy &e) {
     }
     if (sea.active(Skill::Tide)) {
         for (int i=0;i<sea.walls;++i)
-            if (t>=.72f+i*.75f && std::abs(p.x-sea.wall(0,i))<19+p.radius &&
+            if (t>=sea.wind+i*Sea::interval && std::abs(p.x-sea.wall(0,i))<19+p.radius &&
                 std::abs(p.y-sea.gate(i))>Sea::gapHalf && p.dash<=0) hurt(dmg);
     } else if (sea.active(Skill::Maelstrom)) {
-        if (t>=.65f+sea.next) {
+        if (t>=sea.wind+sea.next) {
             const float a=roll(0,6.283185f);
             for (int i=0;i<8;++i) {
                 float u=a+i*.785398f;
@@ -393,19 +366,19 @@ void Run::seaTick(Enemy &e) {
             }
             sea.next+=.6f;
         }
-        if (t >= .65f && p.dash <= 0) {
-            const float pull = (110+165*t)*(gap>400 ? 1.2f : 1.f);
+        if (t >= sea.wind && p.dash <= 0) {
+            const float pull = (110+165*(t-sea.wind+.65f))*(gap>400 ? 1.2f : 1.f);
             const auto at = inside({p.x+dt*(dx*pull-dy*114)/gap,p.y+dt*(dy*pull+dx*114)/gap},p.radius);
             p.x = at.x;
             p.y = at.y;
             if (gap < 90) hurt(dmg);
         }
     } else if (sea.active(Skill::Trident)) {
-        sea.spearAge+=dt;
-        if (sea.spearAge>=.5f && sea.spearAge-dt<.5f && std::hypot(p.x-sea.tip.x,p.y-sea.tip.y)<62) hurt(dmg);
-        if (sea.spearAge>=.85f) {
+        if (sea.throws) sea.spearAge+=dt;
+        if (sea.spearAge>=sea.wind && sea.spearAge-dt<sea.wind && std::hypot(p.x-sea.tip.x,p.y-sea.tip.y)<62) hurt(dmg);
+        if (sea.throws && sea.spearAge>=sea.tether()) {
             float len=std::max(1.f,std::hypot(sea.tip.x-sea.origin.x,sea.tip.y-sea.origin.y));
-            float k=std::min(1.f,(sea.spearAge-.85f)*800/len);
+            float k=std::min(1.f,(sea.spearAge-sea.tether())*800/len);
             e.x=sea.origin.x+k*(sea.tip.x-sea.origin.x);
             e.y=sea.origin.y+k*(sea.tip.y-sea.origin.y);
             if (std::hypot(e.x-p.x,e.y-p.y)<e.radius+p.radius) hurt(dmg);
@@ -416,16 +389,16 @@ void Run::seaTick(Enemy &e) {
                     sea.tip=inside(seaAim(e,800),e.radius);
                     sea.spearAge=0;
                     cue({Cue::SeaSpear,e.x,e.y});
-                } else sea.span=t;
+                } else sea.span=t+.65f;
             }
         }
     } else if (sea.active(Skill::Flood)) {
         for (int i=0;i<3;++i) {
-            if (crosses(.45f+i*Sea::pulse)) {
+            if (crosses(sea.wind+i*Sea::pulse)) {
                 auto aim=seaAim(e,340);
                 spray({e.x,e.y},Water::Eel,std::atan2(aim.y-e.y,aim.x-e.x),6,.20944f,340,dmg);
             }
-            if (i && crosses(i*Sea::pulse)) surge(e,1,&sea.sites[i]);
+
         }
         for (int pulse=0;pulse<3;++pulse) {
             if (!crosses((pulse+1)*Sea::pulse)) continue;
@@ -441,8 +414,7 @@ void Run::seaTick(Enemy &e) {
     }
     if (t >= sea.span) {
         sea.span = bossClock_ = 0;
-        if (sea.shifting) surge(e,2+e.wrath);
-        else if (e.tired<=0) e.tired=.6f-.15f*e.wrath;
+        rest(sea.shifting ? .8f : std::max(e.tired,1.1f-.1f*e.wrath));
     }
 }
 } // namespace arena

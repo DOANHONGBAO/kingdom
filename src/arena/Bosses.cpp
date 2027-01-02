@@ -248,7 +248,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
             warnings.clear();
             seaCast(Skill::Spiral,e);
             sea.shifting=true;
-            sea.span=1.5f;
+            sea.span=(sea.wind=.9f)+1.f;
             bossClock_=0;
             return 0;
         }
