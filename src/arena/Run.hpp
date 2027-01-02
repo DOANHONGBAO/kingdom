@@ -448,8 +448,9 @@ class Run {
     struct Scorpion : Chain {
         enum Move { Needles, Burrow, Sting, Crab, Balls, Claws, Shell, Forest, Sink, Tail, Shift, Idle };
         Move preview{Idle}, move{Idle};
-        int chase{};
-        bool lead{};
+        int chase{}, singles{};
+        float distant{}, sinceChase{}, crabTell{};
+        bool lead{}, paired{};
         float age{}, duration{}, tail{}, next{}, pace{1};
         bool diving{}, resting{}, slow{};
         Vec start{}, elbow{}, end{};

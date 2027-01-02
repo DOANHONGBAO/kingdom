@@ -69,12 +69,12 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 
 **Bọ cạp hoàng kim · ải 4, phòng 3**
 
-- Ở xa hơn 330 điểm, Bọ cạp bắn năm kim thay vì ba và có thể đuổi liên tiếp 2–4 lần. Đổi hướng khi nó lấy đà vì nó thường đón đầu. Khi kim cắm đất, đứng chéo giữa các vạch đỏ. Sau một giây, mỗi kim nổ ra bốn tia cát. Lúc đổi thanh, tránh giữa sân rồi tìm khe chéo trong vòng tám kim.
-- Đợi gò cát dừng rồi chạy thẳng ra khỏi vòng đỏ. Bọ cạp miễn sát thương khi ở dưới đất. Khi nó chích ba lần, né ngang từng nhịp và để dành cú lướt cho nhịp cuối chậm hơn.
-- Khi thấy hai vạch nối nhau, tránh đường chạy đầu, đợi Bọ cạp khựng lại rồi tránh đường thứ hai. Rẽ ngang để né ba cầu cát. Đống cát ở chỗ rơi làm chậm 30% trong ba giây.
-- Đi giữa hai hàng nổ khi càng khép. Đánh vỡ lớp giáp để Bọ cạp choáng hai giây. Tìm khe giữa các cột đá hoặc đánh ba lần để phá một cột.
-- Khi cát lún hút vào tâm, vừa chạy ra ngoài vừa né hai vệt cát. Đuôi rời vẫn tấn công khi thân chui xuống. Đánh đuôi cũng làm Bọ cạp mất máu.
-- Thanh cuối nhanh hơn 12%. Càng khép có thể đi cùng Cầu cát, Đuôi rời có thể đi cùng Rừng cột đá.
+- Khi Bọ cạp bắn kim, đứng chéo giữa các vạch chữ thập. Ngoài 330 điểm có năm kim, gần hơn có ba. Vạch mờ trong nửa giây đầu rồi đỏ rực nửa giây trước khi nổ. Lúc đổi thanh, tránh tâm sân rồi tìm khe chéo giữa tám kim.
+- Nếu bạn ở xa lâu, Bọ cạp có thể lặn xuống đuổi theo. Khi gò cát dừng, bạn có ít nhất 0,7 giây để đi ra khỏi vòng đỏ. Từ thanh thứ ba, coi chừng lần trồi thứ hai. Đợi nó hụt hơi rồi đánh trả.
+- Trong tầm 280, né ngang từng nhát chích. Khi Bọ cạp chạy cua, tránh đoạn đầu rồi đổi hướng trong lúc nó khựng lại. Rẽ ngang để né ba cầu cát. Cát đọng làm chậm 30% trong ba giây.
+- Đi giữa hai hàng nổ khi càng khép. Ở thanh cuối, xem cả chỗ cầu cát rơi. Khi có giáp, Bọ cạp chỉ tiến tới và chích từng nhát. Phá giáp để nó choáng 1,8 giây.
+- Tìm khe giữa các cột đá hoặc đánh ba lần để phá một cột. Khi cát lún hút vào tâm, chạy ra ngoài và né hai vệt cát. Khi đuôi tách ra, chỉ đuôi tấn công. Đánh đuôi cũng làm thân mất máu.
+- Sau mỗi chiêu hoặc khi tám kim đổi thanh nổ hết, bạn có 0,75 giây áp sát an toàn. Sau Đuôi rời, khoảng nghỉ dài 1,1 giây.
 
 Boss rất khó. Mất một thanh máu, boss miễn sát thương 1,5 giây rồi đổi sang bộ chiêu mới và mạnh hơn. Thứ tự chiêu là ngẫu nhiên, có đòn nhử. Trận đấu diễn ra trong một vòng lửa, vòng này hẹp lại ở thanh cuối của boss chính. Mọi đòn mạnh đều có dấu hiệu báo trước:
 

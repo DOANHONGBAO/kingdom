@@ -1651,14 +1651,14 @@ void foes(const std::filesystem::path &data) {
         const auto &b=q.bossOf(*q.boss());
         rule(b.hp==560000 && b.damage==4 && b.phases.size()==5 &&
              b.phases.back()==std::vector<Cast>{{Skill::Pincer},{Skill::Armor},{Skill::Pillars},
-                {Skill::Pull},{Skill::Twin},{Skill::Pincer,Skill::Sandballs},{Skill::Twin,Skill::Pillars}},
+                {Skill::Pull},{Skill::Twin},{Skill::Pincer,Skill::Sandballs}},
              "Q11 scorpion health and combinations");
         S::Trace cross{S::Needles,{0,0},{},0,1,18};
         rule(cross.covers(190,18,0) && cross.covers(0,-190,0) && !cross.covers(19,19,0)
              && !cross.covers(191,0,0),"Q11a four sand rays");
-        S::Trace sting{S::Sting,{0,0},{260,0},.35f,.35f,25};
-        rule(!sting.covers(120,0,0) && sting.covers(120,25,0,.35f)
-             && !sting.covers(120,26,0,.35f),"Q11a sting timing and width");
+        S::Trace sting{S::Sting,{0,0},{260,0},.55f,.55f,25};
+        rule(!sting.covers(120,0,0) && sting.covers(120,25,0,.55f)
+             && !sting.covers(120,26,0,.55f),"Q11a sting timing and width");
         for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.hp=e.maxHp*.8f;
         for (int i=0;i<96;++i) q.tick();
         rule(q.boss()->wrath==1 && !q.sand.diving &&
@@ -1670,15 +1670,36 @@ void foes(const std::filesystem::path &data) {
         Run q(data,48);
         scorpion(q);
         for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.wrath=4;
-        for (auto &b:q.bosses) if (&b==&q.bossOf(*q.boss())) b.phases.back()={{Skill::Twin,Skill::Pillars}};
+        for (auto &b:q.bosses) if (&b==&q.bossOf(*q.boss())) b.phases.back()={{Skill::Twin}};
         q.sand.special=true;
         for (int i=0;i<180;++i) q.tick();
-        bool pillar=false,tail=false;
-        for (const auto &e:q.enemies) {
-            pillar|=e.role==Enemy::Pillar && e.maxHp==3;
-            tail|=e.role==Enemy::Stinger;
+        rule(q.sand.tail>0 && q.sand.move==S::Tail && !q.sand.diving && q.boss()->tired<=0,
+             "Q11b only the detached tail attacks");
+        for (int i=0;i<720 && q.boss()->tired<=0;++i) {
+            q.tick();
+            rule(!q.sand.diving && q.sand.move!=S::Crab,"Q11b no body chase with detached tail");
         }
-        rule(pillar && tail && q.sand.tail>8,"Q11b detached tail and destructible forest");
+        rule(q.boss()->tired>1 && q.sand.tail==0 &&
+             std::none_of(q.shots.begin(),q.shots.end(),[](auto &s){return s.hostile;}) &&
+             std::none_of(q.sand.traces.begin(),q.sand.traces.end(),[](auto &v){return v.wait>0;}),
+             "Q11b tail ends with a clean opening");
+    }
+    {
+        Run q(data,49);
+        scorpion(q);
+        for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.wrath=1;
+        for (auto &b:q.bosses) if (&b==&q.bossOf(*q.boss())) b.phases[1]={{Skill::Pillars}};
+        q.sand.special=true;
+        for (int i=0;i<240 && q.sand.move!=S::Forest;++i) q.tick();
+        rule(q.sand.move==S::Forest && std::abs(q.sand.duration-2.15f)<.001f,"Q11b four rows at .45 s");
+        for (int i=0;i<150 && q.boss()->tired<=0;++i) {
+            q.tick();
+            rule(std::none_of(q.shots.begin(),q.shots.end(),[](auto &s){return s.needle;}),
+                 "Q11b no side volley during forest");
+        }
+        rule(q.boss()->tired>.7f && q.boss()->tired<=.75f &&
+             std::any_of(q.enemies.begin(),q.enemies.end(),[](auto &e){return e.role==Enemy::Pillar && e.maxHp==3;}),
+             "Q11b destructible forest and recovery");
     }
     using R=Run::Reaper;
     auto setup=[](Run &q) {

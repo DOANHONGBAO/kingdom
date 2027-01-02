@@ -14,9 +14,9 @@ float dist(Vec a,Vec b) { return std::hypot(a.x-b.x,a.y-b.y); }
 }
 
 Vec Run::Scorpion::crabAt(float time) const {
-    time=time*pace-.5f;
-    return time<.75f ? along(start,elbow,std::clamp(time/.45f,0.f,1.f))
-                     : along(elbow,end,std::clamp((time-.75f)/.45f,0.f,1.f));
+    time=(time-crabTell)*pace;
+    return time<.45f+.4f*pace ? along(start,elbow,std::clamp(time/.45f,0.f,1.f))
+                     : along(elbow,end,std::clamp((time-.45f-.4f*pace)/.45f,0.f,1.f));
 }
 
 bool Run::Scorpion::Trace::covers(float x,float y,float margin,float future) const {
@@ -41,7 +41,7 @@ void Run::sandSound(Vec at,S::Move move,bool release) {
 
 void Run::sandVolley(Vec at) {
     const Vec p{player.x,player.y};
-    const Vec aim=roll(0,1)<.65f ? ahead(std::min(1.2f,dist(at,p)/480)) : p;
+    const Vec aim=roll(0,1)<.6f ? ahead(std::min(1.2f,dist(at,p)/480)) : p;
     const int count=dist(at,p)>330 ? 5 : 3;
     // At range one needle crosses the predicted position before planting beyond it.
     const float a=dist(at,p)>180 ? angleTo(at,aim) : roll(0,tau);
@@ -57,7 +57,7 @@ void Run::sandVolley(Vec at) {
 }
 
 void Run::sandSting(Vec at,float delay) {
-    Vec aim=roll(0,1)<.65f ? ahead(delay) : Vec{player.x,player.y};
+    Vec aim=roll(0,1)<.6f ? ahead(delay) : Vec{player.x,player.y};
     sand.traces.push_back({S::Sting,at,offset(at,angleTo(at,aim),260),delay,delay,25});
 }
 
@@ -65,6 +65,7 @@ void Run::sandMove(Enemy &e,S::Move m) {
     auto &q=sand;
     const Vec at{e.x,e.y}, p{player.x,player.y}, center{arena.x,arena.y};
     const float pace=q.pace;
+    const float extra=(e.wrath==0 ? .15f : 0.f)+(q.paired ? .3f : 0.f);
     sandSound(at,m,false);
     auto trace=[&](S::Move kind,Vec a,Vec b,float delay,float radius) {
         q.traces.push_back({kind,a,b,delay,delay,radius});
@@ -72,42 +73,47 @@ void Run::sandMove(Enemy &e,S::Move m) {
     float span=0;
     switch (m) {
     case S::Needles:
-        span=.45f/pace;
+        span=.55f+extra;
         later(span,[](Run &r,Enemy &self){r.sandVolley({self.x,self.y});});
         break;
     case S::Shift:
-        q.diving=true;
+        e.armor=0;
+        q.diving=q.resting=true;
         trace(S::Burrow,center,{},1.5f,105);
         break;
     case S::Burrow:
         q.diving=true;
-        q.lead=roll(0,1)<.65f;
-        span=2.f/pace+.55f; // Keep the full escape window even on the last bar.
+        q.lead=roll(0,1)<.6f;
+        span=2.f+.7f+extra; // Keep the full escape window even on the last bar.
         break;
     case S::Sting:
-        sandSting(at,.45f/pace);
-        later(.45f/pace,[pace](Run &r,Enemy &self){r.sandSting({self.x,self.y},.35f/pace);});
-        later(.8f/pace,[pace](Run &r,Enemy &self){r.sandSting({self.x,self.y},.7f/pace);});
-        span=1.5f/pace;
+        sandSting(at,.65f+extra);
+        span=.65f+extra;
+        if (e.armor<=0) {
+            later(span,[](Run &r,Enemy &self){r.sandSting({self.x,self.y},.55f);});
+            later(span+.55f,[](Run &r,Enemy &self){r.sandSting({self.x,self.y},.7f);});
+            span+=1.25f;
+        }
         break;
     case S::Crab: {
         // Intersection of two 360-unit circles. Prefer the bend farther from the rim.
         q.start=at;
-        const Vec target=roll(0,1)<.65f ? ahead(std::min(1.2f,1.7f/pace)) : p;
+        const Vec target=roll(0,1)<.6f ? ahead(1.2f) : p;
         const float angle=angleTo(at,target), bend=std::acos(std::min(1.f,dist(at,target)/720));
         Vec a=offset(at,angle+bend,360), b=offset(at,angle-bend,360);
         q.elbow=dist(a,center)<dist(b,center) ? a : b;
         q.end=offset(q.elbow,angleTo(q.elbow,target),360);
-        span=1.7f/pace;
-        later(.5f/pace,[](Run &r,Enemy &self){r.sandSound({self.x,self.y},S::Crab,true);});
+        q.crabTell=.7f+extra;
+        span=q.crabTell+.9f/pace+.4f;
+        later(q.crabTell,[](Run &r,Enemy &self){r.sandSound({self.x,self.y},S::Crab,true);});
         break;
     }
     case S::Balls: {
-        float delay=(roll(0,1)<.5f ? .8f : 1.1f)/pace;
+        float delay=(roll(0,1)<.5f ? .8f : 1.1f)+extra;
         for (Vec target:{p,ahead(delay),inside(offset(p,angleTo(at,p),175),15)}) {
             trace(m,target,at,delay,75);
             span=delay;
-            delay+=.25f/pace;
+            delay+=.25f;
         }
         break;
     }
@@ -115,6 +121,10 @@ void Run::sandMove(Enemy &e,S::Move m) {
         const auto first=warnings.size();
         perform(Skill::Pincer,e);
         if (warnings.size()>=first+10) {
+            for (int i=0;i<10;++i) {
+                auto &w=warnings[first+i];
+                w.duration=w.remaining=1.f+extra+.1f*(i%5);
+            }
             const auto &a=warnings[first+2], &b=warnings[first+7];
             trace(m,{a.x,a.y},{b.x,b.y},a.remaining,0);
             span=a.remaining+.2f;
@@ -132,17 +142,17 @@ void Run::sandMove(Enemy &e,S::Move m) {
             gap=std::clamp(gap+roll(-160,160),-280.f,280.f);
             for (int side:{-1,1}) for (int i=0;i<17;++i) {
                 Vec v{center.x+gap+side*(85+60.f*i),center.y+150*(j-1.5f)};
-                if (dist(v,center)<=arena.radius) trace(m,v,{},(.8f+.3f*j)/pace,30);
+                if (dist(v,center)<=arena.radius) trace(m,v,{},.8f+.45f*j,30);
             }
         }
-        span=1.7f/pace;
+        span=2.15f;
         break;
     }
     case S::Sink:
-        trace(S::Sink,offset(center,angleTo(center,p),arena.radius),center,.7f,45);
+        trace(S::Sink,offset(center,angleTo(center,p),arena.radius),center,.8f,45);
         later(1.3f,[center](Run &r,Enemy &){
             Vec edge=offset(center,angleTo(center,{r.player.x,r.player.y}),r.arena.radius);
-            r.sand.traces.push_back({S::Sink,edge,center,.7f,.7f,45});
+            r.sand.traces.push_back({S::Sink,edge,center,.8f,.8f,45});
         });
         trace(S::Sink,center,center,3,130);
         span=3;
@@ -150,7 +160,7 @@ void Run::sandMove(Enemy &e,S::Move m) {
     case S::Tail: {
         Vec target=offset(at,angleTo(at,center),300);
         helper(Enemy::Stinger,target,1,36);
-        q.tail=10;
+        span=q.tail=10;
         q.next=9;
         sandSound(target,m,true);
         break;
@@ -162,70 +172,75 @@ void Run::sandMove(Enemy &e,S::Move m) {
         q.age=0;
         q.move=m;
         e.bodily=m==S::Sting || m==S::Crab || m==S::Claws;
-        e.tell=e.tellSpan=std::min(span,.5f/pace);
+        e.tell=e.tellSpan=m==S::Crab ? q.crabTell : std::min(span,.8f+extra);
     }
 }
 
 float Run::scuttle(Enemy &e,Vec &toward) {
     auto &q=sand;
-    // Sandballs and the independent tail add pressure from the fourth bar on.
-    const bool full=e.wrath>=3;
     const float gap=std::hypot(player.x-e.x,player.y-e.y);
-    if (!q.duration) q.pace=(e.wrath==4 ? 1.12f : 1)*(gap<145 ? 1.f : full ? 1.26f : 1.36f);
-    if (q.move==S::Shift) q.move=S::Idle;
-    // The attached tail can also fire during a cast, outside immediate melee range.
-    if (q.tail<=0 && !q.diving && gap>(full ? 135 : 120) && (q.next-=dt)<=0) {
-        q.next=gap>330 ? .6f : full ? .95f : .75f;
-        sandSound({e.x,e.y},S::Needles,false);
-        later(.32f,[](Run &r,Enemy &self){r.sandVolley({self.x,self.y});});
-    }
+    q.pace=e.wrath==4 ? 1.1f : 1.f;
+    auto circle=[&] {
+        const float side=std::sin(e.age*1.25f)>0 ? .4f : -.4f;
+        const float radial=std::clamp((gap-230)/105,-1.f,1.f);
+        toward={toward.x*radial-toward.y*side,toward.y*radial+toward.x*side};
+        return player.speed*1.1f*q.pace;
+    };
     if (q.duration>0) {
         e.tell=std::max(0.f,e.tell-dt);
-        if ((q.age+=dt)<q.duration || q.diving) return 0;
+        q.age+=dt;
+        if (q.tail>0) return circle();
+        if (q.age<q.duration || q.diving) return 0;
         q.duration=0;
-        q.move=S::Idle;
         e.strike=e.strikeSpan=.25f;
-        bossClock_=roll(.12f,.22f)/q.pace;
     }
-    if (q.resting && q.tail<=0) {
-        e.tired=roll(.65f,.82f)/q.pace;
-        q.resting=false;
-        bossClock_=0;
-        return 0;
+    if (q.move!=S::Idle) {
+        // Wait for the last planted cross, including the eight from a bar change.
+        if (!script_.empty() || !warnings.empty() ||
+            std::any_of(shots.begin(),shots.end(),[](const Shot &s){return s.needle;}) ||
+            std::any_of(q.traces.begin(),q.traces.end(),[](const S::Trace &v){return v.wait>0;}))
+            return q.move==S::Shift ? 0 : circle();
+        const auto done=q.move;
+        q.move=S::Idle;
+        q.paired=false;
+        if (q.resting || (done==S::Burrow && !q.chase)) {
+            e.tired=done==S::Tail ? 1.1f : q.resting ? .75f : .5f;
+            q.resting=false;
+            bossClock_=0;
+            std::erase_if(shots,[](const Shot &s){return s.hostile;});
+            return 0;
+        }
+        bossClock_=.44f/q.pace;
     }
-    if ((bossClock_-=dt)>0) {
-        const float side=std::sin(e.age*1.25f)>0 ? 1.f : -1.f;
-        const float close=std::clamp((gap-175)/160,0.f,1.f);
-        toward={toward.x*close-toward.y*side,toward.y*close+toward.x*side};
-        return e.speed*q.pace;
-    }
-    if (q.tail>0) {
-        // Alternate the body moves so the tail cannot force a third repetition.
-        const bool dig=gap>720 || q.last==S::Crab || (q.last!=S::Burrow && roll(0,1)<.5f);
-        q.last=dig ? S::Burrow : S::Crab;
-        q.repeats=1;
-        sandMove(e,S::Move(q.last));
-    } else if (q.chase>0) {
+    bossClock_-=dt;
+    if (e.armor>0) {
+        if (bossClock_>0 || gap>220) return gap>110 ? player.speed*1.12f : 0;
+        sandMove(e,S::Sting);
+    } else if (bossClock_>0) return circle();
+    else if (q.chase>0) {
         --q.chase;
-        const auto next=e.wrath>=2 && q.last==S::Burrow && gap<720 ? S::Crab : S::Burrow;
-        q.repeats=q.last==next ? q.repeats+1 : 1;
-        q.last=next;
-        sandMove(e,next);
+        sandMove(e,S::Burrow);
     } else if (q.special) {
-        q.resting=true;
-        for (Skill skill:special(q,e,true)) {
+        const auto &cast=special(q,e,true,q.singles<3 ? std::optional{Skill::Sandballs} : std::nullopt);
+        q.paired=cast.size()>1;
+        q.singles=q.paired ? 0 : q.singles+1;
+        q.resting=cast.front()!=Skill::Armor;
+        for (Skill skill:cast) {
             const auto m=skill==Skill::Pincer ? S::Claws : skill==Skill::Armor ? S::Shell :
                          skill==Skill::Pillars ? S::Forest : skill==Skill::Pull ? S::Sink :
                          skill==Skill::Twin ? S::Tail : S::Balls;
             sandMove(e,m);
         }
     } else {
-        const float far=gap>330 ? 2.f : 1.f;
-        std::vector<float> weights{far,3,gap<200 ? 6.f : 3.f,gap>720 ? 0.f : far,far};
+        if (!q.left) q.left=roll(0,1)<.65f ? 2 : 1;
+        const bool chase=q.distant>1.6f && q.sinceChase>=5;
+        const bool near=gap<=280;
+        std::vector<float> weights{near ? 2.f : 6.f,0,near ? 6.f : 0.f,gap<=720 ? 2.f : 0.f,2.f};
         weights.resize(std::min(5,2+e.wrath));
-        const auto move=S::Move(basic(q,weights,q.preview==S::Idle ? -1 : int(q.preview)));
-        if (gap>330 && (move==S::Crab || move==S::Burrow))
-            q.chase=std::uniform_int_distribution<int>(1,3)(brawl_);
+        // Early bars can have only one legal attack at this distance.
+        if (e.wrath==0 || (!near && (e.wrath==1 || (e.wrath==2 && gap>720)))) q.repeats=0;
+        const auto move=S::Move(basic(q,weights,q.preview!=S::Idle ? int(q.preview) : chase ? int(S::Burrow) : -1));
+        if (move==S::Burrow) q.chase=e.wrath>=2 ? 1 : 0;
         sandMove(e,move);
     }
     return 0;
@@ -237,23 +252,25 @@ void Run::sandTick(Enemy &e) {
     const Vec center{arena.x,arena.y}, here{p.x,p.y};
     const float hit=bossOf(e).damage;
     q.slow=false;
+    q.distant=dist({e.x,e.y},here)>420 ? q.distant+dt : 0;
+    q.sinceChase=q.move==S::Burrow ? 0 : q.sinceChase+dt;
     if (q.move==S::Shift && q.diving) {
         q.age+=dt;
         if (q.age>=.4f) e.x=center.x,e.y=center.y;
     }
     if (q.move==S::Burrow && q.diving) {
-        const float t=q.age*q.pace;
+        const float t=q.age;
         if (t>=.4f && t<2) {
             Vec pos{e.x,e.y};
-            constexpr float speed=540;
+            constexpr float speed=420;
             const Vec target=q.lead ? ahead(std::min(1.2f,dist(pos,here)/speed+.2f)) : here;
-            Vec next=inside(along(pos,target,std::min(1.f,speed*dt*q.pace/std::max(1.f,dist(pos,target)))),e.radius);
+            Vec next=inside(along(pos,target,std::min(1.f,speed*dt/std::max(1.f,dist(pos,target)))),e.radius);
             e.x=next.x;
             e.y=next.y;
-            if (dist(next,inside(target,e.radius))<5) q.age=2/q.pace;
+            if (dist(next,inside(target,e.radius))<5) q.age=2;
         }
-        if (q.age*q.pace>=2 && std::none_of(q.traces.begin(),q.traces.end(),[](auto &v){return v.kind==S::Burrow && v.wait>0;}))
-            q.traces.push_back({S::Burrow,{e.x,e.y},{},.55f,.55f,105});
+        if (q.age>=2 && std::none_of(q.traces.begin(),q.traces.end(),[](auto &v){return v.kind==S::Burrow && v.wait>0;}))
+            q.traces.push_back({S::Burrow,{e.x,e.y},{},q.duration-2,q.duration-2,105});
     }
     if (q.move==S::Crab) {
         const Vec pos=q.crabAt(q.age+dt);
@@ -282,10 +299,10 @@ void Run::sandTick(Enemy &e) {
             q.next-=2;
             if (dist(at,here)<270 && roll(0,1)<.65f) {
                 sandSound(at,S::Sting,false);
-                sandSting(at,.45f);
+                sandSting(at,.65f);
             } else {
                 sandSound(at,S::Needles,false);
-                later(.45f,[at](Run &r,Enemy &){r.sandVolley(at);});
+                later(.55f,[at](Run &r,Enemy &){r.sandVolley(at);});
             }
         }
     }

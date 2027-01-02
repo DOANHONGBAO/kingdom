@@ -17,17 +17,17 @@ void Art::scorpionSky(const Run &r,float t) const {
         DrawTexturePro(tex,{w*(i%n),0,w,h},{pos.x,pos.y,width,height},{width/2,height/2},
                        angle*RAD2DEG,Fade(WHITE,alpha));
     };
-    auto line=[&](Vec a,Vec b,float wide) {
+    auto line=[&](Vec a,Vec b,float wide,float alpha=1.f) {
         const float u=b.x-a.x,v=b.y-a.y,k=wide/std::max(1.f,std::hypot(u,v));
-        DrawLineEx({a.x,a.y},{b.x,b.y},wide*2,Fade(red,.21f));
+        DrawLineEx({a.x,a.y},{b.x,b.y},wide*2,Fade(red,.21f*alpha));
         for (float side:{-k,k}) {
             Vector2 x{a.x-v*side,a.y+u*side},y{b.x-v*side,b.y+u*side};
-            DrawLineEx(x,y,5,Fade(ink,.8f));
-            DrawLineEx(x,y,3,red);
+            DrawLineEx(x,y,5,Fade(ink,.8f*alpha));
+            DrawLineEx(x,y,3,Fade(red,alpha));
         }
         for (int i=0;i<5;++i) {
             float f=std::fmod(.2f*i+t*.54f,1.f);
-            DrawLineEx({a.x+u*f,a.y+v*f},{a.x+u*(f+.04f),a.y+v*(f+.04f)},3,hot);
+            DrawLineEx({a.x+u*f,a.y+v*f},{a.x+u*(f+.04f),a.y+v*(f+.04f)},3,Fade(hot,alpha));
         }
     };
     auto ring=[&](Vec a,float radius,float amount) {
@@ -44,7 +44,7 @@ void Art::scorpionSky(const Run &r,float t) const {
                    74,PI*.5f+i*.35f,frame);
     }
     if (q.move==S::Crab) {
-        if (q.age*q.pace<.95f) line(q.start,q.elbow,e->radius);
+        if (q.age<q.crabTell+.45f/q.pace) line(q.start,q.elbow,e->radius);
         line(q.elbow,q.end,e->radius);
         if (e->tell<=0) draw("scardust",{e->x,e->y+18},159,frame);
     }
@@ -62,7 +62,7 @@ void Art::scorpionSky(const Run &r,float t) const {
                 if (ready) {
                     for (int j=0;j<3;++j)
                         sprite("scarray",{a.x+(end.x-a.x)*(j+.5f)/3,a.y+(end.y-a.y)*(j+.5f)/3},79,angle,frame+j,fade);
-                } else line(a,end,18);
+                } else line(a,end,18,v.wait>.5f ? .24f : 1.f);
             }
             if (!ready) {
                 DrawCircleGradient(int(a.x),int(a.y),47,Fade(hot,f),BLANK);
@@ -96,7 +96,7 @@ void Art::scorpionSky(const Run &r,float t) const {
             draw("scarwhirl",{a.x,a.y},282,frame,false,Fade(WHITE,.74f*fade));
             [[fallthrough]];
         default:
-            if (v.wait>.8f/q.pace && v.kind==S::Forest) break;
+            if (v.wait>.8f && v.kind==S::Forest) break;
             if (!ready) ring(a,v.radius,f);
             else if (v.kind!=S::Forest) draw("scarburst",{a.x,a.y},v.radius*2.2f,frame,false,Fade(WHITE,fade*.7f));
             if (v.kind==S::Balls) {

@@ -157,7 +157,10 @@ float Run::strike(Enemy &e, float power, int card, bool viaTail) {
         e.armor -= std::min(left, power);
         if (e.armor <= 0) {
             e.tired = 2;
-            if (e.kind==Kind::Boss && bossOf(e).style==Style::Sand && sand.move==Scorpion::Shell) {
+            if (e.kind==Kind::Boss && bossOf(e).style==Style::Sand) {
+                e.tired=1.8f;
+                sand.traces.clear();
+                bossClock_=0;
                 sand.duration=0;
                 sand.resting=false;
                 sand.move=Scorpion::Idle;
