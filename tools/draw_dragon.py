@@ -30,10 +30,12 @@ def cell(name,i):
     d=ImageDraw.Draw(im)
     a=i*tau/8
     if name in ('shard','eye'):
+        # A red halo: pale blue shards vanish on the snow.
+        glow=(255,52,40) if name=='shard' else (82,223,255)
         for r in range(26,4,-2):
-            d.ellipse((32-r,32-r,32+r,32+r),(82,223,255,170-6*r))
+            d.ellipse((32-r,32-r,32+r,32+r),(*glow,170-6*r))
         if name=='shard':
-            crystal(d,10,32,0,51,10+3*cos(a))
+            crystal(d,4,32,0,57,16+3*cos(a))
         else:
             d.line((9,32,55,32),snow,2)
             d.line((32,11,32,53),white,2)

@@ -49,7 +49,8 @@ void Art::dragonSky(const Run &r,float t) const {
             Vec p=v.point(0);
             if (warn && v.kind==D::Hover) p=along(q.origin,std::atan2(p.y-q.origin.y,p.x-q.origin.x),
                 std::hypot(p.x-q.origin.x,p.y-q.origin.y)*std::min(1.f,q.age/.4f));
-            sprite("wyrmshard",p,48,warn ? t*5 : v.angle);
+            DrawCircleV({p.x,p.y},19,Fade(rgb(0x1a1230),.5f));
+            sprite("wyrmshard",p,64,warn ? t*5 : v.angle);
             if (warn && v.wait<.3f) sprite("wyrmeye",p,42,0);
             continue;
         }
