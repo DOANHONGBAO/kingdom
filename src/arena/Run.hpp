@@ -463,6 +463,7 @@ class Run {
     } sand;
     struct Queen : Chain {
         enum Move { Eels, Jet, Lash, Bubbles, Slide, Surge, Idle };
+        static constexpr float breath=.75f; // Rest after a skill.
         Move move{Idle};
         bool stunned{};
         float since{}, distant{}, warning{}, wind{}, delay{}, travel{}, rise{}, nextDrop{};
@@ -495,7 +496,8 @@ class Run {
         int broken{};
         static constexpr int columns=19;
         float column(int i) const { return opening+.48f+i*5.323185f/(columns-1); }
-        float tether() const { return wind+.55f; }
+        float tether() const { return wind+.35f; }
+        static constexpr float haul=1100; // Of her body along the thrown trident.
         Skill companion{};
         float companionSpan{};
         bool active(Skill s) const {

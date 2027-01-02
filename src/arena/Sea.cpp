@@ -11,7 +11,7 @@ float Run::drift(Enemy &e, Vec &toward) {
     const float radial = std::clamp((gap-210)/130, -.62f, .76f);
     const float side = .55f*std::cos(e.age*.68f);
     toward = {radial*toward.x-side*toward.y, radial*toward.y+side*toward.x};
-    return e.speed*.8f;
+    return e.speed*1.15f; // She keeps circling while she waits.
 }
 
 void Run::spray(Vec at, Water kind, float angle, int count, float spread, float speed, float damage) {
@@ -35,12 +35,12 @@ void Run::pop(Shot &s) {
 
 Vec Run::seaAim(const Enemy &e,float speed) {
     float time=std::hypot(player.x-e.x,player.y-e.y)/speed;
-    return roll(0,1)<.30f ? ahead(std::min(1.2f,time)) : Vec{player.x,player.y};
+    return roll(0,1)<.60f ? ahead(std::min(1.2f,time)) : Vec{player.x,player.y};
 }
 
 void Run::surge(Enemy &e,int passes,const Vec *target) {
     auto &q=queen;
-    q.warning=q.wind=q.delay>0 ? .6f : e.wrath ? .9f : 1.05f;
+    q.warning=q.wind=q.delay>0 ? .55f : e.wrath ? .8f : .95f;
     q.passes=passes;
     q.delay=q.travel=q.since=q.distant=0;
     q.nextDrop=.5f/3;
@@ -81,7 +81,7 @@ float Run::swim(Enemy &e, Vec &toward) {
     const auto &moves=bossOf(e).phases.at(e.wrath);
     const float hit=bossOf(e).damage;
     if (q.passes || q.rise>0) return 0;
-    if (sea.span>0) return 0;
+    if (sea.span>0) return sea.active(Skill::Spiral) ? 0 : drift(e,toward);
     if (q.slide>0) {
         q.slide=std::max(0.f,q.slide-dt);
         const auto at=inside(q.onArc(.8f-q.slide),e.radius);
@@ -103,7 +103,7 @@ float Run::swim(Enemy &e, Vec &toward) {
         }
         if (e.tell>0) return 0;
         e.strike=e.strikeSpan=.32f;
-        bossClock_=roll(.65f,.85f);
+        bossClock_=roll(.35f,.55f);
         if (q.move==Queen::Slide) {
             q.slide=.8f;
             q.nextDrop=0;
@@ -112,8 +112,8 @@ float Run::swim(Enemy &e, Vec &toward) {
         q.move=Queen::Idle;
         return 0;
     }
-    if ((bossClock_-=dt)>0) return script_.empty() ? drift(e,toward) : 0;
-    if (moves.size()!=1 && q.preview==Queen::Idle && q.since>=7 && q.distant>2.5f) {
+    if ((bossClock_-=dt)>0) return drift(e,toward);
+    if (moves.size()!=1 && q.preview==Queen::Idle && q.since>=5 && q.distant>1.6f) {
         surge(e,1+e.wrath);
         return 0;
     }
@@ -122,7 +122,8 @@ float Run::swim(Enemy &e, Vec &toward) {
         q.singles=chosen->size()==1 ? q.singles+1 : 0;
         e.bodily=false;
         sea={};
-        sea.wind=(e.wrath ? .9f : 1.05f)+(chosen->size()>1 ? .3f : 0);
+        const bool spear=std::find(chosen->begin(),chosen->end(),Skill::Trident)!=chosen->end();
+        sea.wind=(spear ? .6f : .8f)+(e.wrath ? 0 : .15f)+(chosen->size()>1 ? .3f : 0);
         for (auto skill:*chosen) seaCast(skill,e);
         e.strike=e.strikeSpan=sea.span;
         return 0;
@@ -141,17 +142,17 @@ float Run::swim(Enemy &e, Vec &toward) {
     const auto aim=seaAim(e,q.move==Queen::Jet ? 740 : 340);
     q.angle=std::atan2(aim.y-e.y,aim.x-e.x);
     e.bodily=q.move==Queen::Lash || q.move==Queen::Eels;
-    float wind=.7f+(e.wrath ? 0 : .15f);
+    float wind=.6f+(e.wrath ? 0 : .15f);
     Cue::Type sound=Cue::Fin;
     if (q.move==Queen::Jet) sound=Cue::Inhale;
     if (q.move==Queen::Bubbles) sound=Cue::Gurgle;
     if (q.move==Queen::Lash) {
-        wind=e.wrath ? .9f : 1.05f;
+        wind=e.wrath ? .8f : .95f;
         sound=Cue::SeaLash;
         swings.push_back({e.x,e.y,0,3.15f,std::min(390.f,gap+170.f),wind,wind,hit,Style::Abyss});
     }
     if (q.move==Queen::Slide) {
-        wind=e.wrath ? .9f : 1.05f;
+        wind=e.wrath ? .8f : .95f;
         sound=Cue::Skim;
         q.center={player.x,player.y};
         q.startRadius=gap;
@@ -212,7 +213,7 @@ float Run::seaCast(Skill skill, Enemy &e) {
         break;
     case Skill::Trident:
         sound(Cue::SeaSpear);
-        sea.tip=inside(seaAim(e,800),e.radius);
+        sea.tip=inside(ahead(sea.wind),e.radius);
         sea.throws=e.wrath ? 2 : 1;
         sea.span=10; // Ends on the final impact.
         break;
@@ -289,7 +290,7 @@ void Run::seaTick(Enemy &e) {
             }
         }
     }
-    if (q.rise>0 && q.rise<=dt) rest(.7f);
+    if (q.rise>0 && q.rise<=dt) rest(.5f);
     if (sea.span <= 0) return;
     const float old = sea.age;
     const float t = sea.age += dt;
@@ -342,7 +343,7 @@ void Run::seaTick(Enemy &e) {
         if (sea.broken == 3) {
             swings.clear();
             sea.span = bossClock_ = e.strike = 0;
-            rest(1.1f-.1f*e.wrath);
+            rest(Queen::breath);
             if (!q.stunned) {
                 q.stunned = true;
                 announce("Ba xúc tu đã gãy! Nữ vương choáng!");
@@ -378,7 +379,7 @@ void Run::seaTick(Enemy &e) {
         if (sea.spearAge>=sea.wind && sea.spearAge-dt<sea.wind && std::hypot(p.x-sea.tip.x,p.y-sea.tip.y)<62) hurt(dmg);
         if (sea.throws && sea.spearAge>=sea.tether()) {
             float len=std::max(1.f,std::hypot(sea.tip.x-sea.origin.x,sea.tip.y-sea.origin.y));
-            float k=std::min(1.f,(sea.spearAge-sea.tether())*800/len);
+            float k=std::min(1.f,(sea.spearAge-sea.tether())*Sea::haul/len);
             e.x=sea.origin.x+k*(sea.tip.x-sea.origin.x);
             e.y=sea.origin.y+k*(sea.tip.y-sea.origin.y);
             if (std::hypot(e.x-p.x,e.y-p.y)<e.radius+p.radius) hurt(dmg);
@@ -386,10 +387,11 @@ void Run::seaTick(Enemy &e) {
                 spray(sea.tip,Water::Drop,0,12,6.283185f/12,260,dmg);
                 if (--sea.throws) {
                     sea.origin=sea.tip;
-                    sea.tip=inside(seaAim(e,800),e.radius);
+                    sea.wind=.55f;
+                    sea.tip=inside(ahead(sea.wind),e.radius);
                     sea.spearAge=0;
                     cue({Cue::SeaSpear,e.x,e.y});
-                } else sea.span=t+.65f;
+                } else sea.span=t+.4f;
             }
         }
     } else if (sea.active(Skill::Flood)) {
@@ -408,13 +410,13 @@ void Run::seaTick(Enemy &e) {
             if (!safe) hurt(dmg);
         }
         if (t >= sea.span) {
-            e.tired = 1.5f;
+            e.tired = 1.1f;
             announce("Nước rút! Nữ vương mắc cạn!");
         }
     }
     if (t >= sea.span) {
         sea.span = bossClock_ = 0;
-        rest(sea.shifting ? .8f : std::max(e.tired,1.1f-.1f*e.wrath));
+        rest(std::max(e.tired,Queen::breath));
     }
 }
 } // namespace arena

@@ -133,8 +133,8 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
                 if (std::abs(y-sea.gate(w))>Run::Sea::gapHalf-12 && std::abs(x-sea.wall(t,w))<42)
                     cost+=105*k;
         if (sea.active(Skill::Trident)) {
-            if (sea.spearAge+t < .6f && std::hypot(x-sea.tip.x,y-sea.tip.y)<78) cost += 65*k;
-            if (sea.spearAge+t > .85f && sea.spearDistance(x,y)<74) cost += 80*k;
+            if (sea.spearAge+t < sea.wind+.1f && std::hypot(x-sea.tip.x,y-sea.tip.y)<78) cost += 65*k;
+            if (sea.spearAge+t > sea.tether() && sea.spearDistance(x,y)<74) cost += 80*k;
         }
         if (sea.active(Skill::Maelstrom) && lord) {
             const float gap=std::hypot(x-lord->x,y-lord->y);
