@@ -78,7 +78,7 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 
 **Rồng băng vĩnh cửu · ải 5, phòng 3**
 
-- Đợi mắt rồng sáng rồi đổi hướng khi nghe tiếng gầm. Từ thanh ba, nhớ né thêm loạt mảnh thứ hai. Lúc đổi thanh, chạy về cung sáng và tránh tâm sân.
+- Đợi mắt rồng sáng rồi đổi hướng khi nghe tiếng gầm. Từ thanh hai, nhớ né thêm loạt mảnh thứ hai. Lúc đổi thanh, chạy về cung sáng và tránh tâm sân.
 - Ra ngang khỏi dải mũi tên. Rồng có thể bổ tới ba cú hoặc bay ngang hai lượt. Khi rồng lượn sát để quật đuôi, chạy qua phía đầu, ra ngoài quạt đỏ. Băng dưới chân chỉ làm trượt nhẹ.
 - Cắt ngang đường gai trước khi nó kịp uốn theo bạn. Đánh cầu tuyết bốn lần hoặc dụ nó lăn vào thành rồi né sáu mảnh vỡ.
 - Chạy vòng ra sau lưng rồng khi nó hít vào. Nếu có khối băng, đứng sao cho khối nằm giữa bạn và rồng để chặn mảnh hoặc hơi thở. Khi vòng đỏ hiện dưới khối, ra xa ngay hoặc đập vỡ khối.

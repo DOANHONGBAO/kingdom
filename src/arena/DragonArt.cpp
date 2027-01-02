@@ -25,7 +25,7 @@ void Art::dragonSky(const Run &r,float t) const {
             sprite("wyrmice",p,390,v.angle,.14f);
         } else for (float l=0;l<v.length;l+=70) {
             const Vec p=along(v.at,v.angle,l);
-            DrawCircleV({p.x,p.y},50,Fade(cold,.15f));
+            DrawCircleV({p.x,p.y},v.radius,Fade(cold,.15f));
             sprite("wyrmice",p,108,v.angle,.65f);
         }
     }

@@ -1672,7 +1672,7 @@ void foes(const std::filesystem::path &data) {
             q.tick();
             const auto &d=q.dragon;
             if (d.move==D::Dive && d.age==0) {
-                rule(std::abs(d.tell-(dives ? .55f : .7f))<.001f,"Q12 dive tells");
+                rule(std::abs(d.tell-(dives ? .5f : .6f))<.001f,"Q12 dive tells");
                 ++dives;
             }
             rule(std::count_if(d.zones.begin(),d.zones.end(),[](auto &v){

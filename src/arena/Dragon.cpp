@@ -43,9 +43,9 @@ void Run::dragonMove(Enemy &e,D::Move move,int count) {
     if (q.shadow) for (auto &m:enemies) if (m.role==Enemy::ShadowDragon) from={m.x,m.y};
     const float extra=(e.wrath==0 ? .1f : 0)+(q.paired ? .3f : 0);
     q.origin=from;
-    q.target=roll(0,1)<.65f ? ahead(.65f) : p;
+    q.target=roll(0,1)<.75f ? ahead(.65f) : p;
     float a=bearing(from,q.target);
-    float tell=.55f+extra, active=.12f;
+    float tell=.5f+extra, active=.12f;
     auto &z=q.zones;
     switch (move) {
     case D::Hover: case D::Shift: {
@@ -61,9 +61,9 @@ void Run::dragonMove(Enemy &e,D::Move move,int count) {
         break;
     }
     case D::Dive:
-        tell=count ? .55f : .7f+extra;
+        tell=count ? .5f : .6f+extra;
         active=.28f;
-        z.push_back({move,from,a,50,tell,active,560});
+        z.push_back({move,from,a,58,tell,active,600});
         break;
     case D::Spikes:
         q.heading=a;
@@ -81,7 +81,7 @@ void Run::dragonMove(Enemy &e,D::Move move,int count) {
         q.heading=bearing(p,from);
         break;
     case D::Fly: {
-        tell=1.1f+extra;
+        tell=(count ? .85f : 1.f)+extra;
         active=.6f;
         q.outside=true;
         a=count ? q.heading+pi*.5f : roll(0,pi);
@@ -93,9 +93,9 @@ void Run::dragonMove(Enemy &e,D::Move move,int count) {
         break;
     }
     case D::Breath:
-        tell=.8f+extra;
-        active=2.2f;
-        z.push_back({move,from,a-55*deg,620,tell,active,0,17*deg});
+        tell=.7f+extra;
+        active=2.f;
+        z.push_back({move,from,a-45*deg,620,tell,active,0,17*deg});
         break;
     case D::Blocks:
         tell=.7f+extra;
@@ -161,8 +161,8 @@ float Run::soar(Enemy &e,Vec &toward) {
             dragonMove(e,D::Blast);
             return 0;
         }
-        if ((done==D::Dive && q.skill==D::Idle && q.count<e.wrath/2) ||
-            ((done==D::Fly || done==D::Hover) && q.skill!=D::Gale && e.wrath>=2 && !q.count)) {
+        if ((done==D::Dive && q.skill==D::Idle && q.count<(e.wrath+1)/2) ||
+            ((done==D::Fly || done==D::Hover) && q.skill!=D::Gale && e.wrath>=1 && !q.count)) {
             dragonMove(e,done,q.count+1);
             return 0;
         }
@@ -177,7 +177,7 @@ float Run::soar(Enemy &e,Vec &toward) {
             return 0;
         }
         if (done==D::Dive) e.tired=.5f;
-        bossClock_=done==D::Dive ? 0 : .2f;
+        bossClock_=done==D::Dive ? 0 : .1f;
         return 0;
     }
     if ((bossClock_-=dt)>0) return circle();
@@ -269,7 +269,7 @@ void Run::dragonTick(Enemy &e) {
         }
         if (start && v.kind==D::Spikes) {
             sound(D::Spikes,v.at);
-            q.heading=steer(v.angle,bearing(v.at,p),9*deg);
+            q.heading=steer(v.angle,bearing(v.at,p),12*deg);
             int n=0;
             for (auto &next:q.zones) if (next.kind==D::Spikes && next.wait>0) {
                 next.angle=q.heading;
@@ -281,7 +281,7 @@ void Run::dragonTick(Enemy &e) {
             Enemy &body=q.shadow && shadow ? *shadow : e;
             const Vec at=inside(v.point(0),body.radius);
             body.x=at.x; body.y=at.y;
-            if (v.kind==D::Dive && start) trails.push_back({D::Ice,v.at,v.angle,50,0,3,v.length});
+            if (v.kind==D::Dive && start) trails.push_back({D::Ice,v.at,v.angle,58,0,3,v.length});
         }
         if (v.kind==D::Snow) {
             if (start) {
@@ -293,7 +293,7 @@ void Run::dragonTick(Enemy &e) {
             const float size=std::min(1.f,-v.wait/2.2f);
             ball->radius=v.radius=22+38*size;
             v.angle=steer(v.angle,bearing(v.at,p),35*deg*dt);
-            v.at=offset(v.at,v.angle,(150+120*size)*dt);
+            v.at=offset(v.at,v.angle,(190+130*size)*dt);
             v.at.x+=q.wind.x*dt; v.at.y+=q.wind.y*dt;
             ball->x=v.at.x; ball->y=v.at.y;
             v.length=0;
