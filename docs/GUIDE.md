@@ -149,7 +149,7 @@ Chỉ ghi tiến độ khi thắng phòng. Bạn giữ tiến độ qua các chi
 
 ## Đang tạm khóa
 
-Ải 5 và 6, mọi chế độ trong **Thử thách** và bốn anh hùng phải mở bằng xu đang được chỉnh lại nên tạm khóa. Tiến trình, xu và anh hùng đã mở vẫn được giữ. Xem [quy định khóa tạm](GAME_RULES.md#5d-khóa-tạm-nội-dung-chưa-chỉnh).
+Ải 6, mọi chế độ trong **Thử thách** và bốn anh hùng phải mở bằng xu đang được chỉnh lại nên tạm khóa. Tiến trình, xu và anh hùng đã mở vẫn được giữ. Xem [quy định khóa tạm](GAME_RULES.md#5d-khóa-tạm-nội-dung-chưa-chỉnh).
 
 ## Cấp độ Nhật thực và các thử thách
 
