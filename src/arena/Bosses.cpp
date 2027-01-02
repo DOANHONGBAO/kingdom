@@ -234,7 +234,9 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
             reaper = {};
             dark = 0;
             warnings.clear();
-            reaper.shiftBlink=true;
+            reaper.skill=Reaper::Shift;
+            // Let both rings pass the edge of the sweep before clearing the floor.
+            reaper.span=e.shift=2.5f;
             for (int i=0;i<2;++i)
                 reaper.fans.push_back({{e.x,e.y},i*.392699f,.785398f,260,1.f+i*.32f,8});
             reapSound(e,Reaper::Shift,false);
@@ -981,7 +983,8 @@ void Run::tickHazards() {
         if (rite_ > 0 && lord->veil <= 0) {
             if (lord->hp < riteHp_ - lord->maxHp * .008f) {
                 rite_ = 0;
-                lord->tired = 1.8f;
+                if (bossOf(*lord).style == Style::Scythe) reaper.span=0;
+                else lord->tired = 1.8f;
                 announce("Nghi lễ bị phá!");
             } else if ((rite_ -= dt) <= 0)
                 for (int k = 0; k < 4; ++k)

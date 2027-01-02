@@ -422,10 +422,11 @@ class Run {
     struct Reaper : Chain {
         enum Move { Throw, Blink, Souls, Dash, Moon, Spin, Copies, Hunt, Night, Doom, Shift, Idle };
         Move preview{Idle}, move{Idle}, skill{Idle};
-        float age{}, span{}, pace{1}, angle{}, next{};
+        float age{}, span{}, pace{1}, angle{};
         int body{}, remaining{}, wave{};
         float chase{}, distant{}, bearing{}, volley{}, huntClock{}, recovery{};
-        bool hunting{}, chained{}, shiftBlink{};
+        bool chained{}, paired{};
+        int singles{};
         struct Fan {
             Vec origin;
             float angle, step, speed, wait;
