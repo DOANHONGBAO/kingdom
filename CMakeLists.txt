@@ -79,7 +79,7 @@ if(EMSCRIPTEN)
     endforeach()
     # The music is not in index.data. The game fetches each track when it is first needed.
     install(FILES "${CMAKE_BINARY_DIR}/index.html" "${CMAKE_BINARY_DIR}/index.js" "${CMAKE_BINARY_DIR}/index.wasm"
-        "${CMAKE_BINARY_DIR}/index.data" web/_headers web/board.js DESTINATION . COMPONENT Web)
+        "${CMAKE_BINARY_DIR}/index.data" web/_headers web/board.js web/boss.js DESTINATION . COMPONENT Web)
     install(DIRECTORY assets_cc0/music DESTINATION assets_cc0 COMPONENT Web)
     install(FILES "${raylib_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME raylib.txt COMPONENT Web)
     install(FILES "${json_SOURCE_DIR}/LICENSE.MIT" DESTINATION licenses RENAME nlohmann-json.txt COMPONENT Web)

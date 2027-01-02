@@ -52,6 +52,10 @@ DELETE FROM players;
 
 Rút ngắn phòng 1 hoặc thêm ải thì sửa `shortest` và `rooms` trong scores.js. Kiểm tra bằng `node tests/scores_test.mjs`.
 
+## Vào thẳng một boss
+
+Thêm `?boss=2` vào địa chỉ game để đưa tiến trình của trình duyệt đó tới cửa boss chính ải 2, dùng khi nhờ người khác đánh thử. Trang hỏi chọn một trong ba tướng, thay lượt đang chơi bằng bộ lính và cấp soạn sẵn, giữ xu, tướng đã mở và nhiệm vụ. Sau đó là bản lưu bình thường, chơi tiếp được các ải sau. Lượt này bỏ qua các phòng trước nên không lên bảng xếp hạng; lượt mới từ đầu thì lên như thường. Bộ lính và cấp nằm ở [boss.js](../web/boss.js); thêm boss khác thì thêm một mục vào `bosses`.
+
 ## Khác gì bản Windows
 
 - **Hình:** chỉ gồm tệp có trong repo. `CMakeLists.txt` kê từng thư mục được đóng gói và [web_smoke.mjs](../tests/web_smoke.mjs) báo lỗi nếu có tệp lạ. Phông VT323 thay cho phông của Windows.

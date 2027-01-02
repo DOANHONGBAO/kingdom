@@ -179,6 +179,29 @@ try {
   const { score, name } = posted.at(-1);
   assert.deepEqual([name, score.cleared, score.time, score.hero], ["Người Thắng", 1, 345.5, run.hero]);
   assert.deepEqual(errors, []);
+  // ?boss=2 puts the progress at the boss of stage 2. Coins stay, and the run is kept off the leaderboard.
+  const guest = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  guest.on("dialog", d => d.accept());
+  guest.on("pageerror", e => errors.push(e.message));
+  await guest.route("**/seed", r => r.fulfill({ contentType: "text/html", body: "" }));
+  await guest.goto(`http://127.0.0.1:${server.address().port}/seed`);
+  await guest.evaluate(o => Object.entries(o).forEach(([k, v]) => localStorage.setItem(k, v)), {
+    "kingdom2/arena.json": JSON.stringify({ ...back, points: 55 }), "kingdom2/arena-history.json": old["kingdom/arena-history.json"],
+    "kingdom-player": JSON.stringify({ id: "cd".repeat(16), name: "Khách", asked: true }) });
+  for (const hero of [0, 1, 2]) {
+    await guest.goto(`http://127.0.0.1:${server.address().port}/?boss=2`);
+    await guest.click(`#boss button[value="${hero}"]`);
+    await guest.waitForFunction(() => document.getElementById("cover").hidden, null, { timeout: 60000 });
+    assert.equal(new URL(guest.url()).search, "");
+    await guest.waitForTimeout(1000);
+    await guest.keyboard.press("Enter", { delay: 300 }); // "Tiếp tục"
+    await guest.waitForFunction(() => Module.kingdomBusy, null, { timeout: 30000 }); // Set only in a boss room.
+    if (process.env.SHOT) await guest.waitForTimeout(5000), await guest.screenshot({ path: `${process.env.SHOT}-boss${hero}.png` });
+    const now = await guest.evaluate(() => ["arena", "arena-records", "arena-history"].map(n => JSON.parse(localStorage.getItem(`kingdom2/${n}.json`))));
+    assert.deepEqual([now[0].stage, now[0].room, now[0].hero, now[0].points, now[0].picks.length, now[1].run.level], [2, 3, hero, 55, 16, 61]);
+    assert.deepEqual([now[2].runs.length, now[2].runs.filter(r => r.outcome === 0).length], [hero + 2, 1]); // One more run each time, the others closed.
+  }
+  assert.deepEqual(errors, []);
   assert(music.length && music.every(s => s === 200), "No music");
   console.log(`Passed: ${files.length} files, ${packed.length} packed, a fight, a reload and the reset.`);
 } finally {
