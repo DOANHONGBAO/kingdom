@@ -1637,6 +1637,64 @@ void calls(const std::filesystem::path &root) {
 }
 
 void foes(const std::filesystem::path &data) {
+    using D=Run::Dragon;
+    auto dragon=[](Run &q,int bar=0) {
+        q.progress.stage=5;
+        q.progress.bestRoom=2;
+        rule(q.resume({},3) && q.boss(),"Q12 setup");
+        q.player.damage=0;
+        q.player.invulnerable=40;
+        for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.wrath=bar;
+    };
+    {
+        Run q(data,510);
+        dragon(q);
+        const auto &b=q.bossOf(*q.boss());
+        rule(b.hp==800000 && b.damage==4 && b.phases.size()==5 &&
+             b.phases.front()==std::vector<Cast>{{Skill::Flyby},{Skill::Breath}} &&
+             b.phases.back()==std::vector<Cast>{{Skill::Flyby},{Skill::Breath},{Skill::Frost},
+                 {Skill::Gale},{Skill::Twin},{Skill::Frost,Skill::Breath}},"Q12 health and unlocks");
+        for (auto &e:q.enemies) if (e.kind==Kind::Boss) e.hp=e.maxHp*.8f;
+        q.tick();
+        rule(q.dragon.move==D::Shift && q.dragon.zones.size()==10,"Q12 ten crystals");
+        for (auto &v:q.dragon.zones)
+            rule(std::abs(std::hypot(v.at.x-q.arena.x,v.at.y-q.arena.y)-320)<.01f &&
+                v.covers(q.arena.x,q.arena.y,1,2.f),"Q12 ring converges");
+        for (int i=0;i<130;++i) q.tick();
+        rule(q.boss()->tired>0 && q.dragon.zones.empty(),"Q12 safe shift recovery");
+    }
+    {
+        Run q(data,511);
+        dragon(q,4);
+        q.dragon.preview=D::Dive;
+        int dives=0;
+        for (int i=0;i<390 && q.boss()->tired<=0;++i) {
+            q.tick();
+            const auto &d=q.dragon;
+            if (d.move==D::Dive && d.age==0) {
+                rule(std::abs(d.tell-(dives ? .55f : .7f))<.001f,"Q12 dive tells");
+                ++dives;
+            }
+            rule(std::count_if(d.zones.begin(),d.zones.end(),[](auto &v){
+                return v.kind==D::Dive && v.wait>0;
+            })<=1,"Q12 one lane at a time");
+        }
+        rule(dives==3 && q.boss()->tired>0,"Q12 three dives then exhaustion");
+    }
+    {
+        Run q(data,512);
+        dragon(q,4);
+        q.dragon.special=true;
+        for (auto &b:q.bosses) if (&b==&q.bossOf(*q.boss())) b.phases.back()={{Skill::Frost,Skill::Breath}};
+        bool covered=false,blast=false;
+        for (int i=0;i<630 && q.boss()->tired<=0;++i) {
+            q.tick();
+            if (q.dragon.move==D::Breath)
+                covered|=std::count_if(q.enemies.begin(),q.enemies.end(),[](auto &m){return m.role==Enemy::IceWall;})==4;
+            blast|=q.dragon.move==D::Blast;
+        }
+        rule(covered && blast && q.boss()->tired>0,"Q12 shelter then explosion");
+    }
     using S=Run::Scorpion;
     auto scorpion=[](Run &q) {
         q.progress.stage=4;

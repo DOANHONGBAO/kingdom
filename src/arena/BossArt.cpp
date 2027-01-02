@@ -61,7 +61,19 @@ void Art::bossGround(const Run &r, float t) const {
 
 // Helpers without a sprite. True if this one is done.
 bool Art::helper(const Run &r, const Enemy &e, float t) const {
-    if (e.role==Enemy::Pillar) draw("scarrock",{e.x,e.y-22},82,int(t*10));
+    if (e.role==Enemy::IceWall)
+        draw("wyrmwall",{e.x,e.y-28},96,3*std::clamp(e.wrath,0,2));
+    else if (e.role==Enemy::Snowball)
+        draw("wyrmball",{e.x,e.y},e.radius*2,int(t*15));
+    else if (e.role==Enemy::ShadowDragon) {
+        if (const auto *main=r.boss()) {
+            Enemy twin=*main;
+            twin.role=e.role;
+            twin.x=e.x; twin.y=e.y; twin.faceLeft=r.player.x<e.x;
+            if (staged("boss4")) lord("boss4",r,twin,{e.x,e.y+65},2,1,Fade(hex(0x8befff),.73f));
+            else draw("boss4",{e.x,e.y-32},185,int(t*9),twin.faceLeft,Fade(hex(0x8befff),.73f));
+        }
+    } else if (e.role==Enemy::Pillar) draw("scarrock",{e.x,e.y-22},82,int(t*10));
     else if (e.role==Enemy::Stinger) {
         draw("scarmound",{e.x,e.y-16},95,int(t*12));
         draw("scartail",{e.x,e.y-84},190,int(t*10),r.player.x<e.x);

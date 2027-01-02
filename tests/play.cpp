@@ -1,6 +1,6 @@
 // How often an ordinary player beats a main boss with the deck of a real campaign. A gauge, not a test.
-// play <dataDir> <savesDir> [fights per hero] [stage, or 0] [0: ordinary player, 1: the machine that dodges] [late pause miss]
-// savesDir holds ai-<stage>/mau/<1|2|3>/arena.json and arena-records.json, saved at the door of the boss.
+// play <dataDir> <savesDir> [fights per hero] [stage, or 0; -5 and -6 are the sub-bosses] [0: ordinary player, 1: the machine that dodges] [late pause miss]
+// savesDir holds ai-<stage>/mau (ai-<stage>-phu/mau for a sub-boss)/<1|2|3>/arena.json and arena-records.json, saved at the door of the boss.
 #include "Pilot.hpp"
 #include "arena/Records.hpp"
 #include "arena/Save.hpp"
@@ -15,14 +15,14 @@ using namespace arena;
 int main(int argc, char **argv) {
     if (argc < 3) return std::puts("play <dataDir> <savesDir> [fights] [stage] [machine]"), 1;
     const std::string data = argv[1], saves = argv[2];
-    const int each = argc > 3 ? std::atoi(argv[3]) : 60, only = argc > 4 ? std::atoi(argv[4]) : 0;
+    const int each = argc > 3 ? std::atoi(argv[3]) : 60, pick = argc > 4 ? std::atoi(argv[4]) : 0, only = std::abs(pick);
     const bool machine = argc > 5 && std::atoi(argv[5]);
     if (argc > 8) pilot::Human::late = std::atoi(argv[6]), pilot::Human::pause = std::atoi(argv[7]), pilot::Human::miss = std::atoi(argv[8]);
     struct Row { int fights{}, wins{}, late{}, bars{}; float seconds{}, left{}, hits{}, shots{}, rest{}; int peak{}; };
     std::array<std::array<Row, 3>, stageCount + 1> table{};
     std::vector<std::array<int, 3>> jobs;
     for (int i = 0; i < each; ++i)
-        for (int stage = 2; stage <= 4; ++stage)
+        for (int stage = 2; stage <= stageCount; ++stage)
             for (int hero = 0; hero < 3; ++hero)
                 if (!only || only == stage) jobs.push_back({stage, hero, i});
     std::atomic<std::size_t> at{};
@@ -34,13 +34,14 @@ int main(int argc, char **argv) {
             for (std::size_t j; (j = at++) < jobs.size();) {
                 const auto [stage, hero, seed] = jobs[j];
                 Run r(data, unsigned(1000 + 97 * seed + hero));
-                const auto dir = std::filesystem::path(saves) / ("ai-" + std::to_string(stage)) / "mau" / (std::to_string(hero + 1) + "-" + std::to_string(seed % 3 + 1)); // Every hero plays all three decks, lucky and poor.
+                const auto dir = std::filesystem::path(saves) / ("ai-" + std::to_string(stage) + (pick < 0 ? "-phu" : "")) / "mau" / (std::to_string(hero + 1) + "-" + std::to_string(seed % 3 + 1)); // Every hero plays all three decks, lucky and poor.
                 Save save;
                 save.file = dir / "arena.json";
                 Records records;
                 records.file = dir / "arena-records.json";
                 if (!save.parse(r) || !records.parse(r, save.picks.size(), save.waiting)) { broken = true; continue; }
                 save.enter(r);
+                if (r.progress.stage != stage || !r.boss()) { broken = true; continue; } // A missing save would quietly start a new campaign.
                 pilot::Human human(unsigned(seed * 31 + hero));
                 pilot::Move move;
                 float low = 1, hits = 0, shots = 0, rest = 0;
@@ -76,7 +77,7 @@ int main(int argc, char **argv) {
         });
     for (auto &t : crew) t.join();
     if (broken) return std::puts("A save could not be read"), 1;
-    for (int stage = 2; stage <= 4; ++stage) {
+    for (int stage = 2; stage <= stageCount; ++stage) {
         float sum = 0;
         for (int hero = 0; hero < 3; ++hero) {
             const Row &t = table[std::size_t(stage)][std::size_t(hero)];

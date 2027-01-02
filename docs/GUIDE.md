@@ -46,7 +46,7 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 | 2. Nghĩa Địa Sương | Nữ hoàng nhện: giăng lồng, hút máu, gọi nhện con | Nữ vương vực sâu — né từng lượt Lao sóng, đổi chiều theo vòi rồng và tìm khe mưa. Xem cách né bên dưới. |
 | 3. Khe Nứt Hư Không | Đại tướng hồng giáp: thủ thế rồi phản đòn, lao chém | Tử thần nhật thực — mắt đỏ báo chỗ hiện thân, lưỡi hái có lượt về. |
 | 4. Sa Mạc Hoàng Kim | Cỗ máy cổ ngữ: lưới tia, tia quét, giáo | Bọ cạp hoàng kim: càng kẹp, bọc giáp, hút vào rồi đâm |
-| 5. Băng Nguyên Vĩnh Cửu | Vua slime pha lê: nhảy đè, đạn nảy, vũng băng | Rồng băng vĩnh cửu: bổ nhào, gió đẩy, đạn xoáy |
+| 5. Băng Nguyên Vĩnh Cửu | Vua slime pha lê: nhảy đè, đạn nảy, vũng băng | Rồng băng vĩnh cửu: bổ nhào, hơi thở băng, bóng rồng |
 | 6. Cung Nhật Thực | Song thiên cẩu: hai con cùng đánh | Mặt trời đen: lưới tia, vòng sáng di chuyển, tụ lực |
 
 **Nữ vương vực sâu (ải 2)**
@@ -75,6 +75,15 @@ Mỗi ải có ba phòng: phòng 1 sống sót giữa quái thường và ba con
 - Đi giữa hai hàng nổ khi càng khép. Ở thanh cuối, xem cả chỗ cầu cát rơi. Chạm vào thân nó không mất máu, trừ lúc nó chạy cua. Khi có giáp, Bọ cạp chỉ tiến tới và chích từng nhát. Phá giáp để nó choáng 1,8 giây.
 - Tìm khe giữa các cột đá hoặc đánh ba lần để phá một cột. Khi cát lún hút vào tâm, chạy ra ngoài và né hai vệt cát. Khi đuôi tách ra, chỉ đuôi tấn công. Đánh đuôi cũng làm thân mất máu.
 - Sau mỗi chiêu hoặc khi tám kim đổi thanh nổ hết, bạn có 0,75 giây áp sát an toàn. Sau Đuôi rời, khoảng nghỉ dài 1,1 giây.
+
+**Rồng băng vĩnh cửu · ải 5, phòng 3**
+
+- Đợi mắt rồng sáng rồi đổi hướng khi nghe tiếng gầm. Từ thanh ba, nhớ né thêm loạt mảnh thứ hai. Lúc đổi thanh, chạy về cung sáng và tránh tâm sân.
+- Ra ngang khỏi dải mũi tên. Rồng có thể bổ tới ba cú hoặc bay ngang hai lượt. Khi rồng lượn sát để quật đuôi, chạy qua phía đầu, ra ngoài quạt đỏ. Băng dưới chân chỉ làm trượt nhẹ.
+- Cắt ngang đường gai trước khi nó kịp uốn theo bạn. Đánh cầu tuyết bốn lần hoặc dụ nó lăn vào thành rồi né sáu mảnh vỡ.
+- Chạy vòng ra sau lưng rồng khi nó hít vào. Nếu có khối băng, đứng sao cho khối nằm giữa bạn và rồng để chặn mảnh hoặc hơi thở. Khi vòng đỏ hiện dưới khối, ra xa ngay hoặc đập vỡ khối.
+- Gió đổi chiều sau ba giây. Khi bóng rồng xuất hiện, nhìn dải báo của con sắp bổ. Đánh con nào cũng trừ cùng thanh máu.
+- Sau ba đòn cơ bản và một chiêu, áp sát trong lúc rồng nghỉ. Sau chiêu hai rồng, bạn có 1,1 giây để phản công.
 
 Boss rất khó. Mất một thanh máu, boss miễn sát thương 1,5 giây rồi đổi sang bộ chiêu mới và mạnh hơn. Thứ tự chiêu là ngẫu nhiên, có đòn nhử. Trận đấu diễn ra trong một vòng lửa, vòng này hẹp lại ở thanh cuối của boss chính. Mọi đòn mạnh đều có dấu hiệu báo trước:
 

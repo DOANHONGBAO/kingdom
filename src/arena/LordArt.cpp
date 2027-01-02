@@ -22,6 +22,9 @@ Cell act(const Run &r, const Enemy &e) {
                : e.charge > 0 ? Cell{Rushing, 3 + int(e.age * 14) % 5} : Cell{Move, int(e.age * 8) % 8};
     if (e.shift > 0) return {Rest, 4 + int(e.age * 12) % 4};
     if (e.tired > 0 || e.daze > 0) return {Rest, int(e.age * 5) % 4};
+    if ((r.dragon.move==Run::Dragon::Dive || r.dragon.move==Run::Dragon::Fly) &&
+        r.dragon.shadow==(e.role==Enemy::ShadowDragon))
+        return {Rushing,e.tell>0 ? 1 : 3+int(e.age*16)%5};
     if (r.sand.move==Run::Scorpion::Crab) return {Rushing,e.tell>0 ? 1 : 3+int(e.age*15)%5};
     if (r.reaper.move==Run::Reaper::Dash) return {Rushing,e.tell>0 ? std::clamp(int(3*(1-e.tell/e.tellSpan)),0,2) : 3+int(e.age*14)%5};
     if (e.cast > 0) return {Rushing, std::clamp(int(3 * (1 - e.cast / Run::rushCast)), 0, 2)};

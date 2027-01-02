@@ -71,7 +71,7 @@ enum class Skill {
     Eclipse, // One safe circle, and it walks.
     Dark,    // The light goes out for a while.
     Barrels, // Armor, and powder kegs around it. One that goes off beside the boss breaks the armor.
-    Arms, Tide, Maelstrom, Trident, Flood, Reap, Hunt, Return, Crescent, Pillars, Sandballs
+    Arms, Tide, Maelstrom, Trident, Flood, Reap, Hunt, Return, Crescent, Pillars, Sandballs, Flyby, Breath
 };
 using Cast = std::vector<Skill>; // Skills used together.
 // The manner of a boss: how its shots fly, and what all its blows are made of. Rows of assets_custom/fx/bossfx.png.
@@ -147,7 +147,7 @@ struct Enemy {
     int chief{-1}; // Index into Run::bosses, or -1 for the boss of the stage.
     bool small{};  // Half of a split foe or a ward. Leaves nothing behind.
     // A helper of the boss: crawls to it, waits to burst, only looks like it, or fights beside it.
-    enum Role { Plain, Leech, Block, Decoy, Second, Barrel, Tentacle, Pillar, Stinger } role{};
+    enum Role { Plain, Leech, Block, Decoy, Second, Barrel, Tentacle, Pillar, Stinger, IceWall, Snowball, ShadowDragon } role{};
     float armor{}, maxArmor{}; // Takes the blows first.
     bool ward{};   // A standing stone. Its boss takes a tenth of all damage while one stands.
     int wrath{};   // Phase of a boss.
@@ -284,7 +284,7 @@ struct Cue {
     enum Type { Shot, Hit, Kill, Blast, Slash, Cast, Arc,
                 Dash, Block, Wounded, Roar, Gem, OpenChest, LevelUp, Coin, Heal,
                 Tell, Volley, Wave, Ray, Break, // These five come from bosses with a style.
-                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, SeaSurge, SeaRise, SeaCoil, SeaRain, ReaperSound, SandSound, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
+                Magic, Lightning, Shock, Shatter, SeaArms, SeaTide, SeaPull, SeaSpear, SeaFlood, SeaLash, Fin, Splash, Inhale, Spit, Gurgle, Pop, Skim, Wake, Boil, Breach, SeaSurge, SeaRise, SeaCoil, SeaRain, ReaperSound, SandSound, DragonSound, RecruitAction } type{}; // Spells: one is cast, a bolt falls, the ground jolts, ice bursts.
     float x{}, y{}, dx{1}, dy{}, size{}; // An Arc of lightning ends at x + dx, y + dy.
     int card{-1};
     bool hostile{}, burning{}; // For a Slash, burning marks the gold blade: evolved knight or a critical cut.
@@ -445,6 +445,22 @@ class Run {
         };
         std::vector<Path> paths;
     } reaper;
+    struct Dragon : Chain {
+        enum Move { Hover, Dive, Spikes, Snow, Tail, Fly, Breath, Blocks, Gale, Twin, Shift, Idle, Blast, Ice };
+        Move move{Idle}, preview{Idle}, skill{Idle};
+        struct Zone {
+            Move kind;
+            Vec at;
+            float angle, radius, wait, duration, length{}, half{};
+            Vec point(float t) const;
+            bool covers(float x,float y,float margin,float future=0) const;
+        };
+        std::vector<Zone> zones;
+        Vec origin{}, target{}, wind{}, drift{};
+        float age{}, tell{}, span{}, far{}, chase{}, storm{}, twins{}, heading{}, blockTime{}, windAngle{};
+        int count{}, singles{};
+        bool outside{}, paired{}, shadow{}, slipping{};
+    } dragon;
     struct Scorpion : Chain {
         enum Move { Needles, Burrow, Sting, Crab, Balls, Claws, Shell, Forest, Sink, Tail, Shift, Idle };
         Move preview{Idle}, move{Idle};
@@ -951,6 +967,9 @@ class Run {
     const Cast &special(Chain &, const Enemy &, bool randomFirst = false, std::optional<Skill> skip = {});
     float reap(Enemy &, Vec &);
     float scuttle(Enemy &, Vec &);
+    void dragonTick(Enemy &);
+    void dragonMove(Enemy &,Dragon::Move,int count=0);
+    float soar(Enemy &,Vec &);
     void sandTick(Enemy &);
     void sandMove(Enemy &, Scorpion::Move);
     void sandSound(Vec, Scorpion::Move, bool);

@@ -59,6 +59,7 @@ Art::Art(const fs::path &dir, const fs::path &maps) {
     loadSet(maps.parent_path() / "fx/boss/abyss");
     loadSet(maps.parent_path() / "fx/boss/scythe");
     loadSet(maps.parent_path() / "fx/boss/sand");
+    loadSet(maps.parent_path() / "fx/boss/dragon");
     load(dir.parent_path() / "tiny/soldier.png", 1);
     paintOriginals();
     auto fonts = fs::path(std::getenv("WINDIR") ? std::getenv("WINDIR") : "C:/Windows") / "Fonts";
@@ -435,7 +436,7 @@ void Art::actors(const Run &r, float t) const {
     std::vector<Lit> struck, frenzied;
     for (auto &e : r.enemies) {
         bool big = e.kind == Kind::Boss;
-        if (e.veil > 0 || helper(r, e, t)) continue;
+        if ((r.dragon.outside && e.kind==Kind::Boss) || e.veil > 0 || helper(r, e, t)) continue;
         if (e.ward) {
             if (const Enemy *lord = r.boss())
                 DrawLineEx({e.x, e.y - 30}, {lord->x, lord->y}, 3 + std::sin(t * 9), Fade(rgb(0xe58aff), .55f));
@@ -573,6 +574,7 @@ void Art::actors(const Run &r, float t) const {
         if (a.card == 5 && evo && a.guard > .75f)
             DrawRing({a.x, a.y}, 18, 21, 0, 360, 24, Fade(SKYBLUE, (a.guard - .75f) * 4));
     }
+    dragonSky(r,t);
     scorpionSky(r,t); // Keep the hero above sand, claws, needles and warning lines.
     DrawCircleGradient(int(p.x), int(p.y), 45, Fade(GOLD, .36f), BLANK);
     if (r.hero == 5) // The count glows as his power grows.

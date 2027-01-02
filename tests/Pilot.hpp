@@ -108,6 +108,18 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
             std::hypot(x-lord->goal.x,y-lord->goal.y)<lord->radius+p.radius+10) cost+=45*k;
         for (const auto &path:r.reaper.paths)
             if (path.covers(x,y,p.radius+5,path.age+t)) cost+=105*k;
+        for (const auto &v:r.dragon.zones) {
+            using D=Run::Dragon;
+            if (v.kind==D::Ice || v.wait>t+.05f || v.wait+v.duration<t-.1f) continue;
+            // Fast passes can cross a whole hero between two samples.
+            const float margin=p.radius+(v.kind==D::Fly ? 12.f : 5.f);
+            if (v.covers(x,y,margin,t) ||
+                (v.kind==D::Fly && v.covers(x-.05f*vx,y-.05f*vy,margin,t-.05f))) cost+=105*k;
+            else if (v.kind==D::Fly) {
+                const float side=std::abs((x-v.at.x)*std::sin(v.angle)-(y-v.at.y)*std::cos(v.angle));
+                if (side<v.radius+margin && t<v.wait+.22f) cost+=22*k;
+            }
+        }
         for (const auto &v:r.sand.traces)
             if (v.covers(x,y,p.radius+5,t)) cost+=105*k;
         if (lord && r.sand.move==Run::Scorpion::Crab) {
@@ -165,7 +177,7 @@ inline float danger(const Run &r, const std::vector<Track> &flying, float vx, fl
             if (bx * c + by * s > 0 && std::abs(by * c - bx * s) < b.half + p.radius + 12) cost += b.warn > t ? 6 : 90 * k;
         }
         for (const auto &e : r.enemies) {
-            if (e.role==Enemy::Stinger || (e.kind==Kind::Boss && r.sand.diving) || e.ward || e.veil > 0 || e.hop > 0 || e.tired > 0) continue;
+            if (e.role==Enemy::IceWall || e.role==Enemy::ShadowDragon || (e.kind==Kind::Boss && r.bossOf(e).style==Style::Frost) || e.role==Enemy::Stinger || (e.kind==Kind::Boss && r.sand.diving) || e.ward || e.veil > 0 || e.hop > 0 || e.tired > 0) continue;
             const float gap = std::hypot(e.x - x, e.y - y) - e.radius - p.radius;
             if (gap < 14 && !(e.kind==Kind::Boss && r.reaper.recovery>t)) cost += 40 * k;
             if (e.slash > 0 && e.slash < t + .12f) { // The marked line of a foe that blinked.

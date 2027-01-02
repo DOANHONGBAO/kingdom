@@ -1352,15 +1352,18 @@ void duel(Run &r, Views &view, int stage, int room, int bar, int shots, int only
     const bool queen = r.bossOf(*r.boss()).style==Style::Abyss;
     const bool reaper = r.bossOf(*r.boss()).style==Style::Scythe;
     const bool sand=r.bossOf(*r.boss()).style==Style::Sand;
-    if ((queen || reaper || sand) && only>=0)
+    const bool frost=r.bossOf(*r.boss()).style==Style::Frost;
+    if ((queen || reaper || sand || frost) && only>=0)
         for (auto &e:r.enemies)
             if (e.kind==Kind::Boss) e.wrath=bar;
-    if (sand && only>=10 && only<=14) r.sand.preview=Run::Scorpion::Move(only-10);
+    if (frost && only>=10 && only<=14) r.dragon.preview=Run::Dragon::Move(only-10);
+    else if (sand && only>=10 && only<=14) r.sand.preview=Run::Scorpion::Move(only-10);
     else if (reaper && only>=10 && only<=14) r.reaper.preview=Run::Reaper::Move(only-10);
     else if (queen && only>=10 && only<=15) r.queen.preview=Run::Queen::Move(only-10);
     else if (only >= 0)
         for (auto &b : r.bosses)
             if (&b == &r.bossOf(*r.boss())) b.phases.at(bar) = {b.phases.at(bar).at(only)};
+    if (frost && only>=0 && only<10) r.dragon.special=true;
     if (sand && only>=0 && only<10) r.sand.special=true;
     InitAudioDevice();
     Sounds sounds(fs::path(KINGDOM_ROOT) / "assets_custom/sfx");

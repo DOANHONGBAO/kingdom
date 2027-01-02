@@ -149,6 +149,7 @@ void Run::beginArena() {
     queen = {};
     reaper = {};
     sand = {};
+    dragon = {};
     sea = {};
     arena = {};
     if (bossRoom()) arena = {player.x, player.y - 130, 620};
@@ -222,6 +223,16 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         announce(b.name + (e.wrath + 1 < phases ? " nổi giận!" : " cuồng nộ tột cùng!"));
         cue({voice_ == Style::None ? Cue::Cast : Cue::Break, e.x, e.y, 1, 0, e.radius, -1, true});
         if (!chief(e)) cue({Cue::Roar, e.x, e.y});
+        if (b.style==Style::Frost) {
+            const int singles=dragon.singles;
+            dragon={};
+            dragon.singles=singles;
+            warnings.clear();
+            for (auto &m:enemies) if (m.role>=Enemy::IceWall) m.hp=0;
+            stones_.clear();
+            dragonMove(e,Dragon::Shift);
+            return 0;
+        }
         if (b.style==Style::Sand) {
             sand = {};
             warnings.clear();
@@ -274,6 +285,7 @@ float Run::driveBoss(Enemy &e, Vec &toward, float &look) {
         hold_ -= dt;
         return 0;
     }
+    if (b.style==Style::Frost) return soar(e,toward);
     if (b.style==Style::Sand) return scuttle(e,toward);
     if (b.style == Style::Scythe) return reap(e,toward);
     if (b.style == Style::Abyss) return swim(e,toward);
@@ -392,7 +404,7 @@ float Run::perform(Skill skill, Enemy &e) {
     const Vec d{dx / gap, dy / gap}, me{e.x, e.y};
     auto warn = [&](float x, float y, float r, float delay = 0) { mark(x, y, r, warningTime_ + delay, hit); };
     switch (skill) {
-    case Skill::Pillars: case Skill::Sandballs: return 0;
+    case Skill::Flyby: case Skill::Breath: case Skill::Pillars: case Skill::Sandballs: return 0;
     case Skill::Reap: case Skill::Hunt: case Skill::Return: case Skill::Crescent: return 0; // Handled by reap.
     case Skill::Arms: case Skill::Tide: case Skill::Maelstrom: case Skill::Trident: case Skill::Flood:
         return seaCast(skill, e);
@@ -872,7 +884,7 @@ void Run::driveHelper(Enemy &e) {
         if (std::abs(x) > 4) e.faceLeft = x < 0;
     };
     switch (e.role) {
-    case Enemy::Pillar: case Enemy::Stinger: break;
+    case Enemy::Snowball: case Enemy::IceWall: case Enemy::ShadowDragon: case Enemy::Pillar: case Enemy::Stinger: break;
     case Enemy::Tentacle: armTick(e); break;
     case Enemy::Leech: {
         const float x = lord->x - e.x, y = lord->y - e.y;
@@ -954,6 +966,7 @@ void Run::tickHazards() {
         queen = {};
         reaper = {};
         sand = {};
+        dragon = {};
         havens.clear();
         waves.clear();
         swings.clear();
@@ -971,6 +984,7 @@ void Run::tickHazards() {
         Enemy *lord = nullptr;
         for (auto &e : enemies)
             if (e.id == source->id) lord = &e;
+        if (bossOf(*lord).style==Style::Frost) dragonTick(*lord);
         if (bossOf(*lord).style==Style::Sand) sandTick(*lord);
         if (bossOf(*lord).style == Style::Scythe) reapTick(*lord);
         if (bossOf(*lord).style == Style::Abyss) seaTick(*lord);

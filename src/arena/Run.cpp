@@ -934,6 +934,11 @@ void Run::move(float dx, float dy, bool dash) {
     const auto dir = p.dash > 0 ? direction_ : movement;
     Vec step = terrainMotion(dir, ground, p.dash > 0);
     if (p.snare > 0 && p.dash <= 0) step = {step.x * .6f, step.y * .6f}; // Poison and ice of a boss.
+    if (dragon.slipping && p.dash<=0)
+        step={.78f*step.x+.22f*dragon.drift.x,.78f*step.y+.22f*dragon.drift.y};
+    if (p.dash<=0) dragon.drift=step;
+    step.x+=dragon.wind.x*dt;
+    step.y+=dragon.wind.y*dt;
     if (sand.slow && p.dash<=0) step={step.x*.7f,step.y*.7f};
     const Vec at = inside({p.x + step.x + p.pushX * dt, p.y + step.y + p.pushY * dt}, p.radius);
     p.x = at.x;
@@ -1019,7 +1024,7 @@ void Run::ignite(Enemy &e, int card) {
 
 // The stronger of two fires wins. A weaker one neither cools a blaze nor keeps it alive.
 void Run::scorch(Enemy &e, float power, float seconds, int card) {
-    if (e.role==Enemy::Pillar || power < e.burnPower) return; // A burn tick is not a new blow.
+    if (e.role>=Enemy::IceWall || e.role==Enemy::Pillar || power < e.burnPower) return; // A burn tick is not a new blow.
     e.burn = std::max(e.burn, seconds);
     e.burnPower = power;
     e.burnCard = card;
@@ -1028,7 +1033,7 @@ void Run::scorch(Enemy &e, float power, float seconds, int card) {
 // Stunned enemies stand still and cannot hurt by touch. A pause between two stuns keeps the
 // field from freezing for good, and bosses shake it off quickly.
 void Run::stun(Enemy &e, float scale) {
-    if (e.role==Enemy::Pillar || e.hp <= 0 || e.steady > 0 || e.hop > 0 || e.veil > 0) return;
+    if (e.role>=Enemy::IceWall || e.role==Enemy::Pillar || e.hp <= 0 || e.steady > 0 || e.hop > 0 || e.veil > 0) return;
     const bool big = e.kind == Kind::Boss;
     e.daze = std::min(2.f, traits_.stun * scale * (1 + knack_)) * (big ? traits_.bossStun : 1);
     e.steady = e.daze + (big ? traits_.bossRest : traits_.rest);
@@ -1194,7 +1199,7 @@ void Run::updateEnemies() {
         float strafe = 0, look = dx; // Horizontal direction the body faces.
         if (e.kind == Kind::Boss) {
             forward = driveBoss(e, d, look);
-            if (bossOf(e).style != Style::Abyss && bossOf(e).style != Style::Scythe && bossOf(e).style != Style::Sand && e.cast <= 0 && e.charge <= 0) strafe = std::sin(e.age * 1.7f) * 42;
+            if (bossOf(e).style != Style::Abyss && bossOf(e).style != Style::Scythe && bossOf(e).style != Style::Sand && bossOf(e).style != Style::Frost && e.cast <= 0 && e.charge <= 0) strafe = std::sin(e.age * 1.7f) * 42;
         } else if (e.affix != Affix::None) {
             forward = driveElite(e, d);
             if (e.charge > 0) {
@@ -1219,7 +1224,7 @@ void Run::updateEnemies() {
             e.x = at.x;
             e.y = at.y;
         }
-        if (!(e.kind==Kind::Boss && (sand.diving || (bossOf(e).style==Style::Sand && (sand.move!=Scorpion::Crab || e.tell>0)) || e.veil>0 || reaper.move==Reaper::Dash || reaper.move==Reaper::Blink || reaper.recovery>0 || reaper.skill!=Reaper::Idle || (bossOf(e).style==Style::Scythe && e.tell>0))) && e.tired <= 0 && e.age > .4f && touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
+        if (!(e.kind==Kind::Boss && (bossOf(e).style==Style::Frost || sand.diving || (bossOf(e).style==Style::Sand && (sand.move!=Scorpion::Crab || e.tell>0)) || e.veil>0 || reaper.move==Reaper::Dash || reaper.move==Reaper::Blink || reaper.recovery>0 || reaper.skill!=Reaper::Idle || (bossOf(e).style==Style::Scythe && e.tell>0))) && e.tired <= 0 && e.age > .4f && touches(player.x - e.x, player.y - e.y, player.radius + e.radius)) hurt(power);
     }
     voice_ = Style::None;
 }
@@ -1708,7 +1713,7 @@ void Run::tick(float dx, float dy, bool dash) {
     std::vector<Enemy> young;
     std::erase_if(enemies, [&](const Enemy &e) {
         if (e.hp > 0) return false;
-        if (e.role==Enemy::Pillar || e.role==Enemy::Stinger) return true;
+        if (e.role>=Enemy::IceWall || e.role==Enemy::Pillar || e.role==Enemy::Stinger) return true;
         if (e.role == Enemy::Tentacle) {
             ++sea.broken;
             std::erase_if(swings, [&](const Swing &s){ return s.x == e.x && s.y == e.y; });
