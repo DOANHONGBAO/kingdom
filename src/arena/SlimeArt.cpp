@@ -73,7 +73,7 @@ void Art::slimeSky(const Run &r,float t,bool air) const {
             break;
         }
         case S::Pass: case S::Slide: case S::Stretch: {
-            if (v.kind==S::Pass && (w<=0 || w>(r.boss()->wrath ? .55f : .65f))) break;
+            if (v.kind==S::Pass && (w<=0 || !r.boss() || w>(r.boss()->wrath ? .55f : .65f))) break; // No boss is left in its death scene.
             const Vec end=along(p,a,v.length);
             const float fade=v.kind==S::Pass ? alpha : q.age>q.tell ? .36f : q.tell-q.age>.5f ? .35f : .93f;
             DrawLineEx({p.x,p.y},{end.x,end.y},2*v.radius,Fade(red,fade*.31f));
