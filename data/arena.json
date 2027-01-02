@@ -201,7 +201,7 @@
   ],
   "bosses": [
     { "name": "Lãnh chúa tro tàn", "sprite": "boss0", "style": "ember", "hp": 85000, "speed": 80, "radius": 47, "damage": 2, "period": 3.0, "phases": [[["slam"], ["fissure"], ["blades"], ["meteors"], ["blades", "fissure"], ["volley"], ["checker"], ["rush"]], [["summon", "quake"], ["checker"], ["slam"], ["fissure", "nova"], ["meteors"], ["rush"]], [["storm"], ["checker", "blades"], ["slam"], ["quake"], ["curtain"], ["meteors", "nova"]]], "pool": "fire" },
-    { "name": "Nữ vương vực sâu", "sprite": "boss1", "style": "abyss", "hp": 245000, "speed": 92, "radius": 50, "damage": 3.55, "period": 2.9, "phases": [
+    { "name": "Nữ vương vực sâu", "sprite": "boss1", "style": "abyss", "hp": 200000, "speed": 92, "radius": 50, "damage": 3, "period": 2.9, "phases": [
       [["spiral"], ["rain"], ["trident"]],
       [["spiral"], ["rain"], ["trident"], ["arms"], ["tide"], ["maelstrom"]],
       [["flood"], ["maelstrom"], ["trident", "fan"], ["arms"], ["tide", "fan"], ["spiral"], ["rain"], ["trident"], ["tide"]]

@@ -34,7 +34,7 @@ int main(int argc, char **argv) {
             for (std::size_t j; (j = at++) < jobs.size();) {
                 const auto [stage, hero, seed] = jobs[j];
                 Run r(data, unsigned(1000 + 97 * seed + hero));
-                const auto dir = std::filesystem::path(saves) / ("ai-" + std::to_string(stage)) / "mau" / std::to_string(hero + 1);
+                const auto dir = std::filesystem::path(saves) / ("ai-" + std::to_string(stage)) / "mau" / (std::to_string(hero + 1) + "-" + std::to_string(seed % 3 + 1)); // Every hero plays all three decks, lucky and poor.
                 Save save;
                 save.file = dir / "arena.json";
                 Records records;
