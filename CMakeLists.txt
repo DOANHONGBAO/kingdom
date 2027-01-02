@@ -120,6 +120,8 @@ if(BUILD_TESTING)
     add_test(NAME balance COMMAND balance_tests "${CMAKE_SOURCE_DIR}/data" 21 loot)
     add_executable(walk tests/walk.cpp)
     target_link_libraries(walk PRIVATE arena_sim)
+    add_executable(play tests/play.cpp src/arena/Save.cpp) # A gauge too: an ordinary player with the deck of a real campaign.
+    target_link_libraries(play PRIVATE arena_sim)
     add_executable(duel tests/duel.cpp) # A gauge, not a test. See the head of the file.
     target_link_libraries(duel PRIVATE arena_sim)
     add_executable(omens_tests tests/omens_test.cpp)

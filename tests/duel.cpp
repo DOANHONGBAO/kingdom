@@ -1,6 +1,6 @@
 // First tries against every boss by the machine that dodges, with a deck of three-star cards. Not a test: it prints
 // how often each boss loses, so that a change to its attacks can be measured before and after.
-// duel <dataDir> [fights per hero] [boss 1..12, or 0] [reaction in ticks] [cards more or less]
+// duel <dataDir> [fights per hero] [boss 1..12, or 0] [reaction in ticks, -1 for an ordinary player] [cards more or less]
 #include "Pilot.hpp"
 
 #include <atomic>
@@ -41,8 +41,10 @@ float fight(const std::filesystem::path &data, int stage, int room, int hero, un
     }
     if (!r.resume(cards, room)) throw std::runtime_error("The room did not open");
     pilot::Move move, next;
+    pilot::Human human(seed);
     float low = 1;
     for (int n = 0; r.phase == Phase::Playing; ++n) {
+        if (lag < 0) move = human.step(r);
         if (lag == 0 && n % 4 == 0) move = pilot::dodge(r);
         if (lag > 0 && n % lag == 0) move = next, next = pilot::dodge(r);
         r.tick(move.dx, move.dy, move.dash);

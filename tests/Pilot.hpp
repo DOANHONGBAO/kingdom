@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <random>
 #include <vector>
 
 namespace pilot {
@@ -252,6 +253,42 @@ inline Move dodge(const Run &r) {
     best.dash = least > 75 && r.player.dashCooldown == 0;
     return best;
 }
+
+// An ordinary player: sees the field late and carries on in the mind what was already moving, without knowing what the
+// boss picks next. Changes course a few times a second, misses some cues and forgets some dashes.
+// The yardstick for "a normal player wins about 30%" of a boss.
+struct Human {
+    inline static int late = 30, pause = 10, miss = 30; // Ticks between event and answer, ticks between looks, looks missed in a hundred.
+    std::vector<Run> seen; // The newest first, one for each look.
+    std::array<Move, 64> walked{};
+    Move move;
+    int n{};
+    std::mt19937 slip;
+    explicit Human(unsigned seed) : slip(seed * 7 + 5) {}
+    Move step(const Run &r) {
+        if (n % pause == 0) {
+            const std::size_t back = std::size_t(late / pause) + 1;
+            if (seen.size() == back) seen.pop_back();
+            seen.insert(seen.begin(), r);
+            move.dash = false;
+            if (seen.size() == back && int(slip() % 100) >= miss) {
+                Run guess = seen.back();
+                guess.stir(slip());
+                for (int i = n - late / pause * pause; i < n && guess.phase == Phase::Playing; ++i) {
+                    const Move &m = walked[std::size_t(i % 64)];
+                    guess.tick(m.dx, m.dy, m.dash);
+                }
+                guess.player.x = r.player.x;
+                guess.player.y = r.player.y;
+                guess.player.dashCooldown = r.player.dashCooldown;
+                move = dodge(guess);
+                if (slip() % 4 == 0) move.dash = false;
+            }
+        }
+        walked[std::size_t(n++ % 64)] = move;
+        return move;
+    }
+};
 
 // Worth of each card below 33 to the pilot, for picking between two skills.
 constexpr int preference[] = {4, 0, 3, 3, 5, 1, 8, 7, 6, 5, 2, 6, 1, 4, 3, 4, 0, 4, 0, 4, 0,

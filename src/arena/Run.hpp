@@ -394,6 +394,8 @@ struct Progress {
 class Run {
   public:
     explicit Run(const std::filesystem::path &dataDir, std::uint32_t seed = std::random_device{}());
+    // For the bots: a copy of the run that no longer knows the choices to come.
+    void stir(std::uint32_t seed) { fate_.seed(seed); herd_.seed(seed + 1); magic_.seed(seed + 2); rng_.seed(seed + 3); brawl_.seed(seed + 4); }
     Phase phase{Phase::Menu};
     Progress progress;
     int room{1}, kills{};
